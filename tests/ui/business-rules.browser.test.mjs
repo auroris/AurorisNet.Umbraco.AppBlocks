@@ -1,16 +1,15 @@
+import { umbracoAssets } from "./umbraco-assets.mjs";
 import { backofficeRoute } from "./backoffice-harness.mjs";
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
-import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { chromium } = require('playwright');
-const assets = resolve(process.env.UMBRACO_ASSETS || resolve(process.env.USERPROFILE || process.env.HOME, '.nuget/packages/umbraco.cms.staticassets/18.3.0/staticwebassets'), 'umbraco/backoffice');
+import { chromium } from "@playwright/test";
+const assets = resolve(umbracoAssets, 'umbraco/backoffice');
 const markdown = await readFile(resolve(root, 'docs/business-rules.md'), 'utf8');
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
@@ -93,6 +92,7 @@ test('business rules opens inside AppBlocks with every section, exact code, navi
 test('getting started and form samples link to the inline help', async () => {
     const {page, errors} = await mount();
     await page.getByRole('tab', {name:'Getting started', exact:true}).click();
+    await page.getByText(/A form can bind to a published SQL data source or a registered C# form class/).waitFor();
     await page.getByRole('link', {name:'Read business rules', exact:true}).click();
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
     await page.getByRole('tab', {name:'Forms', exact:true}).click();

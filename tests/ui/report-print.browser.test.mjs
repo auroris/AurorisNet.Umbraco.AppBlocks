@@ -1,6 +1,6 @@
+import { runtimeAsset } from "./runtime-assets.mjs";
 import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
-import { createRequire } from "node:module";
 import { readFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,8 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const reportsRoot = process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, "../AurorisNet.InteractiveReports");
-const require = createRequire(resolve(reportsRoot, "package.json"));
-const { chromium } = require("playwright");
+import { chromium } from "@playwright/test";
 const { reportState, hydratedResult } = await import(pathToFileURL(resolve(reportsRoot, "tests/ui/report-state-fixture.js")));
 let browser;
 before(async () => {
@@ -35,6 +34,7 @@ async function mount({ available = true, failure = false, fallback = false } = {
         }, body: `<!doctype html><html><head><link rel="stylesheet" href="/sub/App_Plugins/ApplicationBlocks/report-print.css"></head><body>
             <template data-app-report data-state-key="test"><interactive-report report="orders" report-title="Orders" api-base="/sub/api/reports?appCulture=en" download-base="/sub/api/download?appCulture=en"></interactive-report></template>
             <script type="module" nonce="print-test" src="/sub/App_Plugins/ApplicationBlocks/reports.js"></script></body></html>` });
+        if (path.endsWith("/runtime-text.js")) return route.fulfill(await runtimeAsset(path));
         if (path.includes("/App_Plugins/ApplicationBlocks/")) {
             const name = path.split("/").at(-1);
             return route.fulfill({ contentType: name.endsWith("css") ? "text/css" : "text/javascript", body: await readFile(resolve(root, "src/AppBlocks.InteractiveReports/wwwroot/App_Plugins/ApplicationBlocks", name), "utf8") });

@@ -4,20 +4,49 @@ How to build and test the packages in this repository, run the demo site, and ch
 
 ## Build, test and pack
 
-Building needs the .NET 10 SDK. The projects build against the Umbraco release in `UmbracoVersion` in `Directory.Build.props`.
+Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `UmbracoVersion` in `Directory.Build.props`.
 
 ```powershell
 dotnet build AppBlocks.slnx
-dotnet run --project tests/AppBlocks.Tests -- -noLogo
-dotnet run --project tests/AppBlocks.InteractiveReports.Tests -- -noLogo
-dotnet run --project tests/AppBlocks.Documents.Tests -- -noLogo
+dotnet test --no-build --project tests/AppBlocks.Tests
+dotnet test --no-build --project tests/AppBlocks.InteractiveReports.Tests
+dotnet test --no-build --project tests/AppBlocks.Documents.Tests
 dotnet pack src/AppBlocks -c Release -o artifacts/packages
 dotnet pack src/AppBlocks.InteractiveReports -c Release -o artifacts/packages
 dotnet pack src/AppBlocks.Documents -c Release -o artifacts/packages
 dotnet pack src/AppBlocks.Testing -c Release -o artifacts/packages
 ```
 
-The three test projects and the [clean-install test](#clean-install-test) are the full test run. The workflows on GitHub run the three test projects on one Umbraco release. To build and test against another release, add `--property:UmbracoVersion=<release>` to each command, before the `--` of a `dotnet run`.
+The three test projects and the [clean-install test](#clean-install-test) are the full test run. The workflows on GitHub run the three test projects on one Umbraco release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
+
+## Run part of a suite
+
+Build the solution once after editing, then use Microsoft.Testing.Platform from the repository root. Building just `tests/AppBlocks.Tests` also builds its dependencies for core-only work.
+
+```powershell
+dotnet test --no-build --project tests/AppBlocks.Tests --list-tests
+dotnet test --no-build --project tests/AppBlocks.Tests --filter-class AurorisNet.AppBlocks.Tests.SchemaCheckTests
+dotnet test --no-build --project tests/AppBlocks.Tests --filter-method AurorisNet.AppBlocks.Tests.SchemaCheckTests.Base_and_current_match_for_the_first_release
+dotnet test --no-build --project tests/AppBlocks.Tests --filter-not-trait Category=Site
+dotnet test --no-build --project tests/AppBlocks.Tests --filter-trait Category=Site
+```
+
+Pass fully qualified names after `--filter-class` or `--filter-method`. Use `--list-tests` to see the available names. An empty selection returns a failure.
+
+Each of the three test projects accepts the same switches. Use `--explicit only --filter-class <full-class-name>` for an explicit scenario with its prerequisites in place. The [live database tests](#live-database-tests) give examples. LocalDB tests skip when SQL Server Express LocalDB is unavailable.
+
+### Test sites
+
+| Fixture | Project | Use it for |
+| --- | --- | --- |
+| `BlockSite` | AppBlocks.Tests | Core blocks, forms, real page rendering and HTTP writes. `BootAsync` accepts service overrides or an existing site directory for restart tests. |
+| `AntiSpamSite` | AppBlocks.Tests | Forms with Anti-spam blocks, recorded submissions and stand-in verification services. |
+| `PublicSite` | AppBlocks.InteractiveReports.Tests | Report blocks and forms on public or protected pages, including sites mounted under a virtual path. |
+| `SetupSite` | AppBlocks.InteractiveReports.Tests | Database setup, grants and feature behavior with a restricted SQL Server account. |
+
+The authoring HTTP, standalone Documents and installer wizard tests also boot sites inline. Put a new in-process site class in `[Collection("Standalone Umbraco")]` so xUnit serializes it and supplies the `Category=Site` trait. The wizard specifically exercises a site without a database. For an unattended SQLite install, obtain the connection string from `UmbracoTestSupport.SqliteConnectionString` before boot.
+
+Umbraco test sites write an Information-level log under `umbraco/Logs/test-site.log` inside their temporary site. Test output includes the site path, server errors and the start of a failing HTTP response. The process releases its run directory on exit. The next run can reclaim directories left by interrupted processes.
 
 ## Dependencies from sibling checkouts
 
@@ -27,13 +56,13 @@ The core `AppBlocks` project builds without either.
 
 ## Live database tests
 
-The ordinary test run uses SQLite and SQL Server LocalDB and contacts no remote server. Two test classes run the same scenarios on a real server. They run only when a command asks for them with `-explicit only`, and each reads its connection string from an environment variable, which keeps credentials out of source control.
+The ordinary test run uses SQLite and SQL Server LocalDB and contacts no remote server. Two test classes run the same scenarios on a real server. They run only when a command asks for them with `--explicit only`, and each reads its connection string from an environment variable, which keeps credentials out of source control.
 
 **SQL Server.** Supply an empty, disposable database and an account with `db_owner` on it. The tests cover form data sources, application schema installation and attachment storage.
 
 ```powershell
 $env:APPBLOCKS_SQLSERVER_CONNECTION = "Server=HOST,1433;Database=TEST_DATABASE;User ID=TEST_USER;Password=TEST_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
-dotnet run --project tests/AppBlocks.Tests -- -noLogo -explicit only -class AppBlocks.Tests.SqlServerLiveTests
+dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.SqlServerLiveTests
 ```
 
 `TrustServerCertificate=True` suits a test server with a self-signed certificate. The tests refuse to run when one of their object names already exists, and they drop their own objects afterwards.
@@ -42,7 +71,7 @@ dotnet run --project tests/AppBlocks.Tests -- -noLogo -explicit only -class AppB
 
 ```powershell
 $env:APPBLOCKS_ORACLE_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Data Source=HOST:1521/SERVICE_NAME;"
-dotnet run --project tests/AppBlocks.Tests -- -noLogo -explicit only -class AppBlocks.Tests.OracleLiveTests
+dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleLiveTests
 ```
 
 The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Oracle.ManagedDataAccess.Core` driver the test project references. They create uniquely named tables, views and sequences and drop them afterwards.
@@ -52,10 +81,12 @@ The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Orac
 The tests in `tests/ui` drive the backoffice screens and the browser runtime with Playwright:
 
 ```powershell
-node --test tests/ui/
+npm ci
+npx playwright install chromium
+npm run test:browser
 ```
 
-Run `npm ci` and `npm run build:client` in `../AurorisNet.InteractiveReports` first. The tests load Playwright and the built report widget from that checkout. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
+Run `npm ci` and `npm run build:client` in `../AurorisNet.InteractiveReports` first. Two report tests load its matching widget and fixtures. The root package in AppBlocks supplies Playwright. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
 
 ## Clean-install test
 
@@ -65,7 +96,7 @@ Run `npm ci` and `npm run build:client` in `../AurorisNet.InteractiveReports` fi
 pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 ```
 
-The script packs the Interactive Reports projects from the checkout at `../AurorisNet.InteractiveReports`; `-InteractiveReportsRoot` names another location. The Pressroom client restores from nuget.org.
+The script packs the three AppBlocks runtime packages. Interactive Reports and the Pressroom client restore from NuGet. Run `npm ci` in AppBlocks for the browser checks.
 
 ## The demo site
 
@@ -73,7 +104,7 @@ The script packs the Interactive Reports projects from the checkout at `../Auror
 dotnet run --project samples/AppBlocks.Demo --urls http://localhost:5079
 ```
 
-The demo references the reports companion, which brings in AppBlocks. It also references `Umbraco.Cms.DevelopmentMode.Backoffice`, so **Settings → AppBlocks → Backing Classes** edits and compiles its `AppBlocks/Code` folder, which git ignores. Remove that package reference to see [Backing Classes](csharp-editor.md) read-only.
+The demo references the reports companion, which brings in AppBlocks. It also references `Umbraco.Cms.DevelopmentMode.Backoffice`, so in the ASP.NET Core `Development` environment **Settings → AppBlocks → C# code** edits and compiles its `AppBlocks/Code` folder, which git ignores. Remove that package reference to see [C# code](csharp-editor.md) read-only.
 
 The demo can seed sample content: a task table, and an article page with a Block List and a Block Grid. The seed is website code in the demo, outside the packages. Turn it on with `AppBlocksDemo:SeedContent` in the demo's `appsettings.Development.local.json`, which git ignores and publishing leaves out. Use it on a local SQLite installation only.
 
@@ -81,19 +112,21 @@ The demo can seed sample content: a task table, and an article page with a Block
 
 ```powershell
 $env:APPBLOCKS_DEMO_SETTINGS = "$PWD/samples/AppBlocks.Demo/appsettings.Development.local.json"
-dotnet run --project tests/AppBlocks.InteractiveReports.Tests -- -noLogo
+dotnet test --project tests/AppBlocks.InteractiveReports.Tests --explicit only --filter-class AurorisNet.AppBlocks.InteractiveReports.Tests.DemoHttpTests
 ```
 
 ## The Testing package
 
 `src/AppBlocks.Testing` holds the HTTP clients a site's tests use to drive the forms, attachments, tabular, report and paper-report endpoints, with the helpers for running Umbraco in a test process. `AppBlocks.Tests` references the project and tests the clients against the endpoints.
 
-It also holds `SchemaCheck` and `SchemaListing`, which an application's tests run on the scripts of its application database. `SchemaCheckTests` covers them on SQLite and on LocalDB.
+The package compiles `SchemaCheck` and `SchemaListing` from `Migrations/Testing`. A site's tests use them to check its application database scripts. `SchemaCheckTests` covers them on SQLite and on LocalDB.
 
 - Change a client in the same commit as the endpoint protocol it drives.
 - Change `SchemaListing` only with care for the applications that keep its listings under source control: a change to its output makes each of them write its listing again.
 - The same holds for `ContentListing`, which lists a site's documents and their blocks for `ContentCheck` to compare with a file. `ContentListingTests` covers both.
 - Keep the package free of any test framework reference, because sites test with different runners.
+
+For SQL Server integration tests, `using var database = new TemporarySqlServerDatabase(serverConnectionString)` creates a database for that test. Use `database.ConnectionString` to open it. Disposal drops the generated database. `ReleaseCheck.FindMigrations()` locates the nearest repository `Migrations` folder from the calling source file.
 
 ## Tom Select assets
 
@@ -115,15 +148,52 @@ The core package and each companion own their code and assets. The Interactive R
 - `runtime.js` mounts the browser features. Forms, attachments, tabular rows, anti-spam and field controls are separate modules, and `form-coordination.js` handles their registration and the exchange of submission keys. Keep the runtime's entry URL and the form events when changing these modules.
 - Core addresses blocks through `AppBlockContent`. The reports companion resolves its report blocks through `ReportBlocks`.
 
+### Where code lives
+
+| Source | Built into | Contents |
+| --- | --- | --- |
+| `Migrations/Runtime/` | AppBlocks | Definition and owned-node installers, content steps, release SQL and the Definitions controller |
+| `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, installer SQL and snapshot-specific C# |
+| `Migrations/Testing/` | AppBlocks.Testing | Schema, content and release checks and listings |
+| `Migrations/Tests/` | AppBlocks.Tests | Installer, release and schema-check tests |
+| `tests/AppBlocks.Tests/` | Core and reports tests | The reports project links `BlockPages.cs`, `LocalDbFactAttribute.cs` and `RestrictedSqlServer.cs` |
+| `docs/business-rules.md` | AppBlocks | Embedded guide for the backoffice Business rules tab. `AntiSpamTests` also reads its examples. |
+
+The backoffice Settings views and common management API client live in `wwwroot/App_Plugins/AppBlocks/`. Editors for data source and API nodes live in `DataSourceAuthoring/`. `ApplicationBlocks/` holds public runtime scripts, block pickers, previews and vendored assets. The reports project contributes modules to that same URL.
+
 ### Backoffice screens
 
 Each Settings tab is a `workspaceView` manifest conditioned on `AppBlocks.Workspace`, and companions register views of their own. Management requests go through `umbHttpClient`, so Umbraco handles authentication and the application's base URL. A link into a backoffice section starts from `backofficePath`, exported by `App_Plugins/AppBlocks/api.js`. A repository shares the picker catalogue for 30 seconds for each authentication context.
 
 ### Published content lookups
 
-`AppBlockContent.PageAsync`, `ReportAsync` and `FormDefinition.ResolveAsync` await published-content lookups. Call `LoadAsync` on a catalogue, a resource registry, a schedule source collection or an `AppBlocksValidator` before using its synchronous members. Controllers, publishing notifications and rendering do this already. A provider of form resources may implement `IFormResourceProvider.GetResourcesAsync`.
+`AppBlockContent.PageAsync`, `AppBlockContent.BlockAsync`, `ReportBlocks.ResolveAsync` and `FormDefinition.ResolveAsync` await published-content lookups. Call `LoadAsync` on a catalogue, a resource registry, a schedule source collection or an `AppBlocksValidator` before using its synchronous members. Controllers, publishing notifications and rendering do this already. A provider of form classes or published data sources may implement `IFormResourceProvider.GetResourcesAsync`.
 
 Saved block values are read through Umbraco's Block Grid, Block List and Single Block converters. A form's Form Interface uses Umbraco's Single Block editor and resolves to one `BlockListItem`.
+
+## Common changes
+
+### Change a block definition
+
+1. Find the definition by alias in `Migrations/1.0.0-Current/<package>/Schema/ContentTypes/` or `DataTypes/`. Keep existing keys. For a new property on a field block, use the neighboring property's data type and tab as a guide. For a new `suffix` property on `appText`, for example, derive the key with `BlockDefinitionKeys.Key("appText:suffix")`.
+2. Copy the edited file to the matching path under `1.0.0-Base` while both snapshots represent the first release. For a new block, register its alias and preview entry in the owning package and add it to the appropriate Block Grid or Block List data type.
+3. For a field setting, add its alias to `AppBlockField.cs`. Read it in `Views/Partials/ApplicationBlocks/Block.cshtml` and update `ApplicationBlocks/preview-model.js`. Update `runtime.css` if its presentation changes and `AppBlocksValidator.cs` if publishing needs to enforce a constraint.
+4. Run `SchemaCheckTests` for snapshot drift, `NativeBlocksTests` for definition keys, `BlockConditionSchemaTests` for condition properties and `BlockPreviewTests` for the preview alias table. Exercise the changed output with a rendering test such as `ColorPickerTests`. Check the actual preview, tab order and feature guide by hand.
+5. Build and restart the demo. Use **Settings → AppBlocks → Definitions → Reinstall** on a disposable site or enable `AppBlocks:Definitions:UpdateAtStartup` for definitions the site owns in source.
+
+### Add an application setting
+
+1. Put the property and its default on the feature's options class. Follow `TabularOptions.cs` and its binding in `TabularExtensions.cs`. Read the bound option in the operation that enforces it.
+2. Document the full key, units, default and effect in the settings table in `docs/site-integration.md` and in `src/AppBlocks/SettingsSchema/appsettings-schema.AppBlocks.json`. Update the feature guide when users can encounter the limit.
+3. For new runtime UI text, add the ID and English string to `ApplicationBlocks/runtime-text.js`, its French translation to `Localisation/fr.json` and its row to `docs/localisation.md`. `LocalisationTests` checks the IDs, text and placeholders.
+4. Set the key through `BlockSite.BootAsync(configure: builder => builder.Configuration["AppBlocks:Tabular:MaxRows"] = "2")` in a feature test. Exercise both sides of the limit through the feature. Check the settings table, schema and binding together by hand.
+
+### Add an endpoint and its Testing client
+
+1. Map the route beside the feature's other endpoints. For a form write, follow `FormEndpoints` for admission, antiforgery, definition version and master/detail checks. Send the operation through `FormSubmissionService` for validation, processors and persistence.
+2. Add the corresponding method to the feature client in `src/AppBlocks.Testing/`. Reuse its URL and request helpers so the path base, API root, cookies and tokens follow the same protocol. Document the method in the Testing README.
+3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. Check the route, verb, body and response against the client by hand as well.
+4. If the browser calls the endpoint, update the corresponding module under `ApplicationBlocks/` and its browser fixture under `tests/ui/`. Check the rendered action and its backoffice preview. For new action labels, follow the definition and localisation steps above.
 
 ## Who owns the definitions
 
@@ -167,6 +237,24 @@ The installer creates that definition when it is missing and otherwise leaves it
 
 ### Definition keys
 
-`AppBlockSchema.Key` derives each definition's key from its name and a fixed seed, so a definition keeps its key across versions. Changing the seed changes every key.
+`BlockDefinitionKeys.Key` derives keys from a name and a fixed seed. Existing definitions also contain older GUIDs. Preserve a definition's stored key and alias when editing it.
 
 A site that imports definitions before AppBlocks starts can call `SchemaInstaller.EnsureAsync` from a service scope first. The call is safe to repeat and follows the schema migration setting.
+
+## Browser code
+
+The editor uses the three project web roots in `jsconfig.json` to resolve imports across packages. Umbraco supplies the backoffice modules at runtime.
+
+| App_Plugins folder | Where the modules run |
+| --- | --- |
+| `AppBlocks` | Core backoffice settings and Management API helpers. |
+| `ApplicationBlocks` | Public block runtime and shared backoffice editors. The reports companion contributes modules under the same folder. Public entry points import browser-safe modules. |
+| `DataSourceAuthoring`, `AppBlocks.InteractiveReports`, `AppBlocks.Documents` | Feature-specific backoffice editors and previews. These may import the shared backoffice modules. |
+
+Run the pure-module tests with `node --test tests/js/*.test.mjs`.
+
+## Public contracts
+
+Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note to the first section of [the changelog](../CHANGELOG.md). The release workflow uses this section as its notes unless the release specifies its own.
+
+The explicit Oracle attachment round-trip uses `APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION` for a disposable Oracle 12c or newer schema. The store ensures its tables on first use. The test uploads under a unique owner, reads the bytes back and removes the attachment through the store. The normal retention policy applies to its removed data. The existing Oracle 11.2 scenario uses `APPBLOCKS_ORACLE_CONNECTION`.

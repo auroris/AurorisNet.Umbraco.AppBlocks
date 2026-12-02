@@ -1,7 +1,6 @@
 import { runtimeAsset } from "./runtime-assets.mjs";
 import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
-import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,8 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const reportsRoot = process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, "../AurorisNet.InteractiveReports");
-const require = createRequire(resolve(reportsRoot, "package.json"));
-const { chromium } = require("playwright");
+import { chromium } from "@playwright/test";
 const { reportState, hydratedResult } = await import(pathToFileURL(resolve(reportsRoot, "tests/ui/report-state-fixture.js")));
 let browser;
 before(async () => {
@@ -37,6 +35,7 @@ async function mount({ anonymous = true, schema = null, loaded = null, setupNote
                 </template>
             </section>${typeof html === "function" ? html(url) : html}
             <script type="module" src="/sub/App_Plugins/ApplicationBlocks/reports.js"></script></body></html>` });
+        if (path.endsWith("/runtime-text.js")) return route.fulfill(await runtimeAsset(path));
         if (path.includes("/App_Plugins/ApplicationBlocks/")) {
             const name = path.split("/").at(-1);
             return route.fulfill({ contentType: name.endsWith("css") ? "text/css" : "text/javascript", body: await readFile(resolve(root, "src/AppBlocks.InteractiveReports/wwwroot/App_Plugins/ApplicationBlocks", name), "utf8") });
@@ -54,6 +53,19 @@ async function mount({ anonymous = true, schema = null, loaded = null, setupNote
     await page.goto("http://app.test/sub/orders?customer=7");
     return { page, asked, errors };
 }
+
+test("report notices use the page's French translations", async () => {
+    const overrides = { reportSignInNotice: "Connectez-vous pour utiliser ce rapport." };
+    const { page } = await mount({
+        schema: refusal,
+        html: '<script type="application/json" data-appblocks-strings>' + JSON.stringify(overrides) + '</script>',
+    });
+    try {
+        assert.equal(await page.locator(".app-block-signin").innerText(), overrides.reportSignInNotice);
+    } finally {
+        await page.close();
+    }
+});
 
 test("a developer's policy refusing an anonymous visitor shows the block's notice, not the widget's error", async () => {
     for (const status of [401, 403]) {

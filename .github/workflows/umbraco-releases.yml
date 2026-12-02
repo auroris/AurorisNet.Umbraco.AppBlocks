@@ -36,8 +36,10 @@ jobs:
       runs-on: windows-latest
       # The three test projects, built against the release under test.
       test-command: >-
+        dotnet build AppBlocks.slnx -c Release "-p:UmbracoVersion=$env:UMBRACO_RELEASE";
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE };
         foreach ($project in 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.Documents.Tests') {
-        dotnet run --project "tests/$project" "--property:UmbracoVersion=$env:UMBRACO_RELEASE" -- -noLogo;
+        ./tools/test-project.ps1 -Project $project;
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
       releases: ${{ inputs.releases || '' }}
       dry-run: ${{ inputs.dry-run || false }}

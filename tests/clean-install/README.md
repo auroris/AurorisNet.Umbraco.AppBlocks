@@ -24,7 +24,7 @@ The script packs AppBlocks and its two companions into a local feed. The sites r
 1. **core**: AppBlocks alone.
 2. **companions**: AppBlocks with the Interactive Reports and Documents packages.
 
-Each run has new SQLite databases and its own NuGet cache, in an `artifacts/clean-install-*` folder that git ignores. The sites use package references and the template's unchanged startup code, with no other CMS packages.
+Each run has new SQLite databases and its own NuGet cache, in the `appblocks-install-*` system temporary folder printed at startup. The sites use package references and the template's unchanged startup code, with no other CMS packages.
 
 The core site starts with no connection string and no unattended installation. A browser completes the account, telemetry and SQLite steps of Umbraco's installer. The companions site installs unattended. The script fails on a fatal startup error in either site's log.
 

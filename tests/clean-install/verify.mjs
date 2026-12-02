@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,10 +9,9 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const site = resolve(process.env.APPBLOCKS_CLEAN_SITE || resolve(root, 'artifacts/clean-install/site'));
 const snapshots = (await readdir(resolve(root, 'Migrations'))).filter(name => name.endsWith('-Current'));
 assert.equal(snapshots.length, 1);
-const url = process.env.APPBLOCKS_CLEAN_URL || 'http://localhost:5187';
+const url = process.env.APPBLOCKS_CLEAN_URL || 'http://localhost:5189';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(url).hostname), 'Use a disposable local site.');
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { request, chromium } = require('playwright');
+import { request, chromium } from "@playwright/test";
 const settings = JSON.parse(await readFile(resolve(site, 'appsettings.Development.json'), 'utf8'));
 const unattended = existsSync(resolve(site, 'test-account.json'))
   ? JSON.parse(await readFile(resolve(site, 'test-account.json'), 'utf8')) : settings.Umbraco.CMS.Unattended;
@@ -302,7 +300,7 @@ try {
   await page.goto(url + '/umbraco/section/settings/workspace/appblocks/view/setup');
   await page.locator('[data-feature="uploads"]').waitFor();
   await page.getByRole('tab', { name: 'Getting started', exact: true }).click();
-  await page.getByRole('heading', { name: 'From form class to working page', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Choose what the form edits', exact: true }).waitFor();
   if (documents) {
     await page.getByRole('tab', { name: 'Documents', exact: true }).click();
     await page.locator('appblocks-documents-settings').getByRole('heading', { name: 'Documents', exact: true }).waitFor();
@@ -310,7 +308,7 @@ try {
   passed('Native workspace views support direct URLs, form guidance and installed companions');
   await page.getByRole('tab', { name: 'Business rules', exact: true }).click();
   await page.getByRole('heading', { name: 'Business rules for AppBlocks forms', exact: true }).waitFor();
-  assert.match(await page.locator('appblocks-business-rules pre code').first().textContent(), /using AppBlocks\.Forms;/);
+  assert.match(await page.locator('appblocks-business-rules pre code').first().textContent(), /using AurorisNet.AppBlocks\.Forms;/);
   await page.screenshot({ path: resolve(output, stage + '-business-rules.png'), fullPage: true });
   await page.getByRole('navigation', { name: 'Business rules sections' }).getByRole('link', { name: 'Ownership and record status', exact: true }).click();
   assert.equal(await page.locator('appblocks-business-rules').evaluate(element => element.shadowRoot.activeElement?.textContent), 'Ownership and record status');

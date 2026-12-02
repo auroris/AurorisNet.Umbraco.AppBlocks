@@ -1,0 +1,21 @@
+# Working on AppBlocks
+
+AppBlocks is a family of Umbraco 18 packages for .NET 10. Start with [Developing AppBlocks](docs/developing.md) for build commands, test fixtures and the code map. The [README](README.md) links to the feature guides.
+
+- Use Umbraco's services and follow its observable behavior, including quirks. Use custom code where Umbraco does not provide the operation.
+- Search from the repository root with `rg`, Grep or `git ls-files`. Installer and release-check code lives under `Migrations/`. The Uppy and Tom Select bundles in `ApplicationBlocks/` are generated from `tools/`.
+- Until 1.0.0 ships, change installation files in `Migrations/1.0.0-Current` and mirror them in `1.0.0-Base`. Preserve existing definition keys and aliases. Follow the [release procedure](Migrations/README.md) after release.
+- AppHost and RdaoServicePortal build these projects from source. Check their callers when changing a public member. Serialize builds and test runs across checkouts that share the same `bin` and `obj` directories.
+- When an endpoint changes, update its client in `src/AppBlocks.Testing` and exercise it through HTTP. The Testing package is independent of the site's test framework.
+- Follow the [common change checklists](docs/developing.md#common-changes) for definitions, settings and endpoints. Check both the rendered block and its backoffice preview when changing a block's presentation.
+
+## Running tests
+
+```powershell
+dotnet build AppBlocks.slnx
+dotnet test --no-build --project tests/AppBlocks.Tests --filter-class AurorisNet.AppBlocks.Tests.SchemaCheckTests
+```
+
+These projects use xUnit v3 on Microsoft.Testing.Platform. Use `--list-tests` to see fully qualified names. An empty filter fails. Use `--filter-not-trait Category=Site` for the fast loop and `--filter-trait Category=Site` for site tests. SQL Server coverage needs LocalDB. See the [inner loop](docs/developing.md#run-part-of-a-suite) for method filters and explicit tests.
+
+Use `scripts/Invoke-SharedDotnet.ps1` from AurorisNet.Build for builds and test runs that share AppBlocks project outputs. Run the wrapper from the checkout you are building and pass the usual dotnet arguments.
