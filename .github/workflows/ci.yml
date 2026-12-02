@@ -1,6 +1,6 @@
 name: CI
 
-# Tests each pull request on the Umbraco release in Directory.Build.props, and merges a Dependabot update that passes.
+# Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that passes.
 # An update of a package a project under src references ships in the next weekly release.
 on:
   pull_request:
@@ -25,6 +25,7 @@ env:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,10 +50,52 @@ jobs:
           }
       - run: npm ci
       - run: npm test
+      - name: Archive test binaries and generated static assets
+        run: |
+          $outputs = Get-ChildItem src,samples,tests -Directory | ForEach-Object { "$_/obj/Release", "$_/bin/Release" } | Where-Object { Test-Path $_ } | Resolve-Path -Relative
+          tar.exe -cf built-tests.tar @outputs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-tests
+          path: built-tests.tar
+          retention-days: 1
+
+  browser:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            Directory.Build.props
+            AppBlocks.Versions.props
+            **/*.csproj
+
+      - run: dotnet restore tests/AppBlocks.Tests
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-tests
+      - run: tar.exe -xf built-tests.tar
+      - run: npm ci
+      - name: Read the Interactive Reports package version
+        id: reports
+        run: |
+          $project = [xml](Get-Content src/AppBlocks.InteractiveReports/AppBlocks.InteractiveReports.csproj -Raw)
+          $package = $project.SelectSingleNode('//PackageReference[@Include="AurorisNet.InteractiveReports"]')
+          if (!$package.Version) { throw "Missing Interactive Reports package version" }
+          "ref=v$($package.Version)" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: auroris/AurorisNet.InteractiveReports
-          ref: v1.0.4
+          ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
       - name: Build the matching reports widget for the browser fixtures
@@ -66,19 +109,11 @@ jobs:
         env:
           INTERACTIVE_REPORTS_ROOT: test-dependencies/InteractiveReports
           APPBLOCKS_BUILD_CONFIGURATION: Release
-      - name: Archive test binaries and generated static assets
-        run: |
-          $outputs = Get-ChildItem src,samples,tests -Directory | ForEach-Object { "$_/obj/Release", "$_/bin/Release" } | Where-Object { Test-Path $_ } | Resolve-Path -Relative
-          tar.exe -cf built-tests.tar @outputs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: built-tests
-          path: built-tests.tar
-          retention-days: 1
 
   test:
     needs: build
     runs-on: windows-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -114,7 +149,7 @@ jobs:
   # A workflow that runs for Dependabot gets a read-only token unless the job asks for more.
   dependabot:
     name: Merge Dependabot update
-    needs: test
+    needs: [test, browser]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10

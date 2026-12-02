@@ -70,6 +70,7 @@ jobs:
           cache: true
           cache-dependency-path: |
             Directory.Build.props
+            AppBlocks.Versions.props
             **/*.csproj
 
       - name: Choose the version
@@ -80,14 +81,16 @@ jobs:
           bump: ${{ inputs.bump }}
           dry-run: ${{ inputs.dry-run }}
 
-      # The three test projects run on the Umbraco release in Directory.Build.props. The live-database tests need
+      # The three test projects run on the Umbraco release in AppBlocks.Versions.props. The live-database tests need
       # connection strings and run on a developer's machine, as docs/developing.md describes.
       - name: Test
         if: ${{ inputs.test }}
         run: |
           dotnet build AppBlocks.slnx -c Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node --test tests/js/*.test.mjs
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($project in 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.Documents.Tests') {
             ./tools/test-project.ps1 -Project $project
@@ -120,13 +123,10 @@ jobs:
       - name: Read upgrade notes
         id: changelog
         env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
           CUSTOM_NOTES: ${{ inputs.notes }}
         run: |
-          $notes = $env:CUSTOM_NOTES
-          if (!$notes) {
-            $log = Get-Content CHANGELOG.md -Raw
-            $notes = [regex]::Match($log, '(?ms)^## [^\r\n]+\r?\n(.*?)(?=^## |\z)').Groups[1].Value.Trim()
-          }
+          $notes = ./tools/Get-ReleaseNotes.ps1 -Version $env:RELEASE_VERSION -AdditionalNotes $env:CUSTOM_NOTES
           $delimiter = [guid]::NewGuid().ToString()
           "notes<<$delimiter", $notes, $delimiter >> $env:GITHUB_OUTPUT
 
