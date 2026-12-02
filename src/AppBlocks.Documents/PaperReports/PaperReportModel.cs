@@ -1,8 +1,8 @@
 using System.Globalization;
 using Umbraco.Cms.Core.Models.PublishedContent;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 /// <summary>Report-specific Razor templates receive data, never a database connection or SQL.</summary>
 public sealed record PaperReportModel(IPublishedContent Page, IReadOnlyList<DataSourceQueryColumn> Columns,

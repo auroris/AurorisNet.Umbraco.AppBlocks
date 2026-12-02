@@ -1,4 +1,4 @@
-namespace AppBlocks.DocumentOutput;
+namespace AurorisNet.AppBlocks.DocumentOutput;
 
 /// <summary>
 /// Optional server-side document gateway, registered by AppBlocks.Documents. Callers authorize access

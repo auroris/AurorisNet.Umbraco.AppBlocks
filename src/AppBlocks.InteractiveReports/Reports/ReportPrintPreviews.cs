@@ -1,11 +1,11 @@
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DocumentOutput;
 using Microsoft.Extensions.Caching.Memory;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Model;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 // Bounded, short-lived snapshots. A consumed token remains consumed until expiration, including
 // failed or cancelled printer requests: a network error cannot prove that paper was not printed.

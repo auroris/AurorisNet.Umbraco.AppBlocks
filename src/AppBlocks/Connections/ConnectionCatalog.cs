@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 public sealed record ConnectionInfo(string Name, string Label, string Provider, bool IsDefault, bool ReadOnly)
 {
@@ -61,16 +61,20 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
     private SettingsFile<Saved[]>? savedFile;
     /// <summary>connections.json, parsed once per version of the file, so opening a connection or looking up a plan reads no disk.</summary>
     private SettingsFile<Saved[]> SavedFile => savedFile ??= new(() => FilePath, text => (text is null ? [] : JsonSerializer.Deserialize<StoredConnection[]>(text) ?? [])
-        .Select(entry => new Saved(entry, new Lazy<string?>(() => Unprotect(entry.ProtectedValue), LazyThreadSafetyMode.PublicationOnly))).ToArray());
+        .Select(entry => new Saved(entry, new Lazy<string?>(() => Unprotect(entry), LazyThreadSafetyMode.PublicationOnly))).ToArray());
 
     /// <summary>A saved connection and its connection string, decrypted on first use and kept with the parsed file; null when this installation can no longer decrypt it.</summary>
     private sealed record Saved(StoredConnection Entry, Lazy<string?> Value);
 
     /// <summary>Null when the Data Protection keys the value was saved under are gone, as after a key ring change or a connections.json copied from another server.</summary>
-    private string? Unprotect(string value)
+    private string? Unprotect(StoredConnection entry)
     {
-        try { return protector.Unprotect(value); }
-        catch (CryptographicException) { return null; }
+        try { return protector.Unprotect(entry.ProtectedValue); }
+        catch (CryptographicException error)
+        {
+            services?.GetService<ILogger<ConnectionCatalog>>()?.LogWarning(error, "Could not decrypt saved connection {Name}.", entry.Name);
+            return null;
+        }
     }
 
     private static string Unreadable(string name) => $"The saved connection {name} cannot be read: it was saved under Data Protection keys this installation "
@@ -232,7 +236,7 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
                 && !(IsOracle(old.Provider) && IsOracle(provider)))
                 throw new ArgumentException("Enter a connection string for the new database type.");
             var value = string.IsNullOrWhiteSpace(request.ConnectionString)
-                ? Unprotect(old!.ProtectedValue) ?? throw new ArgumentException(Unreadable(old.Name))
+                ? Unprotect(old!) ?? throw new ArgumentException(Unreadable(request.Name))
                 : request.ConnectionString.Trim();
             using var check = Create(provider, Expand(value)); // Validates syntax without writing to the database.
             entries.RemoveAll(c => c.Name.Equals(request.Name, StringComparison.OrdinalIgnoreCase));
@@ -274,7 +278,7 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
         : material.LocalDefault ? LocalDatabaseFiles.Create(material.Value) : Create(material.Provider, material.Value);
 
     internal static DbConnection Create(string provider, string value) => !DatabaseKinds.TryFromProvider(provider, out var kind)
-        ? throw new ArgumentException("Unsupported database type.")
+        ? throw new ArgumentException($"Unsupported database provider {provider}.")
         : kind switch {
             DatabaseDialect.Sqlite => new SqliteConnection(value),
             DatabaseDialect.SqlServer => new SqlConnection(value),

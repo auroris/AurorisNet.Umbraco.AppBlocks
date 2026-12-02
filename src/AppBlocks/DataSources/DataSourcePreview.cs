@@ -1,8 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
+
+internal sealed class SqlPreviewTrace
+{
+    public IReadOnlyList<string> Statement { get; set; } = [];
+}
 
 public sealed record DataSourcePreviewColumn(string Field, string Column, string Kind, bool ReadOnly, bool Required);
 /// <param name="ApplicationNames">The <c>:APP.</c> names the bind variable providers declare, for the editor to give sample values; null when they are not known.</param>
@@ -47,8 +52,9 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
             };
         }
         if (errors.Count > 0) return new([], null, errors);
-        var plan = runtime.Inspect(definition, errors, warnings);
-        if (plan is null || errors.Count > 0) return new([], null, errors.Count > 0 ? errors : ["The data source could not be prepared."]);
+        var trace = new SqlPreviewTrace();
+        var plan = runtime.Inspect(definition, errors, warnings, trace);
+        if (plan is null || errors.Count > 0) return new([], null, errors.Count > 0 ? [.. errors, .. trace.Statement] : ["The data source could not be prepared."]);
         var columns = plan.Columns.Select(c => new DataSourcePreviewColumn(c.Field, c.Column, c.Kind, c.ReadOnly, c.Required)).ToArray();
         // Without a sample, the editor's own facts and the current time, as a request would bind them; parameters and application values bind NULL.
         var current = new BindVariableValues(editor, null, runtime.Now(definition), null);
@@ -71,14 +77,15 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
             }
             return current.Bind(variable, plan.Dialect);
         }
+        trace.Statement = [];
         try
         {
-            var parameters = plan.Parameters();
+            var parameters = plan.Parameters(trace);
             var from = plan.From(parameters, Value);
             var restriction = plan.Restriction?.Render(parameters, Value);
+            var statement = plan.Dialect.Select(from, plan.Columns.Select(c => c.Column), [], restriction, limit: 1);
             await using var connection = await runtime.OpenAsync(definition.Connection, ct);
-            await using var command = parameters.Command(connection, null,
-                plan.Dialect.Select(from, plan.Columns.Select(c => c.Column), [], restriction, limit: 1));
+            await using var command = parameters.Command(connection, null, statement);
             await using var reader = await command.ExecuteReaderAsync(ct);
             Dictionary<string, object?>? row = null;
             if (await reader.ReadAsync(ct))
@@ -94,7 +101,7 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
         }
         catch (Exception error) when (error is System.Data.Common.DbException or DataSourceException)
         {
-            return new(columns, null, [error.Message]);
+            return new(columns, null, [error.Message, .. trace.Statement]);
         }
     }
 }

@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
-using AppBlocks.Schedules;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Schedules;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// Publishing a Schedule block: its sources must exist and carry the expected columns, its settings must be in range,
@@ -70,10 +70,10 @@ public sealed class ScheduleBlockTests
     [Fact]
     public void The_schedule_type_keeps_its_key_and_its_settings_in_order()
     {
-        var key = AppBlockSchema.Key(AppBlockSchema.ScheduleAlias).ToString();
-        var type = new AppBlocks.Setup.AppBlocksSchema(typeof(AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == AppBlockSchema.ScheduleAlias);
+        var key = BlockDefinitionKeys.Key(BlockDefinitionKeys.ScheduleAlias).ToString();
+        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.ScheduleAlias);
         Assert.Equal(key, type.Attribute("Key")!.Value);
-        Assert.Equal(AppBlockSchema.ScheduleAlias, type.Attribute("Alias")!.Value);
+        Assert.Equal(BlockDefinitionKeys.ScheduleAlias, type.Attribute("Alias")!.Value);
         var aliases = type.Element("GenericProperties")!.Elements("GenericProperty").Select(p => p.Element("Alias")!.Value).ToArray();
         Assert.Equal(new[] { ScheduleSettings.HeadingAlias, ScheduleSettings.HelpAlias, ScheduleSettings.RowsSourceAlias, ScheduleSettings.BarsSourceAlias,
             ScheduleSettings.DaysBeforeAlias, ScheduleSettings.DaysAfterAlias, ScheduleSettings.ColumnsAlias, ScheduleSettings.LinkTemplateAlias, "linkPage", ScheduleSettings.HideEmptyRowsAlias, BlockConditions.Visibility, BlockConditions.Security }, aliases);

@@ -1,4 +1,4 @@
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>Who besides Umbraco's Administrators group may use AppBlocks' administration, backing-class editor and database previews.</summary>
 public sealed class AdministratorOptions

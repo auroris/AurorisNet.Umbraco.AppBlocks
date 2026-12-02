@@ -5,11 +5,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.DataSources;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class PublishedDefinitionTests
 {

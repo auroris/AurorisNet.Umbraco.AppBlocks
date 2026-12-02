@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class FormClassTests
 {
@@ -75,7 +75,7 @@ public sealed class FormClassTests
                 values.Field("appSelect", "region", id: "orders.region", columnSpan: 6), values.Field("appSelect", "status", id: "orders.status"),
                 values.Field("appNumber", "amount", id: "orders.amount"), values.Field("appDate", "orderDate", id: "orders.date"),
             ], returnPage: Guid.Parse("3f1d2c4b-0000-4000-8000-000000000001"), actions: new { saveLabel = "Save order" }, values: new { heading = "Order" }, id: "orders.form");
-            values.Place(values.Add(AppBlockSchema.RichTextAlias, id: "orders.intro"), form);
+            values.Place(values.Add(BlockDefinitionKeys.RichTextAlias, id: "orders.intro"), form);
             return values.ToJson();
         }
         var json = Build();
@@ -91,7 +91,7 @@ public sealed class FormClassTests
         Assert.Equal(expected, layout[1]!["areas"]!.AsArray().Select(area => area!["key"]!.GetValue<string>()));
         Assert.Equal(6, layout[1]!["areas"]![0]!["items"]![0]!["columnSpan"]!.GetValue<int>());
         Assert.Throws<ArgumentException>(() => new AppBlockValues().Add("appForm").Place("nowhere"));
-        Assert.Throws<ArgumentException>(() => new AppBlockValues().Field(AppBlockSchema.RichTextAlias, "customer"));
+        Assert.Throws<ArgumentException>(() => new AppBlockValues().Field(BlockDefinitionKeys.RichTextAlias, "customer"));
     }
 
     [Fact]
@@ -102,8 +102,8 @@ public sealed class FormClassTests
             var grid = new AppBlockValues();
             var field = grid.Field("appText", "customer", id: "customer");
             var columns = grid.Add("appFormColumns", id: "columns").Place("left", field);
-            grid.Place(grid.Add(AppBlockSchema.FormRegionAlias, id: "first").Place("content", columns),
-                grid.Add(AppBlockSchema.FormRegionAlias, id: "second"));
+            grid.Place(grid.Add(BlockDefinitionKeys.FormRegionAlias, id: "first").Place("content", columns),
+                grid.Add(BlockDefinitionKeys.FormRegionAlias, id: "second"));
             return grid.ToJson();
         }
 
@@ -118,7 +118,7 @@ public sealed class FormClassTests
         foreach (var (item, type) in new[] { (items[0], "appRegionSettings"), (columns, "appColumnsSettings"), (items[1], "appRegionSettings") })
         {
             Assert.True(settings.Remove(item.GetProperty("settingsKey").GetGuid(), out var row));
-            Assert.Equal(AppBlockSchema.Key(type), row.GetProperty("contentTypeKey").GetGuid());
+            Assert.Equal(BlockDefinitionKeys.Key(type), row.GetProperty("contentTypeKey").GetGuid());
             Assert.Empty(row.GetProperty("values").EnumerateArray());
         }
         Assert.Equal(JsonValueKind.Null, columns.GetProperty("areas")[0].GetProperty("items")[0].GetProperty("settingsKey").ValueKind);
@@ -145,11 +145,11 @@ public sealed class FormClassTests
     {
         var key = Guid.NewGuid(); var configuration = Guid.NewGuid();
         var formInterface = JsonSerializer.Serialize(new {
-            contentData = new[] { new { key = configuration, contentTypeKey = AppBlockSchema.Key("appFormInterface"), values = new[] { new { alias = "resource", value = resource } } } },
+            contentData = new[] { new { key = configuration, contentTypeKey = BlockDefinitionKeys.Key("appFormInterface"), values = new[] { new { alias = "resource", value = resource } } } },
             layout = new Dictionary<string, object> { ["Umbraco.SingleBlock"] = new[] { new { contentKey = configuration } } },
         });
         return JsonSerializer.Serialize(new {
-            contentData = new[] { new { key, contentTypeKey = AppBlockSchema.Key("appForm"), values = new[] { new { alias = "formInterface", value = formInterface } } } },
+            contentData = new[] { new { key, contentTypeKey = BlockDefinitionKeys.Key("appForm"), values = new[] { new { alias = "formInterface", value = formInterface } } } },
             layout = new Dictionary<string, object> { ["Umbraco.BlockGrid"] = new[] { new { contentKey = key } } },
         });
     }

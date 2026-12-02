@@ -1,21 +1,19 @@
 using System.Data.Common;
 using System.Reflection;
-using AppBlocks.Blocks;
-using AppBlocks.Databases;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
 // The public namespace is retained for hosts; the builder configures the whole package.
-namespace AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
+
+namespace AurorisNet.AppBlocks;
 
 public sealed class AppBlocksBuilder
 {
-    private readonly IServiceCollection? services;
     internal int ReadyPublished;
 
-    public AppBlocksBuilder() { }
-
-    internal AppBlocksBuilder(IServiceCollection services) => this.services = services;
     internal Dictionary<string, Func<IServiceProvider, DbConnection>> Connections { get; } = new(StringComparer.OrdinalIgnoreCase);
     internal Dictionary<string, DatabaseDialect> Dialects { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The application databases, apart from their factories: a configured or saved connection string never runs its factory.</summary>
@@ -38,7 +36,7 @@ public sealed class AppBlocksBuilder
     internal HashSet<string> KeySegmentContentTypes { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Keeps a connection name that a companion opens through its own factory, such as the reports store's <c>ReportsDb</c>, from being
+    /// Keeps a connection name that a companion opens through its own factory, from being
     /// saved on the Connections screen, where a saved connection would take the name over.
     /// </summary>
     public AppBlocksBuilder ReserveConnectionName(string name)
@@ -98,6 +96,24 @@ public sealed class AppBlocksBuilder
         return this;
     }
 
+    /// <summary>Allows a block in a grid identified by its stable Umbraco data type key.</summary>
+    public AppBlocksBuilder AllowInBlockGrid(Guid dataTypeKey, string elementTypeAlias, int columnSpan = 12, int rowSpan = 1,
+        string? areaKey = null, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null)
+    {
+        AllowInBlockGrid(dataTypeKey.ToString(), elementTypeAlias, columnSpan, rowSpan, areaKey, settingsElementTypeAlias, columnSpanOptions);
+        BlockGridAllowances[^1] = BlockGridAllowances[^1] with { DataTypeKey = dataTypeKey };
+        return this;
+    }
+
+    /// <summary>Allows a grouped block in a grid identified by its stable Umbraco data type key.</summary>
+    public AppBlocksBuilder AllowInBlockGrid(Guid dataTypeKey, string elementTypeAlias, string blockGroupName, int columnSpan = 12,
+        bool restrictToGroupAreas = false, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null)
+    {
+        AllowInBlockGrid(dataTypeKey.ToString(), elementTypeAlias, blockGroupName, columnSpan, restrictToGroupAreas, settingsElementTypeAlias, columnSpanOptions);
+        BlockGridAllowances[^1] = BlockGridAllowances[^1] with { DataTypeKey = dataTypeKey };
+        return this;
+    }
+
     /// <summary>Adds a page block to a named group so layout areas allowing that group can offer it.</summary>
     public AppBlocksBuilder AllowInBlockGrid(string blockGridDataTypeName, string elementTypeAlias, string blockGroupName)
         => AllowInBlockGrid(blockGridDataTypeName, elementTypeAlias, blockGroupName, 12);
@@ -128,49 +144,6 @@ public sealed class AppBlocksBuilder
         BlockGridAllowances.Add(new(blockListDataTypeName, elementTypeAlias,
             SettingsElementTypeAlias: string.IsNullOrWhiteSpace(settingsElementTypeAlias) ? null : settingsElementTypeAlias));
         return this;
-    }
-
-    private static readonly Type[] ExtensionInterfaces = [
-        typeof(IFormResource),
-        typeof(IFormResourceProvider),
-        typeof(IDataSourceHandler),
-        typeof(IDataSourcePolicy),
-        typeof(IBindVariableProvider),
-        typeof(IAppBlockPlugin),
-    ];
-
-    /// <summary>
-    /// Scans <paramref name="assembly"/> and registers every public, non-abstract implementation of AppBlocks extension interfaces
-    /// (<see cref="IFormResource"/>, <see cref="IFormResourceProvider"/>, <see cref="IDataSourceHandler"/>,
-    /// <see cref="IDataSourcePolicy"/>, <see cref="IBindVariableProvider"/>, <see cref="IAppBlockPlugin"/>) as scoped services,
-    /// skipping any (service, implementation) pair already registered.
-    /// </summary>
-    public AppBlocksBuilder AddExtensionsFromAssembly(Assembly assembly)
-    {
-        ArgumentNullException.ThrowIfNull(assembly);
-        if (services is null)
-            throw new InvalidOperationException("AddExtensionsFromAssembly requires an AppBlocksBuilder created by AddAppBlocks.");
-        RegisterExtensionsFromAssembly(services, assembly);
-        return this;
-    }
-
-    internal static void RegisterExtensionsFromAssembly(IServiceCollection services, Assembly assembly)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(assembly);
-        Type[] types;
-        try { types = assembly.GetExportedTypes(); }
-        catch (ReflectionTypeLoadException error) { types = error.Types.OfType<Type>().Where(t => t.IsPublic).ToArray(); }
-        foreach (var type in types)
-        {
-            if (type.IsAbstract || type.IsInterface || type.ContainsGenericParameters) continue;
-            foreach (var serviceType in ExtensionInterfaces)
-            {
-                if (!serviceType.IsAssignableFrom(type)) continue;
-                if (services.Any(descriptor => descriptor.ServiceType == serviceType && descriptor.ImplementationType == type)) continue;
-                services.AddScoped(serviceType, type);
-            }
-        }
     }
 
     public AppBlocksBuilder AddConnection(string name, Func<IServiceProvider, DbConnection> factory, DatabaseDialect? dialect = null)

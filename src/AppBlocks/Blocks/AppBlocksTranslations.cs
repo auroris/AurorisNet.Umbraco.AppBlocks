@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// An assembly that ships translations of AppBlocks texts: one embedded JSON object of id → text per culture, named

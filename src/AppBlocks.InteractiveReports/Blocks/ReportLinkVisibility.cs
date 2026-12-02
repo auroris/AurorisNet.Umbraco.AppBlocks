@@ -1,6 +1,6 @@
 using Umbraco.Cms.Core.Models.PublishedContent;
 
-namespace AppBlocks.InteractiveReports.Blocks;
+namespace AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
 /// <summary>
 /// Who sees one of a report block's links to its form page, as the block's Create button and Open link settings choose. Without a

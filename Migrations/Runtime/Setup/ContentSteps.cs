@@ -4,7 +4,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>
 /// One change to content an application installed, made once on each site: a block added to a page, a link retargeted, a page
@@ -160,7 +160,7 @@ public sealed partial class ContentStepRunner(IKeyValueService keyValues, ICoreS
 public sealed class ContentPatcher(IContentService contents)
 {
     /// <summary>Applies <paramref name="change"/> to the published and the draft value of one property, and gives the node a new name when asked.</summary>
-    /// <param name="content">The node, as <see cref="IContentService.GetById(Guid)"/> returns it.</param>
+    /// <param name="content">The node returned by the content service.</param>
     /// <param name="property">The property's alias.</param>
     /// <param name="change">
     /// Takes a version's stored value, null when it has none, and returns the value to store, or null to leave that version as it is.

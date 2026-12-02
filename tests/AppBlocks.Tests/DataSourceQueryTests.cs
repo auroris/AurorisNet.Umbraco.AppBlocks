@@ -4,14 +4,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class DataSourceQueryTests : IDisposable
 {
-    private readonly string file = Path.Combine(Directory.CreateTempSubdirectory("query-sources-").FullName, "rows.db");
+    private readonly string file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("query-sources-").FullName, "rows.db");
     private readonly ServiceProvider services;
     private readonly DataSourceRuntime runtime;
     private static readonly DataSourceUser User = new("42", "owner-sid", "pilot", "pilot@example.invalid", ["Pilots"], false);

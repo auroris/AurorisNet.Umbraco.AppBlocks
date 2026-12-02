@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.Data.SqlClient;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A throwaway LocalDB database and a real SQL Server login for it that holds nothing but membership of <c>public</c>:

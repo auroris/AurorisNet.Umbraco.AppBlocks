@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.AccountPickers;
+namespace AurorisNet.AppBlocks.AccountPickers;
 
 public sealed class AccountPickerForm(IEnumerable<AccountPickerBlock> blocks, IDataSourceUserResolver users,
     Func<string, IAccountPickerProvider> providerFor) : IFormSubmissionProcessor

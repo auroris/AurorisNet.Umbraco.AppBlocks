@@ -1,19 +1,19 @@
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>A package's generated nodes, kept current by <see cref="OwnedNodeInstaller"/>: created, left alone, updated when the definition changes.</summary>
 [Collection("Standalone Umbraco")]
 public sealed class OwnedNodeTests
 {
-    private static readonly Guid ListKey = AppBlockSchema.Key("owned-node-test:customers");
+    private static readonly Guid ListKey = BlockDefinitionKeys.Key("owned-node-test:customers");
 
     private static OwnedNode Customers(string sql) => new(ListKey, "Customers", PublishedDataCatalog.ListAlias, new Dictionary<string, object?> {
-        ["alias"] = "owned.customers", ["connection"] = AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, ["sql"] = sql,
+        ["alias"] = "owned.customers", ["connection"] = AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, ["sql"] = sql,
         ["valueColumn"] = "ORDER_ID", ["displayColumn"] = "CUSTOMER", ["maximumRows"] = "100",
     });
 
@@ -80,7 +80,7 @@ public sealed class OwnedNodeTests
         var unnamed = new Dictionary<string, object?>(first.Values) { ["connection"] = null };
         var list = With(services => services.GetRequiredService<PublishedDataCatalog>().ReadList(Guid.NewGuid(), "Customers", alias => unnamed.GetValueOrDefault(alias), errors));
         Assert.True(list is not null, string.Join(" ", errors));
-        Assert.Equal(AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, list.DataSource.Connection);
+        Assert.Equal(AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, list.DataSource.Connection);
         // Its access is Public unless the list chooses Not public; Specific groups needs read groups a list cannot name.
         Assert.Equal(DataSourceAccess.Public, list.DataSource.Access);
         ListOfValuesDefinition? WithAccess(string access, List<string> problems) => With(services => services.GetRequiredService<PublishedDataCatalog>()

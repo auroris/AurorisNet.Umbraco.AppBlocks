@@ -1,6 +1,6 @@
-using AppBlocks.Authentication;
-using AppBlocks.Connections;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +8,7 @@ using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Web.Common.Authorization;
 
-namespace AppBlocks.Management;
+namespace AurorisNet.AppBlocks.Management;
 
 /// <summary>
 /// The Settings screens' connections and database setup. The guide, the connection list, the database types and whether the User is an
@@ -51,6 +51,20 @@ public sealed class AppBlocksSettingsController(ConnectionCatalog connections, C
     [HttpGet("database-kinds")]
     public IActionResult Kinds() => Ok(DatabaseKinds.All.Select(kind => new { provider = kind.ProviderName(), name = kind.DisplayName() }));
 
+    private IActionResult ProviderProblem(Exception error, string summary, string? connectionString = null, string? name = null)
+    {
+        // A malformed stored connection can itself be the cause of the failure.
+        if (string.IsNullOrWhiteSpace(connectionString) && !string.IsNullOrWhiteSpace(name))
+        {
+            try { connectionString = connections.ForCompilation(name)?.ConnectionString; }
+            catch (Exception lookupError) when (lookupError is not OperationCanceledException)
+            { connectionString = null; }
+        }
+        HttpContext.RequestServices.GetRequiredService<ILogger<AppBlocksSettingsController>>()
+            .LogWarning("Database operation failed ({ProviderException}).", error.GetBaseException().GetType().Name);
+        return Problem($"{summary} {DatabaseProviderError.Describe(error, connectionString)}", statusCode: 422);
+    }
+
     [HttpGet("tables")]
     [Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
     public async Task<IActionResult> Tables(string connection = ConnectionCatalog.ApplicationConnection, CancellationToken ct = default)
@@ -58,7 +72,7 @@ public sealed class AppBlocksSettingsController(ConnectionCatalog connections, C
         Response.Headers.CacheControl = "no-store";
         try { return Ok(await tables.ListAsync(connection, ct)); }
         catch (Exception error) when (error is not OperationCanceledException)
-        { return Problem("The database tables could not be read. Check the connection and its database permissions.", statusCode: 422); }
+        { return ProviderProblem(error, "The database tables could not be read.", name: connection); }
     }
 
     /// <summary>Where each feature's own tables stand. Looking changes nothing in any database.</summary>
@@ -99,7 +113,7 @@ public sealed class AppBlocksSettingsController(ConnectionCatalog connections, C
         Response.Headers.CacheControl = "no-store";
         try { await connections.TestAsync(request, ct); return Ok(new { message = "Connection successful." }); }
         catch (DatabaseDrivers.MissingDriverException error) { return Problem(error.Message, statusCode: 422); }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        { return Problem("Connection failed or timed out. Check the database type, connection string, network access and database permissions.", statusCode: 422); }
+        catch (Exception error) when (!ct.IsCancellationRequested)
+        { return ProviderProblem(error, "Connection failed or timed out.", request.ConnectionString, request.Name); }
     }
 }

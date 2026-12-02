@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>What a companion's block plugin declares, and what AppBlocks does with each answer.</summary>
 public sealed class PluginBlockTests
@@ -20,8 +20,8 @@ public sealed class PluginBlockTests
         var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
         await validator.LoadAsync();
         var page = BlockPages.ContentBlocksForm();
-        var block = page["contentData"]!.AsArray().First(item => item!["contentTypeKey"]!.GetValue<string>() == AppBlockSchema.Key(AppBlockSchema.HtmlAlias).ToString())!;
-        block["contentTypeKey"] = AppBlockSchema.Key("testPlugin").ToString();
+        var block = page["contentData"]!.AsArray().First(item => item!["contentTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias).ToString())!;
+        block["contentTypeKey"] = BlockDefinitionKeys.Key("testPlugin").ToString();
         var errors = validator.Validate(page.ToJsonString());
         if (requiresUser) Assert.Contains(errors, error => error.Contains("cannot be nested"));
         else Assert.Empty(errors);

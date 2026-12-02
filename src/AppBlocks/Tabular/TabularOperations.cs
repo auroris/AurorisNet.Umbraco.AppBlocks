@@ -1,10 +1,11 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tabular;
+namespace AurorisNet.AppBlocks.Tabular;
 
 /// <summary>Shared validation and presentation of tabular rows, independent of the endpoint serving them.</summary>
 internal static class TabularOperations

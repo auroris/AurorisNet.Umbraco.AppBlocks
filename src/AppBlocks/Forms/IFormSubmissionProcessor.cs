@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 /// <summary>
 /// A companion's server-side validation and canonical values for blocks in a published form.
@@ -31,7 +31,7 @@ public static class FormValidationExtensions
     private sealed class Validation(string resource, Func<JsonElement, FormExecutionContext, FormResult?> validate) : IFormSubmissionProcessor
     {
         public Task<FormSubmissionValues> ProcessAsync(FormDefinition form, JsonElement values, FormRecord? stored, FormExecutionContext context, CancellationToken ct)
-            => Task.FromResult(new FormSubmissionValues(values, string.Equals(form.Resource.Alias, resource, StringComparison.OrdinalIgnoreCase)
+            => Task.FromResult(new FormSubmissionValues(values, string.Equals(form.Resource.Alias, resource, StringComparison.Ordinal)
                 ? validate(values, context) : null));
     }
 }

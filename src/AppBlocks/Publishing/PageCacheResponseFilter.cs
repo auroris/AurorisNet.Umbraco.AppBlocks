@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 
-namespace AppBlocks.Publishing;
+namespace AurorisNet.AppBlocks.Publishing;
 
 /// <summary>
 /// Prevents Razor output from reaching the client when a layout returns Not Modified through

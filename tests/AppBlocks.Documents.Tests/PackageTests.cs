@@ -1,9 +1,9 @@
 using System.Xml.Linq;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Documents.PaperReports;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.Documents.PaperReports;
+using AurorisNet.AppBlocks.DocumentOutput;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class PackageTests
 {

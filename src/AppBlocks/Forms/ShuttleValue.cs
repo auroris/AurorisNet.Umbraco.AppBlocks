@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 /// <summary>An ordered selection as one CSV record, with no line breaks or empty/duplicate item keys.</summary>
 public static class ShuttleValue

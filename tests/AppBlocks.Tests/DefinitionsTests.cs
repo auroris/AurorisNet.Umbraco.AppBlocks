@@ -1,13 +1,17 @@
+using Umbraco.Cms.Core.HealthChecks;
+using AurorisNet.AppBlocks.Databases;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppBlocks.Api;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Setup;
-using AppBlocks.Tabular;
+using System.Text.Json.Nodes;
+using AurorisNet.AppBlocks.Api;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Setup;
+using AurorisNet.AppBlocks.Tabular;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
@@ -15,7 +19,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The definitions on a site over time. Reinstall resets every
@@ -26,6 +30,78 @@ public sealed class DefinitionsTests
 {
     private const string Api = "/umbraco/management/api/v1/appblocks/definitions";
     private static readonly Guid FormsContainerGrid = Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99");
+
+    [Fact]
+    public async Task Umbraco_discovers_the_AppBlocks_health_check_and_inspects_the_installed_site()
+    {
+        await using var site = await BlockSite.StartAsync();
+        using var scope = site.CreateScope();
+        var checks = scope.ServiceProvider.GetRequiredService<HealthCheckCollection>();
+        var check = Assert.Single(checks.OfType<AppBlocksHealthCheck>());
+        var statuses = (await check.GetStatusAsync()).ToArray();
+        foreach (var section in new[] { "Connections", "Definitions", "Published data sources", "Anti-spam", "C# code" })
+        {
+            var status = Assert.Single(statuses, item => item.Message?.StartsWith(section + ":") == true);
+            Assert.NotEqual(StatusResultType.Error, status.ResultType);
+        }
+    }
+
+    [Fact]
+    public async Task DI_BlockGridAllowance_wires_settings_columnSpans_BlockList_and_publishes_AppBlocksReadyNotification_once()
+    {
+        var readyCount = 0;
+        await using var site = await BlockSite.BootAsync(configure: builder =>
+        {
+            builder.Services.AddSingleton(new BlockGridAllowance("Custom grid", "customCard",
+                SettingsElementTypeAlias: "customCardSettings", ColumnSpanOptions: [12, 6, 4]));
+            builder.Services.AddSingleton(new BlockGridAllowance("Custom list", "customCard",
+                SettingsElementTypeAlias: "customCardSettings"));
+            builder.Services.AddSingleton<INotificationAsyncHandler<AppBlocksReadyNotification>>(
+                new ReadyCounter(() => Interlocked.Increment(ref readyCount)));
+        });
+        using var scope = site.CreateScope();
+        var services = scope.ServiceProvider;
+        var types = services.GetRequiredService<IContentTypeService>();
+        for (var i = 0; i < 100 && types.Get(DataSourceSchema.SqlAlias) is null; i++) await Task.Delay(100);
+        Assert.Equal(1, Volatile.Read(ref readyCount));
+
+        var dataTypes = services.GetRequiredService<IDataTypeService>();
+        var serializer = services.GetRequiredService<IConfigurationEditorJsonSerializer>();
+        var strings = services.GetRequiredService<IShortStringHelper>();
+        var editors = services.GetRequiredService<PropertyEditorCollection>();
+
+        var gridEditor = editors.Single(e => e.Alias == Constants.PropertyEditors.Aliases.BlockGrid);
+        var listEditor = editors.Single(e => e.Alias == Constants.PropertyEditors.Aliases.BlockList);
+        var grid = new DataType(gridEditor, serializer) { Key = Guid.NewGuid(), Name = "Custom grid", EditorUiAlias = "Umb.PropertyEditorUi.BlockGrid",
+            ConfigurationData = gridEditor.GetConfigurationEditor().FromDatabase("""{"gridColumns":12,"blocks":[]}""", serializer) };
+        var list = new DataType(listEditor, serializer) { Key = Guid.NewGuid(), Name = "Custom list", EditorUiAlias = "Umb.PropertyEditorUi.BlockList",
+            ConfigurationData = listEditor.GetConfigurationEditor().FromDatabase("""{"blocks":[]}""", serializer) };
+        Assert.True((await dataTypes.CreateAsync(grid, Constants.Security.SuperUserKey)).Success);
+        Assert.True((await dataTypes.CreateAsync(list, Constants.Security.SuperUserKey)).Success);
+
+        var card = new ContentType(strings, -1) { Key = Guid.NewGuid(), Alias = "customCard", Name = "Custom card", IsElement = true };
+        Assert.True((await types.CreateAsync(card, Constants.Security.SuperUserKey)).Success);
+
+        // Before settings type exists, block is added without settingsElementTypeKey, with all ColumnSpanOptions.
+        JsonObject Config(IDataEditor editor, Guid key) => JsonNode.Parse(editor.GetConfigurationEditor().ToDatabase(dataTypes.GetAsync(key).GetAwaiter().GetResult()!.ConfigurationData, serializer))!.AsObject();
+        var gridBlock = Assert.Single(Config(gridEditor, grid.Key)["blocks"]!.AsArray())!.AsObject();
+        Assert.Equal([12, 6, 4], gridBlock["columnSpanOptions"]!.AsArray().Select(o => o!["columnSpan"]!.GetValue<int>()).ToArray());
+        Assert.Null(gridBlock["settingsElementTypeKey"]);
+        var listBlock = Assert.Single(Config(listEditor, list.Key)["blocks"]!.AsArray())!.AsObject();
+        Assert.Equal(card.Key.ToString(), listBlock["contentElementTypeKey"]!.GetValue<string>());
+        Assert.Null(listBlock["settingsElementTypeKey"]);
+
+        // Saving the settings element type later idempotently wires settingsElementTypeKey on existing blocks!
+        var cardSettings = new ContentType(strings, -1) { Key = Guid.NewGuid(), Alias = "customCardSettings", Name = "Custom card settings", IsElement = true };
+        Assert.True((await types.CreateAsync(cardSettings, Constants.Security.SuperUserKey)).Success);
+        Assert.Equal(cardSettings.Key.ToString(), Assert.Single(Config(gridEditor, grid.Key)["blocks"]!.AsArray())!["settingsElementTypeKey"]!.GetValue<string>());
+        Assert.Equal(cardSettings.Key.ToString(), Assert.Single(Config(listEditor, list.Key)["blocks"]!.AsArray())!["settingsElementTypeKey"]!.GetValue<string>());
+    }
+
+    private sealed class ReadyCounter(Action onReady) : INotificationAsyncHandler<AppBlocksReadyNotification>
+    {
+        public Task HandleAsync(AppBlocksReadyNotification notification, CancellationToken cancellationToken) { onReady(); return Task.CompletedTask; }
+    }
 
     [Fact]
     public async Task A_reinstall_resets_the_definitions_while_the_site_keeps_its_content()
@@ -53,6 +129,7 @@ public sealed class DefinitionsTests
         var form = types.Get("appForm")!;
         var formId = form.Id;
         var headingKey = form.PropertyTypes.Single(p => p.Alias == "heading").Key;
+        form.Alias = "siteRenamedForm";
         form.Name = "Site form";
         form.PropertyTypes.Single(p => p.Alias == "heading").Name = "Site heading";
         form.AddPropertyType(new PropertyType(strings, (await dataTypes.GetAsync(form.PropertyTypes.Single(p => p.Alias == "heading").DataTypeKey))!) { Alias = "siteExtra", Name = "Site extra" }, "configuration");
@@ -86,7 +163,7 @@ public sealed class DefinitionsTests
         using (var actual = JsonDocument.Parse(JsonSerializer.Serialize(gridAfter.ConfigurationData)))
             Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
         Assert.Contains(types.Get(DataSourceSchema.RootAlias)!.AllowedContentTypes!, child => child.Alias == DataSourceSchema.SqlAlias);
-        foreach (var definition in services.GetServices<AppBlocksSchema>().DistinctBy(s => s.Assembly).SelectMany(s => s.Definitions("ContentTypes")))
+        foreach (var definition in services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).SelectMany(s => s.Definitions("ContentTypes")))
             Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value))!.ListView);
 
         // The site's content and its own type, which uses the package's grid, are as they were, and the page still works.
@@ -106,7 +183,7 @@ public sealed class DefinitionsTests
     {
         // The site keeps its own version of the Forms container grid, as a host that imports that data type with its own blocks does.
         await using var site = await BlockSite.BootAsync(configure: builder =>
-            ((AppBlocks.Connections.AppBlocksBuilder)builder.Services.Single(d => d.ServiceType == typeof(AppBlocks.Connections.AppBlocksBuilder)).ImplementationInstance!)
+            ((AurorisNet.AppBlocks.AppBlocksBuilder)builder.Services.Single(d => d.ServiceType == typeof(AurorisNet.AppBlocks.AppBlocksBuilder)).ImplementationInstance!)
                 .SiteOwnsDefinition(FormsContainerGrid));
         using var scope = site.CreateScope();
         var services = scope.ServiceProvider;
@@ -118,7 +195,7 @@ public sealed class DefinitionsTests
         // The installer as a site that sets AppBlocks:Definitions:UpdateAtStartup has it.
         var updating = ActivatorUtilities.CreateInstance<SchemaInstaller>(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [SchemaInstaller.UpdateSetting] = "true" }).Build());
-        var schema = services.GetServices<AppBlocksSchema>().DistinctBy(s => s.Assembly).Single();
+        var schema = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).Single();
         var declared = schema.Definitions("ContentTypes").Concat(schema.Definitions("DataTypes")).Count();
         async Task<DefinitionsPackage> StatusAsync() => Assert.Single((await installer.StatusAsync(default)).Packages);
         async Task RenameAsync(string alias, string name)
@@ -249,7 +326,7 @@ public sealed class DefinitionsTests
         var contentFolders = services.GetRequiredService<IContentTypeContainerService>();
         var dataFolders = services.GetRequiredService<IDataTypeContainerService>();
         await WaitForInstallAsync(types);
-        var schema = services.GetServices<AppBlocksSchema>().DistinctBy(s => s.Assembly).Single();
+        var schema = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).Single();
         var declared = schema.Definitions("ContentTypes").Concat(schema.Definitions("DataTypes")).Count();
         using var administrator = await bare.SignInAsAdministratorAsync();
         var installer = services.GetRequiredService<SchemaInstaller>();
@@ -281,7 +358,7 @@ public sealed class DefinitionsTests
     public async Task A_registered_element_is_allowed_in_the_named_Block_Grid_once_both_are_there()
     {
         await using var site = await BlockSite.BootAsync(configure: builder => {
-            var appBlocks = (AppBlocks.Connections.AppBlocksBuilder)builder.Services.Single(d => d.ServiceType == typeof(AppBlocks.Connections.AppBlocksBuilder)).ImplementationInstance!;
+            var appBlocks = (AurorisNet.AppBlocks.AppBlocksBuilder)builder.Services.Single(d => d.ServiceType == typeof(AurorisNet.AppBlocks.AppBlocksBuilder)).ImplementationInstance!;
             appBlocks.AllowInBlockGrid("Site grid", "siteNotice", columnSpan: 6).AllowInBlockGrid("Site grid", "siteBanner", areaKey: "main")
                 .AllowInBlockGrid("No such grid", "siteNotice");
         });
@@ -330,7 +407,7 @@ public sealed class DefinitionsTests
         changed.ConfigurationData = editor.GetConfigurationEditor().FromDatabase(configuration.ToJsonString(), serializer);
         Assert.True((await dataTypes.UpdateAsync(changed, Constants.Security.SuperUserKey)).Success);
         await ActivatorUtilities.CreateInstance<BlockGridAllowances>(services).ApplyAsync(
-            services.GetRequiredService<AppBlocks.Connections.AppBlocksBuilder>().BlockGridAllowances, default);
+            services.GetRequiredService<AurorisNet.AppBlocks.AppBlocksBuilder>().BlockGridAllowances, default);
         Assert.Equal("Site's own label", Assert.Single(Blocks(notice.Key))["label"]!.GetValue<string>());
         Assert.Single(Blocks(banner.Key));
         Assert.Equal(3, Configuration()["blocks"]!.AsArray().Count);

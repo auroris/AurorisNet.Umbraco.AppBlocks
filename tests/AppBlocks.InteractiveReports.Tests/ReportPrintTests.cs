@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.DocumentOutput;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Client.FileDownload;
 using InteractiveReport.Core.Execution;
@@ -17,7 +17,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class ReportPrintTests
 {
@@ -122,7 +122,7 @@ public sealed class ReportPrintTests
             Assert.Contains(css, preview.GetProperty("html").GetString());
             Assert.Equal(HttpStatusCode.OK, (await site.Submit(preview)).StatusCode);
             Assert.Equal(paper.ToUpperInvariant(), site.Gateway.Last!.Options!.PageSize!.Name!.ToUpperInvariant());
-            Assert.Equal(AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone, site.Gateway.Last.Options.TimeZone);
+            Assert.Equal(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone, site.Gateway.Last.Options.TimeZone);
             Assert.False(string.IsNullOrEmpty(site.Gateway.Last.Options.Locale));
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await site.Client.PostAsJsonAsync("/api/reports/orders/print/preview", site.Request("all", "Folio"))).StatusCode);

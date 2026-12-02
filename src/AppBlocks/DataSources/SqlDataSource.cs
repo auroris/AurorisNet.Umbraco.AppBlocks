@@ -1,12 +1,13 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// A published <c>sqlDataSource</c> node as a form resource, so the form endpoints, antiforgery, concurrency
@@ -29,6 +30,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     private DataSourcePlan? Ready => HandlerProblem is null ? Entry.Plan : null;
 
     public DataSourceDefinition Definition => definition;
+    public Guid? ResourceKey => definition.Key;
     /// <summary>Whether anonymous reads can reach the policies, subject to the calling page and owning record's access.</summary>
     public bool AllowsAnonymousRead => CanRead(DataSourceUser.Anonymous);
     /// <summary>What :APP. binds, which the providers answer once per request, so every row of a save sees the same answer; nothing without a provider, as in a test.</summary>
@@ -415,12 +417,12 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     }
 
     /// <summary>What a form shows of the values a class left: each in its field's JSON shape. A name that is not a field is an error.</summary>
-    private static Dictionary<string, object?> Shown(DataSourcePlan plan, IDictionary<string, object?> values)
+    private Dictionary<string, object?> Shown(DataSourcePlan plan, IDictionary<string, object?> values)
     {
         var shown = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var (alias, value) in values)
         {
-            var column = plan.Field(alias) ?? throw new DataSourceException($"The backing class set {alias}, which is not a field of the data source.");
+            var column = plan.Field(alias) ?? throw HandlerError(new DataSourceException($"The backing class set {alias}, which is not a field of the data source."));
             shown[column.Field] = FieldValues.ToJson(Canonical(plan, column, value));
         }
         return shown;
@@ -431,16 +433,16 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     /// checked by its field's rules, as a submitted value is; a field it removed is left out. A class may write a read-only field of
     /// the written table, never an audit column or a column the table does not let anyone write.
     /// </summary>
-    private static Dictionary<PlanColumn, object?> Written(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> before,
+    private Dictionary<PlanColumn, object?> Written(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> before,
         IReadOnlyDictionary<string, object?> shown, IDictionary<string, object?> after)
     {
         var row = new Dictionary<PlanColumn, object?>();
         foreach (var (alias, value) in after)
         {
-            var column = plan.Field(alias) ?? throw new DataSourceException($"The backing class set {alias}, which is not a field of the data source.");
+            var column = plan.Field(alias) ?? throw HandlerError(new DataSourceException($"The backing class set {alias}, which is not a field of the data source."));
             if (before.TryGetValue(column, out var kept) && shown.TryGetValue(alias, out var original) && Equals(original, value)) { row[column] = kept; continue; }
             if (column.Target is not { Computed: false, RowVersion: false } || plan.IsAudit(column))
-                throw new DataSourceFieldException(column.Field, "The backing class cannot set this field: the database or the engine fills it.");
+                throw HandlerError(new DataSourceFieldException(column.Field, "The backing class cannot set this field: the database or the engine fills it."));
             var canonical = Canonical(plan, column, value);
             if (canonical is not null && !FieldValues.Check(canonical, column, out var error)) throw new DataSourceFieldException(column.Field, error!);
             row[column] = canonical;
@@ -448,10 +450,10 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         return row;
     }
 
-    private static object? Canonical(DataSourcePlan plan, PlanColumn column, object? value)
+    private object? Canonical(DataSourcePlan plan, PlanColumn column, object? value)
     {
         var canonical = FieldValues.FromValue(value is JsonElement json ? JsonValue(json) : value, column.Kind, out var valid, plan.Definition.DateTimes);
-        if (!valid) throw new DataSourceFieldException(column.Field, "The backing class set a value this field cannot hold.");
+        if (!valid) throw HandlerError(new DataSourceFieldException(column.Field, "The backing class set a value this field cannot hold."));
         return canonical;
     }
 
@@ -463,13 +465,19 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         _ => json.GetRawText(),
     };
 
+    private T HandlerError<T>(T error) where T : Exception
+    {
+        runtime.Logger.LogError(error, "Backing class {Class} ({Handler}) violated the contract of data source {Alias}.", Handler?.GetType().FullName, definition.Handler, definition.Alias);
+        return error;
+    }
+
     /// <summary>The key of a row the class wrote itself: the key it returned, or the key fields of the row when it returned none.</summary>
-    private static object?[] HandledKey(DataSourcePlan plan, DataSourceOutcome outcome, IReadOnlyDictionary<PlanColumn, object?> row)
+    private object?[] HandledKey(DataSourcePlan plan, DataSourceOutcome outcome, IReadOnlyDictionary<PlanColumn, object?> row)
     {
         if (outcome.Key is { } key)
-            return TryParseKey(plan, key, out var keys) ? keys : throw new DataSourceException($"The backing class returned '{key}', which is not a key of the data source.");
+            return TryParseKey(plan, key, out var keys) ? keys : throw HandlerError(new DataSourceException($"The backing class returned '{key}', which is not a key of the data source."));
         if (plan.Keys.All(k => row.GetValueOrDefault(k) is not null)) return plan.Keys.Select(k => row[k]).ToArray();
-        throw new DataSourceException("The backing class wrote the row without returning its key.");
+        throw HandlerError(new DataSourceException("The backing class wrote the row without returning its key."));
     }
 
     /// <summary>A definition whose schema cannot be read right now; the plan is retried after a few seconds.</summary>

@@ -1,10 +1,10 @@
 using System.Net;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class SearchSelectTests
@@ -40,7 +40,7 @@ public sealed class SearchSelectTests
             var one = BlockPages.Blocks(blocks, "appTextArea").Single();
             foreach (var block in new[] { many, one })
             {
-                block["contentTypeKey"] = AppBlockSchema.Key(AppBlockSchema.SearchSelectAlias).ToString();
+                block["contentTypeKey"] = BlockDefinitionKeys.Key(BlockDefinitionKeys.SearchSelectAlias).ToString();
                 BlockPages.SetValue(block, "listOfValues", "items");
                 if (freeText) BlockPages.SetValue(block, AppBlockField.FreeTextAlias, "1");
             }
@@ -48,7 +48,7 @@ public sealed class SearchSelectTests
             BlockPages.SetValue(many, AppBlockField.MaxOptionsAlias, "0");
             // Region gets its suggestions from the resource rather than the published list.
             var region = BlockPages.Blocks(blocks, "appSelect").Single(b => BlockPages.Value(b, "field")!.ToString() == "region");
-            region["contentTypeKey"] = AppBlockSchema.Key(AppBlockSchema.SearchSelectAlias).ToString();
+            region["contentTypeKey"] = BlockDefinitionKeys.Key(BlockDefinitionKeys.SearchSelectAlias).ToString();
             if (freeText) BlockPages.SetValue(region, AppBlockField.FreeTextAlias, "1");
             formKey = Guid.Parse(BlockPages.Blocks(blocks, "appForm").Single()["key"]!.ToString());
             var page = contents.Create("Searchable choices", contents.GetById(BlockSite.FormPageKey)!.ParentId, BlockSite.PageAlias);
@@ -92,24 +92,24 @@ public sealed class SearchSelectTests
     [Fact]
     public void Only_a_single_selection_can_bind_to_a_numeric_field()
     {
-        Assert.True(AppBlocksValidator.Compatible(AppBlockSchema.SearchSelectAlias, new("id", "Id", "number"), true));
-        Assert.False(AppBlocksValidator.Compatible(AppBlockSchema.SearchSelectAlias, new("ids", "Ids", "number"), true, true));
-        Assert.False(AppBlocksValidator.Compatible(AppBlockSchema.SearchSelectAlias, new("ids", "Ids", "number"), true, true, true));
-        Assert.True(AppBlocksValidator.Compatible(AppBlockSchema.SearchSelectAlias, new("unit", "Unit", "text"), false, false, true));
+        Assert.True(AppBlocksValidator.Compatible(BlockDefinitionKeys.SearchSelectAlias, new("id", "Id", "number"), true));
+        Assert.False(AppBlocksValidator.Compatible(BlockDefinitionKeys.SearchSelectAlias, new("ids", "Ids", "number"), true, true));
+        Assert.False(AppBlocksValidator.Compatible(BlockDefinitionKeys.SearchSelectAlias, new("ids", "Ids", "number"), true, true, true));
+        Assert.True(AppBlocksValidator.Compatible(BlockDefinitionKeys.SearchSelectAlias, new("unit", "Unit", "text"), false, false, true));
     }
 
     [Fact]
     public void Negative_max_options_is_rejected_by_validator()
     {
         var blocks = BlockPages.Empty();
-        var field = BlockPages.Add(blocks, AppBlockSchema.SearchSelectAlias, ("field", "customer"), (AppBlockField.MaxOptionsAlias, "-1"));
+        var field = BlockPages.Add(blocks, BlockDefinitionKeys.SearchSelectAlias, ("field", "customer"), (AppBlockField.MaxOptionsAlias, "-1"));
         BlockPages.Layout(blocks).Add(BlockPages.FormBlock(blocks, "test.search", [field], []));
-        var resource = TestStubs.Stub<AppBlocks.Forms.IFormResource>((m, _) => m.Name switch {
+        var resource = TestStubs.Stub<AurorisNet.AppBlocks.Forms.IFormResource>((m, _) => m.Name switch {
             "get_Alias" => "test.search",
-            "get_Fields" => (IReadOnlyList<AppBlocks.Forms.FormField>)[new("customer", "Customer", "text", Choices: [new("a", "A")])],
+            "get_Fields" => (IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField>)[new("customer", "Customer", "text", Choices: [new("a", "A")])],
             _ => null,
         });
-        var validator = new AppBlocksValidator(new AppBlocks.Forms.FormResourceRegistry([resource], []));
+        var validator = new AppBlocksValidator(new AurorisNet.AppBlocks.Forms.FormResourceRegistry([resource], []));
         Assert.Contains(validator.Validate(blocks.ToJsonString()), e => e.Contains("maximum visible choices", StringComparison.OrdinalIgnoreCase));
         BlockPages.SetValue(blocks["contentData"]!.AsArray().Single(b => b!["key"]!.GetValue<string>() == field["contentKey"]!.GetValue<string>())!, AppBlockField.MaxOptionsAlias, "0");
         Assert.Empty(validator.Validate(blocks.ToJsonString()));

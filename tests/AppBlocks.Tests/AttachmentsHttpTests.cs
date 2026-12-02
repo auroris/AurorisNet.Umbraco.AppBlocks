@@ -5,12 +5,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// Record attachments on a real site with AppBlocks alone: an Orders form's block through /api/attachments as a member, every
@@ -24,6 +24,7 @@ public sealed class AttachmentsHttpTests
     {
         await using var site = await BlockSite.StartAsync();
         await site.WaitForPublishedAsync(BlockSite.FormPageKey);
+        await ClientEndpointCoverage.CheckAsync(site.Services);
         var OrdersAttachments = site.AttachmentsBlock;
         var member = site.CreateMember("files", "files@example.invalid", "Files member");
         using var client = await site.SignInMemberAsync(member);
@@ -134,7 +135,7 @@ public sealed class AttachmentsHttpTests
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await small.RenameAsync(smallId, "tool.exe", "id=4")).Response.StatusCode);
 
         // A later site configuration can leave a published block with no compatible types.
-        var settings = site.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppBlocks.Attachments.AttachmentSettings>>().Value;
+        var settings = site.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings>>().Value;
         settings.AllowedExtensions = [".docx"];
         Assert.False((await small.ListAsync("id=4")).Body.GetProperty("canAdd").GetBoolean());
         foreach (var name in new[] { "file.docx", "file.txt", "file.exe" })
@@ -155,7 +156,7 @@ public sealed class AttachmentsHttpTests
         using var client = await site.SignInMemberAsync(site.CreateMember("pending", "pending@example.invalid", "Pending member"));
         using var stranger = await site.SignInMemberAsync(site.CreateMember("stranger", "stranger@example.invalid", "Stranger"));
         var submission = Guid.NewGuid();
-        var mine = new PendingFiles(client, $"{site.PathBase}/api/attachments/{BlockSite.FormPageKey}/{block}/new/{submission}");
+        var mine = new PendingFiles(client, site.PathBase, BlockSite.FormPageKey, block, submission, "api");
 
         // The form has no record yet, so the page offers pending uploads; with a record it asks for the saved one.
         Assert.Contains("data-new-uploads=\"allowed\"", await client.GetStringAsync(site.PathBase + "/orders-form/"));
@@ -182,13 +183,13 @@ public sealed class AttachmentsHttpTests
         Assert.Equal("renamed-draft.pdf", renamed.Body.GetProperty("fileName").GetString());
 
         // Another member under the same submission key sees nothing of them, and may not adopt them to a record they can write.
-        var theirs = new PendingFiles(stranger, $"{site.PathBase}/api/attachments/{BlockSite.FormPageKey}/{block}/new/{submission}");
+        var theirs = new PendingFiles(stranger, site.PathBase, BlockSite.FormPageKey, block, submission, "api");
         Assert.Empty((await theirs.ListAsync()).Body.GetProperty("items").EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, (await theirs.SendAsync(HttpMethod.Patch, "/" + kept, JsonContent.Create(new { fileName = "stolen.pdf" }))).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await theirs.AdoptAsync("4")).Status);
         // An anonymous visitor reaches no pending files of a class that refuses them.
         using (var anonymous = site.CreateClient())
-            Assert.False((await new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{BlockSite.FormPageKey}/{block}/new/{submission}").ListAsync()).Status == HttpStatusCode.OK);
+            Assert.False((await new PendingFiles(anonymous, site.PathBase, BlockSite.FormPageKey, block, submission, "api").ListAsync()).Status == HttpStatusCode.OK);
 
         // The uploader adopts them once the form has saved record 4: the answer is the record's list, under the same file id.
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await mine.SendAsync(HttpMethod.Post, "/adopt", new StringContent("4", Encoding.UTF8, "text/plain"))).Status);
@@ -232,7 +233,7 @@ public sealed class AttachmentsHttpTests
         var page = await anonymous.GetStringAsync(site.PathBase + "/public-files/");
         Assert.Contains($"data-api=\"{site.PathBase}/services/attachments/{publicPage}/{publicFiles}\"", page);
         Assert.Contains("data-new-uploads=\"allowed\"", page);
-        var pending = new PendingFiles(anonymous, $"{site.PathBase}/services/attachments/{publicPage}/{publicFiles}/new/{Guid.NewGuid()}");
+        var pending = new PendingFiles(anonymous, site.PathBase, publicPage, publicFiles, Guid.NewGuid(), "services");
         Assert.Equal(HttpStatusCode.OK, (await pending.ListAsync()).Status);
         var (created, file) = await pending.UploadAsync("form.pdf", "filled in");
         Assert.Equal(HttpStatusCode.Created, created);
@@ -281,7 +282,7 @@ public sealed class AttachmentsHttpTests
         using var anonymous = site.CreateClient();
 
         // While the record is new the visitor writes its files, a mistake included, which they may remove.
-        var asked = new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{askedPage}/{askedFiles}/new/{Guid.NewGuid()}");
+        var asked = new PendingFiles(anonymous, site.PathBase, askedPage, askedFiles, Guid.NewGuid(), "api");
         Assert.Equal(HttpStatusCode.OK, (await asked.ListAsync()).Status);
         var (mistakeStatus, mistake) = await asked.UploadAsync("wrong.pdf", "not this one");
         Assert.Equal(HttpStatusCode.Created, mistakeStatus);
@@ -296,7 +297,7 @@ public sealed class AttachmentsHttpTests
         Assert.Equal(file.GetProperty("id").GetInt64(), adopted.GetProperty("items").EnumerateArray().Single().GetProperty("id").GetInt64());
 
         // A class that lets nobody add to the saved record keeps the files out of it, and they stay where they were sent.
-        var filed = new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{filedPage}/{filedFiles}/new/{Guid.NewGuid()}");
+        var filed = new PendingFiles(anonymous, site.PathBase, filedPage, filedFiles, Guid.NewGuid(), "api");
         Assert.Equal(HttpStatusCode.OK, (await filed.ListAsync()).Status);
         Assert.Equal(HttpStatusCode.Created, (await filed.UploadAsync("form.pdf", "filled in")).Status);
         var (refused, problem) = await filed.AdoptAsync("1");
@@ -312,12 +313,12 @@ public sealed class AttachmentsHttpTests
             builder.Services.AddSingleton<IFormResource>(new FilesResource("files.limited", requireMember: false)));
         await site.PublishAsync();
         var (page, block, _) = await PublishFilesFormAsync(site, "Limited files", "files.limited", insideForm: true);
-        var settings = site.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppBlocks.Attachments.AttachmentSettings>>().Value;
+        var settings = site.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings>>().Value;
         settings.MaxFilesPerOwner = 2;
         using var anonymous = site.CreateClient();
         async Task<PendingFiles> SendAsync(params string[] texts)
         {
-            var pending = new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{page}/{block}/new/{Guid.NewGuid()}");
+            var pending = new PendingFiles(anonymous, site.PathBase, page, block, Guid.NewGuid(), "api");
             Assert.Equal(HttpStatusCode.OK, (await pending.ListAsync()).Status);
             foreach (var (text, index) in texts.Select((text, index) => (text, index)))
                 Assert.Equal(HttpStatusCode.Created, (await pending.UploadAsync($"file-{index}.pdf", text)).Status);
@@ -366,7 +367,7 @@ public sealed class AttachmentsHttpTests
 
         // The visitor attaches a file to the new record, and the class adopts it in the transaction that creates the record.
         var submission = Guid.NewGuid();
-        var pending = new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{page}/{block}/new/{submission}");
+        var pending = new PendingFiles(anonymous, site.PathBase, page, block, submission, "api");
         Assert.Equal(HttpStatusCode.OK, (await pending.ListAsync()).Status);
         var (uploaded, file) = await pending.UploadAsync("application.pdf", "filled in");
         Assert.Equal(HttpStatusCode.Created, uploaded);
@@ -393,7 +394,7 @@ public sealed class AttachmentsHttpTests
         Assert.Equal("browser-value", queryObserver.OwnerKey);
 
         // Another submission is not this record's, which the class says, and nothing is listed.
-        var other = new PendingFiles(anonymous, $"{site.PathBase}/api/attachments/{page}/{block}/new/{Guid.NewGuid()}");
+        var other = new PendingFiles(anonymous, site.PathBase, page, block, Guid.NewGuid(), "api");
         Assert.Equal(HttpStatusCode.OK, (await other.ListAsync()).Status);
         var (refused, problem) = await other.AdoptAsync("1");
         Assert.Equal(HttpStatusCode.Forbidden, refused);
@@ -421,8 +422,8 @@ public sealed class AttachmentsHttpTests
     {
         var blocks = BlockPages.Empty();
         (string, string)[] owner = insideForm ? [] : [("ownerResource", resource), ("ownerKey", ":PARAM.id")];
-        var files = BlockPages.Add(blocks, AppBlockSchema.AttachmentsAlias, [("heading", "Files"), .. owner]);
-        var rows = BlockPages.Add(blocks, AppBlockSchema.TabularAlias, [("heading", "Lines"), ("dataSource", "orders.lines"), ("linkField", "orderId"), .. owner]);
+        var files = BlockPages.Add(blocks, BlockDefinitionKeys.AttachmentsAlias, [("heading", "Files"), .. owner]);
+        var rows = BlockPages.Add(blocks, BlockDefinitionKeys.TabularAlias, [("heading", "Lines"), ("dataSource", "orders.lines"), ("linkField", "orderId"), .. owner]);
         if (insideForm) BlockPages.Layout(blocks).Add(BlockPages.FormBlock(blocks, resource, [BlockPages.Add(blocks, "appText", ("field", "title")), files, rows], []));
         else { BlockPages.Layout(blocks).Add(files); BlockPages.Layout(blocks).Add(rows); }
         using var scope = site.CreateScope();
@@ -443,7 +444,7 @@ public sealed class AttachmentsHttpTests
     /// say; with <paramref name="writeNewOnly"/>, writing is only for a record not saved yet.
     /// </summary>
     private sealed class FilesResource(string alias, bool requireMember, bool write = true, bool add = false, bool writeNewOnly = false)
-        : IFormResource, AppBlocks.Attachments.IAttachmentOwner, AppBlocks.Attachments.IAddOnlyAttachmentOwner
+        : IFormResource, AurorisNet.AppBlocks.Attachments.IAttachmentOwner, AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner
     {
         public string Alias => alias;
         public string ContractVersion => "1";
@@ -471,8 +472,8 @@ public sealed class AttachmentsHttpTests
     /// An application whose files are filed when it is submitted: it adopts the visitor's pending files in the transaction that
     /// creates the record, lets nobody change them afterwards, and confirms a later adoption against the submission it recorded.
     /// </summary>
-    private sealed class SubmittedFiles(AppBlocks.Attachments.AttachmentStore store, SubmissionLedger ledger)
-        : IFormResource, AppBlocks.Attachments.IAttachmentOwner, AppBlocks.Attachments.ISubmittedAttachmentOwner
+    private sealed class SubmittedFiles(AurorisNet.AppBlocks.Attachments.AttachmentStore store, SubmissionLedger ledger)
+        : IFormResource, AurorisNet.AppBlocks.Attachments.IAttachmentOwner, AurorisNet.AppBlocks.Attachments.ISubmittedAttachmentOwner
     {
         public const string Name = "files.submitted";
         public string Alias => Name;
@@ -487,8 +488,8 @@ public sealed class AttachmentsHttpTests
             await using var connection = await store.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
             // The application's own row would be written here, on the same connection and transaction.
-            await AppBlocks.Attachments.AttachmentStore.AdoptAsync(connection, transaction, AppBlocks.Attachments.AttachmentOwner.Pending(Name, submission, context.Member),
-                new AppBlocks.Attachments.AttachmentOwner(Name, "1"), "applicant", ct);
+            await AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(connection, transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner.Pending(Name, submission, context.Member),
+                new AurorisNet.AppBlocks.Attachments.AttachmentOwner(Name, "1"), "applicant", ct);
             await transaction.CommitAsync(ct);
             ledger.Submissions["1"] = submission;
             return await Answer("1");
@@ -512,32 +513,35 @@ public sealed class AttachmentsHttpTests
     }
 
     /// <summary>Drives the pending endpoints as the runtime does: the list's antiforgery token goes on every write.</summary>
-    private sealed class PendingFiles(HttpClient client, string api)
+    private sealed class PendingFiles(HttpClient client, string pathBase, Guid page, Guid block, Guid submission, string apiRoot)
     {
+        private readonly AttachmentsClient files = new(client, pathBase, page, block, apiRoot);
         private string? token;
 
         public async Task<(HttpStatusCode Status, JsonElement Body)> ListAsync()
         {
-            var listed = await SendAsync(HttpMethod.Get, "", null);
-            if (listed.Status == HttpStatusCode.OK) token = listed.Body.GetProperty("antiforgeryToken").GetString();
-            return listed;
+            var listed = await files.ListPendingAsync(submission);
+            if (listed.IsSuccess) token = listed.Body.GetProperty("antiforgeryToken").GetString();
+            return (listed.Response.StatusCode, listed.Body);
         }
 
-        public Task<(HttpStatusCode Status, JsonElement Body)> UploadAsync(string name, string text)
+        public async Task<(HttpStatusCode Status, JsonElement Body)> UploadAsync(string name, string text)
         {
-            var bytes = new ByteArrayContent(Encoding.UTF8.GetBytes(text));
-            bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
-            return SendAsync(HttpMethod.Post, "", new MultipartFormDataContent { { bytes, "file", name } });
+            var uploaded = await files.UploadPendingAsync(submission, new(name, "application/pdf", Encoding.UTF8.GetBytes(text)));
+            return (uploaded.Response.StatusCode, uploaded.Body);
         }
 
-        public async Task<HttpStatusCode> RemoveAsync(long id) => (await SendAsync(HttpMethod.Delete, "/" + id, null)).Status;
+        public async Task<HttpStatusCode> RemoveAsync(long id) => (await files.RemovePendingAsync(submission, id)).StatusCode;
 
-        /// <param name="query">The page's query string, which block requests carry and the adoption ignores beside the body's key.</param>
-        public Task<(HttpStatusCode Status, JsonElement Body)> AdoptAsync(string key, string query = "")
-            => SendAsync(HttpMethod.Post, "/adopt" + query, JsonContent.Create(new { key }));
+        public async Task<(HttpStatusCode Status, JsonElement Body)> AdoptAsync(string key, string query = "")
+        {
+            var adopted = await files.AdoptAsync(submission, key, query);
+            return (adopted.Response.StatusCode, adopted.Body);
+        }
 
         public async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(HttpMethod method, string path, HttpContent? content)
         {
+            var api = $"{pathBase}/{apiRoot}/attachments/{page}/{block}/new/{submission}";
             using var request = new HttpRequestMessage(method, api + path) { Content = content };
             if (method != HttpMethod.Get)
                 request.Headers.Add("RequestVerificationToken", token ?? throw new TestSiteException($"List {api} before writing to it."));
@@ -551,7 +555,7 @@ public sealed class AttachmentsHttpTests
     {
         var blocks = site.FormContent.DeepClone();
         var readOnly = Guid.NewGuid(); var small = Guid.NewGuid();
-        var typeKey = AppBlockSchema.Key(AppBlockSchema.AttachmentsAlias).ToString();
+        var typeKey = BlockDefinitionKeys.Key(BlockDefinitionKeys.AttachmentsAlias).ToString();
         static JsonObject Value(string alias, string value) => new() { ["alias"] = alias, ["culture"] = null, ["editorAlias"] = null, ["segment"] = null, ["value"] = value };
         blocks["contentData"]!.AsArray().Add(new JsonObject { ["contentTypeKey"] = typeKey, ["key"] = readOnly.ToString(), ["values"] = new JsonArray(Value("heading", "Read only"), Value("readOnly", "1")) });
         blocks["contentData"]!.AsArray().Add(new JsonObject { ["contentTypeKey"] = typeKey, ["key"] = small.ToString(), ["values"] = new JsonArray(Value("heading", "Small"), Value("maxSize", "1"), Value("allowedTypes", ".txt .pdf")) });

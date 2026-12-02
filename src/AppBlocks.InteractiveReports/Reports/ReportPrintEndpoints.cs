@@ -1,13 +1,13 @@
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DocumentOutput;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Client.FileDownload;
 using InteractiveReport.Core.Model;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 internal static class ReportPrintEndpoints
 {
@@ -25,7 +25,7 @@ internal static class ReportPrintEndpoints
     internal static void MapReportPrinting(this IEndpointRouteBuilder endpoints, string prefix)
     {
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
-        var limit = configuration?.GetValue<long?>("AppBlocks:Forms:MaxBodySize") ?? AppBlocks.Forms.FormEndpoints.DefaultMaxBodySize;
+        var limit = configuration?.GetValue<long?>("AppBlocks:Forms:MaxBodySize") ?? AurorisNet.AppBlocks.Forms.FormEndpoints.DefaultMaxBodySize;
         var group = endpoints.MapGroup(prefix + "/{name}/print").WithMetadata(new RequestSizeLimitAttribute(limit));
         group.AddEndpointFilter(async (context, next) => {
             var http = context.HttpContext;
@@ -143,14 +143,14 @@ internal static class ReportPrintEndpoints
         }
         catch (DocumentPrintException ex)
         {
-            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ReportPrinting").LogWarning(ex, "Report print submission failed");
+            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ReportPrinting").LogWarning(ex, "Report print submission failed");
             return Results.Json(new { title = ex.MayHavePrinted
                 ? "The printer may have received this job. Check the printer or queue before submitting again."
                 : "The print job could not be submitted. Check the destination before trying again.", mayHavePrinted = ex.MayHavePrinted }, statusCode: 502);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ReportPrinting").LogWarning(ex, "Report document delivery failed");
+            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ReportPrinting").LogWarning(ex, "Report document delivery failed");
             return Problem(preview.Destination.Output == DocumentOutputKind.Printer
                 ? "The printer outcome is unknown. Check the printer or queue before submitting again."
                 : "The document could not be delivered. Generate a new preview to try again.", 502);

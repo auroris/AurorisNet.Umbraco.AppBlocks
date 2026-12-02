@@ -1,19 +1,48 @@
+using AurorisNet.AppBlocks.Attachments;
 using System.Data.Common;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Oracle.ManagedDataAccess.Client;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Opt-in tests against Oracle 11.2. Creates and removes uniquely named objects in the supplied test schema.</summary>
 public sealed class OracleLiveTests(ITestOutputHelper output)
 {
+    [Fact(Explicit = true)]
+    public async Task Attachments_round_trip_on_modern_Oracle()
+    {
+        var supplied = Environment.GetEnvironmentVariable("APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(supplied), "Set APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION to a disposable Oracle 12c or newer schema with a tablespace quota and CREATE TABLE.");
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["ConnectionStrings:AttachmentsLive"] = supplied, ["ConnectionStrings:AttachmentsLive_ProviderName"] = "oracle",
+        }).Build());
+        services.AddTestConnections(_ => { });
+        services.Configure<AttachmentSettings>(options => options.Connection = "AttachmentsLive");
+        services.AddSingleton<AttachmentStore>();
+        using var provider = services.BuildServiceProvider();
+        var store = provider.GetRequiredService<AttachmentStore>();
+        var owner = new AttachmentOwner("live-test", Guid.NewGuid().ToString("N"));
+        var ct = TestContext.Current.CancellationToken;
+        byte[] bytes = [18, 32, 64];
+        var file = await store.AddAsync(owner, new AttachmentUpload("sample.bin", "application/octet-stream", bytes), null, null, null, "test", ct);
+        try
+        {
+            Assert.Equal(file.Id, Assert.Single(await store.ListAsync(owner, ct)).Id);
+            Assert.Equal(bytes, (await store.ReadAsync(owner, file.Id, ct))!.Bytes);
+        }
+        finally { await store.RemoveAsync(owner, file.Id, "test", CancellationToken.None); }
+        Assert.Empty(await store.ListAsync(owner, ct));
+    }
+
     [Theory(Explicit = true)]
     [InlineData("oracle11g")]
     [InlineData("oracle")]

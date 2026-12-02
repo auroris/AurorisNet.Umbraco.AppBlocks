@@ -2,7 +2,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Security;
 
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>
 /// Who may publish a node that carries SQL or decides what a report runs: a SQL data source, an API endpoint, a report definition,

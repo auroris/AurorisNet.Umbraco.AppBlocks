@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Security.Claims;
-using AppBlocks.Authentication;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// The values a field block's default can name, fixed when the page renders: who is signed in, the time, and the

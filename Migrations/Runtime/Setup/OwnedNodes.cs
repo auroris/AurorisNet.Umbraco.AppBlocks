@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>The name and property values of one culture of an <see cref="OwnedNode"/> whose document type varies by culture.</summary>
 public sealed record OwnedNodeCulture(string Name, IReadOnlyDictionary<string, object?> Values);
@@ -126,7 +126,7 @@ public sealed class OwnedNodeInstaller(IContentService contents, IKeyValueServic
     }
 
     /// <summary>The key <see cref="EnsureDataSourcesRoot"/> gives the Data sources node it creates.</summary>
-    public static readonly Guid DataSourcesRootKey = AppBlockSchema.Key("dataSourcesRoot");
+    public static readonly Guid DataSourcesRootKey = BlockDefinitionKeys.Key("dataSourcesRoot");
 
     /// <summary>
     /// The key of a published Data sources node (<c>dataSources</c>) at the content root, the parent an <see cref="OwnedNode"/> data source,

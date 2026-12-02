@@ -5,10 +5,10 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
-using AppBlocks.InteractiveReports.Reports;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.InteractiveReports.DataSources;
+namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
 /// <param name="MemberGroups">The Member groups that may open the report, as the picker stores them (ids or keys, separated by commas), or
 /// null when any signed-in account may.</param>
@@ -21,9 +21,10 @@ public sealed record PublishedReport(Guid Key, string Alias, ReportDefinition De
 public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDocumentNavigationQueryService navigation,
     DataSourceCatalog sources, PublishedDataCatalog data, IOptionsMonitor<InteractiveReportOptions> configured, IConfiguration configuration,
     DataSourceRuntime runtime, ReportDefinitionCompiler compiler, PublishedDefinitionWarnings warnings,
-    ILogger<PublishedReportCatalog> logger, AppBlocks.Connections.ConnectionCatalog? managed = null)
+    ILogger<PublishedReportCatalog> logger, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null,
+    IOptionsSnapshot<AppBlocksOptions>? options = null)
 {
-    public const string ReportAlias = "reportDefinition";
+    public const string ReportAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ReportDefinition;
     /// <summary>The Access choice of a report definition that admits only the Member groups it picks.</summary>
     public const string SpecificGroups = "Specific groups";
     internal const string RowRestrictionMarker = "{{RowRestriction}}";
@@ -34,10 +35,10 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     private readonly Dictionary<string, Guid> reportOwners = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DataSourceReadQuery?> queries = new(StringComparer.Ordinal);
 
-    public IReadOnlyDictionary<string, ReportDefinition> Reports => reports ?? throw new InvalidOperationException("Call LoadAsync before reading reports.");
+    public IReadOnlyDictionary<string, ReportDefinition> Reports => reports ?? throw new NotLoadedException(typeof(PublishedReportCatalog));
     private Task? loading;
     public Task LoadAsync() => loading ??= LoadCoreAsync();
-    public IReadOnlyDictionary<string, PublishedReport> ReportNodes => nodes ?? throw new InvalidOperationException("Call LoadAsync before reading reports.");
+    public IReadOnlyDictionary<string, PublishedReport> ReportNodes => nodes ?? throw new NotLoadedException(typeof(PublishedReportCatalog));
     public PublishedReport? FindReportByKey(Guid key) { _ = ReportNodes; return nodesByKey?.GetValueOrDefault(key); }
     public bool IsUnavailableReport(string alias) { _ = Reports; return unavailableReports.Contains(alias); }
     public Guid? ReportOwner(string alias) { _ = Reports; return reportOwners.TryGetValue(alias.Trim(), out var key) ? key : null; }
@@ -51,20 +52,20 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     }
 
     /// <summary>
-    /// A block's source, for a caller that cannot await, which is a report block's publish check (<see cref="AppBlocks.Blocks.IAppBlockPlugin.Validate"/>):
-    /// the validator has loaded the data sources before it asks, so the load below is already complete. Every other caller uses
-    /// <see cref="ResolveBlockSourceAsync"/>; were the sources not loaded, this would block the thread until they are.
+    /// A block's source, for a caller that cannot await, which is a report block's publish check (<see cref="AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Validate"/>):
+    /// the validator has loaded the data sources before it asks, so synchronous lookup is available. Other callers use
+    /// <see cref="ResolveBlockSourceAsync"/>.
     /// </summary>
     public DataSourceDefinition? ResolveBlockSource(Guid key, string selection, ICollection<string> errors)
     {
-        var allowSystem = configuration.GetValue("AppBlocks:AllowSystemConnectionsInReportBlocks", false);
+        var allowSystem = options?.Value.AllowSystemConnectionsInReportBlocks
+            ?? configuration.GetSection(AppBlocksOptions.Section).GetValue<bool>(nameof(AppBlocksOptions.AllowSystemConnectionsInReportBlocks));
         return ReportBlockSource.Read(key, selection, name =>
-            (allowSystem || !AppBlocks.Connections.ConnectionCatalog.IsSystemConnection(name))
+            (allowSystem || !AurorisNet.AppBlocks.Connections.ConnectionCatalog.IsSystemConnection(name))
             && managed?.List().Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) == true, errors,
             alias =>
             {
                 if (sources is null || data is null) return null;
-                sources.LoadAsync().GetAwaiter().GetResult();
                 return data.ResolveSource(alias);
             });
     }
@@ -134,8 +135,8 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         if (Text(value, "dataSource") is { Length: > 0 } selection)
         {
             source = blockSource ?? data.ResolveSource(selection);
-            if (source is null) errors.Add("Select a published SQL data source.");
-            else if (QueryOf(source).Query is not { } plan) errors.Add("The selected data source cannot read its database schema.");
+            if (source is null) errors.Add($"Published SQL data source {selection} was not found.");
+            else if (QueryOf(source).Query is not { } plan) errors.Add($"Data source {source.Alias} cannot read its database schema.");
             else
             {
                 report.Connection = source.Connection;
@@ -163,7 +164,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         if (errors.Count != start) return null;
         var virtualPath = configuration["Umbraco:CMS:Hosting:ApplicationVirtualPath"]?.Trim('/') ?? "";
         ReportLinksUnderVirtualPath.Apply(report, virtualPath.Length == 0 ? "" : "/" + virtualPath);
-        try { AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(compiler, alias, report, managed); }
+        try { AurorisNet.AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(compiler, alias, report, managed); }
         catch (Exception error) when (error is InvalidOperationException or ArgumentException) { errors.Add(error.Message); }
         return errors.Count == start ? new(key, alias, report, source, memberGroups) : null;
 

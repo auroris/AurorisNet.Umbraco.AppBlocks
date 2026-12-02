@@ -1,5 +1,5 @@
 using System.Text.Json;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +11,7 @@ using Umbraco.Cms.Core.Security.Authorization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 public sealed record DataSourceTestRequest(Guid? Key, Guid? ParentKey, Dictionary<string, JsonElement> Values,
     Dictionary<string, JsonElement>? Samples = null);

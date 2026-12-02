@@ -5,9 +5,9 @@ using System.Security.Claims;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker access, IHttpContextAccessor http,
     ApplicationAccessPolicy applicationAccess, IPublicAccessService publicAccess, IEnumerable<IProtectedPageAdmission> admissions)
@@ -63,7 +63,7 @@ public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker 
 
     /// <summary>
     /// Who this request is to the page, for a block that lets its own class or engine decide about anonymous visitors.
-    /// Null means refused. Otherwise it is the signed-in Member or backoffice User <see cref="UserAsync(IPublishedContent)"/>
+    /// Null means refused. Otherwise it is the signed-in Member or backoffice User <see cref="UserAsync(IPublishedContent, bool)"/>
     /// admits, or, on a page with no Public Access of its own or inherited, an unauthenticated principal for a visitor
     /// with no account. An account that presented itself and failed, such as a locked-out Member or a disabled User, stays refused.
     /// </summary>

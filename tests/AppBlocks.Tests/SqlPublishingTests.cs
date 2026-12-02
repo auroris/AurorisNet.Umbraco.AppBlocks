@@ -1,15 +1,15 @@
-using AppBlocks.Authentication;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
-using static AppBlocks.Tests.TestStubs;
+using static AurorisNet.AppBlocks.Tests.TestStubs;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Who may publish SQL: a backoffice administrator, or, with nobody signed in, a node an administrator or the super user last wrote.</summary>
 [Collection("Standalone Umbraco")]

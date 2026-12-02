@@ -1,10 +1,10 @@
 using System.Net;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A templated Email link block inside a form: publishing validation and server markup.
@@ -18,7 +18,7 @@ public sealed class EmailLinkTests
         var validator = new AppBlocksValidator(new FormResourceRegistry([new DisplayLinkTests.Contacts()], []));
 
         var outside = BlockPages.Empty();
-        BlockPages.Layout(outside).Add(BlockPages.Add(outside, AppBlockSchema.EmailLinkAlias, ("to", "team@example.org")));
+        BlockPages.Layout(outside).Add(BlockPages.Add(outside, BlockDefinitionKeys.EmailLinkAlias, ("to", "team@example.org")));
         Assert.Contains(validator.Validate(outside.ToJsonString()), error => error.Contains("inside a form"));
 
         string FormPage(bool includeReference, params (string Alias, string Value)[] emailProps)
@@ -26,7 +26,7 @@ public sealed class EmailLinkTests
             var page = BlockPages.Empty();
             var fields = new List<System.Text.Json.Nodes.JsonNode> {
                 BlockPages.Add(page, "appText", ("field", "email"), ("hidden", "1")),
-                BlockPages.Add(page, AppBlockSchema.EmailLinkAlias, emailProps),
+                BlockPages.Add(page, BlockDefinitionKeys.EmailLinkAlias, emailProps),
             };
             if (includeReference) fields.Add(BlockPages.Add(page, "appText", ("field", "reference"), ("hidden", "1")));
             BlockPages.Layout(page).Add(BlockPages.FormBlock(page, "contacts.test", [.. fields], []));
@@ -61,16 +61,16 @@ public sealed class EmailLinkSiteTests
         Guid pageKey;
         using (var scope = site.CreateScope())
         {
-            var installed = scope.ServiceProvider.GetRequiredService<IContentTypeService>().Get(AppBlockSchema.EmailLinkAlias);
+            var installed = scope.ServiceProvider.GetRequiredService<IContentTypeService>().Get(BlockDefinitionKeys.EmailLinkAlias);
             Assert.NotNull(installed);
-            Assert.Equal(AppBlockSchema.Key(AppBlockSchema.EmailLinkAlias), installed.Key);
+            Assert.Equal(BlockDefinitionKeys.Key(BlockDefinitionKeys.EmailLinkAlias), installed.Key);
             Assert.True(installed.IsElement);
 
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
             var blocks = BlockPages.Empty();
             var email = BlockPages.Add(blocks, "appText", ("field", "email"), ("hidden", "1"));
             var reference = BlockPages.Add(blocks, "appText", ("field", "reference"), ("hidden", "1"));
-            var mailto = BlockPages.Add(blocks, AppBlockSchema.EmailLinkAlias,
+            var mailto = BlockPages.Add(blocks, BlockDefinitionKeys.EmailLinkAlias,
                 ("label", "Notify contact"),
                 ("to", "{email}"),
                 ("cc", "ops@example.org"),

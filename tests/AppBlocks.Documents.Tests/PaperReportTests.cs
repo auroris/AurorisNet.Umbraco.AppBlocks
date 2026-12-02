@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -12,18 +13,18 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Primitives;
 using Pressroom.Contracts;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Documents.PaperReports;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Documents.PaperReports;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class PaperReportTests
 {
     [Fact]
     public async Task Unreadable_assets_keep_their_references_and_the_rest_still_packages()
     {
-        var root = Directory.CreateTempSubdirectory("paper-best-effort-");
+        var root = SiteDiagnostics.CreateTempSubdirectory("paper-best-effort-");
         Directory.CreateDirectory(Path.Combine(root.FullName, "media"));
         await File.WriteAllBytesAsync(Path.Combine(root.FullName, "media", "logo.png"), [1, 2, 3]);
         using var provider = new PhysicalFileProvider(root.FullName);
@@ -185,8 +186,8 @@ public sealed class PaperReportTests
         Assert.Equal("fr-FR", PaperReportDefinition.Read(Values(("culture", "fr-FR"))).ResolveCulture(variables, request).Name);
         // A bind variable that resolves to nothing falls back to the request's culture too.
         Assert.Same(request, PaperReportDefinition.Read(Values(("culture", ":PARAM.culture"))).ResolveCulture(variables, request));
-        Assert.Equal(AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone, plain.Options.TimeZone);
-        Assert.Equal(AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter, plain.Options.FooterTemplate);
+        Assert.Equal(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone, plain.Options.TimeZone);
+        Assert.Equal(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter, plain.Options.FooterTemplate);
         Assert.DoesNotContain("Page ", plain.Options.FooterTemplate);
         var chosen = PaperReportDefinition.Read(Values(("pageOptions", """{ "timeZone": "Europe/Paris", "footerTemplate": "<div>Seite</div>" }""")));
         Assert.Equal(("Europe/Paris", "<div>Seite</div>"), (chosen.Options.TimeZone, chosen.Options.FooterTemplate));
@@ -247,8 +248,8 @@ public sealed class PaperReportTests
         {
             System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("nl-NL");
             var options = DocumentOutputService.Convert(null);
-            Assert.Equal(("nl-NL", AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone), (options.Locale, options.TimeZone));
-            Assert.Equal(AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter, options.FooterTemplate);
+            Assert.Equal(("nl-NL", AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone), (options.Locale, options.TimeZone));
+            Assert.Equal(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter, options.FooterTemplate);
             var named = DocumentOutputService.Convert(new() { Locale = "ja-JP", TimeZone = "Asia/Tokyo" });
             Assert.Equal(("ja-JP", "Asia/Tokyo"), (named.Locale, named.TimeZone));
         }
@@ -301,7 +302,7 @@ public sealed class PaperReportTests
     [Fact]
     public async Task Portable_html_embeds_nested_css_images_fonts_and_virtual_path_assets()
     {
-        var root = Directory.CreateTempSubdirectory("paper-assets-");
+        var root = SiteDiagnostics.CreateTempSubdirectory("paper-assets-");
         Directory.CreateDirectory(Path.Combine(root.FullName, "css"));
         Directory.CreateDirectory(Path.Combine(root.FullName, "media"));
         await File.WriteAllTextAsync(Path.Combine(root.FullName, "css", "print.css"), "@import url(base.css); body { background-image:url('../media/logo.png'); }");
@@ -324,7 +325,7 @@ public sealed class PaperReportTests
     [Fact]
     public async Task Relative_assets_follow_the_page_url_and_explicit_html_base()
     {
-        var root = Directory.CreateTempSubdirectory("paper-relative-");
+        var root = SiteDiagnostics.CreateTempSubdirectory("paper-relative-");
         Directory.CreateDirectory(Path.Combine(root.FullName, "reports", "images"));
         await File.WriteAllBytesAsync(Path.Combine(root.FullName, "reports", "images", "logo.png"), [7, 8, 9]);
         using var provider = new PhysicalFileProvider(root.FullName);
@@ -441,7 +442,7 @@ public sealed class PaperReportTests
     private static PaperReportDelivery Delivery(HttpFactory factory, string? url, ILogger<DocumentOutputService>? log = null)
     {
         var store = new DocumentSettingsStore(Configuration(("AppBlocks:Documents:Pressroom:Url", url)),
-            new DocumentSettingsTests.TestEnvironment { ContentRootPath = Directory.CreateTempSubdirectory("paper-delivery-").FullName },
+            new DocumentSettingsTests.TestEnvironment { ContentRootPath = SiteDiagnostics.CreateTempSubdirectory("paper-delivery-").FullName },
             new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
         return new(new DocumentOutputService(factory, log ?? NullLogger<DocumentOutputService>.Instance, store));
     }

@@ -1,6 +1,6 @@
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Api;
+namespace AurorisNet.AppBlocks.Api;
 
 /// <summary>
 /// An API endpoint's route below the base path, such as <c>orders/:id/lines</c>: up to eight segments unless

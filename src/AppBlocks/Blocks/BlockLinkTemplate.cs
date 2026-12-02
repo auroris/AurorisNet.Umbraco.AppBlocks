@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 internal static class BlockLinkTemplate
 {

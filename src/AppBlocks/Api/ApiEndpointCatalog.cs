@@ -1,5 +1,5 @@
-using AppBlocks.Authentication;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.DataSources;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Notifications;
@@ -7,7 +7,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
 
-namespace AppBlocks.Api;
+namespace AurorisNet.AppBlocks.Api;
 
 /// <summary>Whether an endpoint answers with every row or with the first one.</summary>
 public enum ApiEndpointShape { Collection, Single }
@@ -31,8 +31,8 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
     Microsoft.Extensions.Options.IOptions<ApiEndpointOptions>? options = null)
 {
     /// <summary>A root that keeps API endpoints together, for editors who want one: no template, allowed at root, never routed.</summary>
-    public const string RootAlias = "apiEndpoints";
-    public const string Alias = "apiEndpoint";
+    public const string RootAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ApiEndpoints;
+    public const string Alias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ApiEndpoint;
     public const int DefaultMaximumRows = 1000;
 
     private List<ApiEndpointDefinition>? endpoints;
@@ -40,7 +40,7 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
     public Task LoadAsync() => loading ??= LoadCoreAsync();
 
     /// <summary>The endpoints in the order requests are matched against them.</summary>
-    public IReadOnlyList<ApiEndpointDefinition> Endpoints => endpoints ?? throw new InvalidOperationException("Call LoadAsync before reading the API endpoints.");
+    public IReadOnlyList<ApiEndpointDefinition> Endpoints => endpoints ?? throw new NotLoadedException(typeof(ApiEndpointCatalog));
 
     /// <summary>The endpoint a request path's segments reach, with its route parameter values; null for none.</summary>
     public (ApiEndpointDefinition Endpoint, IReadOnlyDictionary<string, string> Values)? Find(IReadOnlyList<string> path)
@@ -116,7 +116,7 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
         var connection = Text(value, "connection");
         var own = new DataSourceDefinition {
             Key = key, Name = name, Alias = alias, Source = sql,
-            Connection = connection.Length == 0 ? AppBlocks.Connections.ConnectionCatalog.ApplicationConnection : connection,
+            Connection = connection.Length == 0 ? AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection : connection,
             RowRestriction = restriction.Length == 0 ? null : restriction,
             Access = DataSourceDefinition.ReadAccess(Text(value, "access")), ReadGroups = names,
         };

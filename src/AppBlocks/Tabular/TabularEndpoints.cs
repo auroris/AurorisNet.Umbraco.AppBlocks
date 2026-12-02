@@ -1,9 +1,10 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tabular;
+namespace AurorisNet.AppBlocks.Tabular;
 
 /// <summary>
 /// <c>/api/tabular/{page}/{block}</c>, or the same under the configured <see cref="AppBlocksRoutes.Root"/>: the rows of
@@ -18,7 +19,7 @@ public static class TabularEndpoints
     /// <summary>Where the endpoints answer: <c>tabular</c> under <see cref="AppBlocksRoutes.Root"/>, by default <c>/api/tabular</c>.</summary>
     public static string Route(IConfiguration? configuration) => AppBlocksRoutes.Under(configuration, "tabular");
 
-    public static void MapTabular(this IEndpointRouteBuilder endpoints)
+    internal static void MapTabular(this IEndpointRouteBuilder endpoints)
     {
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
         var limit = configuration?.GetValue<long?>("AppBlocks:Forms:MaxBodySize") ?? FormEndpoints.DefaultMaxBodySize;
@@ -91,7 +92,7 @@ public static class TabularEndpoints
 
     private static IResult Audited(HttpContext http, string operation, TabularScope scope, IResult result, int status)
     {
-        TabularOperations.Audit(http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ApplicationTabular"), operation, scope.Source?.Alias, scope.OwnerAlias, scope.Scope?.Value, scope.User, status);
+        TabularOperations.Audit(http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ApplicationTabular"), operation, scope.Source?.Alias, scope.OwnerAlias, scope.Scope?.Value, scope.User, status);
         return result;
     }
 

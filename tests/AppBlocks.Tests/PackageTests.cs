@@ -1,8 +1,10 @@
+using AurorisNet.AppBlocks.DataSources;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Connections;
-using AppBlocks.Samples;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Forms.Authoring;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.CodeAnalysis;
@@ -10,13 +12,56 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class PackageTests
 {
+    [Fact]
+    public async Task Typed_registrations_forward_one_instance_per_scope_and_validate_the_forms()
+    {
+        var services = new ServiceCollection().AddFormResource<SampleOrdersResource>().AddFormResource<SampleOrdersResource>();
+        using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+        var form = first.ServiceProvider.GetRequiredService<SampleOrdersResource>();
+        Assert.Same(form, Assert.Single(first.ServiceProvider.GetServices<IFormResource>()));
+        Assert.NotSame(form, second.ServiceProvider.GetRequiredService<IFormResource>());
+        await new FormResourceValidation(provider.GetRequiredService<IServiceScopeFactory>()).StartAsync(default);
+
+        services.AddScoped<IFormResource, SampleOrdersResource>();
+        using var duplicates = services.BuildServiceProvider(validateScopes: true);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new FormResourceValidation(duplicates.GetRequiredService<IServiceScopeFactory>()).StartAsync(default));
+        Assert.Contains(SampleOrdersResource.ResourceAlias, error.Message);
+        Assert.Contains(typeof(SampleOrdersResource).FullName!, error.Message);
+    }
+
+    [Fact]
+    public void Owned_SQL_data_source_round_trips_through_the_published_definition_reader()
+    {
+        var group = Guid.NewGuid();
+        var spec = new Setup.SqlDataSourceSpec("orders", "OrdersDb", "orders", DataSourceAccess.SpecificGroups) {
+            KeyColumns = ["id"], ReadGroups = [group], WriteGroups = [group], AllowUpdate = true,
+            Concurrency = DataSourceConcurrency.Checksum, DateTimes = DataSourceDateTimes.Utc,
+        };
+        var node = Setup.OwnedNodes.SqlDataSource(Guid.NewGuid(), "Orders", Guid.NewGuid(), spec);
+        var problems = new List<string>();
+        var definition = DataSourceDefinition.Read(node.Key, node.Name, alias => node.Values.GetValueOrDefault(alias),
+            picked => picked == group.ToString() ? ["staff"] : null, problems);
+        Assert.Empty(problems);
+        Assert.NotNull(definition);
+        Assert.Equal(spec.Access, definition.Access);
+        Assert.Equal(spec.KeyColumns, definition.KeyColumns);
+        Assert.Equal(["staff"], definition.WriteGroups);
+        Assert.True(definition.AllowUpdate);
+        Assert.Equal(spec.Concurrency, definition.Concurrency);
+        Assert.Equal(spec.DateTimes, definition.DateTimes);
+    }
+
+
     private sealed class Environment(string root) : IWebHostEnvironment
     {
         public string ApplicationName { get; set; } = "AppBlocks.Tests";
@@ -30,7 +75,7 @@ public sealed class PackageTests
     [Fact]
     public async Task Connections_default_to_AppBlocks_and_round_trip_encrypted_changes_without_a_restart()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-connections-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-connections-").FullName;
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:umbracoDbDSN"] = "Data Source=" + Path.Combine(root, "cms.db"),
@@ -60,7 +105,7 @@ public sealed class PackageTests
     [Fact]
     public async Task Testing_a_missing_SQLite_file_does_not_create_it()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-test-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-test-").FullName;
         var file = Path.Combine(root, "missing.db");
         var catalog = new ConnectionCatalog(new ConfigurationBuilder().Build(), new Environment(root), new EphemeralDataProtectionProvider());
         await Assert.ThrowsAsync<SqliteException>(() => catalog.TestAsync(new("Example", "sqlite", "Data Source=" + file), default));
@@ -75,7 +120,7 @@ public sealed class PackageTests
         var first = Guid.NewGuid(); var second = Guid.NewGuid(); var a = Guid.NewGuid(); var b = Guid.NewGuid();
         object Block(Guid key, string alias, string field = "") => new
         {
-            key, contentTypeKey = AppBlockSchema.Key(alias), values = new[] { new { alias = "field", value = field } },
+            key, contentTypeKey = BlockDefinitionKeys.Key(alias), values = new[] { new { alias = "field", value = field } },
         };
         object Layout(Guid form, Guid field) => new { contentKey = form, areas = new[] { new { alias = "fields", items = new[] { new { contentKey = field, areas = Array.Empty<object>() } } } } };
         var json = JsonSerializer.Serialize(new
@@ -106,10 +151,10 @@ public sealed class PackageTests
         var emit = compilation.Emit(stream);
         Assert.True(emit.Success, string.Join("\n", emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
         var assembly = Assembly.Load(stream.ToArray());
-        var type = assembly.GetType("AppBlocks.Samples.Generated.SampleFormRepository")!;
-        var valuesType = assembly.GetType("AppBlocks.Samples.Generated.SampleFormValues")!;
-        var recordType = assembly.GetType("AppBlocks.Samples.Generated.SampleFormRecord")!;
-        var root = Directory.CreateTempSubdirectory("appblocks-sample-").FullName;
+        var type = assembly.GetType("AurorisNet.AppBlocks.Forms.Generated.SampleFormRepository")!;
+        var valuesType = assembly.GetType("AurorisNet.AppBlocks.Forms.Generated.SampleFormValues")!;
+        var recordType = assembly.GetType("AurorisNet.AppBlocks.Forms.Generated.SampleFormRecord")!;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-sample-").FullName;
         var connectionString = "Data Source=" + Path.Combine(root, "sample.db");
         await using (var connection = new SqliteConnection(connectionString))
         {

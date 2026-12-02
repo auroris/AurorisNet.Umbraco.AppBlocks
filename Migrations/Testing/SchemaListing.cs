@@ -1,9 +1,9 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Databases;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>
 /// A database as text: each table with its columns, constraints and indexes, the columns of each view, each trigger, and the

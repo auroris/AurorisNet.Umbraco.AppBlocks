@@ -5,10 +5,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 /// <summary>
 /// An application's own database: a connection registered with AppBlocks by name, whose schema is ensured
@@ -17,7 +17,7 @@ namespace AppBlocks.Databases;
 /// </summary>
 public static partial class ApplicationDatabase
 {
-    private static readonly ConcurrentDictionary<(string ConnectionString, string Schema), Memo> Ensured = new();
+    private static readonly ConcurrentDictionary<(string ConnectionString, string Dialect, string Schema), Memo> Ensured = new();
 
     /// <summary>SQLite has no <c>ADD COLUMN IF NOT EXISTS</c>; such a statement whose column is there counts as applied.</summary>
     private static readonly Regex AddColumn = new(@"^(?:\s|--[^\n]*|/\*.*?\*/)*ALTER\s+TABLE\s.+\sADD\s",
@@ -99,7 +99,7 @@ public static partial class ApplicationDatabase
             && error is not ApplicationSchemaException { UpgradeFailed: true } && (schema.Releases is null || DatabaseInspector.Refusal(error) == DatabaseRefusal.Denied))
         {
             if (!await DatabaseInspector.TablesReadableAsync(connection, tables, ct)) throw;
-            Ensured[(connection.ConnectionString, schema.Id)].Done = true;
+            Ensured[(connection.ConnectionString, Dialect(connection), schema.Id)].Done = true;
         }
     }
 
@@ -205,7 +205,7 @@ public static partial class ApplicationDatabase
     }
 
     private static bool IsEnsured(DbConnection connection, ApplicationSchema schema)
-        => Ensured.TryGetValue((connection.ConnectionString, schema.Id), out var memo) && memo.Done;
+        => Ensured.TryGetValue((connection.ConnectionString, Dialect(connection), schema.Id), out var memo) && memo.Done;
 
     /// <summary>
     /// The one implementation of both forms. With <paramref name="sync"/> every call is synchronous and the task is
@@ -222,13 +222,14 @@ public static partial class ApplicationDatabase
             await EnsureOnceAsync(connection, dependency, sync, ct, visiting);
         }
         // Read after the open, which is when SqlClient drops a password the string does not persist.
-        var memo = Ensured.GetOrAdd((connection.ConnectionString, schema.Id), _ => new Memo());
+        var memo = Ensured.GetOrAdd((connection.ConnectionString, Dialect(connection), schema.Id), _ => new Memo());
         if (memo.Done) return null;
         if (sync) memo.Gate.Wait(ct); else await memo.Gate.WaitAsync(ct);
         try
         {
             if (memo.Done) return null;
             var dialect = Dialect(connection);
+            schema.CheckDialect(dialect);
             var table = schema.Table;
             await ExecuteAsync(connection, null, dialect, VersionTable(dialect, table), sync, ct);
             var applied = await AppliedAsync(connection, table, sync, ct);

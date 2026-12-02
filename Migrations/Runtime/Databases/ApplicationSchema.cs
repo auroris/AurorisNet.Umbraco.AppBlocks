@@ -1,9 +1,10 @@
+using AurorisNet.AppBlocks.Connections;
 using System.Data.Common;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.FileProviders;
 
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 /// <summary>
 /// A release layout installs the current snapshot or the pending version transitions. A plain script directory holds one folder per dialect (<c>sqlite</c>, <c>sqlserver</c>, <c>postgresql</c>,
@@ -163,6 +164,13 @@ public sealed class ApplicationSchema
         if (steps.Any(existing => existing.Name == name)) throw new ArgumentException($"This schema already has a run-once step named {name}.", nameof(name));
         steps.Add(new(name, null, step));
         return this;
+    }
+
+    internal void CheckDialect(string dialect)
+    {
+        bool HasSql(string folder) => Scripts(folder).Count > 0 || Migrations(folder).Count > 0;
+        if (!HasSql(dialect) && Enum.GetValues<DatabaseDialect>().Select(kind => kind.SchemaFolder()).Distinct().Any(HasSql))
+            throw new ApplicationSchemaException($"Schema {Name} has no SQL scripts for {dialect}.");
     }
 
     /// <summary>A dialect's scripts in file-name order, with their bytes as stored.</summary>

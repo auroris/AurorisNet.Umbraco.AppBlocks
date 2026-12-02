@@ -1,6 +1,6 @@
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
 /// A form resource that decides who may add, rename and remove the files of its records. Whoever may read a

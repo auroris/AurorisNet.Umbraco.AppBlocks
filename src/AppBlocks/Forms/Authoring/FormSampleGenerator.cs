@@ -1,10 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Samples;
+namespace AurorisNet.AppBlocks.Forms.Authoring;
 
 /// <summary>Produces a downloadable example; AppBlocks never compiles or executes it.</summary>
 public static class FormSampleGenerator
@@ -41,7 +40,7 @@ public static class FormSampleGenerator
         code.AppendLine("// Every operation below therefore starts by requiring a sign-in. Remove that line only for an operation you mean to be public.");
         code.AppendLine("// Supply an authorization callback; add row-level business rules before using real data.");
         code.AppendLine("using System;\nusing System.Threading;\nusing System.Threading.Tasks;\nusing System.Security.Claims;\nusing System.Security.Cryptography;\nusing System.Text.Json;\nusing System.Text.Json.Serialization;\nusing Microsoft.Data.Sqlite;\n");
-        code.AppendLine("namespace AppBlocks.Samples.Generated;\n");
+        code.AppendLine("namespace AurorisNet.AppBlocks.Forms.Generated;\n");
         code.AppendLine("public sealed record SampleFormValues\n{");
         foreach (var field in fields)
         {

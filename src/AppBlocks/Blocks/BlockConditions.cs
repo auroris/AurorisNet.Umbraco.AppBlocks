@@ -1,17 +1,17 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.AccountPickers;
-using AppBlocks.Authentication;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.AccountPickers;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Publishing;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>Server-side conditions on a published block. Both renderers and block endpoints use the same published values.</summary>
 public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupService memberGroups, IEnumerable<IAppBlockPlugin> plugins, IHttpContextAccessor http, IContentTypeService? contentTypes = null)

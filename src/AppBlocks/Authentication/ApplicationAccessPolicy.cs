@@ -6,7 +6,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>
 /// Backoffice authentication helpers. The application decides how to use the resulting identity: nothing here admits anyone

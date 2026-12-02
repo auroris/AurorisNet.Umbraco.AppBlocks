@@ -1,11 +1,12 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.Tests;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.Model;
@@ -18,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>Publishing's view of the report block without a site: the report engine, the block's plugin, and pages that hold reports.</summary>
 internal static class ReportBlockSupport
@@ -54,7 +55,7 @@ internal static class ReportBlockSupport
     /// <summary>A temporary database with the orders table the report blocks of <see cref="OrdersReport"/> read, as a connection string.</summary>
     public static string OrdersDatabase()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("app-report-test-").FullName, "orders.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("app-report-test-").FullName, "orders.db");
         var connectionString = $"Data Source={file};Pooling=False";
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
@@ -88,8 +89,8 @@ internal static class ReportBlockSupport
         BlockPages.SetValue(configuration, "keyParameter", "otherOrder");
         var secondLayout = BlockPages.Merge(content, second)[0];
         var report = BlockPages.Merge(content, OrdersReport())[0];
-        var publicContent = BlockPages.Add(content, AppBlockSchema.HtmlAlias, ("html", "<p>public-introduction-marker</p>"));
-        var region = BlockPages.Wrap(content, AppBlockSchema.RegionAlias, [first, report]);
+        var publicContent = BlockPages.Add(content, BlockDefinitionKeys.HtmlAlias, ("html", "<p>public-introduction-marker</p>"));
+        var region = BlockPages.Wrap(content, BlockDefinitionKeys.RegionAlias, [first, report]);
         BlockPages.Layout(content).Add(BlockPages.Wrap(content, "appColumns", [publicContent], [region, secondLayout]));
         return content;
     }

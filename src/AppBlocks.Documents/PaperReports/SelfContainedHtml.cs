@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 using Microsoft.AspNetCore.StaticFiles;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 /// <summary>
 /// Packages a rendered report's stylesheets, images, fonts and scripts into one portable HTML file. Packaging is best

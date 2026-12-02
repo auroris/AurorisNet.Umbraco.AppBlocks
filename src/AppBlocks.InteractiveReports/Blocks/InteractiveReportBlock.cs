@@ -2,16 +2,16 @@ using System.Text.Json;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Model;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.DataSources;
-using AppBlocks.DocumentOutput;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports;
+namespace AurorisNet.AppBlocks.InteractiveReports;
 
 public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
-    PublishedReportCatalog definitions, IContentService contents, AppBlocks.Connections.ConnectionCatalog managed) : IAppBlockPlugin
+    PublishedReportCatalog definitions, IContentService contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog managed) : IAppBlockPlugin
 {
     public string Alias => ReportBlocks.Alias;
     public string ViewPath => "~/Views/Partials/ApplicationBlocks/InteractiveReport.cshtml";
@@ -60,12 +60,12 @@ public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
             definition.DefaultState = JsonSerializer.Deserialize<ReportState>(state, IrJson.Options) ?? throw new JsonException("Starting view must be a report document.");
             if (definition.DefaultState.Tables?.Values.Any(t => t.Schema is { Count: > 0 }) == true) errors.Add("Capture the starting view without its transient schema cache.");
         }
-        AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(compiler, sourceName, definition, managed);
+        AurorisNet.AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(compiler, sourceName, definition, managed);
     }
 
 
     /// <summary>Print opens /api/paper-reports/{key}, which only a Paper report node answers. A node not yet imported is not judged.</summary>
-    private void PaperReport(string picked, List<string> errors) => AppBlocks.Blocks.AppBlocksValidator.PaperReport(contents, picked, errors);
+    private void PaperReport(string picked, List<string> errors) => AurorisNet.AppBlocks.Blocks.AppBlocksValidator.PaperReport(contents, picked, errors);
 
 
     private static string Text(JsonElement block, string alias) {

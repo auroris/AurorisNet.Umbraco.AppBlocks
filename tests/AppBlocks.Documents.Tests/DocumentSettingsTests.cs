@@ -1,5 +1,6 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Text.Json;
-using AppBlocks.Documents.Management;
+using AurorisNet.AppBlocks.Documents.Management;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Umbraco.Cms.Core.Security;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class DocumentSettingsTests
 {
@@ -92,12 +93,12 @@ public sealed class DocumentSettingsTests
         // The administrator policy guards every action of the controller, before any of them runs.
         var policies = typeof(DocumentsSettingsController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
             .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Select(attribute => attribute.Policy);
-        Assert.Contains(AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, policies);
+        Assert.Contains(AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, policies);
     }
 
     internal sealed class SettingsSite : IDisposable
     {
-        public string Root { get; } = Directory.CreateTempSubdirectory("documents-settings-").FullName;
+        public string Root { get; } = SiteDiagnostics.CreateTempSubdirectory("documents-settings-").FullName;
         private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
         internal IConfiguration Configuration { get; }
         public DocumentSettingsStore Store { get; }

@@ -214,16 +214,16 @@ A cookie for a disabled or locked-out account is refused on every page, open pag
 
 ## Settings
 
-AppBlocks runs with no configuration. `src/AppBlocks/appsettings-schema.json` describes these settings for an editor that reads JSON schemas.
+AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-schema.AppBlocks.json` describes these settings for an editor that reads JSON schemas.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `AppBlocks:NoStorePages` | `AppBlocksPages` | Which pages AppBlocks keeps out of caches. See [Page cache headers](#page-cache-headers). |
-| `AppBlocks:ApiRoot` | `/api` | Where forms, attachments, tabular forms and the antiforgery token endpoint answer, and the path `IsApiRequest` treats as API-style. Pages with blocks carry it in an `appblocks-api-root` meta tag, which the runtime and `data-api.js` read. The companions' report, download and paper report routes stay under `/api`. |
+| `AppBlocks:ApiRoot` | `/api` | Where forms, attachments, tabular forms and the antiforgery token endpoint answer, and the path `IsApiRequest` treats as API-style. Pages with blocks carry it in an `appblocks-api-root` meta tag, which the runtime and `data-api.js` read. The website's reports, downloads and paper reports also use this root. The backoffice uses `/umbraco/reports` and `/umbraco/report-download`. |
 | `AppBlocks:ApiBasePath` | `/api/data` | Where [API endpoints](api-endpoints.md#base-path) answer. |
 | `AppBlocks:ApiEndpoints:MaxRouteSegments` | `8` | The most segments an API endpoint's route may have. |
-| `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens, the Backing Classes editor, and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
-| `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [Backing Classes](csharp-editor.md) folder. |
+| `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens, the C# code editor, and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
+| `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](csharp-editor.md) folder. |
 | `AppBlocks:DataRoot` | the content root | The folder whose `App_Data` holds AppBlocks' settings files and its fallback database files. |
 | `AppBlocks:Definitions:UpdateAtStartup` | `false` | Whether a start resets each package definition that the installed version changed. See [Definitions a new version changes](developing.md#definitions-a-new-version-changes). |
 | `AppBlocks:Forms:MaxBodySize` | `1048576` | The largest form submission, in bytes. A larger one is answered with 413. |
@@ -231,7 +231,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/appsettings-schema.json` de
 | `AppBlocks:DataSources:MaxChanges` | `200` | The most row changes in one tabular save, or in one block's rows of a form's save. |
 | `AppBlocks:DataSources:ReceiptLifetimeMinutes` | `15` | How long a create receipt is kept, so that a retried create returns its record. See [Concurrency and duplicate submissions](business-rules.md#concurrency-and-duplicate-submissions). |
 | `AppBlocks:DataSources:ReceiptCapacity` | `10000` | How many create receipts the in-memory store holds. |
-| `AppBlocks:Tabular:MaxRows` | `1000` | The most rows a Tabular form block lists for one record. A block's own limit is cut to it. |
+| `AppBlocks:Tabular:MaxRows` | `1000` | Maximum rows per record when listing or saving. A save that would exceed the block or site limit is rolled back. |
 | `AppBlocks:Schedule:MaxDays` | `400` | The longest window of day columns. |
 | `AppBlocks:Schedule:MaxHourDays` | `31` | The longest window of hour columns, in days. |
 | `AppBlocks:Schedule:MaxRows` | `2000` | The most rows a schedule reads. |
@@ -239,6 +239,12 @@ AppBlocks runs with no configuration. `src/AppBlocks/appsettings-schema.json` de
 | `AppBlocks:Schedule:WeekendDays` | Saturday and Sunday | The days a schedule shades as the weekend, such as `["Friday", "Saturday"]`. |
 | `AppBlocks:AntiSpam:<service>:SiteKey`, `SecretKey` | none | [Anti-spam](anti-spam.md) keys. The settings screen cannot change a key set here. |
 | `AppBlocks:AntiSpam:VerifyHostname` | `true` | Refuses a token that the service says was solved on another host. Set it to `false` behind a proxy that hides the request's host from the site, or with a service's published test keys. |
+| `AppBlocks:EnableRuntimeCompilation` | `false` | Allow backing classes to compile outside Development when the site has a compiler. |
+| `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` | `false` | Include signed-in backoffice users when resolving a website identity. |
+| `AppBlocks:AllowSystemConnectionsInReportBlocks` | `false` | Allow report blocks to query system connections. |
+| `Attachments:MaxFilesPerOwner` | `50` | Maximum active files per record or pending submission. Zero disables the count limit. |
+| `Attachments:MaxTotalBytesPerOwner` | `104857600` | Maximum combined active file size in bytes per record or pending submission. Zero disables the size limit. |
+| `Attachments:AllowAnonymousPendingWithAntiSpam` | `false` | Allow anonymous pending uploads before a form with Anti-spam has been submitted. |
 | `Attachments:Connection` | `AppBlocksDb` | The database that stores uploads. See [Connections](connections.md). |
 | `Attachments:MaxFileSize` | `26214400` (25 MB) | The largest file any Attachments block accepts, in bytes. |
 | `Attachments:AllowedExtensions` | any | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. |
@@ -253,11 +259,12 @@ A companion package adds blocks, controllers, content nodes and pages of its own
 
 ### Blocks
 
-A companion adds a block by registering an `IAppBlockPlugin`. Two of its members decide how AppBlocks treats a page that has the block:
+A companion adds a block by registering an `IAppBlockPlugin`. These members control page caching and where editors can place the block.
 
 | Member | When true |
 | --- | --- |
-| `RequiresUser` | The block acts for the signed-in person, as a report does. Publishing refuses it inside a form, and its page is kept out of caches. |
+| `RequiresUser` | The block acts for the signed-in person, as a report does. Its page is kept out of caches. |
+| `CanNestInForm` | Publishing allows the block inside a form. The default is `!RequiresUser`. |
 | `VariesByData` | The block's output can change without a publish, such as a public list read from a database. Its page is rendered for each request and kept out of caches. |
 
 `VariesByData` answers `RequiresUser` unless the plugin implements it. A public block that reads a database sets `VariesByData` and leaves `RequiresUser` false.
@@ -301,7 +308,7 @@ A request is API-style when one of these holds, and `AppBlocksAuthorization.IsAp
 **Antiforgery.** A signed-in Member's script gets a token from `GET /api/antiforgery/token`, below the API root. `AppBlocksAuthorization.AntiforgeryTokenPath(configuration)` gives the path. The endpoint answers `{ "token": "...", "headerName": "RequestVerificationToken" }` with `Cache-Control: no-store`, and 401 to anyone else. The token is bound to the Member, so it validates on a controller under the policy. Send it in the named header with each change:
 
 ```csharp
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -341,7 +348,7 @@ A companion's management API controller for administrators takes the `AppBlocks.
 The policy admits a backoffice User in Umbraco's Administrators group, or in a group whose alias `AppBlocks:AdministratorGroups` lists, whose account is approved and not locked out. It reads the account on every request and answers anyone else with 403. It adds to the backoffice access that every management controller already requires, and it can sit on a controller or on single actions:
 
 ```csharp
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
 [VersionedApiBackOfficeRoute("notices/settings")]
@@ -357,7 +364,7 @@ Where the policy applies in AppBlocks itself:
 
 - The connection list, database types and business rules guide are open to every backoffice user. The table list requires `AppBlocks.Administrator`.
 - The data source and API endpoint **Test** actions require the policy, because they run the current SQL before it is saved or published. They also require Content section access and permission to update the node, or to create under the parent of a new node. An editor who is not an AppBlocks administrator sees a note in place of the Test button.
-- The Backing Classes editor requires the policy and Settings section access.
+- The C# code editor requires the policy and Settings section access.
 - The Interactive Report block's **Configure view** preview requires the policy, since it runs the block's unpublished source.
 - Publishing a SQL data source, an API endpoint, a report definition, a list of values with its own SQL, or a page whose Interactive Report source changed takes the same rule. A publish with nobody signed in, such as a scheduled release, goes ahead only when the node was last saved by Umbraco's super user or by an AppBlocks administrator; otherwise an administrator must publish it.
 
@@ -372,7 +379,7 @@ A companion registers the names it owns from its own registration, through `buil
 
 ### Nodes a package generates
 
-API endpoints, lists of values and data sources are content nodes that editors publish. A package that generates some of them from code installs them with `OwnedNodeInstaller`. Each node is an `OwnedNode`: a fixed key, a name, the document type alias and the property values by alias, as the backoffice stores them.
+API endpoints, lists of values and data sources are content nodes that editors publish. A package that generates some of them from code installs them with `OwnedNodeInstaller`. An `OwnedNode` identifies the definition by a fixed key. Use `OwnedNodes.SqlDataSource`, `ListOfValues`, `ApiEndpoint` or `SqlApiEndpoint` to write the editor values. The Reports companion provides `OwnedReports.FromDataSource` and `OwnedReports.FromSql`.
 
 ```csharp
 public sealed class NoticeDefinitions(IServiceScopeFactory scopes) : INotificationHandler<UmbracoApplicationStartedNotification>
@@ -384,10 +391,8 @@ public sealed class NoticeDefinitions(IServiceScopeFactory scopes) : INotificati
         var installer = scope.ServiceProvider.GetRequiredService<OwnedNodeInstaller>();
         var dataSources = installer.EnsureDataSourcesRoot();
         installer.Install([
-            new OwnedNode(NoticesEndpointKey, "Notices API", "apiEndpoint", new Dictionary<string, object?> {
-                ["alias"] = "notices.current", ["route"] = "notices", ["connection"] = "NoticesDb", ["access"] = "Public",
-                ["sql"] = NoticeRules.CurrentSql, ["shape"] = "Collection",
-            }, Parent: dataSources),
+            OwnedNodes.SqlApiEndpoint(NoticesEndpointKey, "Notices API", dataSources, "notices.current",
+                "notices", "NoticesDb", NoticeRules.CurrentSql, DataSourceAccess.Public),
         ]);
     }
 }
@@ -412,7 +417,7 @@ Call the installer once the things its nodes are checked against exist: the data
 A package that installs pages with a form on them builds the block values with `AppBlockValues`, from element type aliases and field aliases. The package writes no element type key, area key or block key. Every key comes from the package's schema. A block given an `id` keeps the same key each time the page is installed, so an unchanged definition writes an unchanged value.
 
 ```csharp
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
 var forms = new AppBlockValues();
 var form = forms.Form("notices", [
@@ -421,7 +426,7 @@ var form = forms.Form("notices", [
     forms.Field("appDate", "postUntil", id: "notice.until", columnSpan: 6),
 ], returnPage: noticesPageKey, actions: new { saveLabel = "Post notice" }, values: new { heading = "Notice" }, id: "notice.form");
 // Any other block by its alias, with its property values by alias, placed on the grid in order.
-forms.Place(forms.Add(AppBlockSchema.RichTextAlias, id: "notice.intro"), form);
+forms.Place(forms.Add(BlockDefinitionKeys.RichTextAlias, id: "notice.intro"), form);
 
 string json = forms.ToJson();
 ```
@@ -435,7 +440,7 @@ string json = forms.ToJson();
 **Allowing a block in a Block Grid.** A package or site allows a block in one of the site's Block Grids from its registration, so no editor has to configure the grid:
 
 ```csharp
-builder.AddAppBlocks(appBlocks => appBlocks.AllowInBlockGrid("Main content", AppBlockSchema.FormsContainerAlias));
+builder.AddAppBlocks(appBlocks => appBlocks.AllowInBlockGrid("Main content", BlockDefinitionKeys.FormsContainerAlias));
 ```
 
 `AllowInBlockGrid(blockGridDataTypeName, elementTypeAlias, columnSpan, rowSpan, areaKey)` adds the element to the named Block Grid data type once both exist: at startup, after Umbraco finishes installation, and when the element type is saved. Without `areaKey` the block may sit at the grid's root and in any area. With one, named by key or alias, it may sit in that area only. An element the grid already lists keeps the settings the site gave it. A host that puts a Block Grid data type back at a point of its own, such as an import of its saved definitions, applies the registrations again with `BlockGridAllowances.ApplyAsync`.
@@ -495,3 +500,36 @@ Each step runs inside one Umbraco scope, together with the record that it ran:
 **Nodes with no editor's changes to keep** need no steps. [`OwnedNodeInstaller`](#nodes-a-package-generates) rewrites them whenever their definition changes.
 
 **Keeping the two routes equal.** A new site reaches its pages through `install` and an updated one through the steps, so a step and the matching change to `install` are written together. `AppBlocks.Testing` lists a site's pages as text and compares the listing with a file under source control, for a new installation and for a site updated from the previous release. See [Content checks](../src/AppBlocks.Testing/README.md#content-checks).
+
+## Migrating C# namespaces
+
+Import `AurorisNet.AppBlocks` for `AppBlocksBuilder` and the core, Interactive Reports and Documents composer extensions. Feature namespaces now begin with `AurorisNet.AppBlocks.`, including `Forms`, `DataSources`, `InteractiveReports`, `Documents` and `Testing`. Update Razor imports and any C# in the backing class folder as well.
+
+A composer can register its implementation with `services.AddFormResource<T>()`, `AddFormResourceProvider<T>()`, `AddDataSourceHandler<T>()`, `AddDataSourcePolicy<T>()` or `AddBindVariableProvider<T>()`. The concrete type and its AppBlocks interface resolve to the same instance in each request scope.
+
+| Previous public name | Current public name |
+| --- | --- |
+| `AppBlocks.Blocks.AppBlockSchema` | `AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys` |
+| `AppBlocks.Setup.AppBlocksSchema` | `AurorisNet.AppBlocks.Setup.PackageDefinitions` |
+| `AppBlocks.Connections.AppBlocksBuilder` | `AurorisNet.AppBlocks.AppBlocksBuilder` |
+| `AppBlocks.Samples.FormInventory`, `FormSampleGenerator` and their models | `AurorisNet.AppBlocks.Forms.Authoring` |
+| `AppBlocks.Samples.CodeRecipes` and recipe types | `AurorisNet.AppBlocks.Code.Generation` |
+
+The NuGet IDs, assembly names, Umbraco aliases, stored definition keys and configuration sections retain their existing values.
+
+## Plugin and site entry points
+
+Render a public website page with the `WebsiteBlocks` view component. For an application page, `AppBlocks` checks admission and returns HTTP 403 to a visitor who cannot use it. Both take the published page as their `page` argument. For grid configuration, the grouped `AllowInBlockGrid` overload takes the grid data type, the element alias and the block group name. Use named arguments for `areaKey` or `restrictToGroupAreas` when restricting placement. Configure optional block settings with `settingsElementTypeAlias` and available widths with `columnSpanOptions`. For a Block List editor, use `AllowInBlockList`.
+
+When composing a form in code, `Form(Guid, ...)` selects the published data source by key. The `formInterface` property holds its interface block. Use `ToBlockListJson()` for a list editor value. With a return page selected, `returnWithKey` adds the newly created record's key to the return URL. Inside a form the email-link block can use the current record and unsaved field values to build a mailto link.
+
+See [Versioned installers](versioned-installers.md) for package startup and repository layouts. The site's Umbraco build adds AppBlocks settings completion to its combined `appsettings-schema.json`.
+
+
+### Cache validators in a site layout
+
+Call `HttpContext.RegisterPageUpdateDate` with the page update time and `RegisterDependencyUpdateDate` for content rendered from another node. Apply the resulting validators with `ApplyCacheHeaders` while response headers can still change. Use `KeepAppBlockPageOutOfCaches` for pages that render visitor-specific or live data.
+
+## Logging
+
+Filter on `AppBlocks.ApplicationForms` for form submissions, `AppBlocks.ApplicationTabular` for row operations, `AppBlocks.ApplicationAttachments` for attachment operations and `AppBlocks.ReportPrinting` for report printing. Set the category level under `Logging:LogLevel`. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.

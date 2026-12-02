@@ -3,10 +3,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 public static class FormEndpoints
 {
@@ -17,7 +17,7 @@ public static class FormEndpoints
     /// </summary>
     public const long DefaultMaxBodySize = 1024 * 1024;
 
-    public static void MapApplicationForms(this IEndpointRouteBuilder endpoints)
+    internal static void MapApplicationForms(this IEndpointRouteBuilder endpoints)
     {
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
         var limit = configuration?.GetValue<long?>("AppBlocks:Forms:MaxBodySize") ?? DefaultMaxBodySize;

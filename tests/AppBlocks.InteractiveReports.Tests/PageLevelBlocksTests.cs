@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Text.Json.Nodes;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Model;
@@ -5,11 +6,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Tests;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// What a Block Application Page accepts at its top level: besides forms, reports, schedules and tabular forms, the
@@ -69,7 +70,7 @@ public sealed class PageLevelBlocksTests
     }.ToJsonString();
 
     private static JsonNode Block(string alias, Guid key, params (string Alias, string Value)[] values) => new JsonObject {
-        ["contentTypeKey"] = AppBlockSchema.Key(alias).ToString(), ["key"] = key.ToString(),
+        ["contentTypeKey"] = BlockDefinitionKeys.Key(alias).ToString(), ["key"] = key.ToString(),
         ["values"] = new JsonArray(values.Select(v => (JsonNode)new JsonObject { ["alias"] = v.Alias, ["culture"] = null, ["editorAlias"] = null, ["segment"] = null, ["value"] = v.Value }).ToArray()),
     };
 
@@ -102,7 +103,7 @@ public sealed class PageLevelBlocksTests
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
         public string WebRootPath { get; set; } = "";
         public string EnvironmentName { get; set; } = "Test";
-        public string ContentRootPath { get; set; } = Directory.CreateTempSubdirectory("app-page-level-test-").FullName;
+        public string ContentRootPath { get; set; } = SiteDiagnostics.CreateTempSubdirectory("app-page-level-test-").FullName;
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

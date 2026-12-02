@@ -4,6 +4,7 @@
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../SiteDiagnostics.cs" Link="SiteDiagnostics.cs" />
     <Compile Include="../../Migrations/Tests/*.cs" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
@@ -14,7 +15,7 @@
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <Using Include="Xunit" />
-    <Using Include="AppBlocks.Testing" />
+    <Using Include="AurorisNet.AppBlocks.Testing" />
     <!-- The Web SDK adds it for the Razor pages this project does not have, and its ConnectionInfo hides AppBlocks'. -->
     <Using Remove="Microsoft.AspNetCore.Http" />
   </ItemGroup>

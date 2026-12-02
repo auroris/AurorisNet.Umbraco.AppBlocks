@@ -1,8 +1,8 @@
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.AccountPickers;
+namespace AurorisNet.AppBlocks.AccountPickers;
 
 /// <summary>Use the published page and containing form for both searches and selection checks.</summary>
 public sealed class AccountPickerLookup(AppBlockContent content, AppPageAccess access, IDataSourceUserResolver users,

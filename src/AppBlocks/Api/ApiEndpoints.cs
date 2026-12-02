@@ -1,13 +1,13 @@
 using System.Data.Common;
 using System.Security.Claims;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 
-namespace AppBlocks.Api;
+namespace AurorisNet.AppBlocks.Api;
 
 /// <summary>An endpoint's answer: its status and the JSON body, the rows or a problem of <c>status</c> and <c>title</c>.</summary>
 public sealed record ApiEndpointResult(int Status, object Body);
@@ -20,8 +20,14 @@ public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndp
 {
     /// <param name="route">The route parameter values, which win over query parameters of the same name.</param>
     /// <param name="query">The query string's parameters, bounded as <see cref="FormRequestValues.Parameters"/> bounds them.</param>
-    public async Task<ApiEndpointResult> RunAsync(ApiEndpointDefinition endpoint, ClaimsPrincipal principal, IReadOnlyDictionary<string, string> route,
+    public Task<ApiEndpointResult> RunAsync(ApiEndpointDefinition endpoint, ClaimsPrincipal principal, IReadOnlyDictionary<string, string> route,
         IReadOnlyDictionary<string, string> query, CancellationToken ct)
+    {
+        return RunAsync(endpoint, principal, route, query, ct, diagnostics: false);
+    }
+
+    internal async Task<ApiEndpointResult> RunAsync(ApiEndpointDefinition endpoint, ClaimsPrincipal principal, IReadOnlyDictionary<string, string> route,
+        IReadOnlyDictionary<string, string> query, CancellationToken ct, bool diagnostics)
     {
         var parameters = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, value) in query)
@@ -41,7 +47,7 @@ public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndp
         catch (Exception error) when (error is DataSourceException or DbException)
         {
             logger.LogError(error, "API endpoint {Alias} ({Route}) failed.", endpoint.Alias, endpoint.Route);
-            return Problem(500);
+            return diagnostics ? new(500, new { status = 500, title = "Internal Server Error", detail = error.GetBaseException().Message }) : Problem(500);
         }
     }
 
@@ -85,7 +91,7 @@ public static class ApiEndpointRoutes
         return string.IsNullOrEmpty(configured) ? DefaultBasePath : "/" + configured;
     }
 
-    public static void MapApiEndpoints(this IEndpointRouteBuilder endpoints)
+    internal static void MapApiEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var basePath = BasePath(endpoints.ServiceProvider.GetService<IConfiguration>());
         // Matching against the published templates happens in the handler, on the request path, so every path below the base gets a JSON answer.
@@ -118,9 +124,11 @@ public static class ApiEndpointRoutes
 public static class ApiEndpointExtensions
 {
     /// <summary>Registers the published API endpoints: their catalogue, the runner, and the check publishing makes.</summary>
-    public static IUmbracoBuilder AddApiEndpoints(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddApiEndpoints(this IUmbracoBuilder builder)
     {
-        builder.Services.AddOptions<ApiEndpointOptions>().Bind(builder.Config.GetSection(ApiEndpointOptions.Section));
+        builder.Services.AddOptions<ApiEndpointOptions>().Bind(builder.Config.GetSection(ApiEndpointOptions.Section))
+            .Validate(options => options.MaxRouteSegments >= 1, "AppBlocks:ApiEndpoints:MaxRouteSegments must be at least 1.")
+            .ValidateOnStart();
         builder.Services.AddScoped<ApiEndpointCatalog>();
         builder.Services.AddScoped<ApiEndpointRunner>();
         builder.AddNotificationAsyncHandler<ContentPublishingNotification, ApiEndpointValidator>();

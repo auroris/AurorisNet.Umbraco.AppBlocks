@@ -4,12 +4,12 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
 /// One request's standing with an Attachments block: who is calling, whose files the block shows, and what the
@@ -47,7 +47,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
 
     private async Task<AttachmentScope> ResolveOwnerAsync(Guid pageKey, Guid blockKey, string? savedOwnerKey, CancellationToken ct)
     {
-        var scope = await owners.ResolveAsync(pageKey, blockKey, AppBlockSchema.AttachmentsAlias, Words, Owner, Definition, ct, allowAnonymous: true, savedOwnerKey: savedOwnerKey);
+        var scope = await owners.ResolveAsync(pageKey, blockKey, BlockDefinitionKeys.AttachmentsAlias, Words, Owner, Definition, ct, allowAnonymous: true, savedOwnerKey: savedOwnerKey);
         if (scope.Status != 200) return AttachmentScope.Refused(scope.Status, scope.Problem!);
         var block = AttachmentBlock.Read(scope.Item!.Content, settings.Value);
         var context = new FormExecutionContext(scope.User!, pageKey, blockKey, Definition, Parameters: scope.Parameters);
@@ -69,7 +69,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
     /// </summary>
     public async Task<AttachmentScope> ResolveNewAsync(Guid pageKey, Guid blockKey, Guid submissionKey, CancellationToken ct)
     {
-        var scope = await owners.ResolveAsync(pageKey, blockKey, AppBlockSchema.AttachmentsAlias, Words, Owner, Definition, ct, allowAnonymous: true, newRecord: true);
+        var scope = await owners.ResolveAsync(pageKey, blockKey, BlockDefinitionKeys.AttachmentsAlias, Words, Owner, Definition, ct, allowAnonymous: true, newRecord: true);
         if (scope.Status != 200) return AttachmentScope.Refused(scope.Status, scope.Problem!);
         var block = AttachmentBlock.Read(scope.Item!.Content, settings.Value);
         if (scope.ReadOnly || !await AllowsNewUploadsAsync(block, scope.Form!, scope.User!, pageKey, blockKey, scope.Parameters, ct, settings.Value))

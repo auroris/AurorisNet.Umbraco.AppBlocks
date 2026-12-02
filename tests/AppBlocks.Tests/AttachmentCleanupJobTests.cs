@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Attachments;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Infrastructure.BackgroundJobs;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class AttachmentCleanupJobTests
 {
@@ -15,7 +15,7 @@ public sealed class AttachmentCleanupJobTests
     [InlineData(6)]
     public async Task Registered_hourly_job_deletes_only_expired_pending_files(int? configuredHours)
     {
-        var root = Directory.CreateTempSubdirectory("attachment-cleanup-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachment-cleanup-").FullName;
         var file = Path.Combine(root, "files.db");
         var connectionString = $"Data Source={file};Pooling=False";
         var ct = TestContext.Current.CancellationToken;
@@ -68,7 +68,7 @@ public sealed class AttachmentCleanupJobTests
     [Fact]
     public async Task The_job_leaves_a_site_that_never_stored_a_file_as_it_is()
     {
-        var root = Directory.CreateTempSubdirectory("attachment-cleanup-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachment-cleanup-").FullName;
         var ct = TestContext.Current.CancellationToken;
         try
         {
@@ -102,7 +102,7 @@ public sealed class AttachmentCleanupJobTests
     [Fact]
     public async Task A_store_that_fails_leaves_the_job_to_try_again_next_hour()
     {
-        var root = Directory.CreateTempSubdirectory("attachment-cleanup-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachment-cleanup-").FullName;
         var connectionString = $"Data Source={Path.Combine(root, "files.db")};Pooling=False";
         var ct = TestContext.Current.CancellationToken;
         try

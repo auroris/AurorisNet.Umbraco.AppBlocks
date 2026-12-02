@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>The lines by which two listings differ, for the message of a failed check.</summary>
 internal static class ListingDifference

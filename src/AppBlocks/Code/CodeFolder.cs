@@ -1,7 +1,7 @@
 using System.Buffers;
 using System.Text;
 
-namespace AppBlocks.Code;
+namespace AurorisNet.AppBlocks.Code;
 
 /// <summary>A file or folder of the C# folder, by its path below the root with '/' between folders.</summary>
 public sealed record CodeEntry(string Path, bool IsFolder, long Size, DateTimeOffset Modified);

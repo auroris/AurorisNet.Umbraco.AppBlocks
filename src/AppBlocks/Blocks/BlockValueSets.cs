@@ -5,7 +5,7 @@ using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Serialization;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>Native block values, including block properties inside a site's own element types.</summary>
 internal static class BlockValueSets
@@ -55,9 +55,9 @@ internal static class BlockValueSets
                         .ToDictionary(p => p.Alias, p => p.PropertyEditorAlias) ?? [];
                 foreach (var property in block.Values)
                 {
-                    if (block.ContentTypeKey == AppBlockSchema.Key("appForm") && property.Alias == "formInterface") continue;
-                    if (!(block.ContentTypeKey == AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias) && property.Alias == "forms")
-                        && !AppBlockSchema.IsBlockEditor(properties.GetValueOrDefault(property.Alias))) continue;
+                    if (block.ContentTypeKey == BlockDefinitionKeys.Key("appForm") && property.Alias == "formInterface") continue;
+                    if (!(block.ContentTypeKey == BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias) && property.Alias == "forms")
+                        && !BlockDefinitionKeys.IsBlockEditor(properties.GetValueOrDefault(property.Alias))) continue;
                     var nested = ValueText(property.Value);
                     if (!string.IsNullOrWhiteSpace(nested)) Visit(Parse(nested), depth + 1);
                 }

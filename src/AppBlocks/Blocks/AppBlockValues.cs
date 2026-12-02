@@ -5,7 +5,7 @@ using Microsoft.Extensions.FileProviders;
 using Umbraco.Cms.Core.PropertyEditors;
 using static Umbraco.Cms.Core.PropertyEditors.BlockGridConfiguration;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// One block placed on a grid, list or area, as <see cref="AppBlockValues"/> made it. <see cref="Place"/> puts other blocks in one of
@@ -73,7 +73,7 @@ public sealed class AppBlockValues
     public static Guid BlockKey(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return AppBlockSchema.Key("block:" + name);
+        return BlockDefinitionKeys.Key("block:" + name);
     }
 
     /// <summary>Formats an Umbraco UDI string for <paramref name="key"/> (defaulting to <c>umb://document/{key:N}</c>).</summary>
@@ -100,7 +100,7 @@ public sealed class AppBlockValues
     /// <param name="settings">Optional settings property values when the element type has a settings element type in the schema.</param>
     public AppBlockItem Add(string alias, object? values = null, string? id = null, int columnSpan = 12, object? settings = null)
     {
-        var typeKey = AppBlockSchema.Key(alias);
+        var typeKey = BlockDefinitionKeys.Key(alias);
         var definition = BlockTypes.Value.GetValueOrDefault(typeKey);
         if (settings is not null && definition?.SettingsElementTypeKey is null)
             throw new ArgumentException($"Element type '{alias}' has no settings element type in the Forms container's grid.", nameof(settings));
@@ -126,7 +126,7 @@ public sealed class AppBlockValues
         if (resolvedSettingsType is Guid settingsType)
         {
             // Umbraco creates this element on opening a block if it is missing, even with all settings at their defaults.
-            settingsKey = AppBlockSchema.Key($"settings:{itemKey:D}");
+            settingsKey = BlockDefinitionKeys.Key($"settings:{itemKey:D}");
             settingsData.Add(Element(settingsType, settingsKey.Value, settings));
         }
         contentData.Add(content);
@@ -136,11 +136,16 @@ public sealed class AppBlockValues
     /// <summary>A field block, such as <c>appText</c> or <c>appSelect</c>, bound to the resource's <paramref name="field"/>, with any other of its properties in <paramref name="values"/>.</summary>
     public AppBlockItem Field(string alias, string field, object? values = null, string? id = null, int columnSpan = 12)
     {
-        if (!AppBlockSchema.FieldAliases.Contains(alias)) throw new ArgumentException($"{alias} is not a field block.", nameof(alias));
+        if (!BlockDefinitionKeys.FieldAliases.Contains(alias)) throw new ArgumentException($"{alias} is not a field block.", nameof(alias));
         var properties = Properties(values);
         properties["field"] = field;
         return Add(alias, properties, id, columnSpan);
     }
+
+    /// <summary>A form bound to the published SQL data source identified by <paramref name="dataSource"/>.</summary>
+    public AppBlockItem Form(Guid dataSource, IEnumerable<AppBlockItem> fields, Guid? returnPage = null, string? keyParameter = null, object? actions = null,
+        object? values = null, object? formInterface = null, string? id = null, int columnSpan = 12, bool returnWithKey = false)
+        => Form(Udi(dataSource), fields, returnPage, keyParameter, actions, values, formInterface, id, columnSpan, returnWithKey);
 
     /// <summary>
     /// A form on <paramref name="resource"/>, a C# class or a published data source: its Form Interface names the resource, the query
@@ -148,10 +153,6 @@ public sealed class AppBlockValues
     /// an Actions block with <paramref name="actions"/> (its labels, say) in its actions area. <paramref name="values"/> are the form
     /// block's own, such as its heading; <paramref name="formInterface"/> adds to the interface's, such as <c>viewOnly</c>.
     /// </summary>
-    public AppBlockItem Form(Guid dataSource, IEnumerable<AppBlockItem> fields, Guid? returnPage = null, string? keyParameter = null, object? actions = null,
-        object? values = null, object? formInterface = null, string? id = null, int columnSpan = 12, bool returnWithKey = false)
-        => Form(Udi(dataSource), fields, returnPage, keyParameter, actions, values, formInterface, id, columnSpan, returnWithKey);
-
     public AppBlockItem Form(string resource, IEnumerable<AppBlockItem> fields, Guid? returnPage = null, string? keyParameter = null, object? actions = null,
         object? values = null, object? formInterface = null, string? id = null, int columnSpan = 12, bool returnWithKey = false)
     {
@@ -161,9 +162,9 @@ public sealed class AppBlockValues
         settings["keyParameter"] = keyParameter ?? (properties["parentForm"] is null ? "id" : "detailId");
         if (returnPage is { } page) settings["returnPage"] = Udi(page);
         if (returnWithKey) settings["returnWithKey"] = true;
-        var interfaceKey = id is null ? Guid.NewGuid() : AppBlockSchema.Key("block:" + id + ":interface");
+        var interfaceKey = id is null ? Guid.NewGuid() : BlockDefinitionKeys.Key("block:" + id + ":interface");
         properties["formInterface"] = new JsonObject {
-            ["contentData"] = new JsonArray(Element(AppBlockSchema.Key("appFormInterface"), interfaceKey, settings)), ["settingsData"] = new JsonArray(),
+            ["contentData"] = new JsonArray(Element(BlockDefinitionKeys.Key("appFormInterface"), interfaceKey, settings)), ["settingsData"] = new JsonArray(),
             ["expose"] = new JsonArray(Expose(interfaceKey)),
             ["layout"] = new JsonObject { ["Umbraco.SingleBlock"] = new JsonArray(new JsonObject { ["contentKey"] = interfaceKey.ToString(), ["settingsKey"] = null }) },
         };
@@ -226,7 +227,7 @@ public sealed class AppBlockValues
     // Read from the package's own grid definition, so the keys are the ones the schema installs.
     private static Dictionary<Guid, BlockGridBlockConfiguration> ReadBlockTypes()
     {
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlockSchema).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
+        using var stream = new ManifestEmbeddedFileProvider(typeof(BlockDefinitionKeys).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
         var configuration = JsonSerializer.Deserialize<BlockGridConfiguration>(XElement.Load(stream).Element("Config")!.Value, JsonSerializerOptions.Web)!;
         return configuration.Blocks.ToDictionary(block => block.ContentElementTypeKey);
     }

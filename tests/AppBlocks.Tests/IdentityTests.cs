@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Security.Claims;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +16,7 @@ using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.AuthorizationStatus;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class IdentityTests
 {
@@ -414,7 +414,7 @@ public sealed class IdentityTests
     }
 
     private static IReadOnlyUserGroup Group(string name, string alias, Guid? key = null) => Stub<IReadOnlyUserGroup>((method, _) => method.Name switch {
-        "get_Key" => key ?? AppBlocks.Blocks.AppBlockSchema.Key("test-group:" + name), "get_Name" => name, "get_Alias" => alias, _ => throw new NotImplementedException(method.Name),
+        "get_Key" => key ?? AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.Key("test-group:" + name), "get_Name" => name, "get_Alias" => alias, _ => throw new NotImplementedException(method.Name),
     });
     private static IExternalLoginWithKeyService Logins() => Stub<IExternalLoginWithKeyService>((method, _) =>
         method.Name == "GetExternalLogins" ? Array.CreateInstance(method.ReturnType.GenericTypeArguments[0], 0) : throw new NotImplementedException(method.Name));

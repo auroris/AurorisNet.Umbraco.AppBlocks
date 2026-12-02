@@ -1,8 +1,8 @@
 using System.Data.Common;
 using System.Globalization;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 public sealed record DataSourceQueryColumn(string Name, string Field, string Kind);
 public sealed record DataSourceQueryResult(IReadOnlyList<DataSourceQueryColumn> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows);

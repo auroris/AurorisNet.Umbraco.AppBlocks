@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Net.Http.Headers;
 
-namespace AppBlocks.Publishing;
+namespace AurorisNet.AppBlocks.Publishing;
 
 /// <summary>
 /// Accumulates page freshness metadata during rendering and applies consistent HTTP cache validators after all participating

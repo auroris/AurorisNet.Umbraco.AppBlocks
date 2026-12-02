@@ -3,7 +3,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models.Editors;
 using Umbraco.Cms.Core.PropertyEditors;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 [DataEditor(AliasName, ValueType = ValueTypes.String)]
 public sealed class DocumentReferenceEditor(IDataValueEditorFactory factory) : DataEditor(factory)

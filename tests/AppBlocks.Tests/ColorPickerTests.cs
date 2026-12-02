@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class ColorPickerTests
@@ -17,7 +17,7 @@ public sealed class ColorPickerTests
     [InlineData("checkbox", false)]
     [InlineData("date", false)]
     public void Color_picker_binds_to_text(string kind, bool compatible)
-        => Assert.Equal(compatible, AppBlocksValidator.Compatible(AppBlockSchema.ColorAlias, new("color", "Color", kind)));
+        => Assert.Equal(compatible, AppBlocksValidator.Compatible(BlockDefinitionKeys.ColorAlias, new("color", "Color", kind)));
 
     [Fact]
     public async Task Color_picker_installs_renders_and_validates_through_form_endpoints()
@@ -29,23 +29,23 @@ public sealed class ColorPickerTests
         using (var scope = site.CreateScope())
         {
             var types = scope.ServiceProvider.GetRequiredService<IContentTypeService>();
-            var installed = types.Get(AppBlockSchema.ColorAlias);
+            var installed = types.Get(BlockDefinitionKeys.ColorAlias);
             Assert.NotNull(installed);
-            Assert.Equal(AppBlockSchema.Key(AppBlockSchema.ColorAlias), installed.Key);
+            Assert.Equal(BlockDefinitionKeys.Key(BlockDefinitionKeys.ColorAlias), installed.Key);
             Assert.True(installed.IsElement);
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
             var blocks = BlockPages.Empty();
-            var required = BlockPages.Add(blocks, AppBlockSchema.ColorAlias, ("field", "required"), ("required", "1"), ("defaultValue", "#2a5d8f"));
-            var optional = BlockPages.Add(blocks, AppBlockSchema.ColorAlias, ("field", "optional"), ("helpText", "Pick an accent color."));
-            var readOnly = BlockPages.Add(blocks, AppBlockSchema.ColorAlias, ("field", "readOnly"), ("readOnly", "1"));
-            var hidden = BlockPages.Add(blocks, AppBlockSchema.ColorAlias, ("field", "hidden"), ("hidden", "1"), ("defaultValue", "#ffffff"));
+            var required = BlockPages.Add(blocks, BlockDefinitionKeys.ColorAlias, ("field", "required"), ("required", "1"), ("defaultValue", "#2a5d8f"));
+            var optional = BlockPages.Add(blocks, BlockDefinitionKeys.ColorAlias, ("field", "optional"), ("helpText", "Pick an accent color."));
+            var readOnly = BlockPages.Add(blocks, BlockDefinitionKeys.ColorAlias, ("field", "readOnly"), ("readOnly", "1"));
+            var hidden = BlockPages.Add(blocks, BlockDefinitionKeys.ColorAlias, ("field", "hidden"), ("hidden", "1"), ("defaultValue", "#ffffff"));
             var form = BlockPages.FormBlock(blocks, resource.Alias, [required, optional, readOnly, hidden], []);
             formKey = Guid.Parse(form["contentKey"]!.GetValue<string>());
             BlockPages.Layout(blocks).Add(form);
             var validator = ActivatorUtilities.CreateInstance<AppBlocksValidator>(scope.ServiceProvider);
             Assert.Empty(validator.Validate(blocks.ToJsonString()));
             var outside = BlockPages.Empty();
-            BlockPages.Layout(outside).Add(BlockPages.Add(outside, AppBlockSchema.ColorAlias, ("field", "optional")));
+            BlockPages.Layout(outside).Add(BlockPages.Add(outside, BlockDefinitionKeys.ColorAlias, ("field", "optional")));
             Assert.Contains(validator.Validate(outside.ToJsonString()), error => error.Contains("inside a form"));
             var page = contents.Create("Colors", contents.GetById(BlockSite.FormPageKey)!.ParentId, BlockSite.PageAlias);
             page.SetValue(BlockSite.BodyAlias, blocks.ToJsonString());

@@ -1,9 +1,9 @@
-using static AppBlocks.ServiceDecoration;
-using AppBlocks.InteractiveReports.Connections;
-using AppBlocks.Connections;
-using AppBlocks.Databases;
-using AppBlocks.Setup;
-using AppBlocks.InteractiveReports.Reports;
+using static AurorisNet.AppBlocks.ServiceDecoration;
+using AurorisNet.AppBlocks.InteractiveReports.Connections;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.Setup;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Client.FileDownload;
 using InteractiveReport.Client.Json;
@@ -14,11 +14,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Web.Common.ApplicationBuilder;
-using AppBlocks.InteractiveReports.Blocks;
-using AppBlocks.Blocks;
-using AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
-namespace AppBlocks.InteractiveReports;
+using AurorisNet.AppBlocks.InteractiveReports;
+
+namespace AurorisNet.AppBlocks;
 
 [ComposeAfter(typeof(AppBlocksComposer))]
 public sealed class InteractiveReportsComposer : IComposer
@@ -44,7 +46,7 @@ public static class InteractiveReportsExtensions
 
         services.TryAddScoped<IReportAccessPolicy, DefaultReportAccessPolicy>();
         services.AddControllersWithViews().AddApplicationPart(typeof(InteractiveReportsExtensions).Assembly);
-        services.AddSingleton(new AppBlocksSchema(typeof(InteractiveReportsExtensions).Assembly));
+        services.AddSingleton(new PackageDefinitions(typeof(InteractiveReportsExtensions).Assembly));
         services.AddScoped<IAppBlockPlugin, InteractiveReportBlock>();
         services.AddScoped<IAppBlocksCatalogueContributor, ReportCatalogueContributor>();
         services.AddSingleton<ReportPrintPreviews>();
@@ -76,7 +78,7 @@ public static class InteractiveReportsExtensions
         services.AddSingleton(sp => new ConfiguredReportStore((IReportDefinitionStore)Create(sp, configuredStore)));
         services.Replace(ServiceDescriptor.Scoped<IReportDefinitionStore, AppReportDefinitionStore>());
         services.AddScoped<PublishedReportCatalog>();
-        services.AddScoped<AppBlocks.Schedules.IScheduleSourceProvider, ReportScheduleSources>();
+        services.AddScoped<AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider, ReportScheduleSources>();
         services.AddScoped<DataSourceReportBindings>();
         services.AddScoped<DataSourceReportAccess>();
         var original = services.Last(d => d.ServiceType == typeof(IContextParameterResolver));
@@ -102,7 +104,7 @@ public static class InteractiveReportsExtensions
         return reports;
     }
 
-    public static void MapAppBlocksInteractiveReports(this IEndpointRouteBuilder endpoints)
+    internal static void MapAppBlocksInteractiveReports(this IEndpointRouteBuilder endpoints)
     {
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
         var reportsRoute = InteractiveReportsSite.ReportsRouteFor(configuration);

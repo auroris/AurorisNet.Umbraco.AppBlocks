@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Options;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>
 /// Authorization for a companion's own controllers and endpoints that serve signed-in Umbraco Members. Mark an action or controller
@@ -56,7 +56,7 @@ public static class AppBlocksAuthorization
 
     internal static void Add(IServiceCollection services)
     {
-        services.AddOptions<WebsiteIdentityOptions>().BindConfiguration("AppBlocks:WebsiteIdentity");
+        services.AddOptions<WebsiteIdentityOptions>().BindConfiguration("AppBlocks:WebsiteIdentity").ValidateOnStart();
         services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, MemberAuthenticationHandler>(MemberScheme, null);
         services.AddAuthorization(options => {
             options.AddPolicy(MemberPolicy, policy => policy
@@ -66,7 +66,7 @@ public static class AppBlocksAuthorization
         });
         services.AddSingleton<IAuthorizationHandler, SignedInMemberHandler>();
         services.AddSingleton<IAuthorizationHandler, BackOfficeAdministratorHandler>();
-        services.AddOptions<AdministratorOptions>().BindConfiguration(AdministratorOptions.Section);
+        services.AddOptions<AdministratorOptions>().BindConfiguration(AdministratorOptions.Section).ValidateOnStart();
     }
 
     /// <summary>

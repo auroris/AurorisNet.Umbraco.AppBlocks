@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,9 +11,9 @@ using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Security.Authorization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Api;
+namespace AurorisNet.AppBlocks.Api;
 
 /// <param name="Route">Sample values of the route's parameters, by name.</param>
 /// <param name="Query">Sample query string parameters, by name.</param>
@@ -64,7 +64,7 @@ public sealed class ApiEndpointAuthoringController(IContentService content, IAut
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase) ?? [];
         // The User as the site sees a backoffice ticket; the resolver reads their current standing and groups from the store.
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Key.ToString())], Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType));
-        var result = await runner.RunAsync(endpoint, principal, route, query, ct);
+        var result = await runner.RunAsync(endpoint, principal, route, query, ct, diagnostics: true);
         var path = ApiEndpointRoutes.BasePath(configuration) + "/" + string.Join('/', endpoint.Route.Segments.Select(s => Uri.EscapeDataString(s.IsParameter ? route[s.Value] : s.Value)))
             + (query.Count == 0 ? "" : "?" + string.Join('&', query.Select(pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value))));
         return Ok(new ApiEndpointTestResult([], result.Status, result.Body, path));

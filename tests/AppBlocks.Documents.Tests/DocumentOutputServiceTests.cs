@@ -3,9 +3,9 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DocumentOutput;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class DocumentOutputServiceTests
 {

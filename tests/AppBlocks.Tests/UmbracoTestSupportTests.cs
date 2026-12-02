@@ -1,4 +1,4 @@
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The resets reach Umbraco's private members by reflection. An Umbraco update that renames either fails here, in

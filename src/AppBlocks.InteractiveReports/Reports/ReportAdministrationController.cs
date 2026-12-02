@@ -1,6 +1,6 @@
-using AppBlocks.InteractiveReports.Blocks;
-using AppBlocks.Blocks;
-using AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
 using Asp.Versioning;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.AspNetCore.Definitions;
@@ -11,7 +11,7 @@ using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 [ApiVersion("1.0")]
 [VersionedApiBackOfficeRoute("appblocks/report-administration")]

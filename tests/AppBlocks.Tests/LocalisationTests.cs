@@ -7,9 +7,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Dictionary;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The languages AppBlocks ships: French has every text the blocks show and no other, with the English's placeholders; a page

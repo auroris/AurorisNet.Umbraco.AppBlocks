@@ -3,17 +3,17 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>Aliases of the data source document types and their properties, shared by the export, the reader and the docs.</summary>
 public static class DataSourceSchema
 {
     /// <summary>The root that holds data sources: no template, allowed at root, never routed.</summary>
-    public const string RootAlias = "dataSources";
+    public const string RootAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.DataSources;
     /// <summary>A data source that reads and writes one table or SELECT through a registered connection.</summary>
-    public const string SqlAlias = "sqlDataSource";
+    public const string SqlAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.SqlDataSource;
 }
 
 /// <summary>How a field reads and writes its column: the alias forms bind to and the overrides the schema cannot express.</summary>
@@ -151,7 +151,7 @@ public sealed record DataSourceDefinition
         if (alias.Length == 0) errors.Add("Enter the data source's alias, the name a Form interface selects.");
         else if (!IsAlias(alias)) errors.Add($"The alias '{alias}' may use letters, digits, '.', '-' and '_', start with a letter and have at most 64 characters.");
         var connection = Text("connection");
-        if (connection.Length == 0) connection = AppBlocks.Connections.ConnectionCatalog.ApplicationConnection;
+        if (connection.Length == 0) connection = AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection;
         var source = Text("source");
         if (source.Length == 0) errors.Add("Enter the row source: a table name or a SELECT statement.");
         else if (source.Length > MaxSourceLength) errors.Add($"The row source is longer than {MaxSourceLength} characters.");

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>An interface answered by a function of the method called and its arguments, for a test that needs one or two members.</summary>
 internal static class TestStubs

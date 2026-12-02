@@ -1,7 +1,7 @@
-using AppBlocks.Authentication;
-using AppBlocks.Code;
-using AppBlocks.DataSources;
-using AppBlocks.Samples;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Code;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Code.Generation;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +12,9 @@ using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Management;
+namespace AurorisNet.AppBlocks.Management;
 
-public sealed record CodeFileRequest(string Path, string? Content = null);
+public sealed record CodeFileRequest(string Path, string? Content = null, string? Starter = null, string? ClassName = null);
 public sealed record CodeRenameRequest(string From, string To);
 public sealed record CodeRecipeRequest(string Connection, string Table, string Recipe, string Access, string ClassName, string Alias,
     string[]? ReadMemberGroups = null, string[]? ReadUserGroups = null, string[]? WriteMemberGroups = null, string[]? WriteUserGroups = null,
@@ -58,7 +57,8 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
 
     [HttpPost("file/new")]
     public Task<IActionResult> Create(CodeFileRequest request, CancellationToken ct) => Write(async () => {
-        await Folder.WriteAsync(request.Path, request.Content ?? "", create: true, ct);
+        var content = request.Starter is null ? request.Content ?? "" : CodeRecipes.Starter(request.Starter, request.ClassName ?? "");
+        await Folder.WriteAsync(request.Path, content, create: true, ct);
         return await Changed(AuditType.New, "Created", request.Path, ct);
     });
 

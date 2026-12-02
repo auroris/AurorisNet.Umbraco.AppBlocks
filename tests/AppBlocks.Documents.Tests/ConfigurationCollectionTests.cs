@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class ConfigurationCollectionTests
 {

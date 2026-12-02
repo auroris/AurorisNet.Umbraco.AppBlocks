@@ -1,4 +1,4 @@
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// A data source field as code and authoring tools see it: its alias, the column behind it and its kind. A backing class written

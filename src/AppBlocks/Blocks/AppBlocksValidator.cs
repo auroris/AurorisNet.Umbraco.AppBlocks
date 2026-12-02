@@ -5,17 +5,17 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
-using AppBlocks.AntiSpam;
-using AppBlocks.AccountPickers;
-using AppBlocks.Authentication;
-using AppBlocks.Attachments;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.DocumentOutput;
-using AppBlocks.Schedules;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.AccountPickers;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.Schedules;
+using AurorisNet.AppBlocks.Tabular;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 public sealed record BlockLocation(Guid Key, string Label);
 public sealed record BlockProblem(string Message, IReadOnlyList<BlockLocation> Locations);
@@ -31,8 +31,8 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
     Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, Authentication.ApplicationAccessPolicy? access = null)
     : INotificationAsyncHandler<ContentPublishingNotification>
 {
-    private static readonly string[] Aliases = ["appForm", "appFormInterface", "appFieldset", "appActions", AppBlockSchema.AttachmentsAlias, AppBlockSchema.AntiSpamAlias,
-        AppBlockSchema.EmailLinkAlias, AppBlockSchema.ScheduleAlias, AppBlockSchema.TabularAlias, ..AppBlockSchema.LayoutAliases, ..AppBlockSchema.ContentAliases, ..AppBlockSchema.FieldAliases];
+    private static readonly string[] Aliases = ["appForm", "appFormInterface", "appFieldset", "appActions", BlockDefinitionKeys.AttachmentsAlias, BlockDefinitionKeys.AntiSpamAlias,
+        BlockDefinitionKeys.EmailLinkAlias, BlockDefinitionKeys.ScheduleAlias, BlockDefinitionKeys.TabularAlias, ..BlockDefinitionKeys.LayoutAliases, ..BlockDefinitionKeys.ContentAliases, ..BlockDefinitionKeys.FieldAliases];
     /// <summary>Loads the published reference data before synchronous authored-value validation.</summary>
     public async Task LoadAsync()
     {
@@ -43,11 +43,11 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
 
     public async Task HandleAsync(ContentPublishingNotification notification, CancellationToken cancellationToken)
     {
-        if (!notification.PublishedEntities.Any(AppBlockSchema.HasBlocks)) return;
+        if (!notification.PublishedEntities.Any(BlockDefinitionKeys.HasBlocks)) return;
         await LoadAsync();
-        foreach (var page in notification.PublishedEntities.Where(AppBlockSchema.HasBlocks)) {
+        foreach (var page in notification.PublishedEntities.Where(BlockDefinitionKeys.HasBlocks)) {
             var refusal = access.Refusal(security, page, "Only AppBlocks administrators may add or change Interactive Report data sources.");
-            foreach (var property in page.Properties.Where(p => AppBlockSchema.IsBlockEditor(p.PropertyType.PropertyEditorAlias))) {
+            foreach (var property in page.Properties.Where(p => BlockDefinitionKeys.IsBlockEditor(p.PropertyType.PropertyEditorAlias))) {
             IEnumerable<string?> cultures = [null];
             if (property.PropertyType.VariesByCulture()) cultures = page.AvailableCultures.Where(culture => notification.IsPublishingCulture(page, culture));
             foreach (var culture in cultures) {
@@ -76,8 +76,8 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                         }
                         foreach (var warning in warnings.Distinct()) notification.Messages.Add(new EventMessage("AppBlocks", page.Name + ": " + warning, EventMessageType.Warning));
                     }
-                } catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException) {
-                    notification.CancelOperation(new EventMessage("AppBlocks", page.Name + ": Check the saved block configuration.", EventMessageType.Error));
+                } catch (Exception error) when (error is not NotLoadedException && error is (JsonException or InvalidOperationException or KeyNotFoundException)) {
+                    notification.CancelOperation(new EventMessage("AppBlocks", page.Name + ": Check the saved block configuration. " + error.Message, EventMessageType.Error));
                 }
             }
             }
@@ -121,7 +121,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
     {
         if (string.IsNullOrWhiteSpace(json)) return [];
         try { return Validate(BlockValueSets.Parse(json), warnings); }
-        catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or ArgumentException)
+        catch (Exception error) when (error is not NotLoadedException && error is (JsonException or InvalidOperationException or KeyNotFoundException or FormatException or ArgumentException))
         { return ["The block structure is invalid: " + error.Message]; }
     }
 
@@ -161,17 +161,17 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 if (!visited.Add(key)) throw new InvalidOperationException("Blocks cannot be repeated or cyclic.");
                 if (Plugin(alias) is AccountPickerBlock) errors.Add("Place the account picker inside its form.");
                 else if (Plugin(alias) is { } plugin) plugin.Validate(BlockValueSets.Element(block), errors);
-                else if (alias == AppBlockSchema.AttachmentsAlias) Attachments(block, null, errors);
-                else if (alias == AppBlockSchema.ScheduleAlias) Schedule(block, errors);
-                else if (alias == AppBlockSchema.TabularAlias) Tabular(block, null, errors);
-                else if (alias == AppBlockSchema.AntiSpamAlias) errors.Add("Place the Anti-spam block inside the form it protects.");
-                else if (alias == AppBlockSchema.EmailLinkAlias) errors.Add("Place the Email link block inside a form.");
-                else if (alias == "appActions" || AppBlockSchema.FieldAliases.Contains(alias)) errors.Add("Fields and form actions must be placed inside a form.");
+                else if (alias == BlockDefinitionKeys.AttachmentsAlias) Attachments(block, null, errors);
+                else if (alias == BlockDefinitionKeys.ScheduleAlias) Schedule(block, errors);
+                else if (alias == BlockDefinitionKeys.TabularAlias) Tabular(block, null, errors);
+                else if (alias == BlockDefinitionKeys.AntiSpamAlias) errors.Add("Place the Anti-spam block inside the form it protects.");
+                else if (alias == BlockDefinitionKeys.EmailLinkAlias) errors.Add("Place the Email link block inside a form.");
+                else if (alias == "appActions" || BlockDefinitionKeys.FieldAliases.Contains(alias)) errors.Add("Fields and form actions must be placed inside a form.");
                 Locate(start, errors.Count, locations, target);
                 var child = 0;
                 foreach (var nested in BlockValueSets.Children(item)) VisitContent(nested, target.Label, ++child);
             }
-        } catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException) {
+        } catch (Exception error) when (error is not NotLoadedException && error is (JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException)) {
             errors.Add("The block structure or starting view is invalid: " + error.Message);
         }
         return errors;
@@ -201,7 +201,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 var condition = entries[entry.ContentKey];
                 var comparison = Text(condition, "comparison");
                 var item = Text(condition, "item").Trim();
-                if (condition.ContentTypeKey != AppBlockSchema.Key(BlockConditions.ConditionAlias(property))) errors.Add($"Choose a {label} condition.");
+                if (condition.ContentTypeKey != BlockDefinitionKeys.Key(BlockConditions.ConditionAlias(property))) errors.Add($"Choose a {label} condition.");
                 else if (FieldCondition.IsComparison(comparison))
                 {
                     if (item.Length == 0) errors.Add($"Enter an item for the {label} comparison.");
@@ -269,12 +269,12 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             ValidateConditions(child, resource, errors, formBlock: depth == 0);
             if (depth > 0 && (alias == "appForm" || Plugin(alias)?.CanNestInForm == false)) errors.Add("Forms and reports cannot be nested inside a form.");
             if (alias == "appActions") actionBlocks.Add(target);
-            if (alias == AppBlockSchema.AntiSpamAlias) { checkBlocks.Add(target); AntiSpam(child, errors, warnings); }
-            else if (alias == AppBlockSchema.EmailLinkAlias) emailLinks.Add((child, target));
-            else if (alias == AppBlockSchema.AttachmentsAlias) Attachments(child, resource, errors);
-            else if (alias == AppBlockSchema.ScheduleAlias) Schedule(child, errors);
-            else if (alias == AppBlockSchema.TabularAlias) Tabular(child, resource, errors);
-            else if (AppBlockSchema.FieldAliases.Contains(alias)) {
+            if (alias == BlockDefinitionKeys.AntiSpamAlias) { checkBlocks.Add(target); AntiSpam(child, errors, warnings); }
+            else if (alias == BlockDefinitionKeys.EmailLinkAlias) emailLinks.Add((child, target));
+            else if (alias == BlockDefinitionKeys.AttachmentsAlias) Attachments(child, resource, errors);
+            else if (alias == BlockDefinitionKeys.ScheduleAlias) Schedule(child, errors);
+            else if (alias == BlockDefinitionKeys.TabularAlias) Tabular(child, resource, errors);
+            else if (BlockDefinitionKeys.FieldAliases.Contains(alias)) {
                 var binding = Text(child, "field");
                 if (!fields.TryAdd(binding, (child, target))) {
                     if (!duplicates.TryGetValue(binding, out var copies)) duplicates[binding] = copies = [fields[binding].Location];
@@ -290,7 +290,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                     errors.Add($"The block for '{binding}' does not match its {field.Kind} type.");
                 if (definitions is not null && AppBlockField.UsesChoices(alias) && Text(child, "listOfValues") is { Length: > 0 } selected && definitions.FindList(selected) is null)
                     errors.Add($"Select a published list of values for '{binding}'.");
-                if (alias == AppBlockSchema.SearchSelectAlias && Text(child, AppBlockField.MaxOptionsAlias).Trim() is { Length: > 0 } maxOptions
+                if (alias == BlockDefinitionKeys.SearchSelectAlias && Text(child, AppBlockField.MaxOptionsAlias).Trim() is { Length: > 0 } maxOptions
                     && (!int.TryParse(maxOptions, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var maxCount) || maxCount < 0))
                     errors.Add($"The maximum visible choices for '{binding}' must be a whole number of 0 or more.");
                 if (alias == "appDisplay" && Text(child, AppBlockField.LinkTemplateAlias).Trim() is { Length: > 0 } template)
@@ -304,7 +304,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 catch (AccountPickerException error) { errors.Add(error.Message); }
             }
             else if (Plugin(alias) is { } plugin) plugin.Validate(BlockValueSets.Element(child), errors);
-            else if (alias is not ("appForm" or "appFieldset" or "appActions") && !AppBlockSchema.LayoutAliases.Contains(alias) && !AppBlockSchema.ContentAliases.Contains(alias)) errors.Add("The form contains an unsupported block.");
+            else if (alias is not ("appForm" or "appFieldset" or "appActions") && !BlockDefinitionKeys.LayoutAliases.Contains(alias) && !BlockDefinitionKeys.ContentAliases.Contains(alias)) errors.Add("The form contains an unsupported block.");
             Locate(start, errors.Count, locations, target);
             var index = 0;
             foreach (var nested in BlockValueSets.Children(item)) Visit(nested, depth + 1, target.Label, ++index);
@@ -502,27 +502,32 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
 
     internal static bool Compatible(string alias, FormField field, bool hasListOfValues, bool multiple, bool allowFreeText = false)
     {
-        if (alias == AppBlockSchema.SearchSelectAlias && allowFreeText)
+        if (alias == BlockDefinitionKeys.SearchSelectAlias && allowFreeText)
             return field.Kind == "text" || !multiple && field.Kind == "number";
-        return Compatible(alias == AppBlockSchema.SearchSelectAlias && multiple ? AppBlockSchema.ShuttleAlias : alias, field, hasListOfValues);
+        return Compatible(alias == BlockDefinitionKeys.SearchSelectAlias && multiple ? BlockDefinitionKeys.ShuttleAlias : alias, field, hasListOfValues);
     }
 
     public static bool Compatible(string alias, FormField field, bool hasListOfValues = false) => alias == "appDisplay" || alias switch {
-        "appText" or "appTextArea" or AppBlockSchema.ColorAlias => field.Kind == "text",
-        AppBlockSchema.ShuttleAlias => field.Kind == "text" && (hasListOfValues || field.Choices is { Count: > 0 }),
-        "appSelect" or AppBlockSchema.SearchSelectAlias => hasListOfValues ? field.Kind is "text" or "number" : field.Kind == "text" && field.Choices is { Count: > 0 },
+        "appText" or "appTextArea" or BlockDefinitionKeys.ColorAlias => field.Kind == "text",
+        BlockDefinitionKeys.ShuttleAlias => field.Kind == "text" && (hasListOfValues || field.Choices is { Count: > 0 }),
+        "appSelect" or BlockDefinitionKeys.SearchSelectAlias => hasListOfValues ? field.Kind is "text" or "number" : field.Kind == "text" && field.Choices is { Count: > 0 },
         "appNumber" => field.Kind == "number", "appDate" => field.Kind == "date", "appTime" => field.Kind == "time",
         "appDateTime" => field.Kind == "datetime", "appCheckbox" => field.Kind == "checkbox", _ => false,
     };
     private IAppBlockPlugin? Plugin(string alias) => plugins?.FirstOrDefault(p => p.Alias == alias);
     private Dictionary<Guid, string>? aliasesByKey;
-    /// <summary>The package's and the plugins' aliases by content type key, worked out once, since each key is a hash of its alias.</summary>
+    /// <summary>Package block keys are stable. Umbraco assigns its own keys to element types created on the site.</summary>
     private string Alias(BlockItemData block)
     {
         if (aliasesByKey is null)
         {
             var keys = new Dictionary<Guid, string>();
-            foreach (var alias in Aliases.Concat(plugins?.Select(p => p.Alias) ?? [])) keys.TryAdd(AppBlockSchema.Key(alias), alias);
+            foreach (var alias in Aliases) keys.TryAdd(BlockDefinitionKeys.Key(alias), alias);
+            foreach (var plugin in plugins ?? [])
+            {
+                var key = contentTypes?.Get(plugin.Alias)?.Key ?? BlockDefinitionKeys.Key(plugin.Alias);
+                keys[key] = plugin.Alias;
+            }
             aliasesByKey = keys;
         }
         return aliasesByKey.GetValueOrDefault(block.ContentTypeKey) ?? "";

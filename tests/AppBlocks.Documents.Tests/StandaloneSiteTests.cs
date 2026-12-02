@@ -1,10 +1,11 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.WebUtilities;
@@ -16,13 +17,13 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
-using AppBlocks.DocumentOutput;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DataSources;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class StandaloneSiteTests
@@ -30,7 +31,7 @@ public sealed class StandaloneSiteTests
     [Fact]
     public async Task Plain_Umbraco_installs_documents_and_serves_authorized_inline_html_and_admin_settings()
     {
-        var root = Directory.CreateTempSubdirectory("documents-site-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("documents-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
             ApplicationName = typeof(StandaloneSiteTests).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
@@ -43,7 +44,7 @@ public sealed class StandaloneSiteTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
             ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
@@ -58,6 +59,7 @@ public sealed class StandaloneSiteTests
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         // Use only standard Umbraco startup: the installed package's composer must do the rest.
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         var applicationRule = new ApplicationRule();
         builder.Services.AddSingleton<IDataSourcePolicy>(applicationRule);
         builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
@@ -82,7 +84,7 @@ public sealed class StandaloneSiteTests
             Assert.True(runtime.Level == RuntimeLevel.Run, runtime.BootFailedException?.ToString() ?? runtime.Level.ToString());
             await SchemaInstallationChecks.VerifyAsync(app.Services);
             var address = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
-            using var anonymous = new HttpClient { BaseAddress = address };
+            using var anonymous = SiteDiagnostics.CreateClient(address);
             using var admin = await Administrator(address, password);
 
             const string guideUrl = "/umbraco/management/api/v1/appblocks/guide";
@@ -93,7 +95,7 @@ public sealed class StandaloneSiteTests
             Assert.Equal("text/markdown", guide.Content.Headers.ContentType?.MediaType);
             var guideText = await guide.Content.ReadAsStringAsync();
             Assert.Contains("# Business rules for AppBlocks forms", guideText);
-            Assert.Contains("using AppBlocks.Forms;", guideText);
+            Assert.Contains("using AurorisNet.AppBlocks.Forms;", guideText);
             Assert.DoesNotContain("using UmbracoAppHost.", guideText);
 
             var settingsUrl = "/umbraco/management/api/v1/appblocks/documents/settings";
@@ -280,7 +282,7 @@ public sealed class StandaloneSiteTests
 
     private static async Task<HttpClient> Administrator(Uri address, string password, string username = "documents@example.test")
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = address };
+        var client = SiteDiagnostics.CreateClient(address, new HttpClientHandler { AllowAutoRedirect = false });
         const string security = "/umbraco/management/api/v1/security/back-office";
         using var login = await client.PostAsJsonAsync(security + "/login", new { username, password });
         Assert.True(login.IsSuccessStatusCode, "Test backoffice User sign-in failed: " + login.StatusCode);
@@ -302,5 +304,6 @@ public sealed class StandaloneSiteTests
     }
 }
 
+[Trait("Category", "Site")]
 [CollectionDefinition("Standalone Umbraco", DisableParallelization = true)]
 public sealed class StandaloneUmbracoCollection;

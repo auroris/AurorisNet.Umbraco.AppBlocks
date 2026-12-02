@@ -1,7 +1,7 @@
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using Microsoft.Extensions.Configuration;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class ApiRootRouteTests
 {

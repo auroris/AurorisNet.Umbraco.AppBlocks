@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.AccountPickers;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.AccountPickers;
+using AurorisNet.AppBlocks.Blocks;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class AccountPickerHttpTests
@@ -171,7 +171,7 @@ public sealed class AccountPickerHttpTests
                 ["alias"] = BlockConditions.Security, ["culture"] = null, ["segment"] = null,
                 ["value"] = new JsonObject {
                     ["contentData"] = new JsonArray(new JsonObject {
-                        ["key"] = condition, ["contentTypeKey"] = AppBlockSchema.Key("appSecurityCondition").ToString(),
+                        ["key"] = condition, ["contentTypeKey"] = BlockDefinitionKeys.Key("appSecurityCondition").ToString(),
                         ["values"] = new JsonArray(new JsonObject { ["alias"] = "comparison", ["culture"] = null, ["segment"] = null, ["value"] = "Never rendered" }),
                     }),
                     ["settingsData"] = new JsonArray(),
@@ -234,17 +234,17 @@ public sealed class AccountPickerHttpTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "(?s)<input [^>]*name=\"item\"[^>]* disabled"));
 
         // A non-insertable form with an item-based Read Only picker cannot be bypassed by omitting appPageQuery.
-        var rootSources = contents.GetRootContent().Single(c => c.ContentType.Alias == AppBlocks.DataSources.DataSourceSchema.RootAlias);
-        var updateOnly = contents.Create("Orders lines update only", rootSources.Id, AppBlocks.DataSources.DataSourceSchema.SqlAlias);
+        var rootSources = contents.GetRootContent().Single(c => c.ContentType.Alias == AurorisNet.AppBlocks.DataSources.DataSourceSchema.RootAlias);
+        var updateOnly = contents.Create("Orders lines update only", rootSources.Id, AurorisNet.AppBlocks.DataSources.DataSourceSchema.SqlAlias);
         updateOnly.SetValue("access", "Public");
         updateOnly.SetValue("alias", "orders.lines.updateOnly");
-        updateOnly.SetValue("connection", AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
+        updateOnly.SetValue("connection", AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
         updateOnly.SetValue("source", "ORDER_LINES");
         updateOnly.SetValue("keyColumns", "LINE_ID");
         updateOnly.SetValue("allowInsert", 0);
         updateOnly.SetValue("allowUpdate", 1);
         updateOnly.SetValue("allowDelete", 0);
-        updateOnly.SetValue("concurrencyMode", nameof(AppBlocks.DataSources.DataSourceConcurrency.Checksum));
+        updateOnly.SetValue("concurrencyMode", nameof(AurorisNet.AppBlocks.DataSources.DataSourceConcurrency.Checksum));
 #pragma warning disable CS0618
         Assert.True(contents.Save(updateOnly).Success);
         Assert.True(contents.Publish(updateOnly, ["*"]).Success);
@@ -256,7 +256,7 @@ public sealed class AccountPickerHttpTests
             ["alias"] = BlockConditions.ReadOnly, ["culture"] = null, ["segment"] = null,
             ["value"] = new JsonObject {
                 ["contentData"] = new JsonArray(new JsonObject {
-                    ["key"] = readOnlyCondition, ["contentTypeKey"] = AppBlockSchema.Key("appReadOnlyCondition").ToString(),
+                    ["key"] = readOnlyCondition, ["contentTypeKey"] = BlockDefinitionKeys.Key("appReadOnlyCondition").ToString(),
                     ["values"] = new JsonArray(
                         new JsonObject { ["alias"] = "comparison", ["culture"] = null, ["segment"] = null, ["value"] = "Is" },
                         new JsonObject { ["alias"] = "item", ["culture"] = null, ["segment"] = null, ["value"] = "item" },

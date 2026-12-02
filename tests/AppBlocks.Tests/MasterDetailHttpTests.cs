@@ -3,15 +3,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Tabular;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A form and its Tabular form block saved in one request, on a real site whose form is a C# class: no transaction can span the class
@@ -150,8 +150,8 @@ public sealed class MasterDetailHttpTests
                 return layout;
             }
             // The form's own rows, and rows that name their owner by a field of the form's record, in another letter case than the field's.
-            var lines = Keyed(BlockPages.Add(blocks, AppBlockSchema.TabularAlias, ("dataSource", "orders.lines"), ("linkField", "orderId"), ("fields", "item, quantity")), linesBlock);
-            var owned = Keyed(BlockPages.Add(blocks, AppBlockSchema.TabularAlias, ("dataSource", "orders.lines"), ("linkField", "orderId"), ("fields", "item"),
+            var lines = Keyed(BlockPages.Add(blocks, BlockDefinitionKeys.TabularAlias, ("dataSource", "orders.lines"), ("linkField", "orderId"), ("fields", "item, quantity")), linesBlock);
+            var owned = Keyed(BlockPages.Add(blocks, BlockDefinitionKeys.TabularAlias, ("dataSource", "orders.lines"), ("linkField", "orderId"), ("fields", "item"),
                 (TabularBlock.OwnerResourceAlias, "orders.records"), (TabularBlock.OwnerKeyAlias, ":FIELD.ORDERID"), ("readOnly", "1")), ownedBlock);
             var form = BlockPages.FormBlock(blocks, "orders.records", [BlockPages.Add(blocks, "appText", ("field", "customer")), lines, owned], []);
             formKey = Guid.Parse(form["contentKey"]!.GetValue<string>());
@@ -225,7 +225,7 @@ public sealed class MasterDetailHttpTests
 
     /// <summary>The key of the form block in a page's blocks.</summary>
     private static Guid FormKey(JsonNode content) => Guid.Parse(content["contentData"]!.AsArray()
-        .Single(block => block!["contentTypeKey"]!.GetValue<string>() == AppBlockSchema.Key("appForm").ToString())!["key"]!.GetValue<string>());
+        .Single(block => block!["contentTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!["key"]!.GetValue<string>());
 
     private static object? Scalar(BlockSite site, string sql)
     {

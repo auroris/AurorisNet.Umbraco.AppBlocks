@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>An optional block supplied by a companion package.</summary>
 public interface IAppBlockPlugin
@@ -9,7 +9,7 @@ public interface IAppBlockPlugin
     string ViewPath { get; }
 
     /// <summary>
-    /// Whether the block acts for the signed-in person, as a report does. Publishing refuses such a block inside a form, and a
+    /// Whether the block acts for the signed-in person, as a report does. By default such a block can only sit outside a form. A
     /// page that has one is rendered for each request and kept out of caches.
     /// </summary>
     bool RequiresUser { get; }

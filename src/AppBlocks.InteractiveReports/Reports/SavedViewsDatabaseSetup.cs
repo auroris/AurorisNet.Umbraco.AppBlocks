@@ -1,5 +1,5 @@
-using AppBlocks.Connections;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Authorization;
 using InteractiveReport.Core.Execution;
@@ -7,7 +7,7 @@ using InteractiveReport.Core.Model;
 using InteractiveReport.Core.SavedReports;
 using Microsoft.Extensions.Options;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>
 /// The saved-view tables on the setup screen. Its script is what the report stores themselves run. The administrator table

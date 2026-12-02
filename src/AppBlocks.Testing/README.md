@@ -12,13 +12,13 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.1
 
 ## What's included
 
-- **Endpoint clients** (pass an `HttpClient` with cookies and optional `pathBase`; call load/list before writes to acquire antiforgery token + definition version):
-  - `FormsClient` (`/api/forms/{page}/{form}`) — `LoadAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`
-  - `AttachmentsClient` (`/api/attachments/{page}/{block}`) — `ListAsync`, `UploadAsync`, `RenameAsync`, `DownloadAsync`, `RemoveAsync`
-  - `TabularClient` (`/api/tabular/{page}/{block}`) — `ListAsync`, `SaveAsync`
+- **Endpoint clients** take an `HttpClient` with cookies and a `pathBase` string. Pass `""` for a site at the root. Call load/list before writes to acquire the antiforgery token and definition version:
+  - `FormsClient` (`/api/forms/{page}/{form}`) — `LoadAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`. Writes accept `formData` for Anti-spam fields.
+  - `AttachmentsClient` (`/api/attachments/{page}/{block}`) — `ListAsync`, `UploadAsync`, `RenameAsync`, `DownloadAsync`, `RemoveAsync`, the five corresponding pending-file methods, and `AdoptAsync`
+  - `TabularClient` (`/api/tabular/{page}/{block}`) — `ListAsync`, `ListNewAsync`, `SaveAsync`
   - `ReportsClient` (`/api/reports`, `/api/download`) — `SchemaAsync`, `RowsAsync`, `DownloadAsync`
   - `PaperReportsClient` (`/api/paper-reports/{node}`) — `DownloadAsync`
-- **`UmbracoTestSupport`**: `UseSingleServer(services)`, `WaitForInstallAsync(services)`, `ResetBackOfficePath()`, and `ResetPublishedContentServices()` for running Umbraco inside a test process. Exclude your test runner assemblies via `Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries` (e.g. `xunit.`).
+- **`UmbracoTestSupport`**: `UseSingleServer(services)`, `WaitForInstallAsync(services)`, `ResetBackOfficePath()`, and `ResetPublishedContentServices()` for running Umbraco inside a test process. For an unattended SQLite install, set `ConnectionStrings:umbracoDbDSN` to `UmbracoTestSupport.SqliteConnectionString(databasePath)` before booting Umbraco. It creates a missing file and preserves an existing database across restarts. Exclude your test runner assemblies via `Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries` (e.g. `xunit.`).
 
 ### Schema checks
 
@@ -29,7 +29,7 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.1
 `ContentListing` and `ContentCheck` compare rendered Umbraco document/block trees against a committed text file (`APPBLOCKS_CONTENT_LISTING=write`).
 
 ```csharp
-using AppBlocks.Testing;
+using AurorisNet.AppBlocks.Testing;
 
 var forms = new FormsClient(client, pathBase: "", pageKey, formKey);
 await forms.LoadAsync();

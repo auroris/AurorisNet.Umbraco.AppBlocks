@@ -1,10 +1,11 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// One detail block's part of a master/detail save: the block, its data source, the field of it that holds the master's key, the

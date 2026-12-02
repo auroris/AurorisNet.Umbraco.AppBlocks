@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Pressroom.Contracts;
 
-namespace AppBlocks.Documents;
+namespace AurorisNet.AppBlocks.Documents;
 
 /// <summary>
 /// Installation settings, outside content and schema definitions. Until settings are saved, configuration under

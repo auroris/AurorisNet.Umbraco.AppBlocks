@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
 /// <summary>
 /// The demo's C# form class owns its persistence and delegates transactions to the SQL resource engine. On a page with no

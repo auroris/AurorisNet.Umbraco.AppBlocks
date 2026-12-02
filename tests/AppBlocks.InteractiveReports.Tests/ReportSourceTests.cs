@@ -1,7 +1,8 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Connections;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -12,12 +13,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using AppBlocks.InteractiveReports.Blocks;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class ReportSourceTests
 {
@@ -127,8 +128,8 @@ public sealed class ReportSourceTests
         var definition = await store.Find(name);
         Assert.NotNull(definition);
         // Only an AppBlocks administrator may create a preview, so only one may read it; a report administrator is not enough.
-        Assert.Equal(AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, definition.Authorization?.Policy);
-        Assert.Equal(AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, authorization.Authorization?.Policy);
+        Assert.Equal(AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, definition.Authorization?.Policy);
+        Assert.Equal(AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, authorization.Authorization?.Policy);
         Assert.Equal(name, definition.SourceName);
         Assert.Equal("reader", bindings.Get(Assert.Single(definition.ContextParams!).Value.Claim!));
         Assert.Null(report.Definition.SourceName); // Binding never mutates the shared preview.
@@ -162,7 +163,7 @@ public sealed class ReportSourceTests
     }
     private sealed class Fixture : IDisposable
     {
-        private readonly string root = Directory.CreateTempSubdirectory("appblocks-report-source-").FullName;
+        private readonly string root = SiteDiagnostics.CreateTempSubdirectory("appblocks-report-source-").FullName;
         public ServiceProvider Services { get; }
         public ConnectionCatalog Connections { get; }
         public ReportDefinitionCompiler Compiler { get; }

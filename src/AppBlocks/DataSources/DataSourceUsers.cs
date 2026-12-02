@@ -4,10 +4,10 @@ using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services.AuthorizationStatus;
-using AppBlocks.Authentication;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>The website Member account, with its own identity and Member Group names.</summary>
 public sealed record DataSourceMemberAccount(string Key, string? Sid, string? Name, string? Email, IReadOnlyList<string> GroupNames);

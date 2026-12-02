@@ -4,9 +4,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using AppBlocks.AntiSpam;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.CodeAnalysis;
@@ -15,7 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The adapters, keys and rules of the Anti-spam block, apart from a site. <see cref="AntiSpamSiteTests"/> proves them end to end.</summary>
 public sealed class AntiSpamTests
@@ -193,7 +193,7 @@ public sealed class AntiSpamTests
     [Fact]
     public async Task A_saved_secret_is_encrypted_at_rest_and_only_ever_read_for_a_verification()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-antispam-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-antispam-").FullName;
         var protection = new EphemeralDataProtectionProvider();
         var settings = Settings(root, protection);
         Assert.Equal(AntiSpamSecretState.None, settings.SecretState("turnstile"));
@@ -235,7 +235,7 @@ public sealed class AntiSpamTests
     [Fact]
     public async Task A_secret_this_installation_cannot_read_is_treated_as_missing_and_said_so()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-antispam-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-antispam-").FullName;
         await Settings(root).SaveAsync(new("turnstile", null, "a-secret"), default);
         var moved = Settings(root);
         Assert.Equal(AntiSpamSecretState.Unreadable, moved.SecretState("turnstile"));
@@ -245,7 +245,7 @@ public sealed class AntiSpamTests
     [Fact]
     public async Task Configuration_outranks_the_screen_and_the_screen_cannot_change_it()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-antispam-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-antispam-").FullName;
         var settings = Settings(root, null, ("AppBlocks:AntiSpam:turnstile:SecretKey", "from-configuration"), ("AppBlocks:AntiSpam:turnstile:SiteKey", "configured-site-key"));
         Assert.Equal(AntiSpamSecretState.Configuration, settings.SecretState("turnstile"));
         Assert.Equal("from-configuration", settings.SecretKey("turnstile"));
@@ -309,7 +309,7 @@ public sealed class AntiSpamTests
     {
         var page = BlockPages.ContentBlocksForm();
         var area = BlockPages.Layout(page)[0]!["areas"]![0]!["items"]!.AsArray();
-        foreach (var values in blocks) area.Add(BlockPages.Add(page, AppBlockSchema.AntiSpamAlias, values));
+        foreach (var values in blocks) area.Add(BlockPages.Add(page, BlockDefinitionKeys.AntiSpamAlias, values));
         return (page, page.ToJsonString());
     }
 
@@ -325,18 +325,18 @@ public sealed class AntiSpamTests
 
         // Inside a fieldset inside the form is still inside the form.
         var nested = BlockPages.ContentBlocksForm();
-        var fieldset = BlockPages.Wrap(nested, "appFieldset", [BlockPages.Add(nested, AppBlockSchema.AntiSpamAlias, ("service", "honeypot"))]);
+        var fieldset = BlockPages.Wrap(nested, "appFieldset", [BlockPages.Add(nested, BlockDefinitionKeys.AntiSpamAlias, ("service", "honeypot"))]);
         BlockPages.Layout(nested)[0]!["areas"]![0]!["items"]!.AsArray().Add(fieldset);
         Assert.Empty(validator.Validate(nested.ToJsonString()));
 
         // Outside one it is refused, wherever it was left.
         var page = BlockPages.Empty();
-        BlockPages.Layout(page).Add(BlockPages.Add(page, AppBlockSchema.AntiSpamAlias, ("service", "honeypot")));
+        BlockPages.Layout(page).Add(BlockPages.Add(page, BlockDefinitionKeys.AntiSpamAlias, ("service", "honeypot")));
         Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
         Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
         Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
         page = BlockPages.Empty();
-        BlockPages.Layout(page).Add(BlockPages.Wrap(page, AppBlockSchema.RegionAlias, [BlockPages.Add(page, AppBlockSchema.AntiSpamAlias, ("service", "honeypot"))]));
+        BlockPages.Layout(page).Add(BlockPages.Wrap(page, BlockDefinitionKeys.RegionAlias, [BlockPages.Add(page, BlockDefinitionKeys.AntiSpamAlias, ("service", "honeypot"))]));
         Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
     }
 
@@ -361,7 +361,7 @@ public sealed class AntiSpamTests
     public void The_block_has_its_stable_key_a_place_on_the_grid_and_nowhere_for_a_secret()
     {
         var definition = XElement.Parse(Config("Schema/ContentTypes/appantispam.config"));
-        Assert.Equal(AppBlockSchema.Key(AppBlockSchema.AntiSpamAlias).ToString(), definition.Attribute("Key")!.Value);
+        Assert.Equal(BlockDefinitionKeys.Key(BlockDefinitionKeys.AntiSpamAlias).ToString(), definition.Attribute("Key")!.Value);
         Assert.Equal("bb529b16-87cc-a2f5-2806-165bb5edcd8c", definition.Attribute("Key")!.Value);
         var aliases = definition.Element("GenericProperties")!.Elements("GenericProperty").Select(property => property.Element("Alias")!.Value).ToArray();
         Assert.Equal(new[] { "service", "siteKey", "scoreThreshold", "theme", "size", BlockConditions.Visibility, BlockConditions.Security }, aliases);
@@ -377,7 +377,7 @@ public sealed class AntiSpamTests
         var offered = grid["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.GetValue<string>() == definition.Attribute("Key")!.Value)!;
         Assert.False(offered["allowAtRoot"]!.GetValue<bool>());
         Assert.False(offered["allowInAreas"]!.GetValue<bool>());
-        var region = grid["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.GetValue<string>() == AppBlockSchema.Key(AppBlockSchema.FormRegionAlias).ToString());
+        var region = grid["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.FormRegionAlias).ToString());
         Assert.Contains(region!["areas"]![0]!["specifiedAllowance"]!.AsArray(), rule => rule!["groupKey"]?.GetValue<string>() == offered["groupKey"]!.GetValue<string>());
     }
 

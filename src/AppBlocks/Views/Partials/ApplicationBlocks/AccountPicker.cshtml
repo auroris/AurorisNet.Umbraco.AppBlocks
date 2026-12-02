@@ -1,6 +1,6 @@
 @using System.Text.Json
-@using AppBlocks.AccountPickers
-@using AppBlocks.Blocks
+@using AurorisNet.AppBlocks.AccountPickers
+@using AurorisNet.AppBlocks.Blocks
 @using Umbraco.Extensions
 @model AppBlockView
 @inject IEnumerable<IAppBlockPlugin> Plugins
@@ -17,7 +17,7 @@
         <p role="status">@Text["pickerSignIn", "Sign in to choose an account."]</p>
         return;
     }
-    var endpoint = Context.Request.PathBase + AppBlocks.AppBlocksRoutes.Under(Configuration, $"account-picker/{Model.Page.Key}/{Model.Block.ContentKey}");
+    var endpoint = Context.Request.PathBase + AurorisNet.AppBlocks.AppBlocksRoutes.Under(Configuration, $"account-picker/{Model.Page.Key}/{Model.Block.ContentKey}");
     if (Model.Form.Culture is { } culture) endpoint += "?appCulture=" + Uri.EscapeDataString(culture);
     if (Context.Request.QueryString.HasValue)
         endpoint = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(endpoint, "appPageQuery", Context.Request.QueryString.Value);

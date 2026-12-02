@@ -1,9 +1,10 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Text.Json;
 using System.Xml.Linq;
-using AppBlocks.InteractiveReports.Connections;
-using AppBlocks.InteractiveReports.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.InteractiveReports.Connections;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Setup;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Model;
 using InteractiveReport.Core.SavedReports;
@@ -19,11 +20,11 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Security;
-using AppBlocks.Blocks;
-using AppBlocks.Attachments;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class CompanionTests
 {
@@ -32,7 +33,7 @@ public sealed class CompanionTests
     [InlineData("oracle", ReportDialect.Oracle)]
     public async Task Managed_Oracle_connections_compile_with_the_selected_report_dialect(string token, ReportDialect dialect)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-oracle-reports-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-oracle-reports-").FullName;
         try
         {
             var configuration = new ConfigurationBuilder().Build();
@@ -102,7 +103,7 @@ public sealed class CompanionTests
         var files = new ManifestEmbeddedFileProvider(assembly);
         using var stream = files.GetFileInfo("Schema/ContentTypes/appreport.config").CreateReadStream();
         var report = XElement.Load(stream);
-        Assert.Equal(AppBlockSchema.Key("appReport"), Guid.Parse(report.Attribute("Key")!.Value));
+        Assert.Equal(BlockDefinitionKeys.Key("appReport"), Guid.Parse(report.Attribute("Key")!.Value));
         Assert.Contains(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value == "dataSource");
         Assert.DoesNotContain(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value is "reportName" or "sql");
         // InteractiveReportBlock, AppReportDefinitionStore and the block's view read it; Print itself needs the Documents companion.
@@ -121,7 +122,7 @@ public sealed class CompanionTests
     [InlineData(true)]
     public async Task Registration_shares_application_storage_and_respects_explicit_store_overrides(bool separateStores)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-companion-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-companion-").FullName;
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:umbracoDbDSN"] = "Data Source=" + Path.Combine(root, "cms.db"),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
@@ -152,14 +153,14 @@ public sealed class CompanionTests
         builder.AddAppBlocks(connections => connections.AddConnection("After", _ => new SqliteConnection("Data Source=:memory:"))
             .AddConnection("Declared", _ => new SqliteConnection("Data Source=:memory:"), DatabaseDialect.Oracle11g));
         Assert.Equal(count, services.Count);
-        Assert.Equal(2, services.Count(d => d.ServiceType == typeof(AppBlocksSchema)));
+        Assert.Equal(2, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
         Assert.Single(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
         // This storage fixture has no running Umbraco host or virtual-path URL rewriting.
-        services.Remove(services.Single(d => d.ImplementationType == typeof(AppBlocks.InteractiveReports.Reports.ReportLinksUnderVirtualPath)));
+        services.Remove(services.Single(d => d.ImplementationType == typeof(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportLinksUnderVirtualPath)));
         // The backoffice reports follow the options, so code can turn them on as configuration can.
         if (separateStores) services.Configure<AppBlocksOptions>(options => options.IncludeBackOfficeReports = true);
         using var provider = services.BuildServiceProvider();
-        Assert.Equal(separateStores, provider.GetRequiredService<IOptions<InteractiveReportOptions>>().Value.Reports.ContainsKey(AppBlocks.InteractiveReports.Reports.RecentPagesReport.Name));
+        Assert.Equal(separateStores, provider.GetRequiredService<IOptions<InteractiveReportOptions>>().Value.Reports.ContainsKey(AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.Name));
         var compiler = provider.GetRequiredService<ReportDefinitionCompiler>();
         var application = provider.GetRequiredService<IApplicationConnectionFactory>();
         foreach (var name in new[] { "Before", "After", "Legacy", "UmbracoDb", "AppBlocksDb", "AttachmentsDb" }) {
@@ -185,9 +186,9 @@ public sealed class CompanionTests
         Assert.Contains(catalog.List(), c => c.Name == "ReportsDb");
         var segments = new DataSourceUrlSegmentProvider(provider.GetRequiredService<AppBlocksBuilder>());
         var nodeKey = Guid.NewGuid();
-        Assert.Equal("data-source-" + nodeKey.ToString("N"), segments.GetUrlSegment(Node(AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias, nodeKey)));
+        Assert.Equal("data-source-" + nodeKey.ToString("N"), segments.GetUrlSegment(Node(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias, nodeKey)));
         Assert.Null(segments.GetUrlSegment(Node("article", nodeKey)));
-        Assert.Null(new DataSourceUrlSegmentProvider().GetUrlSegment(Node(AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias, nodeKey)));
+        Assert.Null(new DataSourceUrlSegmentProvider().GetUrlSegment(Node(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias, nodeKey)));
         Assert.NotNull(new DataSourceUrlSegmentProvider().GetUrlSegment(Node(DataSourceSchema.SqlAlias, nodeKey)));
 
         // Hold the CMS write lock throughout application writes: separate files must not compete for it.
@@ -237,7 +238,7 @@ public sealed class CompanionTests
         var plugin = new TestBlock();
         var key = Guid.NewGuid();
         var json = JsonSerializer.Serialize(new {
-            contentData = new[] { new { key, contentTypeKey = AppBlockSchema.Key(plugin.Alias), values = Array.Empty<object>() } },
+            contentData = new[] { new { key, contentTypeKey = BlockDefinitionKeys.Key(plugin.Alias), values = Array.Empty<object>() } },
             layout = new Dictionary<string, object> { ["Umbraco.BlockList"] = new[] { new { contentKey = key } } },
         });
         var validator = new AppBlocksValidator(null!, plugins: [plugin]);

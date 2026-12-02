@@ -1,8 +1,8 @@
-using AppBlocks.Authentication;
-using AppBlocks.Databases;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.Publishing;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>
 /// Whether to tell the person looking at a report that saving views is off and where to fix it, and only a backoffice

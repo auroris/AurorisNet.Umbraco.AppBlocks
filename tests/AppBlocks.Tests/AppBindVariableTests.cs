@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// What <c>:APP.</c> binds: the values registered providers compute for an operation, how editor SQL and field
@@ -53,7 +53,7 @@ public sealed class AppBindVariableTests
         Assert.Equal(new BindVariable(BindVariableKind.App, "fiscal_year"), BindVariable.Parse("app.fiscal_year"));
         Assert.Null(BindVariable.Parse("APP.fiscal-year"));
         // Rendering binds the value through a parameter, never into the text.
-        var parameters = new SqlParameters(SqlDialect.For(AppBlocks.Connections.DatabaseDialect.Sqlite)!);
+        var parameters = new SqlParameters(SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite)!);
         var sql = source.Render(parameters, variable => variable.Kind == BindVariableKind.App ? "acme" : "42");
         Assert.DoesNotContain("acme", sql);
         Assert.Contains(parameters.Bindings, binding => Equals(binding.Value, "acme"));

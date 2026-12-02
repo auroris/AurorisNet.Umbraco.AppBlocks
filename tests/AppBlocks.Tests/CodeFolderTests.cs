@@ -1,11 +1,11 @@
-using AppBlocks.Code;
+using AurorisNet.AppBlocks.Code;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The C# folder takes only paths that stay below its root, and only .cs files with plain names.</summary>
 public sealed class CodeFolderTests : IDisposable
 {
-    private readonly string root = Path.Combine(Directory.CreateTempSubdirectory("code-folder-").FullName, "AppBlocks", "Code");
+    private readonly string root = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("code-folder-").FullName, "AppBlocks", "Code");
     private CodeFolder Folder => new(root);
 
     public void Dispose()
@@ -108,7 +108,7 @@ public sealed class CodeFolderTests : IDisposable
     [Fact]
     public async Task A_link_below_the_root_is_neither_followed_nor_listed()
     {
-        var outside = Directory.CreateTempSubdirectory("code-outside-").FullName;
+        var outside = SiteDiagnostics.CreateTempSubdirectory("code-outside-").FullName;
         await File.WriteAllTextAsync(Path.Combine(outside, "Secret.cs"), "class Secret {}");
         Directory.CreateDirectory(root);
         var link = Path.Combine(root, "Linked");

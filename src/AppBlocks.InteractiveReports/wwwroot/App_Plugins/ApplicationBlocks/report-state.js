@@ -1,7 +1,7 @@
 import { AppEditor, pathBase } from "./editor-base.js";
 import { html } from "@umbraco-cms/backoffice/external/lit";
 import { UMB_PROPERTY_DATASET_CONTEXT } from "@umbraco-cms/backoffice/property";
-import { request } from "../AppBlocks/api.js";
+import { appBlocksRequest } from "../AppBlocks/api.js";
 
 export default class ReportStateEditor extends AppEditor {
     static properties = { ...AppEditor.properties, dataSource: {state:true}, loading: {state:true} };
@@ -19,9 +19,9 @@ export default class ReportStateEditor extends AppEditor {
         this.loading = true;
         const selection = this.dataSource;
         try {
-            const { name } = await request("report-preview", { dataSource: selection });
+            const { name, widgetUrl } = await appBlocksRequest("report-preview", { dataSource: selection });
             if (selection !== this.dataSource) return;
-            await import(`${pathBase}/api/reports/ui/ir.js`);
+            await import(widgetUrl);
             const element = document.createElement("interactive-report");
             if (selection !== this.dataSource) return;
             element.setAttribute("report", name);

@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 public sealed record DatabaseTable(string Name, string Value);
 
@@ -16,7 +16,7 @@ public sealed class ConnectionTables(ConnectionCatalog connections)
         await connection.OpenAsync(timeout.Token);
         await using var command = connection.CreateCommand();
         command.CommandTimeout = 10;
-        if (!DatabaseKinds.TryFromProvider(info.Provider, out var kind)) throw new ArgumentException("Unsupported database type.");
+        if (!DatabaseKinds.TryFromProvider(info.Provider, out var kind)) throw new ArgumentException($"Unsupported database provider {info.Provider}.");
         command.CommandText = kind switch
         {
             DatabaseDialect.Sqlite => "SELECT '' AS schema_name, name FROM sqlite_schema WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name",

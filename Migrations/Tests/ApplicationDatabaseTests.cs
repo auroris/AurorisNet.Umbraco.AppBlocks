@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
@@ -5,15 +6,78 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.Databases;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Application databases: schema folders, the version table, once per process, and the engine over them.</summary>
 public sealed class ApplicationDatabaseTests
 {
+    [Fact]
+    public void ApplicationDatabase_CreateCommand_formats_parameters_and_DependsOn_ensures_dependencies_first()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("schema-depends-").FullName;
+        try
+        {
+            var depDir = Path.Combine(root, "dep");
+            var appDir = Path.Combine(root, "app");
+            Directory.CreateDirectory(Path.Combine(depDir, "sqlite"));
+            Directory.CreateDirectory(Path.Combine(appDir, "sqlite"));
+            System.IO.File.WriteAllText(Path.Combine(depDir, "sqlite", "001.sql"), "CREATE TABLE IF NOT EXISTS PARENT_T (ID INTEGER PRIMARY KEY);");
+            System.IO.File.WriteAllText(Path.Combine(appDir, "sqlite", "001.sql"), "CREATE TABLE IF NOT EXISTS CHILD_T (ID INTEGER PRIMARY KEY, CREATED_AT TEXT, NOTE TEXT, PARENT_ID INTEGER REFERENCES PARENT_T(ID));");
+
+            var depSchema = ApplicationSchema.FromDirectory(depDir, "dep");
+            var appSchema = ApplicationSchema.FromDirectory(appDir, "app").DependsOn(depSchema);
+            // Cycles are safely ignored without stack overflow.
+            depSchema.DependsOn(appSchema);
+
+            var dbFile = Path.Combine(root, "db.sqlite");
+            using var connection = new SqliteConnection($"Data Source={dbFile};Pooling=False");
+            connection.Open();
+            ApplicationDatabase.Ensure(connection, appSchema);
+
+            var stamp = new DateTime(2026, 11, 25, 14, 30, 5, 123, DateTimeKind.Utc);
+            using (var insert = ApplicationDatabase.CreateCommand(connection,
+                "INSERT INTO CHILD_T (ID, CREATED_AT, NOTE) VALUES (@id, @at, @note)",
+                ("id", 1), ("@at", stamp), ("note", null)))
+            {
+                Assert.Equal("2026-11-25 14:30:05.123", insert.Parameters["@at"].Value);
+                Assert.Equal(DBNull.Value, insert.Parameters["@note"].Value);
+                insert.ExecuteNonQuery();
+            }
+
+            using var sqlServer = new SqlConnection();
+            using var sqlCmd = ApplicationDatabase.CreateCommand(sqlServer, "SELECT @at, @bin", ("at", stamp), ("bin", new byte[] { 1, 2 }));
+            Assert.Equal(DbType.DateTime2, sqlCmd.Parameters["@at"].DbType);
+            Assert.Equal(DbType.Binary, sqlCmd.Parameters["@bin"].DbType);
+            Assert.Equal(-1, sqlCmd.Parameters["@bin"].Size);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void Edited_first_release_sql_names_the_development_database_remedy()
+    {
+        const string script = "CREATE TABLE ITEMS (ID INTEGER PRIMARY KEY);";
+        var root = Folder(("1.0.0-Base/Items/sqlite/install.sql", script), ("1.0.0-Current/Items/sqlite/install.sql", script));
+        try
+        {
+            var database = Path.Combine(root, "items.db");
+            using (var connection = Open(database))
+                ApplicationDatabase.Ensure(connection, ApplicationSchema.FromReleaseDirectory(root, "Items", "items"));
+            foreach (var path in Directory.GetFiles(root, "install.sql", SearchOption.AllDirectories))
+                File.AppendAllText(path, "\n-- revised");
+            using var restart = new SqliteConnection($"Data Source={database};Pooling=False;Default Timeout=19");
+            restart.Open();
+            var error = Assert.Throws<ApplicationSchemaException>(() =>
+                ApplicationDatabase.Ensure(restart, ApplicationSchema.FromReleaseDirectory(root, "Items", "items")));
+            Assert.Contains("fresh development database", error.Message);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     [Fact]
     public async Task Release_routes_install_current_upgrade_in_order_and_retry_a_failed_transition()
     {
@@ -423,7 +487,7 @@ public sealed class ApplicationDatabaseTests
     /// <summary>A new temporary folder holding the given files, by path relative to it.</summary>
     private static string Folder(params (string Path, string Content)[] files)
     {
-        var root = Directory.CreateTempSubdirectory("app-db-test-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("app-db-test-").FullName;
         foreach (var (path, content) in files)
         {
             var target = Path.Combine(root, path);

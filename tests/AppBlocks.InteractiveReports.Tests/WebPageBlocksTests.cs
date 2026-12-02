@@ -5,11 +5,11 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Tests;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class WebPageBlocksTests
 {
@@ -28,7 +28,7 @@ public sealed class WebPageBlocksTests
 
         // The legacy page's block-count rule is not imposed on general content pages.
         var contentPage = BlockPages.Empty();
-        for (var i = 0; i < 501; i++) BlockPages.Layout(contentPage).Add(BlockPages.Add(contentPage, AppBlockSchema.HtmlAlias, ("html", "<p>Content</p>")));
+        for (var i = 0; i < 501; i++) BlockPages.Layout(contentPage).Add(BlockPages.Add(contentPage, BlockDefinitionKeys.HtmlAlias, ("html", "<p>Content</p>")));
         Assert.Empty(validator.Validate(contentPage.ToJsonString()));
     }
 

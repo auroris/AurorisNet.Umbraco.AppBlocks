@@ -1,11 +1,12 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Collections.Concurrent;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class WizardSiteTests
@@ -13,7 +14,7 @@ public sealed class WizardSiteTests
     [Fact]
     public async Task First_boot_without_a_database_serves_the_installer_without_attempting_schema_installation()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-wizard-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-wizard-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
             ApplicationName = typeof(WizardSiteTests).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
@@ -40,6 +41,10 @@ public sealed class WizardSiteTests
             Assert.Empty(errors.Messages);
             var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
             using var client = new HttpClient { BaseAddress = new Uri(address) };
+            using var shell = await client.GetAsync("/umbraco");
+            var html = await shell.Content.ReadAsStringAsync();
+            Assert.True(shell.IsSuccessStatusCode, html);
+            Assert.Contains("importmap", html, StringComparison.OrdinalIgnoreCase);
             using var response = await client.GetAsync("/umbraco/management/api/v1/install/settings");
             Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
             Assert.Empty(errors.Messages);

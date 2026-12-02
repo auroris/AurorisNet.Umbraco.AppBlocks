@@ -1,7 +1,7 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>
 /// Resolves Umbraco Member Group picker values (comma-separated integer IDs, GUID keys, or names) into member group names.

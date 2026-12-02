@@ -1,9 +1,9 @@
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// Publishing a list of values checks it as the catalogue would read it. A list with its own SQL, rather than a published data

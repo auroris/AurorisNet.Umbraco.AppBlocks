@@ -2,7 +2,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Web;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 public sealed record ListOfValuesDefinition(Guid Key, string Alias, string Name, DataSourceDefinition DataSource,
     string DisplayColumn, string ValueColumn, int MaximumRows = 1000);
@@ -10,24 +10,24 @@ public sealed record ListOfValuesDefinition(Guid Key, string Alias, string Name,
 /// <summary>Published data sources and lists of values shared by forms and companion packages.</summary>
 public sealed class PublishedDataCatalog(IUmbracoContextFactory contexts, IDocumentNavigationQueryService navigation,
     DataSourceCatalog sources, DataSourceRuntime runtime, PublishedDefinitionWarnings warnings,
-    ILogger<PublishedDataCatalog> logger, AppBlocks.Connections.ConnectionCatalog? managed = null)
+    ILogger<PublishedDataCatalog> logger, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null)
 {
-    public const string ListAlias = "listOfValues";
+    public const string ListAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ListOfValues;
     private Dictionary<string, ListOfValuesDefinition>? lists;
     private Dictionary<Guid, ListOfValuesDefinition>? listsByKey;
     private readonly Dictionary<string, DataSourceRuntime.PlanEntry> plans = new(StringComparer.Ordinal);
-    public IReadOnlyDictionary<string, ListOfValuesDefinition> Lists => lists ?? throw new InvalidOperationException("Call LoadAsync before reading lists of values.");
+    public IReadOnlyDictionary<string, ListOfValuesDefinition> Lists => lists ?? throw new NotLoadedException(typeof(PublishedDataCatalog));
     private Task? loading;
     public Task LoadAsync() => loading ??= LoadCoreAsync();
     public ListOfValuesDefinition? FindList(string? selection)
     {
         if (string.IsNullOrWhiteSpace(selection)) return null;
         _ = Lists;
-        return AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key
+        return AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key
             ? listsByKey?.GetValueOrDefault(key) : Lists.GetValueOrDefault(selection);
     }
 
-    public DataSourceDefinition? ResolveSource(string selection) => AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key
+    public DataSourceDefinition? ResolveSource(string selection) => AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key
         ? sources.FindByKey(key)?.Definition
         : sources.DataSources.FirstOrDefault(source => source.Alias == selection)?.Definition;
 
@@ -60,7 +60,7 @@ public sealed class PublishedDataCatalog(IUmbracoContextFactory contexts, IDocum
         ? ResolveSource(selection)
         : new DataSourceDefinition {
             Key = key, Name = name, Alias = Text(value, "alias"), Source = Text(value, "sql"), Access = InlineAccess(value),
-            Connection = Text(value, "connection") is { Length: > 0 } connection ? connection : AppBlocks.Connections.ConnectionCatalog.ApplicationConnection,
+            Connection = Text(value, "connection") is { Length: > 0 } connection ? connection : AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection,
         };
 
     /// <summary>The inline SQL's access: Public when the list leaves it empty, as every list had before it could choose; null for a value that is not one.</summary>

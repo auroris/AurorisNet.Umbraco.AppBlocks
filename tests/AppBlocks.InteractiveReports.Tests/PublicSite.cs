@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -7,13 +8,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using AppBlocks.Attachments;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -45,9 +46,9 @@ using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Extensions;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// A plain Umbraco site with AppBlocks and its reports companion and nothing else: no host application and no uSync. Its pages
@@ -97,24 +98,25 @@ internal sealed class PublicSite : IAsyncDisposable
     public Switches Switch => app.Services.GetRequiredService<Switches>();
     public RecordedBindings Bindings => app.Services.GetRequiredService<RecordedBindings>();
 
-    private static Guid Key(string name) => AppBlockSchema.Key("public-site:" + name);
+    private static Guid Key(string name) => BlockDefinitionKeys.Key("public-site:" + name);
 
     /// <param name="outputCache">Gives the site what a site's own performance work might: ASP.NET Core's output cache on its pages, by a base policy.</param>
-    public static async Task<PublicSite> StartAsync(bool outputCache = false, string? noStorePages = null)
+    public static async Task<PublicSite> StartAsync(bool outputCache = false, string? noStorePages = null, string? apiRoot = null)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-public-site-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-public-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var password = "Public-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)) + "!a";
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
             ApplicationName = typeof(PublicSite).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
         });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        if (apiRoot is not null) builder.Configuration["AppBlocks:ApiRoot"] = apiRoot;
         if (noStorePages is not null) builder.Configuration["AppBlocks:NoStorePages"] = noStorePages;
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AppBlocks:DataRoot"] = root,
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
@@ -137,6 +139,7 @@ internal sealed class PublicSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         // This project is not a Web SDK one, so nothing generates the application parts MVC relies on.
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
@@ -205,12 +208,14 @@ internal sealed class PublicSite : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        var root = app.Environment.ContentRootPath;
         await app.StopAsync();
         await app.DisposeAsync();
+        SiteDiagnostics.Delete(root);
     }
 
     /// <summary>A real HTTP client with its own cookies and no account of any kind.</summary>
-    public HttpClient Anonymous() => new() { BaseAddress = Address };
+    public HttpClient Anonymous() => SiteDiagnostics.CreateClient(Address);
 
     public static string FormUrl(Guid page, Guid form) => $"/api/forms/{page}/{form}";
     public static string FilesUrl(Guid page, Guid block) => $"/api/attachments/{page}/{block}";
@@ -221,7 +226,7 @@ internal sealed class PublicSite : IAsyncDisposable
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var types = services.GetRequiredService<IContentTypeService>();
-        for (var i = 0; i < 100 && types.Get(AppBlockSchema.FormsContainerAlias) is null; i++) await Task.Delay(100);
+        for (var i = 0; i < 100 && types.Get(BlockDefinitionKeys.FormsContainerAlias) is null; i++) await Task.Delay(100);
         await using (var connection = services.GetRequiredService<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection))
         {
             await connection.OpenAsync();
@@ -242,7 +247,7 @@ internal sealed class PublicSite : IAsyncDisposable
             Key = Key("list"), Name = "Public page blocks", EditorUiAlias = "Umb.PropertyEditorUi.BlockList",
         };
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var configuration = new BlockListConfiguration { Blocks = new[] { AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), AppBlockSchema.Key("appReport"), AppBlockSchema.Key(AppBlockSchema.HtmlAlias) }
+        var configuration = new BlockListConfiguration { Blocks = new[] { BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), BlockDefinitionKeys.Key("appReport"), BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias) }
             .Select(key => new BlockListConfiguration.BlockConfiguration { ContentElementTypeKey = key }).ToArray() };
         list.SetConfigurationData(JsonSerializer.Deserialize<Dictionary<string, object>>(JsonSerializer.Serialize(configuration, options), options)!);
         var created = await dataTypes.CreateAsync(list, Constants.Security.SuperUserKey);
@@ -279,7 +284,7 @@ internal sealed class PublicSite : IAsyncDisposable
         var home = Page("Home", Key("home"), -1);
         var signIn = Page("Sign in", Key("sign-in"), home.Id);
         var markup = Set("Umbraco.BlockList");
-        Add(markup, "Umbraco.BlockList", Key("html-block"), AppBlockSchema.Key(AppBlockSchema.HtmlAlias), ("html", "<p>First</p><p>Second</p>"));
+        Add(markup, "Umbraco.BlockList", Key("html-block"), BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias), ("html", "<p>First</p><p>Second</p>"));
         Page("Markup", Key("markup"), home.Id, markup);
         foreach (var (name, visibility, security) in new[] {
             ("Visible", "Always visible", "Always rendered"), ("Hidden", "Never visible", "Always rendered"), ("Omitted", "Always visible", "Never rendered"),
@@ -288,11 +293,11 @@ internal sealed class PublicSite : IAsyncDisposable
             JsonObject Condition(string alias, string choice)
             {
                 var list = Set("Umbraco.BlockList");
-                Add(list, "Umbraco.BlockList", Key(name + alias), AppBlockSchema.Key(alias), ("comparison", choice));
+                Add(list, "Umbraco.BlockList", Key(name + alias), BlockDefinitionKeys.Key(alias), ("comparison", choice));
                 return list;
             }
             var blocks = Set("Umbraco.BlockList");
-            Add(blocks, "Umbraco.BlockList", Key(name + "-block"), AppBlockSchema.Key(AppBlockSchema.HtmlAlias),
+            Add(blocks, "Umbraco.BlockList", Key(name + "-block"), BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias),
                 ("html", "<p>Conditional markup</p>"), (BlockConditions.Visibility, Condition("appVisibilityCondition", visibility)),
                 (BlockConditions.Security, Condition("appSecurityCondition", security)));
             Page(name, Key(name + "-page"), home.Id, blocks);
@@ -301,17 +306,17 @@ internal sealed class PublicSite : IAsyncDisposable
         Page("Refusing", RefusingPage, home.Id, Container(FormBlock(RefusingForm, "public.refuses", Field("name", "Your name"))));
         Page("Engine", EnginePage, home.Id, Container(FormBlock(EngineForm, "public.engine", Field("title", "Title"))));
         Page("Order", OrderPage, home.Id, Container(FormBlock(OrderForm, "public.orders", Field("customer", "Customer"),
-            Block(OrderLines, AppBlockSchema.TabularAlias, ("heading", "Lines"), ("dataSource", "public.orders.lines"), ("linkField", "orderId"), ("fields", "item")))));
+            Block(OrderLines, BlockDefinitionKeys.TabularAlias, ("heading", "Lines"), ("dataSource", "public.orders.lines"), ("linkField", "orderId"), ("fields", "item")))));
         var conditions = Set("Umbraco.BlockList");
-        Add(conditions, "Umbraco.BlockList", Key("valid-item"), AppBlockSchema.Key("appFieldCondition"),
+        Add(conditions, "Umbraco.BlockList", Key("valid-item"), BlockDefinitionKeys.Key("appFieldCondition"),
             ("field", "item"), ("comparison", "Is not"), ("literal", "Retired"));
         var rules = Set("Umbraco.BlockList");
-        Add(rules, "Umbraco.BlockList", Key("item-rule"), AppBlockSchema.Key("appFieldRule"),
+        Add(rules, "Umbraco.BlockList", Key("item-rule"), BlockDefinitionKeys.Key("appFieldRule"),
             ("field", "item"), ("action", "Validate"), ("conditions", conditions), ("message", "Choose an active item."));
         var detailForm = FormBlock(RelatedForm, "public.orders.lines", Field("item", "Item"));
         var detailPage = Container(detailForm with { Values = [.. detailForm.Values, ("fieldRules", rules), ("sidePanel", "1"),
             ("parentPage", "umb://document/" + OrderPage.ToString("N")), ("parentForm", OrderForm.ToString()), ("linkField", "orderId")] });
-        Add(detailPage, "Umbraco.BlockList", RelatedReport, AppBlockSchema.Key("appReport"), ("dataSource", Source("table", "PUBLIC_ORDER_LINES")),
+        Add(detailPage, "Umbraco.BlockList", RelatedReport, BlockDefinitionKeys.Key("appReport"), ("dataSource", Source("table", "PUBLIC_ORDER_LINES")),
             ("formOnThisPage", 1), ("openForm", RelatedForm.ToString()), ("keyParameter", "previousParameter"),
             ("keyColumn", "id"), ("createVisibility", "Public"), ("openVisibility", "Public"));
         Page("Related details", DetailsPage, home.Id, detailPage);
@@ -320,8 +325,8 @@ internal sealed class PublicSite : IAsyncDisposable
         Page("Sizes", SizesPage, home.Id, Reports((UnsizedReport, Source("table", "PUBLIC_ROWS"), null), (ZeroSizedReport, Source("table", "PUBLIC_ROWS"), JsonValue.Create(0)), (EmptySizedReport, Source("table", "PUBLIC_ROWS"), JsonValue.Create(""))));
         Page("Files", FilesPage, home.Id, Container(Attachments(ClosedFiles, "public.closed"), Attachments(OpenFiles, "public.open"), Attachments(HiddenFiles, "public.hidden")));
         Page("Data", DataPage, home.Id, Container(
-            Block(Rows, AppBlockSchema.TabularAlias, ("dataSource", "public.engine"), ("linkField", "owner"), ("ownerResource", "public.closed"), ("ownerKey", "1")),
-            Block(Schedule, AppBlockSchema.ScheduleAlias, ("rowsSource", "public.schedule.rows"), ("barsSource", "public.schedule.bars"), ("daysBefore", "1"), ("daysAfter", "1"), ("columns", "Days"))));
+            Block(Rows, BlockDefinitionKeys.TabularAlias, ("dataSource", "public.engine"), ("linkField", "owner"), ("ownerResource", "public.closed"), ("ownerKey", "1")),
+            Block(Schedule, BlockDefinitionKeys.ScheduleAlias, ("rowsSource", "public.schedule.rows"), ("barsSource", "public.schedule.bars"), ("daysBefore", "1"), ("daysAfter", "1"), ("columns", "Days"))));
         var memberGroups = services.GetRequiredService<IMemberGroupService>();
         Assert.True((await memberGroups.CreateAsync(new MemberGroup { Name = WritersGroup })).Success);
         var reviewers = await memberGroups.CreateAsync(new MemberGroup { Name = ReviewersGroup });
@@ -329,7 +334,7 @@ internal sealed class PublicSite : IAsyncDisposable
         JsonObject ReadOnlyRule(string comparison, params (string Alias, JsonNode? Value)[] values)
         {
             var rule = Set("Umbraco.BlockList");
-            Add(rule, "Umbraco.BlockList", Key("read-only:" + comparison), AppBlockSchema.Key("appReadOnlyCondition"), [("comparison", comparison), ..values]);
+            Add(rule, "Umbraco.BlockList", Key("read-only:" + comparison), BlockDefinitionKeys.Key("appReadOnlyCondition"), [("comparison", comparison), ..values]);
             return rule;
         }
         var reviewFields = Block(Key("review-fields"), "appFieldset", ("heading", "Review"),
@@ -341,17 +346,17 @@ internal sealed class PublicSite : IAsyncDisposable
             (BlockConditions.ReadOnly, ReadOnlyRule("Is", ("item", "title"), ("literal", "Closed")))] }));
         var archive = Container(FormBlock(ReadOnlyForm, "public.engine", Field("title", "Submission")),
             Attachments(OpenFiles, "public.open"),
-            Block(Rows, AppBlockSchema.TabularAlias, ("dataSource", "public.engine"), ("linkField", "owner"), ("ownerResource", "public.open"), ("ownerKey", "1")));
+            Block(Rows, BlockDefinitionKeys.TabularAlias, ("dataSource", "public.engine"), ("linkField", "owner"), ("ownerResource", "public.open"), ("ownerKey", "1")));
         archive["contentData"]![0]!["values"]!.AsArray().Add(new JsonObject { ["alias"] = BlockConditions.ReadOnly, ["value"] = ReadOnlyRule("Always read only") });
         Page("Archive", ArchivePage, home.Id, archive);
         var staffOnly = Set("Umbraco.BlockList");
-        Add(staffOnly, "Umbraco.BlockList", Key("staff-rule"), AppBlockSchema.Key("appSecurityCondition"),
+        Add(staffOnly, "Umbraco.BlockList", Key("staff-rule"), BlockDefinitionKeys.Key("appSecurityCondition"),
             ("comparison", "Member is in group"), ("memberGroups", reviewers.Result!.Key.ToString()));
         var openForReview = (JsonObject)staffOnly.DeepClone();
-        Add(openForReview, "Umbraco.BlockList", Key("open-rule"), AppBlockSchema.Key("appSecurityCondition"),
+        Add(openForReview, "Umbraco.BlockList", Key("open-rule"), BlockDefinitionKeys.Key("appSecurityCondition"),
             ("item", "title"), ("comparison", "Is not"), ("literal", "Closed"));
         var existing = Set("Umbraco.BlockList");
-        Add(existing, "Umbraco.BlockList", Key("existing-rule"), AppBlockSchema.Key("appVisibilityCondition"),
+        Add(existing, "Umbraco.BlockList", Key("existing-rule"), BlockDefinitionKeys.Key("appVisibilityCondition"),
             ("item", "id"), ("comparison", "Is greater than"), ("literal", "0"));
         var review = Container(FormBlock(ReviewForm, "public.engine",
             Field("title", "Submission title", (BlockConditions.Visibility, existing)),
@@ -361,10 +366,10 @@ internal sealed class PublicSite : IAsyncDisposable
         privateForm["contentData"]![0]!["values"]!.AsArray().Add(new JsonObject { ["alias"] = BlockConditions.Security, ["value"] = staffOnly });
         Page("Staff only", PrivatePage, home.Id, privateForm);
         var editorsOnly = Set("Umbraco.BlockList");
-        Add(editorsOnly, "Umbraco.BlockList", Key("editor-rule"), AppBlockSchema.Key("appSecurityCondition"),
+        Add(editorsOnly, "Umbraco.BlockList", Key("editor-rule"), BlockDefinitionKeys.Key("appSecurityCondition"),
             ("comparison", "Backoffice user is in group"), ("literal", ReviewingUserGroup));
         var office = Set("Umbraco.BlockList");
-        Add(office, "Umbraco.BlockList", Key("office-note"), AppBlockSchema.Key(AppBlockSchema.HtmlAlias),
+        Add(office, "Umbraco.BlockList", Key("office-note"), BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias),
             ("html", "<p>Editorial instructions</p>"), (BlockConditions.Security, editorsOnly));
         Page("Editorial", Key("editorial"), home.Id, office);
         Page("Writers", WritersPage, home.Id, Container(FormBlock(WritersForm, "public.writers", Field("title", "Entry title"))));
@@ -378,7 +383,7 @@ internal sealed class PublicSite : IAsyncDisposable
         var lines = Container(FormBlock(Key("line-master"), "public.orders", Field("customer", "Master customer")),
             line with { Values = [.. line.Values, ("sidePanel", "1")] });
         foreach (var key in new[] { LocalLinks, SplitLinks })
-            Add(lines, "Umbraco.BlockList", key, AppBlockSchema.Key("appReport"), [
+            Add(lines, "Umbraco.BlockList", key, BlockDefinitionKeys.Key("appReport"), [
                 ("dataSource", JsonValue.Create(Source("table", "PUBLIC_ROWS"))), ("keyColumn", JsonValue.Create("id")),
                 ("formOnThisPage", JsonValue.Create(1)), ("createVisibility", JsonValue.Create("Public")), ("openVisibility", JsonValue.Create("Public")),
                 .. key == SplitLinks ? new (string, JsonNode?)[] { ("createFormPage", JsonValue.Create("umb://document/" + ContactPage.ToString("N"))) } : []]);
@@ -397,13 +402,13 @@ internal sealed class PublicSite : IAsyncDisposable
     private sealed record Item(Guid Key, string Alias, (string Alias, object Value)[] Values, Item[] Children);
 
     private static Item Block(Guid key, string alias, params (string Alias, object Value)[] values) => new(key, alias, values, []);
-    private static Item Attachments(Guid key, string owner) => Block(key, AppBlockSchema.AttachmentsAlias, ("heading", "Files"), ("ownerResource", owner), ("ownerKey", "1"));
+    private static Item Attachments(Guid key, string owner) => Block(key, BlockDefinitionKeys.AttachmentsAlias, ("heading", "Files"), ("ownerResource", owner), ("ownerKey", "1"));
     private static Item Field(string field, string label, params (string Alias, object Value)[] values)
-        => Block(AppBlockSchema.Key("public-site:field:" + field + ":" + label), "appText", [("field", field), ("label", label), .. values]);
+        => Block(BlockDefinitionKeys.Key("public-site:field:" + field + ":" + label), "appText", [("field", field), ("label", label), .. values]);
     private static Item FormBlock(Guid key, string resource, params Item[] fields)
     {
         var binding = Set("Umbraco.SingleBlock");
-        Add(binding, "Umbraco.SingleBlock", AppBlockSchema.Key("public-site:interface:" + key), AppBlockSchema.Key("appFormInterface"), ("resource", JsonValue.Create(resource)));
+        Add(binding, "Umbraco.SingleBlock", BlockDefinitionKeys.Key("public-site:interface:" + key), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create(resource)));
         return new(key, "appForm", [("heading", "Form"), ("formInterface", binding)], fields);
     }
 
@@ -416,7 +421,7 @@ internal sealed class PublicSite : IAsyncDisposable
         var top = fields["layout"]!["Umbraco.BlockGrid"]!.AsArray();
         JsonObject AddItem(Item item)
         {
-            var type = AppBlockSchema.Key(item.Alias);
+            var type = BlockDefinitionKeys.Key(item.Alias);
             var layout = Add(fields, "Umbraco.BlockGrid", item.Key, type, Values(item));
             if (item.Children.Length == 0) return layout;
             var block = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == type.ToString())!;
@@ -433,7 +438,7 @@ internal sealed class PublicSite : IAsyncDisposable
         }
         foreach (var item in items) AddItem(item);
         var body = Set("Umbraco.BlockList");
-        Add(body, "Umbraco.BlockList", AppBlockSchema.Key("public-site:container:" + items[0].Key), AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
+        Add(body, "Umbraco.BlockList", BlockDefinitionKeys.Key("public-site:container:" + items[0].Key), BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
         return body;
     }
 
@@ -446,7 +451,7 @@ internal sealed class PublicSite : IAsyncDisposable
     {
         var body = Set("Umbraco.BlockList");
         foreach (var (key, source, pageSize) in reports)
-            Add(body, "Umbraco.BlockList", key, AppBlockSchema.Key("appReport"), [("heading", JsonValue.Create("Rows")), ("dataSource", JsonValue.Create(source)), .. pageSize is null ? [] : new (string, JsonNode?)[] { ("pageSize", pageSize) }]);
+            Add(body, "Umbraco.BlockList", key, BlockDefinitionKeys.Key("appReport"), [("heading", JsonValue.Create("Rows")), ("dataSource", JsonValue.Create(source)), .. pageSize is null ? [] : new (string, JsonNode?)[] { ("pageSize", pageSize) }]);
         return body;
     }
 
@@ -458,7 +463,7 @@ internal sealed class PublicSite : IAsyncDisposable
     {
         var body = Set("Umbraco.BlockList");
         foreach (var (key, formPage, create, open) in reports)
-            Add(body, "Umbraco.BlockList", key, AppBlockSchema.Key("appReport"), [("heading", JsonValue.Create("Linked rows")), ("dataSource", JsonValue.Create(Source("table", "PUBLIC_ROWS"))),
+            Add(body, "Umbraco.BlockList", key, BlockDefinitionKeys.Key("appReport"), [("heading", JsonValue.Create("Linked rows")), ("dataSource", JsonValue.Create(Source("table", "PUBLIC_ROWS"))),
                 ("formPage", JsonValue.Create("umb://document/" + formPage.ToString("N"))), ("keyColumn", JsonValue.Create("id")), ("createLabel", JsonValue.Create("New row")),
                 .. Choice("create", create), .. Choice("open", open)]);
         return body;
@@ -494,7 +499,7 @@ internal sealed class PublicSite : IAsyncDisposable
     /// <summary>A real HTTP client carrying a real cookie for this account, as a browser that signed in earlier does, through the site's test-only route.</summary>
     public async Task<HttpClient> SignedIn(string scheme, string id, string name)
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
+        var client = SiteDiagnostics.CreateClient(Address, new HttpClientHandler { AllowAutoRedirect = false });
         await SignInAsync(client, scheme, id, name);
         return client;
     }
@@ -528,7 +533,7 @@ internal sealed class PublicSite : IAsyncDisposable
 
     public async Task<HttpClient> Administrator(string email = AdminEmail)
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
+        var client = SiteDiagnostics.CreateClient(Address, new HttpClientHandler { AllowAutoRedirect = false });
         const string security = "/umbraco/management/api/v1/security/back-office";
         using var login = await client.PostAsJsonAsync(security + "/login", new { username = email, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);

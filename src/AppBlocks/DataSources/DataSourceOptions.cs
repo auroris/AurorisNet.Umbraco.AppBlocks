@@ -1,4 +1,4 @@
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>The limits of the data source engine, from the <c>AppBlocks:DataSources</c> configuration section; each default is what the engine always did.</summary>
 public sealed class DataSourceOptions
@@ -16,8 +16,6 @@ public sealed class DataSourceOptions
     /// <summary>How many receipts the in-memory store holds before it drops expired ones.</summary>
     public int ReceiptCapacity { get; set; } = 10_000;
 
-    /// <summary>Whether every value is in range: a timeout of 0 or more, and the other limits at least 1.</summary>
-    internal bool InRange() => CommandTimeoutSeconds >= 0 && MaxChanges >= 1 && ReceiptLifetimeMinutes >= 1 && ReceiptCapacity >= 1;
 }
 
 /// <summary>A successful create, remembered by its submission key: the record's key and the hash of the values it was made with.</summary>

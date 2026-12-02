@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Data;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 /// <summary>Package-owned SQLite files, separate from the CMS but stored beside it when possible.</summary>
 internal static class LocalDatabaseFiles

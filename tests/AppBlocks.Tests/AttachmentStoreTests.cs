@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Connections;
 using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,20 +8,69 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Attachments;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The attachment tables and the store over them, on SQLite and on SQL Server Express LocalDB where it is installed.</summary>
 public sealed class AttachmentStoreTests
 {
+    [Fact]
+    public async Task AttachmentStore_PurgeOwnerAsync_removes_owner_links_and_unreferenced_files_transactionally()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachments-purge-owner-").FullName;
+        var file = Path.Combine(root, "files.db");
+        var connectionString = $"Data Source={file};Pooling=False";
+        try
+        {
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+            services.AddTestConnections(c => c.AddConnection("FilesDb", _ => new SqliteConnection(connectionString)));
+            await using var provider = services.BuildServiceProvider();
+            var store = new AttachmentStore(provider.GetRequiredService<IApplicationConnectionFactory>(),
+                Options.Create(new AttachmentSettings { Connection = "FilesDb" }), NullLogger<AttachmentStore>.Instance);
+
+            var ownerA = new AttachmentOwner("requests", "10");
+            var ownerASub = new AttachmentOwner("requests.lines", "10");
+            var ownerB = new AttachmentOwner("requests", "20");
+            await store.AddAsync(ownerA, new("a1.txt", "text/plain", Encoding.UTF8.GetBytes("alpha")), null, null, null, "u1", default);
+            await store.AddAsync(ownerASub, new("a2.txt", "text/plain", Encoding.UTF8.GetBytes("beta")), null, null, null, "u1", default);
+            var kept = await store.AddAsync(ownerB, new("b1.txt", "text/plain", Encoding.UTF8.GetBytes("gamma")), null, null, null, "u2", default);
+
+            await using (var connection = await store.OpenConnectionAsync(default))
+            {
+                await using (var tx = await connection.BeginTransactionAsync(default))
+                {
+                    var rolled = await AttachmentStore.PurgeOwnerAsync(connection, tx, ["requests", "requests.lines"], "10", default);
+                    Assert.Equal(new AttachmentPurge(2, 2, "alpha".Length + "beta".Length), rolled);
+                    await tx.RollbackAsync(default);
+                }
+                Assert.Single(await store.ListAsync(ownerA, default));
+                Assert.Single(await store.ListAsync(ownerASub, default));
+
+                await using (var tx = await connection.BeginTransactionAsync(default))
+                {
+                    var committed = await AttachmentStore.PurgeOwnerAsync(connection, tx, ["requests", "requests.lines"], "10", default);
+                    Assert.Equal(new AttachmentPurge(2, 2, "alpha".Length + "beta".Length), committed);
+                    await tx.CommitAsync(default);
+                }
+            }
+
+            Assert.Empty(await store.ListAsync(ownerA, default));
+            Assert.Empty(await store.ListAsync(ownerASub, default));
+            Assert.Equal(kept.Id, Assert.Single(await store.ListAsync(ownerB, default)).Id);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private static readonly AttachmentOwner Order = new("sample.orders", "4");
     private static readonly AttachmentOwner Other = new("sample.orders", "5");
 
     [Fact]
     public async Task Files_are_filed_renamed_removed_and_purged_per_owner_on_sqlite()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("attachments-").FullName, "attachments.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-").FullName, "attachments.db");
         await Exercise(new SqliteConnection($"Data Source={file};Pooling=False").ConnectionString, text => new SqliteConnection(text));
     }
 
@@ -102,7 +152,7 @@ public sealed class AttachmentStoreTests
     [Fact]
     public async Task Pending_files_belong_to_their_uploader_move_to_the_record_and_expire_on_sqlite()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("attachments-pending-").FullName, "attachments.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-pending-").FullName, "attachments.db");
         var connectionString = new SqliteConnection($"Data Source={file};Pooling=False").ConnectionString;
         static System.Security.Claims.ClaimsPrincipal Member(string id) => new(new System.Security.Claims.ClaimsIdentity([new(System.Security.Claims.ClaimTypes.NameIdentifier, id)], "Test"));
         var submission = Guid.NewGuid();
@@ -143,7 +193,7 @@ public sealed class AttachmentStoreTests
     [Fact]
     public async Task Adoption_can_commit_or_rollback_with_the_callers_transaction()
     {
-        var root = Directory.CreateTempSubdirectory("attachment-transaction-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachment-transaction-").FullName;
         var file = Path.Combine(root, "files.db");
         var connectionString = $"Data Source={file};Pooling=False";
         try
@@ -174,12 +224,12 @@ public sealed class AttachmentStoreTests
     [Fact]
     public async Task Owners_match_exactly_so_files_under_a_reused_alias_reach_no_one_until_migrated()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("attachments-owner-").FullName, "attachments.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-owner-").FullName, "attachments.db");
         var connectionString = new SqliteConnection($"Data Source={file};Pooling=False").ConnectionString;
         var store = Store(connectionString, text => new SqliteConnection(text));
         // Source A filed a file for its record 2 while its alias was orders.lines; A was then renamed, and source B took the alias.
-        var first = new AttachmentOwner(AppBlocks.Blocks.AppBlockValues.Udi(Guid.NewGuid()), "2");
-        var second = new AttachmentOwner(AppBlocks.Blocks.AppBlockValues.Udi(Guid.NewGuid()), "2");
+        var first = new AttachmentOwner(AurorisNet.AppBlocks.Blocks.AppBlockValues.Udi(Guid.NewGuid()), "2");
+        var second = new AttachmentOwner(AurorisNet.AppBlocks.Blocks.AppBlockValues.Udi(Guid.NewGuid()), "2");
         var old = await store.AddAsync(new("orders.lines", "2"), Upload("a.pdf", "application/pdf", "source A"), null, null, null, "member:1", default);
         foreach (var owner in new[] { first, second })
         {
@@ -204,7 +254,7 @@ public sealed class AttachmentStoreTests
     [Fact]
     public async Task A_rename_leaves_the_owner_columns_out_of_its_update_on_sqlite()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("attachments-trigger-").FullName, "attachments.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-trigger-").FullName, "attachments.db");
         var connectionString = new SqliteConnection($"Data Source={file};Pooling=False").ConnectionString;
         var store = Store(connectionString, text => new SqliteConnection(text));
         var invoice = await store.AddAsync(Order, Upload("invoice.pdf", "application/pdf", "invoice"), null, null, null, "member:1", default);
@@ -231,7 +281,7 @@ public sealed class AttachmentStoreTests
         services.AddSingleton<IConfiguration>(configuration);
         services.AddTestConnections(connections => connections.AddConnection("FilesDb", _ => open(connectionString)));
         var provider = services.BuildServiceProvider();
-        return new AttachmentStore(provider.GetRequiredService<AppBlocks.Connections.IApplicationConnectionFactory>(),
+        return new AttachmentStore(provider.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),
             Options.Create(new AttachmentSettings { Connection = "FilesDb", PendingLifetimeHours = pendingLifetimeHours }), NullLogger<AttachmentStore>.Instance);
     }
 

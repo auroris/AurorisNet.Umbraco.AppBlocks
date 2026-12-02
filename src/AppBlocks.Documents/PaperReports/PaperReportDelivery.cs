@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using Pressroom.Contracts;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 /// <summary>HTTP adapter over the shared document gateway. GET requests only return files.</summary>
 public sealed class PaperReportDelivery(DocumentOutputService outputs)

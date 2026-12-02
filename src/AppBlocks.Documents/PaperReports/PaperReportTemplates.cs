@@ -4,7 +4,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 /// <summary>
 /// Adds every installed template to the paper report type's allowed templates, so a host adds a paper report template by

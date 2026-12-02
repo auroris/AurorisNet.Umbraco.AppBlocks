@@ -1,8 +1,8 @@
 using System.Security.Claims;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.InteractiveReports;
+namespace AurorisNet.AppBlocks.InteractiveReports;
 
 public sealed class ReportCatalogueContributor(ApplicationAccessPolicy access, DataSources.PublishedReportCatalog reports) : IAppBlocksCatalogueContributor
 {

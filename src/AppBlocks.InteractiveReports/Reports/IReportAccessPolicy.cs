@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using InteractiveReport.AspNetCore;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>
 /// A host may replace the package's native Umbraco report authorization. It is asked about anonymous visitors too: a report

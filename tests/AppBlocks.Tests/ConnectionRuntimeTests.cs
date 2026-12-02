@@ -1,4 +1,4 @@
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
@@ -6,9 +6,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class ConnectionRuntimeTests
 {
@@ -52,7 +52,7 @@ public sealed class ConnectionRuntimeTests
     public async Task Managed_Oracle_versions_round_trip_and_can_change_without_reentering_credentials(
         string first, DatabaseDialect firstDialect, string second, DatabaseDialect secondDialect)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-oracle-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-oracle-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -80,7 +80,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task Saved_connections_are_read_once_per_version_of_the_file_and_a_hand_edit_is_picked_up()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-saved-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-saved-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -113,7 +113,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task Detected_Oracle_version_is_cached_only_for_the_current_managed_connection_revision()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-oracle-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-oracle-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -155,7 +155,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task Connection_strings_that_belong_to_something_else_stay_out_of_the_list_without_breaking_it()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-foreign-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-foreign-").FullName;
         try
         {
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
@@ -182,7 +182,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task A_saved_connection_this_installation_cannot_decrypt_is_listed_as_such_and_says_so_when_opened()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-unreadable-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-unreadable-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -229,7 +229,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task Forms_can_inspect_and_query_a_database_without_the_reports_companion()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-core-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-core-").FullName;
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:umbracoDbDSN"] = "Data Source=" + Path.Combine(root, "cms.db"),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
@@ -264,13 +264,13 @@ public sealed class ConnectionRuntimeTests
         read.CommandText = "PRAGMA foreign_keys";
         Assert.Equal(1L, await read.ExecuteScalarAsync());
         Assert.False(File.Exists(Path.Combine(root, "cms.db")));
-        Assert.Throws<AppBlocks.Connections.ConnectionNotRegisteredException>(() => connections.CreateConnection("Missing"));
+        Assert.Throws<AurorisNet.AppBlocks.Connections.ConnectionNotRegisteredException>(() => connections.CreateConnection("Missing"));
     }
 
     [Fact]
     public async Task Code_registered_connections_are_listed_read_only_and_open_without_exposing_material()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-registered-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-registered-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -366,7 +366,7 @@ public sealed class ConnectionRuntimeTests
     [Fact]
     public async Task A_saved_connection_keeps_its_name_when_a_registration_later_shares_it()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-registered-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-registered-").FullName;
         try
         {
             var config = new ConfigurationBuilder().Build();
@@ -392,7 +392,7 @@ public sealed class ConnectionRuntimeTests
     [InlineData("data-directory")]
     public void Default_files_are_beside_the_resolved_Umbraco_SQLite_file(string kind)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-path-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-path-").FullName;
         var cms = Path.Combine(root, "database folder", "cms.db");
         var source = kind switch
         {
@@ -422,7 +422,7 @@ public sealed class ConnectionRuntimeTests
     [InlineData("sqlServer", "Server=localhost;Database=cms")]
     public void Non_file_CMS_databases_use_the_instance_data_folder_and_allow_explicit_overrides(string provider, string cms)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-path-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-path-").FullName;
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:umbracoDbDSN"] = cms,
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = provider,

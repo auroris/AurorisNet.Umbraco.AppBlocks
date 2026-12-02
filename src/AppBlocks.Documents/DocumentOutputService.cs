@@ -3,9 +3,9 @@ using System.Text;
 using System.Text.Json;
 using Pressroom.Client;
 using Pressroom.Contracts;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DocumentOutput;
 
-namespace AppBlocks.Documents;
+namespace AurorisNet.AppBlocks.Documents;
 
 /// <summary>The only Pressroom transport used by Documents and its consumers.</summary>
 public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<DocumentOutputService> logger, DocumentSettingsStore settings)

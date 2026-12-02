@@ -2,7 +2,7 @@
 
 Who may read and change the data behind a form, a report or a file, and where to state each rule: on the page, on a SQL data source, or in C#. The recipes are examples to adapt in your application.
 
-**Settings → AppBlocks → Forms** offers a C# sample for each saved form, with its fields and example database reads and writes. AppBlocks never compiles or runs the sample. The sample stores its rows in a `SampleForm` table in SQLite, with dates and times as ISO strings, so replace the table with your application's storage. On a development site, the [Backing Classes](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/csharp-editor.md) wizard writes a form class or a backing class for a table with the checks of this guide in place.
+**Settings → AppBlocks → Forms** offers a C# sample for each saved form, with its fields and example database reads and writes. AppBlocks never compiles or runs the sample. The sample stores its rows in a `SampleForm` table in SQLite, with dates and times as ISO strings, so replace the table with your application's storage. On a development site, the [C# code](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/csharp-editor.md) wizard writes a form class or a backing class for a table with the checks of this guide in place.
 
 Keep application data in the `AppBlocksDb` database, which is separate from Umbraco's. [Connections](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/connections.md) describes it and the upload store. The application owns its business tables and their schema changes.
 
@@ -52,7 +52,7 @@ Every block starts **Always visible** and **Always rendered**. Editable blocks a
 | **Visibility** | Always visible (default), Never visible | When a condition fails, Razor renders the block with `display: none;`. Its fields still load, validate and submit (use **Field rules** or **Security** for conditionally required fields). |
 | **Security** | Always rendered (default), Never rendered | When a condition fails, Razor omits the block and its children. Security also implies read only: the form API omits their bound values, skips field rules that depend on them, and rejects submissions that include those fields. |
 
-For a public submission form with staff-only notes, put the notes and review controls in a **Fieldset**. On the fieldset, add a **Security** condition, choose **Member is in group**, and select **Staff** in the Umbraco Member Group picker. Staff can use the review fields under the form resource’s usual permissions. Other visitors can submit the public fields, and editing those fields preserves existing staff notes. For staff fields required only during review, use **Required on this form** and allow the resource to create a record before review.
+For a public submission form with staff-only notes, put the notes and review controls in a **Fieldset**. On the fieldset, add a **Security** condition, choose **Member is in group**, and select **Staff** in the Umbraco Member Group picker. Staff can use the review fields under the permissions set by the form class or data source. Other visitors can submit the public fields, and editing those fields preserves existing staff notes. For staff fields required only during review, use **Required on this form** and allow the resource to create a record before review.
 
 An account picker checks each selection against its accounts. When Security omits the picker or one of the fields it writes, the other fields it writes become read only for that visitor and keep their stored values.
 
@@ -82,7 +82,7 @@ Begin every operation with a sign-in check unless you mean that operation to be 
 
 ```csharp
 using System.Security.Claims;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
 var principal = context.Member;
 if (principal.Identity?.IsAuthenticated != true)
@@ -108,7 +108,7 @@ public sealed class LeaveRequests(/* ... */) : FormResource<LeaveInput, LeaveInp
 Member IDs and User IDs belong to different account stores. Use AppBlocks' resolver when you need a stable application key or current account information:
 
 ```csharp
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
 // Inject IDataSourceUserResolver into your resource.
 var account = await userResolver.ResolveAsync(context, cancellationToken);
@@ -301,8 +301,8 @@ These values come from the application, so a row restriction may use them, as a 
 A site that gives each tenant a copy of the same pages decides the tenant from the page in one place and writes one data source for every copy, with `WHERE TENANT_ID = :APP.tenant`. A field default of `:APP.tenant` hands the same value to a form class.
 
 ```csharp
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Extensions;
@@ -469,8 +469,8 @@ Your application can keep its own roles. Read them on each request so that a rev
 ```csharp
 using System.Threading;
 using System.Threading.Tasks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 
 public sealed class ApplicationRoles(IApplicationConnectionFactory connections)
 {
@@ -503,7 +503,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
 public interface IExternalGroups
 {
@@ -515,7 +515,7 @@ public sealed class ResolverWithExternalGroups(UmbracoDataSourceUsers umbraco, I
     public async Task<DataSourceUser?> ResolveAsync(ClaimsPrincipal principal, CancellationToken ct)
         => await AddGroupsAsync(await umbraco.ResolveAsync(principal, ct), ct);
 
-    public async Task<DataSourceUser?> ResolveAsync(AppBlocks.Forms.FormExecutionContext context, CancellationToken ct)
+    public async Task<DataSourceUser?> ResolveAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext context, CancellationToken ct)
         => await AddGroupsAsync(await umbraco.ResolveAsync(context, ct), ct);
 
     private async Task<DataSourceUser?> AddGroupsAsync(DataSourceUser? account, CancellationToken ct)
@@ -606,7 +606,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 using Umbraco.Cms.Core.Services;
 
 public sealed record SelectedUserGroup(Guid Key, string Name, string Alias);
@@ -686,7 +686,7 @@ Read these values and perform the write in the same transaction, using the engin
 For the built-in data-source engine, implement `IDataSourcePolicy`. Every registered policy must allow the operation. Use `DataSourceKey` when a rule belongs to one published definition. Policies, handler operations and tabular details all expose this key.
 
 ```csharp
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
 public sealed class DraftOrderPolicy : IDataSourcePolicy
 {
@@ -771,7 +771,7 @@ A hook answers with a `DataSourceOutcome`:
 This class refuses to change a shipped order and otherwise writes the change through the application's own procedure, as the signed-in person and with a reason of its own:
 
 ```csharp
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
 public sealed class OrderRules : IDataSourceHandler
 {
@@ -819,7 +819,7 @@ When the form's Form Interface selects a published SQL data source and every blo
 
 When the form is a C# class, or a block's data source uses another connection, the record and the rows cannot share a transaction, so the save happens in steps. The record is saved first through its class, then each block's rows in a transaction of their own. A block whose rows fail leaves the record, and any block before it, saved: the answer carries the saved record with the refusal, the form shows it, and the next save is an update.
 
-Each batch keeps its own submission key, so a request retried after a lost answer saves nothing twice, within the limits [create receipts](#concurrency-and-duplicate-submissions) have. A developer sending the request without the runtime adds `details`, a list of `{ block, revision, submissionKey, changes }`, to the form's submission, where `revision` is the one the block's rows were listed under and `changes` takes the shape a block's own save does.
+Each batch keeps its own submission key, so a request retried after a lost answer saves nothing twice, within the limits described under **Concurrency and duplicate submissions**. A developer sending the request without the runtime adds `details`, a list of `{ block, revision, submissionKey, changes }`, to the form's submission, where `revision` is the one the block's rows were listed under and `changes` takes the shape a block's own save does.
 
 ## Public contact form
 
@@ -830,7 +830,7 @@ Everything a developer would check for a signed-in person is still the class's j
 ```csharp
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
 public sealed record ContactMessage(
     [property: Required, StringLength(100)] string Name,
@@ -1034,7 +1034,7 @@ The browser updates the fields as the visitor types. The server evaluates the pu
 Register a validation in the site’s Umbraco composer to add a server-side rule to forms using one resource. Return a field error to stop the save, or `null` to continue. The configured rules and the normal data source save still run on accepted input.
 
 ```csharp
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
 // In Compose(IUmbracoBuilder builder)
 builder.Services.AddFormValidation("orders.lines", (values, context) =>
@@ -1062,7 +1062,7 @@ Last save wins by default. A SQL data source's **Concurrency** choices map to th
 
 Return a `FormRecord` whose `Checksum` is null for last-save-wins. Returning a checksum of the row's values opts into conflict detection. The resource must then compare the caller's checksum with the current row and perform the update or delete in the same transaction, and a missing checksum must not pass that check. An update must never recreate a deleted record.
 
-- A form class the Backing Classes wizard writes uses last-save-wins. Set its `UseChecksum` field to `true` to opt in.
+- A form class the C# code wizard writes uses last-save-wins. Set its `UseChecksum` field to `true` to opt in.
 - The downloadable sample applies the same protection to its SQLite table. `ReadAsync` returns a checksum of the row's values. `SaveAsync` compares it with the current row inside a write transaction and returns `false` for a stale change.
 
 ### Create receipts
@@ -1077,7 +1077,7 @@ A C# resource should make its create safe to repeat when a retry could create a 
 
 ## Wiring a custom resource
 
-Implement `IFormResource`, or derive from `FormResource<TCreate, TUpdate>` for typed input and data-annotation validation. Register it as an `IFormResource`, select its alias in the form's Form Interface and bind the field blocks to its fields. The downloadable sample is a persistence example to call from those operations. Register a form resource of your own to use it.
+Implement `IFormResource`, or derive from `FormResource<TCreate, TUpdate>` for typed input and data-annotation validation. Register it as an `IFormResource`, select its alias in the form's Form Interface and bind the field blocks to its fields. The downloadable sample is a persistence example to call from those operations. Register your own form class to use it.
 
 | Return | For |
 | --- | --- |

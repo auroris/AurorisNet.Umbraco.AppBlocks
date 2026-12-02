@@ -1,16 +1,16 @@
 using System.Reflection;
 using System.Security.Claims;
-using AppBlocks.InteractiveReports.Reports;
-using AppBlocks.InteractiveReports.Setup;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.InteractiveReports.Setup;
 using InteractiveReport.AspNetCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class ReportAccessPolicyTests
 {
@@ -28,7 +28,7 @@ public sealed class ReportAccessPolicyTests
         });
         var users = Stub<IUserService>((method, _) => method.Name == "GetAsync" ? Task.FromResult<IUser?>(user) : throw new NotImplementedException());
         var options = new AppBlocksOptions();
-        var policy = new DefaultReportAccessPolicy(new AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(options), null!, Monitor());
+        var policy = new DefaultReportAccessPolicy(new AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(options), null!, Monitor());
         var id = Guid.NewGuid().ToString();
         var backOfficeUser = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id)], Constants.Security.BackOfficeAuthenticationType));
         Assert.Equal(builtIn, await policy.IsAdministratorAsync(backOfficeUser));
@@ -53,7 +53,7 @@ public sealed class ReportAccessPolicyTests
             _ => throw new NotImplementedException(method.Name),
         });
         var users = Stub<IUserService>((method, _) => Task.FromResult<IUser?>(user));
-        var policy = new DefaultReportAccessPolicy(new AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!, Monitor());
+        var policy = new DefaultReportAccessPolicy(new AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!, Monitor());
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], Constants.Security.BackOfficeAuthenticationType));
         Assert.False(await policy.IsAdministratorAsync(principal));
     }
@@ -114,7 +114,7 @@ public sealed class ReportAccessPolicyTests
             _ => throw new NotImplementedException(method.Name),
         });
         var users = Stub<IUserService>((method, _) => method.Name == "GetAsync" ? Task.FromResult<IUser?>(user) : throw new NotImplementedException());
-        var policy = new DefaultReportAccessPolicy(new AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!, Monitor());
+        var policy = new DefaultReportAccessPolicy(new AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!, Monitor());
         var member = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, MemberId)], IdentityConstants.ApplicationScheme);
         var backOffice = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, BackOfficeKey)], Constants.Security.BackOfficeAuthenticationType);
         var principal = new ClaimsPrincipal(signedIn switch {
@@ -150,7 +150,7 @@ public sealed class ReportAccessPolicyTests
             _ => throw new NotImplementedException(method.Name),
         });
         var users = Stub<IUserService>((method, _) => method.Name == "GetAsync" ? Task.FromResult<IUser?>(user) : throw new NotImplementedException());
-        var policy = new DefaultReportAccessPolicy(new AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!,
+        var policy = new DefaultReportAccessPolicy(new AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!,
             Monitor(new InteractiveReportOptions { IdentityClaim = ClaimTypes.Email }));
         var member = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, MemberId), new(ClaimTypes.Email, "reader@example.invalid")],
             IdentityConstants.ApplicationScheme));

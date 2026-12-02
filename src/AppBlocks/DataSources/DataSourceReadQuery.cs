@@ -1,4 +1,4 @@
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>A read-only SQL statement and its bound values for an external query engine. Values are never interpolated into SQL.</summary>
 public sealed record DataSourceQueryCommand(string Sql, IReadOnlyDictionary<string, object?> Parameters);

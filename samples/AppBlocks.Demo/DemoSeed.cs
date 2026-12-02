@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using AppBlocks.Connections;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.FileProviders;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
@@ -11,7 +11,7 @@ using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
 /// <summary>Optional, demo-only website content. The AppBlocks package supplies no page type or template.</summary>
 public sealed class DemoSeed(IConfiguration configuration, IServiceProvider services, IContentTypeService types, IDataTypeService dataTypes,
@@ -19,7 +19,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
     IConfigurationEditorJsonSerializer serializer, IWebHostEnvironment environment, ConnectionCatalog connections)
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
-    public static Guid Key(string value) => AppBlockSchema.Key("standalone-demo:" + value);
+    public static Guid Key(string value) => BlockDefinitionKeys.Key("standalone-demo:" + value);
     public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken ct)
     {
         if (!configuration.GetValue<bool>("AppBlocksDemo:SeedContent")) return;
@@ -48,7 +48,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         var text = await dataTypes.GetAsync(Guid.Parse("90cb2487-adcb-2ec5-c4a0-840175ba5424")) ?? throw new InvalidOperationException("Missing text data type.");
         var richText = types.Get("demoText") ?? new ContentType(strings, -1) { Key = Key("text-type"), Alias = "demoText", Name = "Demo text", IsElement = true };
         if (richText.Id == 0) { richText.AddPropertyType(new PropertyType(strings, text) { Alias = "text", Name = "Text" }); await types.CreateAsync(richText, Constants.Security.SuperUserKey); }
-        var blockKeys = new[] { richText.Key, AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), AppBlockSchema.Key("appReport") };
+        var blockKeys = new[] { richText.Key, BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), BlockDefinitionKeys.Key("appReport") };
         var list = await DataType("list", "Umbraco.BlockList", new BlockListConfiguration {
             Blocks = blockKeys.Select(key => new BlockListConfiguration.BlockConfiguration { ContentElementTypeKey = key }).ToArray(),
         });
@@ -96,20 +96,20 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         var body = Set(editor);
         Add(body, editor, Key(prefix + "-text"), textType, ("text", JsonValue.Create("This text belongs to the website. The following forms and reports use native Umbraco blocks.")));
         var source = new JsonObject { ["kind"] = "table", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "AppBlocksDemoTasks" };
-        Add(body, editor, Key(prefix + "-report"), AppBlockSchema.Key("appReport"), ("heading", JsonValue.Create("Tasks")), ("dataSource", JsonValue.Create(source.ToJsonString())), ("pageSize", JsonValue.Create(10)),
+        Add(body, editor, Key(prefix + "-report"), BlockDefinitionKeys.Key("appReport"), ("heading", JsonValue.Create("Tasks")), ("dataSource", JsonValue.Create(source.ToJsonString())), ("pageSize", JsonValue.Create(10)),
             ("formOnThisPage", JsonValue.Create(1)), ("keyColumn", JsonValue.Create("id")), ("keyParameter", JsonValue.Create(prefix + "Id")));
         var fields = Set("Umbraco.BlockGrid");
         var iface = Set("Umbraco.SingleBlock");
-        Add(iface, "Umbraco.SingleBlock", Key(prefix + "-interface"), AppBlockSchema.Key("appFormInterface"), ("resource", JsonValue.Create("demo.tasks")), ("keyParameter", JsonValue.Create(prefix + "Id")));
-        var form = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-form"), AppBlockSchema.Key("appForm"), ("heading", JsonValue.Create("Task")), ("sidePanel", JsonValue.Create(1)), ("formInterface", iface));
-        var field = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-title"), AppBlockSchema.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Task title")));
+        Add(iface, "Umbraco.SingleBlock", Key(prefix + "-interface"), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create("demo.tasks")), ("keyParameter", JsonValue.Create(prefix + "Id")));
+        var form = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-form"), BlockDefinitionKeys.Key("appForm"), ("heading", JsonValue.Create("Task")), ("sidePanel", JsonValue.Create(1)), ("formInterface", iface));
+        var field = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-title"), BlockDefinitionKeys.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Task title")));
         fields["layout"]!["Umbraco.BlockGrid"]!.AsArray().Remove(field);
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocks.AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
+        using var stream = new ManifestEmbeddedFileProvider(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
         var config = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
-        var formConfig = config["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == AppBlockSchema.Key("appForm").ToString())!;
+        var formConfig = config["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         form["areas"]!.AsArray().Add(new JsonObject { ["key"] = formConfig["areas"]![0]!["key"]!.DeepClone(), ["items"] = new JsonArray(field) });
         // ContentService.SetValue expects storage values; nested Block Grid properties store serialized JSON.
-        Add(body, editor, Key(prefix + "-container"), AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
+        Add(body, editor, Key(prefix + "-container"), BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
         return body;
     }
 

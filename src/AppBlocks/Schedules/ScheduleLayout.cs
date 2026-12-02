@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Schedules;
+namespace AurorisNet.AppBlocks.Schedules;
 
 /// <summary>One column of the table: a day or an hour.</summary>
 /// <param name="Marker">The first marker that covers the column, whose colour shades the column through every row; null for an unmarked column.</param>

@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using Microsoft.AspNetCore.Hosting;
@@ -6,10 +7,10 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Databases;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>A registered application database, as the report engine's connection factory opens it.</summary>
 public sealed class ApplicationDatabaseTests
@@ -65,7 +66,7 @@ public sealed class ApplicationDatabaseTests
     /// <summary>A new temporary folder holding the given files, by path relative to it.</summary>
     private static string Folder(params (string Path, string Content)[] files)
     {
-        var root = Directory.CreateTempSubdirectory("app-db-test-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("app-db-test-").FullName;
         foreach (var (path, content) in files)
         {
             var target = Path.Combine(root, path);

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>Directory choices use the same identifiers as Umbraco's backoffice and member cookies.</summary>
 public sealed class ReportAdministrationUsers(IUserService users, IMemberService members, IOptionsMonitor<InteractiveReportOptions> options)

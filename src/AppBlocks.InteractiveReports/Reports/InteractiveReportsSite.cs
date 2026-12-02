@@ -1,14 +1,14 @@
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Client.FileDownload;
 using InteractiveReport.Client.Json;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authorization;
 using Umbraco.Cms.Core;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>Registers Interactive Reports with the site's databases and Umbraco-backed authorization.</summary>
 public static class InteractiveReportsSite
@@ -39,7 +39,7 @@ public static class InteractiveReportsSite
     /// opens it, the built-in audit reports, the JSON and download clients, the authorization bridge, and the virtual-path link fix.
     /// <paramref name="configure"/> customizes the report engine through the same builder.
     /// </summary>
-    public static IUmbracoBuilder AddInteractiveReportsSite(
+    internal static IUmbracoBuilder AddInteractiveReportsSite(
         this IUmbracoBuilder builder,
         IConfiguration configuration,
         Action<InteractiveReportBuilder>? configure = null)
@@ -57,12 +57,12 @@ public static class InteractiveReportsSite
             .UseRowRestrictions((request, cancellationToken) =>
                 request.RequestServices.GetRequiredService<RecentPagesReport>().RestrictAsync(request, cancellationToken))
             .UseRowRestrictions((request, cancellationToken) =>
-                request.RequestServices.GetRequiredService<AppBlocks.InteractiveReports.DataSources.DataSourceReportAccess>().RestrictAsync(request, cancellationToken))
+                request.RequestServices.GetRequiredService<AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportAccess>().RestrictAsync(request, cancellationToken))
             .UseAuthorization((request, cancellationToken) =>
                 request.RequestServices.GetRequiredService<IReportAccessPolicy>().AuthorizeAsync(request, cancellationToken));
         configure?.Invoke(reports);
 
-        services.AddOptions<AppBlocksOptions>().Bind(configuration.GetSection(AppBlocksOptions.Section));
+        services.AddOptions<AppBlocksOptions>().Bind(configuration.GetSection(AppBlocksOptions.Section)).ValidateOnStart();
         services.AddBuiltInReports(configuration);
         services.AddInteractiveReportJson();
         services.AddInteractiveReportFileDownload();
@@ -87,9 +87,8 @@ public static class InteractiveReportsSite
     /// The content, member and media reports every site gets, read from the
     /// embedded <c>umbraco-reports.json</c>, which has the same shape as the <c>InteractiveReport</c>
     /// section of appsettings.json. A site's own definition of the same name wins, so a site can
-    /// adjust or replace them there.
+    /// adjust or replace them there. Set <see cref="AppBlocksOptions.IncludeBackOfficeReports"/> to include these reports.
     /// </summary>
-    /// <summary>The built-in audit reports, when <see cref="AppBlocksOptions.IncludeBackOfficeReports"/> asks for them, from configuration or code.</summary>
     private static void AddBuiltInReports(this IServiceCollection services, IConfiguration configuration)
         => services.AddOptions<InteractiveReportOptions>().Configure<IOptions<AppBlocksOptions>>((options, appBlocks) =>
         {
@@ -107,11 +106,9 @@ public static class InteractiveReportsSite
     /// <summary>
     /// Authenticates report requests with each Umbraco scheme so the package sees whichever
     /// identity the browser carries. Umbraco's authentication middleware only applies the
-    /// default (member) scheme. Add this inside <c>UseUmbraco().WithMiddleware(...)</c>, after
-    /// <c>UseBackOffice()</c> and <c>UseWebsite()</c>: middleware appended to the application
-    /// after <c>WithEndpoints(...)</c> never runs for matched endpoints.
+    /// default (member) scheme. The companion installs this middleware through its Umbraco pipeline filter.
     /// </summary>
-    public static IApplicationBuilder UseInteractiveReportsSite(this IApplicationBuilder app)
+    internal static IApplicationBuilder UseInteractiveReportsSite(this IApplicationBuilder app)
     {
         var configuration = app.ApplicationServices.GetService<IConfiguration>();
         PathString[] reportPaths = [ReportsRouteFor(configuration), DownloadRouteFor(configuration), .. BackOfficeReportPaths];

@@ -1,11 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Samples;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms.Authoring;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>What the anonymous rule rests on, apart from a site. <c>AnonymousAccessSiteTests</c> proves it end to end.</summary>
 public sealed class AnonymousAccessTests

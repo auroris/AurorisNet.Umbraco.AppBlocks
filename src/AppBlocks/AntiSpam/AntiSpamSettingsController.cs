@@ -1,14 +1,13 @@
-using AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.AntiSpam;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Web.Common.Authorization;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Management;
+namespace AurorisNet.AppBlocks.Management;
 
 /// <summary>One row of the Anti-spam settings: where the secret key comes from, never what it is.</summary>
 /// <param name="Secret">none, configuration, saved or unreadable.</param>

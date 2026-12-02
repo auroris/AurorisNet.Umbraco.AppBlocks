@@ -1,9 +1,10 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data;
 using System.Data.Common;
 using System.Text;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>PostgreSQL metadata, RETURNING keys and row locks, using the connection's normal search path.</summary>
 public sealed class PostgreSqlDialect : SqlDialect

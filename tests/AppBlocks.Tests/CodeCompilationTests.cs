@@ -3,11 +3,11 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using AppBlocks.Code;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Code;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The C# folder compiled at run time with the Roslyn this test project references, as a site with the development-mode package has it:
@@ -19,8 +19,9 @@ public sealed class CodeCompilationTests : IDisposable
     /// <summary>A service a compiled class takes in its constructor, to show they are made with injection.</summary>
     public sealed class Greeting { public string Text => "made by injection"; }
 
-    private readonly string root = Path.Combine(Directory.CreateTempSubdirectory("code-compilation-").FullName, "Code");
+    private readonly string root = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("code-compilation-").FullName, "Code");
     private readonly List<ServiceProvider> providers = [];
+    private readonly CapturedLog log = new();
 
     public void Dispose()
     {
@@ -31,7 +32,7 @@ public sealed class CodeCompilationTests : IDisposable
     private ServiceProvider Site(bool compiler = true)
     {
         var collection = new ServiceCollection();
-        collection.AddLogging();
+        collection.AddLogging(builder => builder.AddProvider(log));
         collection.AddSingleton<Greeting>();
         collection.AddSingleton(provider => new CodeCompilation(new CodeFolder(root), compiler ? RoslynCompiler.Find() : RoslynCompiler.Find("No.Such.Compilation, No.Such.Assembly"),
             provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<ILogger<CodeCompilation>>()));
@@ -57,9 +58,9 @@ public sealed class CodeCompilationTests : IDisposable
     private const string Classes = """
         using System.ComponentModel.DataAnnotations;
         using System.Text.Json;
-        using AppBlocks.DataSources;
-        using AppBlocks.Forms;
-        using AppBlocks.Tests;
+        using AurorisNet.AppBlocks.DataSources;
+        using AurorisNet.AppBlocks.Forms;
+        using AurorisNet.AppBlocks.Tests;
 
         namespace Site.Code;
 
@@ -72,6 +73,7 @@ public sealed class CodeCompilationTests : IDisposable
         public sealed record NoteInput
         {
             [Required, MaxLength(20)] public string? Title { get; init; }
+            public string[]? Tags { get; init; }
         }
 
         public sealed class Notes : FormResource<NoteInput, NoteInput>
@@ -127,6 +129,16 @@ public sealed class CodeCompilationTests : IDisposable
         var invalid = await notes.CreateAsync(JsonDocument.Parse("""{"title":""}""").RootElement, context, default);
         Assert.Equal(422, invalid.Status);
         Assert.Contains("title", invalid.Errors!.Keys);
+        var unknown = await notes.UpdateAsync("1", JsonSerializer.SerializeToElement(new { extra = true }), null, context, default);
+        Assert.Equal(422, unknown.Status);
+        Assert.Equal("The form does not accept the property 'extra' at $.extra.", Assert.Single(unknown.Errors!["extra"]));
+        var wrongType = await notes.CreateAsync(JsonSerializer.SerializeToElement(new { title = 27 }), context, default);
+        Assert.Equal(422, wrongType.Status);
+        Assert.Equal("The value at $.title has an invalid type or format.", Assert.Single(wrongType.Errors!["title"]));
+        var nested = await notes.CreateAsync(JsonSerializer.SerializeToElement(new { title = "Hi", tags = new[] { 27 } }), context, default);
+        Assert.Equal("The value at $.tags[0] has an invalid type or format.", Assert.Single(nested.Errors!["tags"]));
+        var dotted = await notes.CreateAsync(JsonSerializer.SerializeToElement(new Dictionary<string, int> { ["a.b"] = 1 }), context, default);
+        Assert.Contains("property 'a.b'", Assert.Single(dotted.Errors!["a.b"]));
 
         var policies = services.GetServices<IDataSourcePolicy>().ToArray();
         DataSourceRequest Request(DataSourceAction action) => new("orders", action, DataSourceUser.Anonymous, context, null, null, null);
@@ -142,7 +154,7 @@ public sealed class CodeCompilationTests : IDisposable
     public async Task Code_compiled_into_the_site_keeps_its_alias_and_the_clash_is_reported()
     {
         await Write("Clash.cs", """
-            using AppBlocks.DataSources;
+            using AurorisNet.AppBlocks.DataSources;
             namespace Site.Code;
 
             public sealed class Rules : IDataSourceHandler
@@ -179,24 +191,30 @@ public sealed class CodeCompilationTests : IDisposable
     {
         await Write("Rules.cs", """
             namespace Site.Code;
-            public sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => "orders.rules"; }
+            public sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => "orders.rules"; }
             """);
         var site = Site();
         var compilation = site.GetRequiredService<CodeCompilation>();
         Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
 
         await Write("Broken.cs", "namespace Site.Code;\n\npublic sealed class Broken\n{\n    public int Value => 1\n}\n");
+        await Write("Other.cs", "class Other { int Value => 2 }");
         var broken = await compilation.CompileAsync("test", default);
         Assert.False(broken.Succeeded);
-        var error = Assert.Single(broken.Diagnostics, d => d.IsError);
+        var error = Assert.Single(broken.Diagnostics, d => d.IsError && d.File == "Broken.cs");
         Assert.Equal(("Broken.cs", 5, 26, "CS1002"), (error.File, error.Line, error.Column, error.Id));
+        Assert.Equal(2, broken.Diagnostics.Count(d => d.IsError));
+        foreach (var diagnostic in broken.Diagnostics.Where(d => d.IsError))
+            Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Error &&
+                entry.Message == $"{Path.Combine(root, diagnostic.File!)}({diagnostic.Line},{diagnostic.Column}): error {diagnostic.Id}: {diagnostic.Message}");
         Assert.Equal(1, broken.Generation);
         Assert.Equal(1, compilation.Serving.Number);
         using (var scope = site.CreateScope())
             Assert.NotNull(scope.ServiceProvider.GetRequiredService<DataSourceHandlers>().Find("orders.rules"));
         Assert.Same(broken, await compilation.CompileAsync("unchanged", default));
 
-        await Write("Broken.cs", "namespace Site.Code;\npublic sealed class Fixed : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.fixed\"; }\n");
+        File.Delete(Path.Combine(root, "Other.cs"));
+        await Write("Broken.cs", "namespace Site.Code;\npublic sealed class Fixed : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.fixed\"; }\n");
         var fixedStatus = await compilation.CompileAsync("test", default);
         Assert.True(fixedStatus.Succeeded);
         Assert.Equal(2, fixedStatus.Generation);
@@ -213,8 +231,8 @@ public sealed class CodeCompilationTests : IDisposable
     [Fact]
     public async Task A_file_too_large_is_left_out_with_a_warning_and_the_rest_compile()
     {
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
-        await Write("Réservations/Order Form.cs", "namespace Site.Code;\npublic sealed class Bookings : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.bookings\"; }\n");
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
+        await Write("Réservations/Order Form.cs", "namespace Site.Code;\npublic sealed class Bookings : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.bookings\"; }\n");
         await Write("Huge.cs", "// " + new string('x', CodeFolder.MaxFileBytes) + "\nclass Huge {}\n");
         var site = Site();
         var status = await site.GetRequiredService<CodeCompilation>().CompileAsync("test", default);
@@ -230,7 +248,7 @@ public sealed class CodeCompilationTests : IDisposable
     {
         // Large enough that the compile, not the read, is running when the request goes away.
         var methods = string.Concat(Enumerable.Range(0, 4000).Select(i => $"    public static int M{i}(int x) => x * {i} + (x > {i} ? {i} : -x);\n"));
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n"
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n"
             + "public static class Many\n{\n" + methods + "}\n");
         var compilation = Site().GetRequiredService<CodeCompilation>();
 
@@ -252,7 +270,7 @@ public sealed class CodeCompilationTests : IDisposable
         Assert.False(compilation.CanCompile);
         Assert.False(Directory.Exists(root));
 
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
         var status = await compilation.CompileAsync("test", default);
         Assert.False(status.CanCompile);
         Assert.Null(status.Attempted);
@@ -265,14 +283,14 @@ public sealed class CodeCompilationTests : IDisposable
     [Fact]
     public async Task Startup_compiles_an_existing_folder_and_the_watcher_picks_up_changes()
     {
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
         var site = Site();
         var compilation = site.GetRequiredService<CodeCompilation>();
         await compilation.StartAsync(default);
         // The first reader waits for the startup compilation rather than seeing an empty folder.
         Assert.Equal(1, compilation.Serving.Number);
 
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.changed\"; }\n");
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.changed\"; }\n");
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (compilation.Status.Generation < 2 && DateTime.UtcNow < deadline) await Task.Delay(100);
         Assert.Equal(2, compilation.Status.Generation);
@@ -285,7 +303,7 @@ public sealed class CodeCompilationTests : IDisposable
     {
         await Write("Rules.cs", """
             namespace Site.Code;
-            public sealed class Rules(AppBlocks.DataSources.DataSourceHandlers handlers) : AppBlocks.DataSources.IDataSourceHandler
+            public sealed class Rules(AurorisNet.AppBlocks.DataSources.DataSourceHandlers handlers) : AurorisNet.AppBlocks.DataSources.IDataSourceHandler
             {
                 public string Alias => "orders.rules";
                 public int Peers => handlers.All.Count;

@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 public sealed record FieldCondition(string Field, string Kind, string Comparison, string Literal, string OtherField)
 {

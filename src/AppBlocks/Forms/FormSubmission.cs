@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.Tabular;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 /// <param name="Checksum">The record's checksum as the browser loaded it, null under last-save-wins; an update or delete compares it with the current row.</param>
 /// <param name="FormData">The form's other named controls by name, apart from <paramref name="Values"/> so validation and strict binding never see them.</param>

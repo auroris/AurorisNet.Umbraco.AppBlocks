@@ -1,4 +1,4 @@
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>What a reinstall or an uninstall did. Notes are what a person should know, one sentence each.</summary>
 public sealed record SchemaChange(int Created, int Updated, int Deleted, IReadOnlyList<string> Notes);

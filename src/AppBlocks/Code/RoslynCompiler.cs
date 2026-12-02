@@ -5,7 +5,7 @@ using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using System.Text;
 
-namespace AppBlocks.Code;
+namespace AurorisNet.AppBlocks.Code;
 
 /// <summary>One compiler message, with the file below the C# folder and a 1-based line and column; no file for one about the whole compilation.</summary>
 public sealed record CodeDiagnostic(string Severity, string Id, string Message, string? File = null, int Line = 0, int Column = 0)

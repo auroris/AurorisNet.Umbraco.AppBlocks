@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -6,11 +7,11 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Tests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -33,9 +34,9 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// A plain Umbraco site with the reports companion, whose AppBlocks database is a restricted SQL Server login, and a page
@@ -44,10 +45,10 @@ namespace AppBlocks.InteractiveReports.Tests;
 /// </summary>
 internal sealed class SetupSite : IAsyncDisposable
 {
-    public static readonly Guid PageKey = AppBlockSchema.Key("setup-site:page");
-    public static readonly Guid ReportKey = AppBlockSchema.Key("setup-site:report");
-    public static readonly Guid FormKey = AppBlockSchema.Key("setup-site:form");
-    public static readonly Guid FilesKey = AppBlockSchema.Key("setup-site:files");
+    public static readonly Guid PageKey = BlockDefinitionKeys.Key("setup-site:page");
+    public static readonly Guid ReportKey = BlockDefinitionKeys.Key("setup-site:report");
+    public static readonly Guid FormKey = BlockDefinitionKeys.Key("setup-site:form");
+    public static readonly Guid FilesKey = BlockDefinitionKeys.Key("setup-site:files");
     public const string TasksResource = "setup.tasks";
     public const string AdminEmail = "setup.admin@example.test";
     public const string EditorEmail = "setup.editor@example.test";
@@ -75,7 +76,7 @@ internal sealed class SetupSite : IAsyncDisposable
             INSERT INTO dbo.BUSINESS_TASKS (title) VALUES (N'First task'), (N'Second task');
             GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.BUSINESS_TASKS TO [{database.Account}];
             """);
-        var root = Directory.CreateTempSubdirectory("appblocks-setup-site-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-setup-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var password = "Setup-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)) + "!a";
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
@@ -84,7 +85,7 @@ internal sealed class SetupSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         var logs = new RecordingLoggerProvider();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["ConnectionStrings:AppBlocksDb"] = database.AccountConnection,
             ["ConnectionStrings:AppBlocksDb_ProviderName"] = "Microsoft.Data.SqlClient",
@@ -105,6 +106,7 @@ internal sealed class SetupSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         // This project is not a Web SDK one, so nothing generates the application parts Umbraco's API controllers rely on.
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
@@ -132,11 +134,13 @@ internal sealed class SetupSite : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        var root = app.Environment.ContentRootPath;
         await app.StopAsync();
         await app.DisposeAsync();
+        SiteDiagnostics.Delete(root);
     }
 
-    public HttpClient Anonymous() => new() { BaseAddress = Address };
+    public HttpClient Anonymous() => SiteDiagnostics.CreateClient(Address);
 
     public Task<HttpClient> Administrator() => SignInAsync(AdminEmail);
 
@@ -153,19 +157,19 @@ internal sealed class SetupSite : IAsyncDisposable
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var types = services.GetRequiredService<IContentTypeService>();
-        for (var i = 0; i < 100 && types.Get(AppBlockSchema.FormsContainerAlias) is null; i++) await Task.Delay(100);
+        for (var i = 0; i < 100 && types.Get(BlockDefinitionKeys.FormsContainerAlias) is null; i++) await Task.Delay(100);
         var strings = services.GetRequiredService<IShortStringHelper>();
         var dataTypes = services.GetRequiredService<IDataTypeService>();
         var list = new DataType(services.GetRequiredService<DataEditorCollection>().First(e => e.Alias == "Umbraco.BlockList"), services.GetRequiredService<IConfigurationEditorJsonSerializer>()) {
-            Key = AppBlockSchema.Key("setup-site:list"), Name = "Setup page blocks", EditorUiAlias = "Umb.PropertyEditorUi.BlockList",
+            Key = BlockDefinitionKeys.Key("setup-site:list"), Name = "Setup page blocks", EditorUiAlias = "Umb.PropertyEditorUi.BlockList",
         };
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var configuration = new BlockListConfiguration { Blocks = new[] { AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), AppBlockSchema.Key("appReport") }
+        var configuration = new BlockListConfiguration { Blocks = new[] { BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), BlockDefinitionKeys.Key("appReport") }
             .Select(key => new BlockListConfiguration.BlockConfiguration { ContentElementTypeKey = key }).ToArray() };
         list.SetConfigurationData(JsonSerializer.Deserialize<Dictionary<string, object>>(JsonSerializer.Serialize(configuration, options), options)!);
         var created = await dataTypes.CreateAsync(list, Constants.Security.SuperUserKey);
         Assert.True(created.Success, created.Status.ToString());
-        var pageType = new ContentType(strings, -1) { Key = AppBlockSchema.Key("setup-site:type"), Alias = "setupPage", Name = "Setup page", AllowedAsRoot = true };
+        var pageType = new ContentType(strings, -1) { Key = BlockDefinitionKeys.Key("setup-site:type"), Alias = "setupPage", Name = "Setup page", AllowedAsRoot = true };
         pageType.AddPropertyType(new PropertyType(strings, list) { Alias = "content", Name = "Content" });
         var typed = await types.CreateAsync(pageType, Constants.Security.SuperUserKey);
         Assert.True(typed.Success, typed.Result.ToString());
@@ -184,26 +188,26 @@ internal sealed class SetupSite : IAsyncDisposable
     {
         var body = Set("Umbraco.BlockList");
         var source = new JsonObject { ["kind"] = "table", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "BUSINESS_TASKS" };
-        Add(body, "Umbraco.BlockList", ReportKey, AppBlockSchema.Key("appReport"), ("heading", JsonValue.Create("Tasks")), ("dataSource", JsonValue.Create(source.ToJsonString())), ("pageSize", JsonValue.Create(10)));
+        Add(body, "Umbraco.BlockList", ReportKey, BlockDefinitionKeys.Key("appReport"), ("heading", JsonValue.Create("Tasks")), ("dataSource", JsonValue.Create(source.ToJsonString())), ("pageSize", JsonValue.Create(10)));
         var fields = Set("Umbraco.BlockGrid");
-        var form = Add(fields, "Umbraco.BlockGrid", FormKey, AppBlockSchema.Key("appForm"), ("heading", JsonValue.Create("Edit task")), ("formInterface", Interface()));
-        var title = Add(fields, "Umbraco.BlockGrid", AppBlockSchema.Key("setup-site:title"), AppBlockSchema.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Title")));
-        var files = Add(fields, "Umbraco.BlockGrid", FilesKey, AppBlockSchema.Key(AppBlockSchema.AttachmentsAlias), ("heading", JsonValue.Create("Files")));
+        var form = Add(fields, "Umbraco.BlockGrid", FormKey, BlockDefinitionKeys.Key("appForm"), ("heading", JsonValue.Create("Edit task")), ("formInterface", Interface()));
+        var title = Add(fields, "Umbraco.BlockGrid", BlockDefinitionKeys.Key("setup-site:title"), BlockDefinitionKeys.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Title")));
+        var files = Add(fields, "Umbraco.BlockGrid", FilesKey, BlockDefinitionKeys.Key(BlockDefinitionKeys.AttachmentsAlias), ("heading", JsonValue.Create("Files")));
         var layout = fields["layout"]!["Umbraco.BlockGrid"]!.AsArray();
         layout.Remove(title);
         layout.Remove(files);
         using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
         var grid = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
-        var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == AppBlockSchema.Key("appForm").ToString())!;
+        var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         form["areas"]!.AsArray().Add(new JsonObject { ["key"] = formBlock["areas"]![0]!["key"]!.DeepClone(), ["items"] = new JsonArray(title, files) });
-        Add(body, "Umbraco.BlockList", AppBlockSchema.Key("setup-site:container"), AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
+        Add(body, "Umbraco.BlockList", BlockDefinitionKeys.Key("setup-site:container"), BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
         return body;
     }
 
     private static JsonObject Interface()
     {
         var blocks = Set("Umbraco.SingleBlock");
-        Add(blocks, "Umbraco.SingleBlock", AppBlockSchema.Key("setup-site:interface"), AppBlockSchema.Key("appFormInterface"), ("resource", JsonValue.Create(TasksResource)), ("keyParameter", JsonValue.Create("taskId")));
+        Add(blocks, "Umbraco.SingleBlock", BlockDefinitionKeys.Key("setup-site:interface"), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create(TasksResource)), ("keyParameter", JsonValue.Create("taskId")));
         return blocks;
     }
 
@@ -235,7 +239,7 @@ internal sealed class SetupSite : IAsyncDisposable
 
     private async Task<HttpClient> SignInAsync(string username)
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
+        var client = SiteDiagnostics.CreateClient(Address, new HttpClientHandler { AllowAutoRedirect = false });
         const string security = "/umbraco/management/api/v1/security/back-office";
         using var login = await client.PostAsJsonAsync(security + "/login", new { username, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
@@ -260,7 +264,7 @@ internal sealed class SetupSite : IAsyncDisposable
     private sealed class SetupTasks(DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies) : IFormResource
     {
         private readonly SqlDataSource records = new(new DataSourceDefinition {
-            Key = AppBlockSchema.Key("setup-site:tasks"), Name = "Tasks", Alias = TasksResource,
+            Key = BlockDefinitionKeys.Key("setup-site:tasks"), Name = "Tasks", Alias = TasksResource,
             Access = DataSourceAccess.NotPublic,
             Connection = ConnectionCatalog.ApplicationConnection, Source = "BUSINESS_TASKS", KeyColumns = ["id"], AllowInsert = true, AllowUpdate = true,
         }, runtime, users, policies);

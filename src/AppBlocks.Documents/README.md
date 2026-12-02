@@ -13,7 +13,7 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Documents --version 0.1.0-alpha.
 Auto-registers via a composer, installs the **Document** (`paperReport`) content type, and adds **Settings → AppBlocks → Documents**.
 
 1. Add a Pressroom configuration under **Settings → AppBlocks → Documents** for PDF output (without one, documents download as HTML).
-2. Create a **Document** node, pick a SQL data source and a Razor template with model `AppBlocks.Documents.PaperReports.PaperReportModel`.
+2. Create a **Document** node, pick a SQL data source and a Razor template with model `AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel`.
 3. Serve at `/api/paper-reports/{key}` (requires a signed-in Member or backoffice User).
 
 ## Settings

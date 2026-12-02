@@ -1,10 +1,10 @@
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Routing;
 using Umbraco.Cms.Web.Website.Routing;
 
-namespace AppBlocks.Publishing;
+namespace AurorisNet.AppBlocks.Publishing;
 
 /// <summary>
 /// Umbraco's Public Access routing, except that someone a host's <see cref="IProtectedPageAdmission"/> admits is shown the

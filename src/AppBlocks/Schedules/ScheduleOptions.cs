@@ -1,4 +1,4 @@
-namespace AppBlocks.Schedules;
+namespace AurorisNet.AppBlocks.Schedules;
 
 /// <summary>
 /// The <c>AppBlocks:Schedule</c> configuration section: how large a schedule may grow and which days it shades as the

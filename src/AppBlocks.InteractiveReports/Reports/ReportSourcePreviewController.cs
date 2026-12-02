@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
-using AppBlocks.Authentication;
-using AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 public sealed record ReportSourcePreviewRequest(string DataSource);
 
@@ -18,7 +18,7 @@ public sealed record ReportSourcePreviewRequest(string DataSource);
 [ApiVersion("1.0")]
 [VersionedApiBackOfficeRoute("appblocks")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
-public sealed class ReportSourcePreviewController(PublishedReportCatalog definitions, ReportSourcePreviews previews) : ManagementApiControllerBase
+public sealed class ReportSourcePreviewController(PublishedReportCatalog definitions, ReportSourcePreviews previews, IConfiguration configuration) : ManagementApiControllerBase
 {
     [HttpPost("report-preview")]
     [Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
@@ -27,6 +27,6 @@ public sealed class ReportSourcePreviewController(PublishedReportCatalog definit
         Response.Headers.CacheControl = "no-store";
         var errors = new List<string>();
         var report = await definitions.ReadBlockReportAsync(Guid.NewGuid(), property => property == "dataSource" ? request.DataSource : null, errors);
-        return report is null ? Problem(string.Join(" ", errors), statusCode: 422) : Ok(new { name = previews.Add(report, User) });
+        return report is null ? Problem(string.Join(" ", errors), statusCode: 422) : Ok(new { name = previews.Add(report, User), widgetUrl = $"{Request.PathBase}{InteractiveReportsSite.ReportsRouteFor(configuration)}/ui/ir.js" });
     }
 }
