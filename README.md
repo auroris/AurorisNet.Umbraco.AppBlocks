@@ -13,7 +13,7 @@ Forms, schedules, API endpoints, and database-backed application blocks for Umbr
 Add application blocks to your site's existing Block Grid or Block List without changing your templates, layout, or authentication:
 
 - **Forms** bound to a registered `IFormResource` C# class or a published SQL data source (with field blocks, attachments, editable child tables, and field rules).
-- **Read Only** conditions on fields, fieldsets and whole forms. Review notes can be visible to everyone and editable only by staff. [Configure Read Only](docs/business-rules.md#read-only).
+- **Read Only** conditions on fields, fieldsets and whole forms. Review notes can be visible to everyone and editable only by staff. [Configure Read Only](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/business-rules.md#read-only).
 - **Schedules** plotting one data source against time with bars from another.
 - **Anti-spam** (Turnstile, reCAPTCHA, hCaptcha, or honeypot) verified server-side.
 - **JSON API endpoints** over SQL data sources at editor-defined routes.
@@ -23,6 +23,8 @@ Add application blocks to your site's existing Block Grid or Block List without 
 Blocks inherit page Public Access, with optional data source groups, row filters, and C# policies. Application data defaults to a separate SQLite file; SQL Server, PostgreSQL (`Npgsql`), and Oracle (`Oracle.ManagedDataAccess.Core`) connections are configured under **Settings → AppBlocks → Connections**.
 
 ![Order form with responsive fields, attachments, and editable order lines](https://raw.githubusercontent.com/auroris/AurorisNet.Umbraco.AppBlocks/main/docs/images/form.png)
+
+[Start with AppBlocks](docs/README.md) for installation, a first data source, form fields and HTTP testing.
 
 ## Packages and install
 
@@ -62,10 +64,11 @@ Each package auto-registers via an Umbraco composer and imports its element/data
 | Guide | Covers |
 |---|---|
 | [Site integration](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/site-integration.md) | Rendering, styling, caching, all `AppBlocks`/`Attachments` settings, extension points |
+| [Email link](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/email-link.md) | Compose an email from a form’s current field values. |
 | [Business rules](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/business-rules.md) | Access control, backing classes, validation, concurrency |
 | [Connections](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/connections.md) & [Database setup](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/database-setup.md) | Default DB, extra connections, app DB schema migrations, table creation |
 | [API endpoints](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/api-endpoints.md) & [Backing classes](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/csharp-editor.md) | JSON GET routes and in-backoffice C# classes |
-| [Fields and blocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/schedule.md) | [Schedule](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/schedule.md), [Anti-spam](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/anti-spam.md), [Display value](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/display-value.md), [Searchable select](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/searchable-select.md), [Shuttle](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/shuttle.md), [Color picker](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/color-picker.md), [Account picker](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/account-picker.md), [Localisation](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/localisation.md) |
+| Fields and blocks | [Schedule](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/schedule.md), [Anti-spam](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/anti-spam.md), [Display value](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/display-value.md), [Searchable select](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/searchable-select.md), [Shuttle](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/shuttle.md), [Color picker](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/color-picker.md), [Account picker](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/account-picker.md), [Localisation](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/localisation.md) |
 | [Worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/activity-schedule-example.md) | Multi-tenant activity schedule walkthrough |
 | Companion packages | [Interactive Reports](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/interactive-reports.md), [Documents](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/documents.md), [Testing](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/src/AppBlocks.Testing/README.md) |
 | [Developing](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/developing.md) & [Migrations](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/Migrations/README.md) | Building, tests, demo site, upgrade snapshots, and releases |

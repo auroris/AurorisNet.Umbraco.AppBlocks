@@ -42,6 +42,6 @@ A form submission is limited to 1 MB. `AppBlocks:Forms:MaxBodySize` changes the 
 The ordinary tests stand in for the services and need no network. These commands try the real services with the test keys each service publishes:
 
 ```powershell
-dotnet run --project tests/AppBlocks.Tests -- -noLogo -explicit only -class AppBlocks.Tests.AntiSpamRealServiceTests
+dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.AntiSpamRealServiceTests
 $env:APPBLOCKS_ANTISPAM_REAL = "1"; node --test tests/ui/anti-spam.browser.test.mjs
 ```

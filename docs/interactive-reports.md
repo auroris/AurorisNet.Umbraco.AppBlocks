@@ -51,7 +51,7 @@ Report administrators keep their access, and an authorization policy named in th
 | `/api/download` | Downloads for the website |
 | `/umbraco/reports`, `/umbraco/report-download` | The same for the backoffice |
 
-These routes stay under `/api` whatever `AppBlocks:ApiRoot` says. That setting moves the base package's endpoints only.
+The website routes use `AppBlocks:ApiRoot`, which defaults to `/api`. The two backoffice routes use `/umbraco`.
 
 ## Linking a report to a form
 
@@ -147,7 +147,7 @@ A site that replaces `ISavedReportStore` with its own answers for that store's s
 
 ## Printing
 
-**Actions → Print** uses the optional `AppBlocks.DocumentOutput.IDocumentOutputService` contract of the base AppBlocks assembly. Install `AurorisNet.Umbraco.AppBlocks.Documents` and add Pressroom configurations in its settings to offer it.
+**Actions → Print** uses the optional `AurorisNet.AppBlocks.DocumentOutput.IDocumentOutputService` contract of the base AppBlocks assembly. Install `AurorisNet.Umbraco.AppBlocks.Documents` and add Pressroom configurations in its settings to offer it.
 
 The menu item is absent when the service is missing or has no PDF or printer destination. It also follows the report's `download` control and export authorization. This package has no dependency on Documents or Pressroom and handles no Pressroom URLs, API keys or printer discovery.
 
@@ -179,7 +179,7 @@ A form's or report's record-level **Paper report** link is separate from printin
 The package uses AppBlocks' connections. Connections registered with `AddAppBlocks`, before or after this package, are available to reports, appear read-only under **Settings → AppBlocks → Connections** and can be chosen by a report block:
 
 ```csharp
-using AppBlocks;
+using AurorisNet.AppBlocks;
 
 umbraco.AddAppBlocks(connections =>
     connections.AddConnection("Business", services => new SqlConnection(connectionString)));
@@ -188,7 +188,7 @@ umbraco.AddAppBlocks(connections =>
 Customize the report engine itself with `AddAppBlocksInteractiveReports`:
 
 ```csharp
-using AppBlocks.InteractiveReports;
+using AurorisNet.AppBlocks.InteractiveReports;
 
 umbraco.AddAppBlocksInteractiveReports(reports =>
 {
@@ -238,7 +238,7 @@ Configured report definitions stay in the `InteractiveReport` configuration sect
 
 ```powershell
 dotnet pack src/AppBlocks.InteractiveReports -c Release -o artifacts/packages
-dotnet run --project tests/AppBlocks.InteractiveReports.Tests -- -noLogo
+dotnet test --project tests/AppBlocks.InteractiveReports.Tests
 ```
 
 The build restores `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` from NuGet, browser assets included. [Developing AppBlocks](developing.md#dependencies-from-sibling-checkouts) describes building against a source checkout.
@@ -246,6 +246,6 @@ The build restores `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveRepor
 To run the print tests alone:
 
 ```powershell
-dotnet run --project tests/AppBlocks.InteractiveReports.Tests -c Release -- -noLogo -class '*ReportPrintTests'
+dotnet test --project tests/AppBlocks.InteractiveReports.Tests -c Release --filter-class '*ReportPrintTests'
 node --test tests/ui/report-print.browser.test.mjs
 ```

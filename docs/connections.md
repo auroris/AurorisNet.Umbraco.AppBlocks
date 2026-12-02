@@ -69,7 +69,7 @@ Configured connections are read-only on the screen. A connection cannot be saved
 Register a site's business connections with `AddAppBlocks`:
 
 ```csharp
-using AppBlocks;
+using AurorisNet.AppBlocks;
 
 builder.AddAppBlocks(connections =>
     connections.AddConnection("Business", services => new SqlConnection(connectionString)));
@@ -203,3 +203,5 @@ AppBlocks still finds the driver by name when a connection opens. `Npgsql` needs
 - The upload store needs Oracle 12+ mode, or a separate store.
 
 AppBlocks' tests use the `Oracle.ManagedDataAccess.Core` version that `tests/AppBlocks.Tests/AppBlocks.Tests.csproj` references. Oracle's [driver certification](https://docs.oracle.com/en/database/oracle/oracle-database/26/odpnt/InstallSystemRequirements.html) lists Database 19c and later, so verify connectivity to an older server yourself, whichever mode is selected.
+
+See [Versioned installers](versioned-installers.md) for the NuGet and source-reference MSBuild setup.
