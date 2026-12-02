@@ -434,7 +434,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         }
         else
         {
-            if (resources.Find(owner) is null) errors.Add($"'{owner}' is not a registered form resource or a published data source, so it cannot own {words.Owned}.");
+            if (resources.Find(owner) is null) errors.Add($"'{owner}' is not a registered form class or a published data source, so it cannot own {words.Owned}.");
             if (key.Length == 0) errors.Add($"Give the {words.Name} block an owner key: :PARAM.name, :FIELD.alias or a literal key.");
             else if (key.StartsWith(":FIELD.", StringComparison.OrdinalIgnoreCase))
             {
@@ -463,7 +463,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         var resource = resources.Find(settings.DataSource);
         if (resource is null && definitions is null) return;
         if (resource is null) { errors.Add($"'{settings.DataSource}' is not a published data source, so the tabular form cannot edit its rows."); return; }
-        if (resource is not SqlDataSource source) { errors.Add("Select a published data source for the tabular form; the rows of a C# resource cannot be edited as a table."); return; }
+        if (resource is not SqlDataSource source) { errors.Add("Select a published data source for the tabular form. Rows provided by a form class cannot be edited as a table."); return; }
         // Its fields come from its database; without them every name would look wrong.
         if (source.Problem is { } problem) { errors.Add($"The data source {source.Alias} is not available: {problem}"); return; }
         var fields = source.Fields;

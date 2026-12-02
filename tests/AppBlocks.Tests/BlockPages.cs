@@ -159,7 +159,7 @@ internal sealed class SampleOrdersResource : IFormResource
     public const string ResourceAlias = "sample.orders";
     private static FormChoice[] Choices(params string[] values) => values.Select(v => new FormChoice(v, v)).ToArray();
 
-    public string Alias => ResourceAlias;
+    public string Alias { get; init; } = ResourceAlias;
     public string ContractVersion => "1";
     public IReadOnlyList<FormField> Fields { get; } = [
         new("customer", "Customer", "text", Required: true, MaxLength: 200),

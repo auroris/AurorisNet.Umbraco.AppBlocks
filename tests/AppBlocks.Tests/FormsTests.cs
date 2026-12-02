@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Services;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.Blocks;
@@ -49,10 +50,15 @@ public sealed class FormsTests
 public sealed class FormEndpointHttpTests
 {
     [Fact]
-    public async Task A_delete_the_class_reports_as_done_without_a_record_is_answered_empty_and_a_body_that_is_not_JSON_is_refused()
+    public async Task A_form_serves_its_class_and_reports_a_lost_field_only_to_the_administrator()
     {
         var notes = new DeletingResource();
-        await using var site = await BlockSite.BootAsync(configure: builder => builder.Services.AddSingleton<IFormResource>(notes));
+        var log = new CapturedLog();
+        using var loggers = LoggerFactory.Create(logging => logging.AddProvider(log));
+        await using var site = await BlockSite.BootAsync(configure: builder => {
+            builder.Services.AddSingleton<IFormResource>(notes);
+            builder.Services.AddSingleton(loggers.CreateLogger<FormResourceRegistry>());
+        });
         await site.PublishAsync();
         Guid pageKey, formKey;
         using (var scope = site.CreateScope())
@@ -94,6 +100,26 @@ public sealed class FormEndpointHttpTests
         using (var text = await client.SendAsync(Delete(new StringContent("not json", System.Text.Encoding.UTF8, "text/plain"))))
             Assert.Equal(HttpStatusCode.UnsupportedMediaType, text.StatusCode);
         Assert.Equal(1, notes.Deletes);
+
+        // The class changed after publication. The page still binds its former title field.
+        notes.Fields = [];
+        const string reason = "The form selects 'notes.deleting', which has no field 'title'.";
+        using var visitor = site.CreateClient();
+        using var administrator = await site.SignInAsAdministratorAsync();
+        using var publicPage = await site.GetPageAsync(visitor, "/notes/");
+        var publicHtml = WebUtility.HtmlDecode(await publicPage.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, publicPage.StatusCode);
+        Assert.Contains("This form has an invalid resource or field configuration.", publicHtml);
+        Assert.DoesNotContain(reason, publicHtml);
+        using var adminPage = await site.GetPageAsync(administrator, "/notes/");
+        Assert.Contains(reason, WebUtility.HtmlDecode(await adminPage.Content.ReadAsStringAsync()));
+        Assert.True(adminPage.Headers.CacheControl?.NoStore);
+        using var invalid = await visitor.GetAsync(api);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.StatusCode);
+        Assert.DoesNotContain(reason, await invalid.Content.ReadAsStringAsync());
+        using var unknown = await visitor.GetAsync($"/api/forms/{pageKey}/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unknown.StatusCode);
+        Assert.Contains(reason, Assert.Single(log.Entries, entry => entry.Level == LogLevel.Warning).Message);
     }
 
     /// <summary>A class whose delete reports success the way a class written to the old examples does: 200 and no record.</summary>
@@ -102,7 +128,7 @@ public sealed class FormEndpointHttpTests
         public int Deletes { get; private set; }
         public string Alias => "notes.deleting";
         public string ContractVersion => "1";
-        public IReadOnlyList<FormField> Fields => [new("title", "Title", "text")];
+        public IReadOnlyList<FormField> Fields { get; set; } = [new("title", "Title", "text")];
         private static Task<FormResult> Record(string? key) => Task.FromResult(FormResult.Ok(new(key, null, new Dictionary<string, object?> { ["title"] = "Note" }, new(Update: true, Delete: true))));
         public Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Record(null);
         public Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct) => Record(key);

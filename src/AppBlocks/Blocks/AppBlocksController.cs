@@ -24,7 +24,7 @@ public sealed class AppBlocksController(FormResourceRegistry resources, DataSour
         Response.Headers.CacheControl = "no-store";
         await validator.LoadAsync();
         try { return Ok(validator.EditorProblems(grid.GetRawText())); }
-        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException)
+        catch (Exception error) when (error is not NotLoadedException && error is (JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException))
         { return BadRequest("Invalid form block data."); }
     }
 

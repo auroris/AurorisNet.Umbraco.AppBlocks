@@ -39,6 +39,23 @@ public sealed class ContractRegressionTests
     }
 
     [Fact]
+    public async Task Duplicate_form_keys_are_reported_at_startup_and_lookup_keeps_the_first_form()
+    {
+        var key = Guid.NewGuid();
+        var first = new SampleOrdersResource { Alias = "first", ResourceKey = key };
+        var second = new SampleOrdersResource { Alias = "second", ResourceKey = key };
+        var registry = new FormResourceRegistry([first, second], []);
+        Assert.Same(first, await registry.FindAsync(key.ToString()));
+        Assert.Same(second, registry.Find("second"));
+
+        using var provider = new ServiceCollection().AddSingleton<IFormResource>(first).AddSingleton<IFormResource>(second).BuildServiceProvider();
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new FormResourceValidation(provider.GetRequiredService<IServiceScopeFactory>()).StartAsync(default));
+        Assert.Contains(key.ToString(), error.Message);
+        Assert.Contains("'first' and 'second'", error.Message);
+    }
+
+    [Fact]
     public void Database_diagnostics_preserve_provider_context_and_remove_connection_credentials()
     {
         const string connection = "Server=example;User ID=editor;Password=\"part;two\"";

@@ -127,6 +127,8 @@ public sealed class PublishedDefinitionWarnings(ILogger<PublishedDefinitionWarni
 {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> logged = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid Key, DateTime Updated), byte> hidden = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid Page, Guid Block, DateTime Updated), byte> unresolvedForms = new();
+    internal bool FirstFormFailure(Guid page, Guid block, DateTime updated) => unresolvedForms.TryAdd((page, block, updated), 0);
     public void Replaced(string alias) { if (logged.TryAdd(alias, 0)) logger.LogInformation("Published report {Alias} replaces the configured report of the same name.", alias); }
     public void Hidden(IPublishedContent node, string alias)
     {

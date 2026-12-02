@@ -74,9 +74,9 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
     public static async Task<FormDefinition?> ResolveAsync(IPublishedContent page, Guid key, FormResourceRegistry resources, PublishedDataCatalog? definitions = null, string? culture = null,
         IEnumerable<IAppBlockPlugin>? plugins = null, Action<string>? reportProblem = null)
     {
-        FormDefinition? Invalid(string reason)
+        FormDefinition? Invalid(string reason, bool log = true)
         {
-            resources.LogResolution(page.Key, key, reason);
+            if (log) resources.LogResolution(page.Key, key, page.UpdateDate, reason);
             reportProblem?.Invoke(reason);
             return null;
         }
@@ -84,11 +84,11 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         var forms = AppBlockContent.Flatten(blocks, culture)
             .Where(b => b.Content.ContentType.Alias == "appForm").ToArray();
         var matches = forms.Where(b => b.ContentKey == key).ToArray();
-        if (matches.Length != 1) return Invalid($"Expected one matching form block and found {matches.Length}.");
+        if (matches.Length != 1) return Invalid($"Expected one matching form block and found {matches.Length}.", log: matches.Length > 0);
         var block = matches[0];
         var configuration = block.Content.Value<BlockListItem>("formInterface")?.Content;
-        if (configuration?.Value<string>("resource") is not { Length: > 0 } alias) return Invalid("The form interface requires a resource.");
-        if (await resources.FindAsync(alias) is not { } resource) return Invalid($"Resource {alias} is unavailable.");
+        if (configuration?.Value<string>("resource") is not { Length: > 0 } alias) return Invalid("Select a form class or data source for the form interface.");
+        if (await resources.FindAsync(alias) is not { } resource) return Invalid($"No form class or published data source matches '{alias}'.");
         var children = AppBlockContent.Flatten(block.Areas.SelectMany(a => a)).ToArray();
         var standaloneBlocks = plugins?.Where(p => !p.CanNestInForm).Select(p => p.Alias).ToHashSet(StringComparer.Ordinal) ?? [];
         if (children.FirstOrDefault(b => b.Content.ContentType.Alias == "appForm" || standaloneBlocks.Contains(b.Content.ContentType.Alias)) is { } nested)
@@ -96,9 +96,9 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         var fields = children.Where(b => BlockDefinitionKeys.FieldAliases.Contains(b.Content.ContentType.Alias)).ToArray();
         var bindings = fields.Select(f => f.Content.Value<string>("field") ?? "").ToArray();
         if (bindings.GroupBy(b => b, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } duplicate) return Invalid($"Field {duplicate.Key} is bound more than once.");
-        if (bindings.FirstOrDefault(binding => !resource.Fields.Any(f => f.Key == binding)) is { } missing) return Invalid($"Resource {alias} has no field {missing}.");
+        if (bindings.FirstOrDefault(binding => !resource.Fields.Any(f => f.Key == binding)) is { } missing) return Invalid($"The form selects '{alias}', which has no field '{missing}'.");
         if (fields.Any(f => !AppBlocksValidator.Compatible(f.Content.ContentType.Alias, resource.Fields.First(r => r.Key == f.Content.Value<string>("field")),
-            !string.IsNullOrWhiteSpace(f.Content.Value<string>("listOfValues")), AppBlockField.StoresMultipleValues(f.Content), AppBlockField.AllowsFreeText(f.Content)))) return Invalid($"A field block is incompatible with its field on resource {alias}.");
+            !string.IsNullOrWhiteSpace(f.Content.Value<string>("listOfValues")), AppBlockField.StoresMultipleValues(f.Content), AppBlockField.AllowsFreeText(f.Content)))) return Invalid($"A field block is incompatible with its field on '{alias}'.");
         var selected = fields.Where(f => AppBlockField.UsesChoices(f.Content.ContentType.Alias)).Select(f => f.Content.Value<string>("listOfValues")).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
         if (selected.Length > 0 && definitions is not null) await definitions.LoadAsync();
         var lists = selected.Select(s => definitions?.FindList(s)).ToArray();

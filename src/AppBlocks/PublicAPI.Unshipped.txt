@@ -2251,7 +2251,7 @@ AurorisNet.AppBlocks.Forms.FormResourceAccess
 AurorisNet.AppBlocks.Forms.FormResourceRegistry
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.Find(string! selection) -> AurorisNet.AppBlocks.Forms.IFormResource?
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.FindAsync(string! alias) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.IFormResource?>!
-AurorisNet.AppBlocks.Forms.FormResourceRegistry.FormResourceRegistry(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResource!>! resources, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResourceProvider!>! providers, AurorisNet.AppBlocks.Code.CompiledTypes? compiled = null, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Forms.FormResourceRegistry!>? logger = null) -> void
+AurorisNet.AppBlocks.Forms.FormResourceRegistry.FormResourceRegistry(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResource!>! resources, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResourceProvider!>! providers, AurorisNet.AppBlocks.Code.CompiledTypes? compiled = null, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Forms.FormResourceRegistry!>? logger = null, AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings? warnings = null) -> void
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.LoadAsync() -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.RegisteredResources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.Forms.IFormResource!>!
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.Resources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.Forms.IFormResource!>!
