@@ -104,7 +104,12 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
         if (dataType is not { Editor: { } editor }
             || dataType.EditorAlias is not (Constants.PropertyEditors.Aliases.BlockGrid or Constants.PropertyEditors.Aliases.BlockList))
         {
-            if (reportMissing) logger.LogWarning("No Block Grid or Block List data type is named {DataType} yet, so its registered blocks wait.", name);
+            if (reportMissing)
+            {
+                var target = dataTypeKey is { } key ? $"with key {key}" : $"named {name}";
+                foreach (var allowance in allowances)
+                    logger.LogWarning("No Block Grid or Block List data type {Target} exists yet for element {Element}.", target, allowance.ElementType);
+            }
             return;
         }
         var isGrid = dataType.EditorAlias == Constants.PropertyEditors.Aliases.BlockGrid;
@@ -129,11 +134,8 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
             }
             var groupKey = allowance.Group is { } group && configuration["blockGroups"] is JsonArray groups
                 ? groups.FirstOrDefault(item => Same(item?["name"], group))?["key"] : null;
-            if (allowance.Group is not null && groupKey is null)
-            {
-                if (reportMissing) logger.LogWarning("Data type {DataType} has no group {Group} for element {Element}.", name, allowance.Group, allowance.ElementType);
-                continue;
-            }
+            if (reportMissing && allowance.Group is not null && groupKey is null)
+                logger.LogWarning("Data type {DataType} has no group {Group} for element {Element}.", name, allowance.Group, allowance.ElementType);
             var key = element.Key.ToString();
             var existing = blocks.OfType<JsonObject>().FirstOrDefault(block => Same(block["contentElementTypeKey"], key));
             if (existing is null)

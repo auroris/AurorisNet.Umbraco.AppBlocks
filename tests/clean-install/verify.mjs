@@ -11,7 +11,7 @@ const snapshots = (await readdir(resolve(root, 'Migrations'))).filter(name => na
 assert.equal(snapshots.length, 1);
 const url = process.env.APPBLOCKS_CLEAN_URL || 'http://localhost:5189';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(url).hostname), 'Use a disposable local site.');
-import { request, chromium } from "@playwright/test";
+import { request, chromium, expect } from "@playwright/test";
 const settings = JSON.parse(await readFile(resolve(site, 'appsettings.Development.json'), 'utf8'));
 const unattended = existsSync(resolve(site, 'test-account.json'))
   ? JSON.parse(await readFile(resolve(site, 'test-account.json'), 'utf8')) : settings.Umbraco.CMS.Unattended;
@@ -58,6 +58,13 @@ const publicClient = await request.newContext({ baseURL: url });
 passed('Fresh Umbraco administrator can sign in');
 
 const packages = ['AppBlocks', ...(companions ? ['AppBlocks.InteractiveReports'] : []), ...(documents ? ['AppBlocks.Documents'] : [])];
+// An unattended site's management API accepts logins while its started notification is still installing definitions.
+await expect.poll(async () => {
+  const response = await admin.get('/umbraco/management/api/v1/appblocks/definitions');
+  assert.ok(response.ok(), await response.text());
+  const status = await response.json();
+  return status.packages.filter(item => item.declared > 0 && item.installed === item.declared).map(item => item.id).sort();
+}, { timeout: 90000, intervals: [1000, 2000, 5000], message: 'The packages install their definitions on first boot' }).toEqual([...packages].sort());
 for (const name of packages) {
   let count = 0;
   for (const [folder, endpoint] of [['ContentTypes', 'document-type'], ['DataTypes', 'data-type']]) {

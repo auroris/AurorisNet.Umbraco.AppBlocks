@@ -181,10 +181,11 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
 
     private async Task<SchemaChange> InstallAsync(Reset mode, CancellationToken ct)
     {
-        // One read, before the transaction opens.
-        var recorded = Recorded();
         // Roll back folders and definitions together, so a retry cannot mistake a partial type for a customization.
         using var scope = scopes.CreateCoreScope();
+        // Acquire the writer before inspecting definitions. A concurrent login can otherwise invalidate SQLite's read snapshot.
+        scope.EagerWriteLock(Constants.Locks.KeyValues);
+        var recorded = Recorded();
         var change = new Change();
         var created = await ImportMissingAsync(change, ct);
         var records = new Dictionary<Guid, string>();
@@ -308,7 +309,13 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     private async Task ResetAsync(IContentType type, XElement definition, Change change)
     {
         var info = Info(definition);
-        type.Alias = (string)definition.Attribute("Alias")!;
+        var alias = (string)definition.Attribute("Alias")!;
+        if (type.Alias != alias)
+        {
+            if (contentTypes.Get(alias) is { } taken && taken.Key != type.Key)
+                change.Notes.Add($"Kept the package type's alias '{type.Alias}' because '{taken.Name}' already uses '{alias}'.");
+            else type.Alias = alias;
+        }
         type.Name = Value(info, "Name");
         type.Icon = Value(info, "Icon");
         type.Thumbnail = Value(info, "Thumbnail");
