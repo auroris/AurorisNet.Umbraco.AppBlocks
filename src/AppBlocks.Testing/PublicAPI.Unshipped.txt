@@ -1,0 +1,179 @@
+#nullable enable
+AurorisNet.AppBlocks.Testing.AttachmentFile
+AurorisNet.AppBlocks.Testing.AttachmentFile.<Clone>$() -> AurorisNet.AppBlocks.Testing.AttachmentFile!
+AurorisNet.AppBlocks.Testing.AttachmentFile.AttachmentFile(string! FileName, string! ContentType, byte[]! Content) -> void
+AurorisNet.AppBlocks.Testing.AttachmentFile.Content.get -> byte[]!
+AurorisNet.AppBlocks.Testing.AttachmentFile.Content.init -> void
+AurorisNet.AppBlocks.Testing.AttachmentFile.ContentType.get -> string!
+AurorisNet.AppBlocks.Testing.AttachmentFile.ContentType.init -> void
+AurorisNet.AppBlocks.Testing.AttachmentFile.Deconstruct(out string! FileName, out string! ContentType, out byte[]! Content) -> void
+AurorisNet.AppBlocks.Testing.AttachmentFile.Equals(AurorisNet.AppBlocks.Testing.AttachmentFile? other) -> bool
+AurorisNet.AppBlocks.Testing.AttachmentFile.FileName.get -> string!
+AurorisNet.AppBlocks.Testing.AttachmentFile.FileName.init -> void
+AurorisNet.AppBlocks.Testing.AttachmentsClient
+AurorisNet.AppBlocks.Testing.AttachmentsClient.AdoptAsync(System.Guid submissionKey, string! recordKey, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.AttachmentsClient(System.Net.Http.HttpClient! client, string! pathBase, System.Guid pageKey, System.Guid blockKey, string! apiRoot = "api") -> void
+AurorisNet.AppBlocks.Testing.AttachmentsClient.DownloadAsync(long id, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.DownloadPendingAsync(System.Guid submissionKey, long id, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.ListAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.ListPendingAsync(System.Guid submissionKey, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.RemoveAsync(long id, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.RemovePendingAsync(System.Guid submissionKey, long id, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.RenameAsync(long id, string? fileName, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.RenamePendingAsync(System.Guid submissionKey, long id, string? fileName, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.UploadAsync(AurorisNet.AppBlocks.Testing.AttachmentFile! file, string? purpose = null, string? label = null, string? notes = null, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsClient.UploadPendingAsync(System.Guid submissionKey, AurorisNet.AppBlocks.Testing.AttachmentFile! file, string? purpose = null, string? label = null, string? notes = null, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.AttachmentsResponse!>!
+AurorisNet.AppBlocks.Testing.AttachmentsResponse
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.<Clone>$() -> AurorisNet.AppBlocks.Testing.AttachmentsResponse!
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.AttachmentsResponse(System.Net.Http.HttpResponseMessage! Response, System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Body.get -> System.Text.Json.JsonElement
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Body.init -> void
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.CanWrite.get -> bool
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Deconstruct(out System.Net.Http.HttpResponseMessage! Response, out System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.EnsureSuccess() -> void
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Equals(AurorisNet.AppBlocks.Testing.AttachmentsResponse? other) -> bool
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Id.get -> long?
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.IsSuccess.get -> bool
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Items.get -> System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>!
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Problem.get -> string?
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Response.get -> System.Net.Http.HttpResponseMessage!
+AurorisNet.AppBlocks.Testing.AttachmentsResponse.Response.init -> void
+AurorisNet.AppBlocks.Testing.ContentCheck
+AurorisNet.AppBlocks.Testing.ContentCheckException
+AurorisNet.AppBlocks.Testing.ContentCheckException.ContentCheckException(string! message) -> void
+AurorisNet.AppBlocks.Testing.ContentListing
+AurorisNet.AppBlocks.Testing.ContentListingOptions
+AurorisNet.AppBlocks.Testing.ContentListingOptions.ContentListingOptions() -> void
+AurorisNet.AppBlocks.Testing.ContentListingOptions.Elements.get -> System.Collections.Generic.IReadOnlyCollection<System.Guid>!
+AurorisNet.AppBlocks.Testing.ContentListingOptions.Elements.init -> void
+AurorisNet.AppBlocks.Testing.ContentListingOptions.Include.get -> System.Func<Umbraco.Cms.Core.Models.IContent!, bool>?
+AurorisNet.AppBlocks.Testing.ContentListingOptions.Include.init -> void
+AurorisNet.AppBlocks.Testing.FormResponse
+AurorisNet.AppBlocks.Testing.FormResponse.<Clone>$() -> AurorisNet.AppBlocks.Testing.FormResponse!
+AurorisNet.AppBlocks.Testing.FormResponse.Body.get -> System.Text.Json.JsonElement
+AurorisNet.AppBlocks.Testing.FormResponse.Body.init -> void
+AurorisNet.AppBlocks.Testing.FormResponse.Deconstruct(out System.Net.Http.HttpResponseMessage! Response, out System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.FormResponse.DefinitionVersion.get -> string?
+AurorisNet.AppBlocks.Testing.FormResponse.EnsureSuccess() -> void
+AurorisNet.AppBlocks.Testing.FormResponse.Equals(AurorisNet.AppBlocks.Testing.FormResponse? other) -> bool
+AurorisNet.AppBlocks.Testing.FormResponse.Errors.get -> System.Text.Json.JsonElement
+AurorisNet.AppBlocks.Testing.FormResponse.FormResponse(System.Net.Http.HttpResponseMessage! Response, System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.FormResponse.IsSuccess.get -> bool
+AurorisNet.AppBlocks.Testing.FormResponse.Problem.get -> string?
+AurorisNet.AppBlocks.Testing.FormResponse.RecordChecksum.get -> string?
+AurorisNet.AppBlocks.Testing.FormResponse.RecordKey.get -> string?
+AurorisNet.AppBlocks.Testing.FormResponse.Response.get -> System.Net.Http.HttpResponseMessage!
+AurorisNet.AppBlocks.Testing.FormResponse.Response.init -> void
+AurorisNet.AppBlocks.Testing.FormResponse.Values.get -> System.Text.Json.JsonElement
+AurorisNet.AppBlocks.Testing.FormsClient
+AurorisNet.AppBlocks.Testing.FormsClient.CreateAsync(object! values, string? query = null, string? submissionKey = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? formData = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.FormResponse!>!
+AurorisNet.AppBlocks.Testing.FormsClient.DeleteAsync(string! key, string? checksum, string? query = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? formData = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.FormsClient.FormsClient(System.Net.Http.HttpClient! client, string! pathBase, System.Guid pageKey, System.Guid formKey, string! apiRoot = "api") -> void
+AurorisNet.AppBlocks.Testing.FormsClient.KeyParameter.get -> string!
+AurorisNet.AppBlocks.Testing.FormsClient.KeyParameter.init -> void
+AurorisNet.AppBlocks.Testing.FormsClient.LoadAsync(string? key = null, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.FormResponse!>!
+AurorisNet.AppBlocks.Testing.FormsClient.UpdateAsync(string! key, string? checksum, object! values, string? query = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? formData = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.FormResponse!>!
+AurorisNet.AppBlocks.Testing.PaperReportsClient
+AurorisNet.AppBlocks.Testing.PaperReportsClient.DownloadAsync(System.Guid nodeKey, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.PaperReportsClient.PaperReportsClient(System.Net.Http.HttpClient! client, string! pathBase, string! apiRoot = "api") -> void
+AurorisNet.AppBlocks.Testing.ReleaseCheck
+AurorisNet.AppBlocks.Testing.ReportsClient
+AurorisNet.AppBlocks.Testing.ReportsClient.DownloadAsync(string! report, string! format, System.Text.Json.JsonElement document, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ReportsClient.PreviewAsync(string! dataSource, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ReportsClient.ReportsClient(System.Net.Http.HttpClient! client, string! pathBase, string! apiRoot = "api") -> void
+AurorisNet.AppBlocks.Testing.ReportsClient.RowsAsync(string! report, string? query = null) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
+AurorisNet.AppBlocks.Testing.ReportsClient.SchemaAsync(string! report, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.SchemaCheck
+AurorisNet.AppBlocks.Testing.SchemaCheckException
+AurorisNet.AppBlocks.Testing.SchemaCheckException.SchemaCheckException(string! message) -> void
+AurorisNet.AppBlocks.Testing.SchemaListing
+AurorisNet.AppBlocks.Testing.TabularChange
+AurorisNet.AppBlocks.Testing.TabularChange.<Clone>$() -> AurorisNet.AppBlocks.Testing.TabularChange!
+AurorisNet.AppBlocks.Testing.TabularChange.Checksum.get -> string?
+AurorisNet.AppBlocks.Testing.TabularChange.Checksum.init -> void
+AurorisNet.AppBlocks.Testing.TabularChange.Deconstruct(out string! Operation, out string? Key, out string? Checksum, out object? Values) -> void
+AurorisNet.AppBlocks.Testing.TabularChange.Equals(AurorisNet.AppBlocks.Testing.TabularChange? other) -> bool
+AurorisNet.AppBlocks.Testing.TabularChange.Key.get -> string?
+AurorisNet.AppBlocks.Testing.TabularChange.Key.init -> void
+AurorisNet.AppBlocks.Testing.TabularChange.Operation.get -> string!
+AurorisNet.AppBlocks.Testing.TabularChange.Operation.init -> void
+AurorisNet.AppBlocks.Testing.TabularChange.TabularChange(string! Operation, string? Key = null, string? Checksum = null, object? Values = null) -> void
+AurorisNet.AppBlocks.Testing.TabularChange.Values.get -> object?
+AurorisNet.AppBlocks.Testing.TabularChange.Values.init -> void
+AurorisNet.AppBlocks.Testing.TabularClient
+AurorisNet.AppBlocks.Testing.TabularClient.ListAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
+AurorisNet.AppBlocks.Testing.TabularClient.ListNewAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
+AurorisNet.AppBlocks.Testing.TabularClient.SaveAsync(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Testing.TabularChange!>! changes, string? query = null, string? submissionKey = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
+AurorisNet.AppBlocks.Testing.TabularClient.TabularClient(System.Net.Http.HttpClient! client, string! pathBase, System.Guid pageKey, System.Guid blockKey, string! apiRoot = "api") -> void
+AurorisNet.AppBlocks.Testing.TabularResponse
+AurorisNet.AppBlocks.Testing.TabularResponse.<Clone>$() -> AurorisNet.AppBlocks.Testing.TabularResponse!
+AurorisNet.AppBlocks.Testing.TabularResponse.Body.get -> System.Text.Json.JsonElement
+AurorisNet.AppBlocks.Testing.TabularResponse.Body.init -> void
+AurorisNet.AppBlocks.Testing.TabularResponse.CanAdd.get -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.CanDelete.get -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.CanUpdate.get -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.Deconstruct(out System.Net.Http.HttpResponseMessage! Response, out System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.TabularResponse.EnsureSuccess() -> void
+AurorisNet.AppBlocks.Testing.TabularResponse.Equals(AurorisNet.AppBlocks.Testing.TabularResponse? other) -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+AurorisNet.AppBlocks.Testing.TabularResponse.Fields.get -> System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>!
+AurorisNet.AppBlocks.Testing.TabularResponse.Index.get -> int?
+AurorisNet.AppBlocks.Testing.TabularResponse.IsSuccess.get -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.Problem.get -> string?
+AurorisNet.AppBlocks.Testing.TabularResponse.Response.get -> System.Net.Http.HttpResponseMessage!
+AurorisNet.AppBlocks.Testing.TabularResponse.Response.init -> void
+AurorisNet.AppBlocks.Testing.TabularResponse.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Text.Json.JsonElement>!
+AurorisNet.AppBlocks.Testing.TabularResponse.TabularResponse(System.Net.Http.HttpResponseMessage! Response, System.Text.Json.JsonElement Body) -> void
+AurorisNet.AppBlocks.Testing.TemporarySqlServerDatabase
+AurorisNet.AppBlocks.Testing.TemporarySqlServerDatabase.ConnectionString.get -> string!
+AurorisNet.AppBlocks.Testing.TemporarySqlServerDatabase.Dispose() -> void
+AurorisNet.AppBlocks.Testing.TemporarySqlServerDatabase.Name.get -> string!
+AurorisNet.AppBlocks.Testing.TemporarySqlServerDatabase.TemporarySqlServerDatabase(string! serverConnectionString) -> void
+AurorisNet.AppBlocks.Testing.TestSiteException
+AurorisNet.AppBlocks.Testing.TestSiteException.TestSiteException(string! message, System.Exception? inner = null) -> void
+AurorisNet.AppBlocks.Testing.UmbracoTestSupport
+const AurorisNet.AppBlocks.Testing.ContentCheck.ListingVariable = "APPBLOCKS_CONTENT_LISTING" -> string!
+const AurorisNet.AppBlocks.Testing.SchemaCheck.ListingVariable = "APPBLOCKS_SCHEMA_LISTING" -> string!
+const AurorisNet.AppBlocks.Testing.SchemaCheck.ShippedVariable = "APPBLOCKS_SCHEMA_SHIPPED" -> string!
+const AurorisNet.AppBlocks.Testing.SchemaListing.Unnamed = "(unnamed)" -> string!
+override AurorisNet.AppBlocks.Testing.AttachmentFile.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Testing.AttachmentFile.GetHashCode() -> int
+override AurorisNet.AppBlocks.Testing.AttachmentFile.ToString() -> string!
+override AurorisNet.AppBlocks.Testing.AttachmentsResponse.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Testing.AttachmentsResponse.GetHashCode() -> int
+override AurorisNet.AppBlocks.Testing.AttachmentsResponse.ToString() -> string!
+override AurorisNet.AppBlocks.Testing.FormResponse.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Testing.FormResponse.GetHashCode() -> int
+override AurorisNet.AppBlocks.Testing.FormResponse.ToString() -> string!
+override AurorisNet.AppBlocks.Testing.TabularChange.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Testing.TabularChange.GetHashCode() -> int
+override AurorisNet.AppBlocks.Testing.TabularChange.ToString() -> string!
+override AurorisNet.AppBlocks.Testing.TabularResponse.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Testing.TabularResponse.GetHashCode() -> int
+override AurorisNet.AppBlocks.Testing.TabularResponse.ToString() -> string!
+static AurorisNet.AppBlocks.Testing.AttachmentFile.operator !=(AurorisNet.AppBlocks.Testing.AttachmentFile? left, AurorisNet.AppBlocks.Testing.AttachmentFile? right) -> bool
+static AurorisNet.AppBlocks.Testing.AttachmentFile.operator ==(AurorisNet.AppBlocks.Testing.AttachmentFile? left, AurorisNet.AppBlocks.Testing.AttachmentFile? right) -> bool
+static AurorisNet.AppBlocks.Testing.AttachmentsResponse.operator !=(AurorisNet.AppBlocks.Testing.AttachmentsResponse? left, AurorisNet.AppBlocks.Testing.AttachmentsResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.AttachmentsResponse.operator ==(AurorisNet.AppBlocks.Testing.AttachmentsResponse? left, AurorisNet.AppBlocks.Testing.AttachmentsResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.ContentCheck.Matches(string! listing, string! listingPath, string! description) -> void
+static AurorisNet.AppBlocks.Testing.ContentListing.OfAsync(System.IServiceProvider! services, AurorisNet.AppBlocks.Testing.ContentListingOptions? options = null) -> System.Threading.Tasks.Task<string!>!
+static AurorisNet.AppBlocks.Testing.FormResponse.operator !=(AurorisNet.AppBlocks.Testing.FormResponse? left, AurorisNet.AppBlocks.Testing.FormResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.FormResponse.operator ==(AurorisNet.AppBlocks.Testing.FormResponse? left, AurorisNet.AppBlocks.Testing.FormResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.ReleaseCheck.CheckBaseline(string! migrations) -> void
+static AurorisNet.AppBlocks.Testing.ReleaseCheck.CheckSqlDialects(string! migrations, string! component, params string![]! dialects) -> void
+static AurorisNet.AppBlocks.Testing.ReleaseCheck.FindMigrations(string! source = "") -> string!
+static AurorisNet.AppBlocks.Testing.ReleaseCheck.Snapshot(string! migrations, System.Reflection.Assembly! assembly) -> string!
+static AurorisNet.AppBlocks.Testing.SchemaCheck.SameScriptsInEveryDialect(string! schemaRoot) -> void
+static AurorisNet.AppBlocks.Testing.SchemaCheck.Shipped(string! schemaRoot, string! listPath) -> void
+static AurorisNet.AppBlocks.Testing.SchemaCheck.SqlServer(AurorisNet.AppBlocks.Databases.ApplicationSchema! schema, string! server, string! listingPath, string! description) -> void
+static AurorisNet.AppBlocks.Testing.SchemaCheck.Sqlite(AurorisNet.AppBlocks.Databases.ApplicationSchema! schema, string! listingPath, string! description) -> void
+static AurorisNet.AppBlocks.Testing.SchemaListing.Of(System.Data.Common.DbConnection! connection, string! versionTable = "APP_SCHEMA") -> string!
+static AurorisNet.AppBlocks.Testing.TabularChange.operator !=(AurorisNet.AppBlocks.Testing.TabularChange? left, AurorisNet.AppBlocks.Testing.TabularChange? right) -> bool
+static AurorisNet.AppBlocks.Testing.TabularChange.operator ==(AurorisNet.AppBlocks.Testing.TabularChange? left, AurorisNet.AppBlocks.Testing.TabularChange? right) -> bool
+static AurorisNet.AppBlocks.Testing.TabularResponse.operator !=(AurorisNet.AppBlocks.Testing.TabularResponse? left, AurorisNet.AppBlocks.Testing.TabularResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.TabularResponse.operator ==(AurorisNet.AppBlocks.Testing.TabularResponse? left, AurorisNet.AppBlocks.Testing.TabularResponse? right) -> bool
+static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.ResetBackOfficePath() -> void
+static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.ResetPublishedContentServices() -> void
+static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(string! databasePath) -> string!
+static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.UseSingleServer(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.WaitForInstallAsync(System.IServiceProvider! services, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
