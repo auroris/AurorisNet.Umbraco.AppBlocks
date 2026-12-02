@@ -3,7 +3,7 @@ import { html, css } from "@umbraco-cms/backoffice/external/lit";
 import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
-import { request } from "./api.js";
+import { appBlocksRequest } from "./api.js";
 
 export default class TablePicker extends UmbLitElement {
     static properties = { value:{}, readonly:{type:Boolean}, tables:{state:true}, error:{state:true}, loading:{state:true} };
@@ -22,7 +22,7 @@ export default class TablePicker extends UmbLitElement {
     async load() {
         const connection=this.connection(); const version=(this.requestVersion??0)+1; this.requestVersion=version;
         this.loading=true; this.error=undefined; this.loadedConnection=connection; this.tables=[];
-        try { const tables=await request(`tables?connection=${encodeURIComponent(connection)}`); if(version===this.requestVersion) this.tables=tables; }
+        try { const tables=await appBlocksRequest(`tables?connection=${encodeURIComponent(connection)}`); if(version===this.requestVersion) this.tables=tables; }
         catch(error) { if(version===this.requestVersion) this.error=error.message; }
         finally { if(version===this.requestVersion) this.loading=false; }
     }

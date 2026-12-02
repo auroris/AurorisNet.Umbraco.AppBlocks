@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../AppBlocks/umbraco-package-schema.json",
   "id": "AppBlocks.InteractiveReports",
   "name": "AppBlocks Interactive Reports",
   "version": "0.1.0-alpha.1",

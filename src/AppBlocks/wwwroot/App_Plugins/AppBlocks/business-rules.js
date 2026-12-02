@@ -4,7 +4,7 @@ import { Marked } from "@umbraco-cms/backoffice/external/marked";
 import { DOMPurify } from "@umbraco-cms/backoffice/external/dompurify";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import "@umbraco-cms/backoffice/components";
-import { request, download } from "./api.js";
+import { appBlocksRequest, download } from "./api.js";
 
 export default class BusinessRulesHelp extends UmbLitElement {
     static properties = { loading: { state: true }, error: { state: true }, guide: { state: true }, sections: { state: true }, notice: { state: true } };
@@ -46,7 +46,7 @@ export default class BusinessRulesHelp extends UmbLitElement {
     async load() {
         this.loading = true; this.error = undefined; this.notice = undefined;
         try {
-            const markdown = await request("guide", undefined, true);
+            const markdown = await appBlocksRequest("guide", undefined, true);
             const safe = DOMPurify.sanitize(new Marked().parse(markdown), { USE_PROFILES: { html: true } });
             const document = new DOMParser().parseFromString(safe, "text/html");
             const sections = [];

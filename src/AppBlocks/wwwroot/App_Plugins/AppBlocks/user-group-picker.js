@@ -2,7 +2,7 @@ import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { html, css } from "@umbraco-cms/backoffice/external/lit";
 import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
-import { request } from "./api.js";
+import { appBlocksRequest } from "./api.js";
 
 /**
  * Picks backoffice user groups. The value is their keys separated by commas.
@@ -18,7 +18,7 @@ export default class UserGroupPicker extends UmbLitElement {
         super(); this.value = ""; this.groups = [];
         this.consumeContext(UMB_AUTH_CONTEXT, async auth => {
             if (!auth) return;
-            try { this.groups = await request("report-user-groups"); this.error = ""; }
+            try { this.groups = await appBlocksRequest("report-user-groups"); this.error = ""; }
             catch (error) { this.error = error.message; }
         });
     }

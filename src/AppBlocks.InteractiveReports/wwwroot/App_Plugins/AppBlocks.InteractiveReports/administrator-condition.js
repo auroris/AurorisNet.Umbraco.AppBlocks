@@ -1,6 +1,6 @@
 import { UmbConditionBase } from "@umbraco-cms/backoffice/extension-registry";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
-import { request } from "../AppBlocks/api.js";
+import { appBlocksRequest } from "../AppBlocks/api.js";
 
 export default class ReportAdministratorCondition extends UmbConditionBase {
     constructor(host, args) {
@@ -8,7 +8,7 @@ export default class ReportAdministratorCondition extends UmbConditionBase {
         this.consumeContext(UMB_AUTH_CONTEXT, async auth => {
             this.permitted = false;
             if (!auth) return;
-            try { this.permitted = (await request("report-administration/access")).allowed; }
+            try { this.permitted = (await appBlocksRequest("report-administration/access")).allowed; }
             catch { this.permitted = false; }
         });
     }

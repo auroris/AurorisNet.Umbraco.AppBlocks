@@ -7,6 +7,7 @@ function decimal(value) {
     return { digits: BigInt((parts[1] || "+") + parts[2] + (parts[3] || "")), scale };
 }
 
+/** @param {import("./contracts.js").FieldCondition} c @param {Map<string, unknown>} values */
 export function matchesCondition(c, values) {
     let a = String(values.get(c.field) ?? ""), b = String(c.otherField ? values.get(c.otherField) ?? "" : c.literal);
     if (c.comparison === "Is empty") return !a.trim();
@@ -43,6 +44,7 @@ export function matchesCondition(c, values) {
 }
 
 export function mountFieldRules(form, fields, choiceControls, colors, readValue) {
+    /** @type {import("./contracts.js").FieldRule[]} */
     const rules = JSON.parse(form.dataset.fieldRules || "[]");
     if (!rules.length) return () => {};
     const controls = new Map(fields.map(field => [field.dataset.field, field]));

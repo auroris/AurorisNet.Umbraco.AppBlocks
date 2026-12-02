@@ -3,7 +3,7 @@ import { html, css } from "@umbraco-cms/backoffice/external/lit";
 import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import "./data-source-picker.js";
-import { request } from "../AppBlocks/api.js";
+import { appBlocksRequest } from "../AppBlocks/api.js";
 
 export default class ReportSource extends UmbLitElement {
     static properties = { value: {}, readonly: { type: Boolean }, connections: { state: true }, tables: { state: true }, loading: { state: true }, error: { state: true } };
@@ -30,11 +30,11 @@ export default class ReportSource extends UmbLitElement {
         const version = this.requestVersion = (this.requestVersion ?? 0) + 1;
         this.loading = true; this.error = "";
         try {
-            const connections = await request("connections");
+            const connections = await appBlocksRequest("connections");
             if (version !== this.requestVersion) return;
             this.connections = connections;
             const results = await Promise.allSettled(connections.map(async connection => {
-                const tables = await request(`tables?connection=${encodeURIComponent(connection.name)}`);
+                const tables = await appBlocksRequest(`tables?connection=${encodeURIComponent(connection.name)}`);
                 return tables.map(table => ({ connection: connection.name, source: table.value, label: `${connection.name}.${table.name}` }));
             }));
             if (version !== this.requestVersion) return;

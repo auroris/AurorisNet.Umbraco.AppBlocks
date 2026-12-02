@@ -4,10 +4,9 @@ import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import "@umbraco-cms/backoffice/components";
 // Defines umb-code-editor, the backoffice's Monaco, which the backoffice otherwise loads only for its own editors.
 import "@umbraco-cms/backoffice/code-editor";
-import { request } from "./api.js";
+import { appBlocksRequest } from "./api.js";
 import { forgetCatalogue } from "../ApplicationBlocks/catalogue.repository.js";
 
-const blank = name => `namespace SiteCode;\n\npublic sealed class ${name}\n{\n}\n`;
 // A blank file's class name from its file name: the name's words joined, each starting with a capital, so "Order Form.cs"
 // declares OrderForm, with an underscore in front when it would start with a digit.
 function className(fileName) {
@@ -25,7 +24,7 @@ const accessChoices = [["public", "Public", "Anyone the page admits may read, wi
     ["notPublic", "Not public", "Any signed-in Member or backoffice User may read."],
     ["specificGroups", "Specific groups", "Only Members and Users in the read or write groups below may read."]];
 
-/** Backing Classes: the site's C# folder, its compiler messages, and the New file wizard. */
+/** C# code: the site's C# folder, its compiler messages, and the New file wizard. */
 export default class CodeWorkspace extends UmbLitElement {
     static properties = {
         state: { state: true }, loading: { state: true }, busy: { state: true }, error: { state: true }, message: { state: true },
@@ -76,13 +75,13 @@ export default class CodeWorkspace extends UmbLitElement {
     }
     async load() {
         this.loading = true;
-        await this.call(() => request("code"));
+        await this.call(() => appBlocksRequest("code"));
         this.loading = false;
     }
     canLeave() { return !this.dirty || confirm(`Discard the unsaved changes to ${this.open.path}?`); }
     async openFile(path, line, column) {
         if (this.open?.path !== path && !this.canLeave()) return;
-        if (this.open?.path !== path) await this.call(() => request(`code/file?path=${encodeURIComponent(path)}`), file => {
+        if (this.open?.path !== path) await this.call(() => appBlocksRequest(`code/file?path=${encodeURIComponent(path)}`), file => {
             this.open = file; this.draft = file.content; this.view = "file";
         });
         if (this.open?.path === path) {
@@ -109,7 +108,7 @@ export default class CodeWorkspace extends UmbLitElement {
     async save() {
         if (!this.open || !this.state?.canEdit) return;
         const path = this.open.path, content = this.draft;
-        await this.call(() => request("code/file", { path, content }), state => {
+        await this.call(() => appBlocksRequest("code/file", { path, content }), state => {
             this.open = { path, content };
             this.report(state, "Saved.");
             return this.mark();
@@ -122,20 +121,20 @@ export default class CodeWorkspace extends UmbLitElement {
         if (compile.succeeded) this.message = `${done} The folder compiled; ${compile.classes.length} class${compile.classes.length === 1 ? "" : "es"} in use.`;
         else this.error = `${done} The folder does not compile (${errors} error${errors === 1 ? "" : "s"}), so the classes compiled before stay in use.`;
     }
-    async createFile(path, content) {
-        await this.call(() => request("code/file/new", { path, content }), async state => {
+    async createFile(path, content, starter) {
+        await this.call(() => appBlocksRequest("code/file/new", { path, content, starter, className: starter ? className(path.split("/").at(-1)) : undefined }), async state => {
             this.open = undefined; await this.openFile(path); this.report(state, `Created ${path}.`);
         });
     }
     async newFolder() {
         const path = prompt("Folder path, inside the C# folder", this.folder ? `${this.folder}/` : "");
         if (!path) return;
-        await this.call(() => request("code/folder", { path }), () => { this.folder = path.replace(/\/+$/, ""); this.message = `Created the folder ${path}.`; });
+        await this.call(() => appBlocksRequest("code/folder", { path }), () => { this.folder = path.replace(/\/+$/, ""); this.message = `Created the folder ${path}.`; });
     }
     async rename(path) {
         const to = prompt(`Rename or move ${path} to`, path);
         if (!to || to === path || !this.canLeave()) return;
-        await this.call(() => request("code/rename", { from: path, to }), async () => {
+        await this.call(() => appBlocksRequest("code/rename", { from: path, to }), async () => {
             this.message = `Renamed ${path} to ${to}.`;
             if (this.open?.path === path) { this.open = undefined; await this.openFile(to); this.message = `Renamed ${path} to ${to}.`; }
             else if (this.open?.path.startsWith(path + "/")) { const moved = to + this.open.path.slice(path.length); this.open = undefined; await this.openFile(moved); }
@@ -143,7 +142,7 @@ export default class CodeWorkspace extends UmbLitElement {
     }
     async remove(path) {
         if (!confirm(`Delete ${path}${path.endsWith(".cs") ? "" : " and everything in it"}? The classes it holds stop being used.`)) return;
-        await this.call(() => request("code/delete", { path }), () => {
+        await this.call(() => appBlocksRequest("code/delete", { path }), () => {
             if (this.open && (this.open.path === path || this.open.path.startsWith(path + "/"))) { this.open = undefined; this.view = "empty"; }
             this.message = `Deleted ${path}.`;
         });
@@ -157,14 +156,14 @@ export default class CodeWorkspace extends UmbLitElement {
         this.view = "wizard"; this.wizard = { step: "connection", recipe: "formClass", access: "notPublic", connections: [], tables: [], dataSources: [], groups: { memberGroups: [], userGroups: [] },
             read: { member: [], user: [] }, write: { member: [], user: [] }, anonymous: false, folder: this.folder };
         await this.call(async () => {
-            const [connections, groups] = await Promise.all([request("connections"), request("code/wizard/groups")]);
+            const [connections, groups] = await Promise.all([appBlocksRequest("connections"), appBlocksRequest("code/wizard/groups")]);
             this.wizard = { ...this.wizard, connections, groups };
         });
     }
     setWizard(changes) { this.wizard = { ...this.wizard, ...changes, preview: undefined }; }
     async chooseConnection(connection) {
         this.setWizard({ connection, table: "", tables: [] });
-        if (connection) await this.call(async () => this.setWizard({ tables: await request(`tables?connection=${encodeURIComponent(connection)}`) }));
+        if (connection) await this.call(async () => this.setWizard({ tables: await appBlocksRequest(`tables?connection=${encodeURIComponent(connection)}`) }));
     }
     async chooseTable(table) {
         this.setWizard({ table });
@@ -178,8 +177,8 @@ export default class CodeWorkspace extends UmbLitElement {
         const { connection, table, recipe } = this.wizard;
         if (!table) return;
         await this.call(async () => {
-            const [names, dataSources] = await Promise.all([request(`code/wizard/suggest?table=${encodeURIComponent(table)}&recipe=${recipe}`),
-                recipe === "backingClass" ? request(`code/wizard/data-sources?connection=${encodeURIComponent(connection)}&table=${encodeURIComponent(table)}`) : []]);
+            const [names, dataSources] = await Promise.all([appBlocksRequest(`code/wizard/suggest?table=${encodeURIComponent(table)}&recipe=${recipe}`),
+                recipe === "backingClass" ? appBlocksRequest(`code/wizard/data-sources?connection=${encodeURIComponent(connection)}&table=${encodeURIComponent(table)}`) : []]);
             this.setWizard({ className: names.className, alias: names.alias, dataSources, dataSource: dataSources[0]?.alias ?? "" });
         });
     }
@@ -196,7 +195,7 @@ export default class CodeWorkspace extends UmbLitElement {
     async preview() {
         const form = this.renderRoot.querySelector("form.wizard");
         if (!form?.reportValidity()) return;
-        await this.call(async () => { this.wizard = { ...this.wizard, preview: await request("code/wizard/preview", this.recipeRequest()) }; });
+        await this.call(async () => { this.wizard = { ...this.wizard, preview: await appBlocksRequest("code/wizard/preview", this.recipeRequest()) }; });
     }
     renderTree() {
         const entries = this.state?.entries ?? [];
@@ -224,10 +223,11 @@ export default class CodeWorkspace extends UmbLitElement {
     }
     renderNew() {
         return html`<h2>New file</h2>
-            <h3>Blank file</h3><form @submit=${event => { event.preventDefault(); void this.createFile(this.newPath, blank(className((this.newPath ?? "").split("/").at(-1)))); }}>
+            <h3>From a starter</h3><form @submit=${event => { event.preventDefault(); void this.createFile(this.newPath, undefined, event.currentTarget.elements.starter.value); }}>
+                <label for="starter">Starter</label><select id="starter" name="starter"><option value="blank">Blank class</option><option value="form">Form class</option><option value="backing">Data source backing class</option><option value="policy">Scoped data source policy</option><option value="variables">Bind variable provider</option></select>
                 <label for="new-path">Path</label><input id="new-path" type="text" required pattern=${newFilePattern} .value=${this.newPath} @input=${event => this.newPath = event.target.value}>
                 <p>Inside the C# folder, ending in .cs, such as Orders/OrderRules.cs. Folders are made as needed.</p>
-                <div class="actions"><button class="primary" type="submit" ?disabled=${this.busy}>Create blank file</button><button type="button" @click=${() => this.view = this.open ? "file" : "empty"}>Cancel</button></div></form>
+                <div class="actions"><button class="primary" type="submit" ?disabled=${this.busy}>Create file</button><button type="button" @click=${() => this.view = this.open ? "file" : "empty"}>Cancel</button></div></form>
             <h3>From a table</h3><p>The wizard writes a form class with full create, read, update and delete for a table, or a backing class for a SQL data source on it, with the access checks you choose.</p>
             <div class="actions"><button @click=${this.startWizard}>Use the wizard</button></div>`;
     }
@@ -276,7 +276,7 @@ export default class CodeWorkspace extends UmbLitElement {
                 : !compile.attempted ? html`<span class="badge">Nothing compiled yet</span>`
                 : compile.succeeded ? html`<span class="badge ok">Compiled</span>` : html`<span class="badge failed">Does not compile</span>`}
                 ${compile.generation ? html`<span>Generation ${compile.generation} in use since ${at(compile.compiled)}</span>` : ""}
-                ${this.state.canEdit ? html`<button ?disabled=${this.busy} @click=${() => this.call(() => request("code/compile", {}), state => { this.report(state, "Compiled again."); return this.mark(); })}>Compile again</button>` : ""}</div>
+                ${this.state.canEdit ? html`<button ?disabled=${this.busy} @click=${() => this.call(() => appBlocksRequest("code/compile", {}), state => { this.report(state, "Compiled again."); return this.mark(); })}>Compile again</button>` : ""}</div>
             ${compile.diagnostics.length ? html`<table aria-label="Compiler messages"><thead><tr><th>Severity</th><th>Where</th><th>Code</th><th>Message</th></tr></thead><tbody>${compile.diagnostics.map(d => html`<tr class=${d.severity === "error" ? "error-row" : ""}>
                 <td>${d.severity}</td><td class="where">${d.file ? html`<button @click=${() => this.openFile(d.file, d.line, d.column)}>${d.file}(${d.line},${d.column})</button>` : ""}</td><td>${d.id}</td><td>${d.message}</td></tr>`)}</tbody></table>`
                 : compile.attempted ? html`<p>No errors or warnings.</p>` : ""}
@@ -284,11 +284,11 @@ export default class CodeWorkspace extends UmbLitElement {
         </section>`;
     }
     render() {
-        return html`<umb-body-layout headline="Backing Classes">
+        return html`<umb-body-layout headline="C# code">
             <div aria-live="polite">${this.error ? html`<div class="error" role="alert">${this.error}</div>` : ""}${this.message ? html`<div class="notice" role="status">${this.message}</div>` : ""}</div>
             ${this.loading ? html`<p role="status">Loading the C# folder…</p>` : !this.state ? "" : html`
                 ${this.state.canEdit ? html`<p>C# here is compiled into the site while it runs, the way development mode compiles views. Classes implementing IFormResource, IDataSourceHandler, IDataSourcePolicy or IBindVariableProvider are used beside the site's own; the site's own keep an alias they share. Code saved here runs with the site's full rights.</p>`
-                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> This site has no C# compiler, so these files are listed but not compiled or used, and nothing can be changed here. To edit and compile them, add the <code>${this.state.package}</code> package to the site; Umbraco refuses that package in Production mode.</div>`}
+                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> Runtime compilation requires the ASP.NET Core <code>Development</code> environment or <code>AppBlocks:EnableRuntimeCompilation</code>, and the <code>${this.state.package}</code> compiler package.</div>`}
                 <div class="layout">${this.renderTree()}<section aria-label="Editor">${this.view === "file" && this.open ? this.renderFile() : this.view === "new" ? this.renderNew() : this.view === "wizard" && this.wizard ? this.renderWizard()
                     : html`<p>${this.state.entries.length ? "Choose a file to open it." : ""}</p>`}</section></div>
                 ${this.renderCompile()}`}
