@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.Extensions.Options;
 using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 
 namespace AurorisNet.AppBlocks.DataSources;
 
@@ -63,7 +64,11 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
     internal DateTimeOffset As(DataSourceDefinition definition, DateTimeOffset moment)
         => definition.DateTimes == DataSourceDateTimes.Utc ? moment.ToUniversalTime() : TimeZoneInfo.ConvertTime(moment, clock.LocalTimeZone);
 
-    internal sealed record PlanEntry(DataSourcePlan? Plan, string? Problem, DateTimeOffset Expires);
+    internal sealed record PlanEntry(DataSourcePlan? Plan, string? Problem, DateTimeOffset Expires, long SchemaRevision)
+    {
+        // An Umbraco startup handler can ensure a schema after the host has already reported started.
+        public bool IsFresh(DateTimeOffset now) => Expires > now && (Plan is not null || SchemaRevision == ApplicationDatabase.SchemaRevision);
+    }
 
     /// <summary>
     /// The plan for a definition. One build runs at a time for each definition and connection revision, and callers that ask meanwhile
@@ -75,7 +80,7 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
         var key = definition.ComputeFingerprint() + ":" + managed?.Revision(definition.Connection);
         if (plans.TryGetValue(key, out var cached))
         {
-            if (cached.Expires > clock.GetUtcNow()) return cached;
+            if (cached.IsFresh(clock.GetUtcNow())) return cached;
             if (cached.Plan is not null)
             {
                 var rebuild = Building(key, definition, out var started);
@@ -107,12 +112,13 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
     private PlanEntry Store(string key, DataSourceDefinition definition)
     {
         var now = clock.GetUtcNow();
-        if (plans.TryGetValue(key, out var fresh) && fresh.Expires > now) return fresh;
+        if (plans.TryGetValue(key, out var fresh) && fresh.IsFresh(now)) return fresh;
+        var schemaRevision = ApplicationDatabase.SchemaRevision;
         var errors = new List<string>();
         var plan = Build(definition, errors, compileStatements: false);
         now = clock.GetUtcNow();
-        var entry = plan is not null ? new PlanEntry(plan, null, now + PlanLifetime)
-            : new PlanEntry(null, errors.Count > 0 ? string.Join(" ", errors) : "The data source could not be prepared.", now + ProblemLifetime);
+        var entry = plan is not null ? new PlanEntry(plan, null, now + PlanLifetime, schemaRevision)
+            : new PlanEntry(null, errors.Count > 0 ? string.Join(" ", errors) : "The data source could not be prepared.", now + ProblemLifetime, schemaRevision);
         // A form can ask for its fields before the site's startup handler has installed the underlying table.
         // Retry that lookup immediately after installation instead of caching the pre-install failure.
         if (plan is null && lifetime?.ApplicationStarted.IsCancellationRequested == false) return entry;
