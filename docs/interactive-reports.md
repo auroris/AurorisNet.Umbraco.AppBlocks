@@ -188,7 +188,7 @@ umbraco.AddAppBlocks(connections =>
 Customize the report engine itself with `AddAppBlocksInteractiveReports`:
 
 ```csharp
-using AurorisNet.AppBlocks.InteractiveReports;
+using AurorisNet.AppBlocks;
 
 umbraco.AddAppBlocksInteractiveReports(reports =>
 {

@@ -88,7 +88,7 @@ The blocks' own texts, such as **Saved.** and **Delete this record?**, come in E
 
 ## Previews in the backoffice
 
-In a block grid, each AppBlocks block shows a preview in place of Umbraco's default card. Full width and Three columns keep Umbraco's card and their areas.
+In a block grid, each AppBlocks block shows a preview in place of Umbraco's default card. Full width, Three columns and their form layout variants keep Umbraco's card and their areas.
 
 A preview keeps Umbraco's header, with the block's icon, label, **Not published** tag and edit link. Beneath it the preview draws the block's content, then the block's areas:
 
@@ -379,12 +379,18 @@ A companion registers the names it owns from its own registration, through `buil
 
 ### Nodes a package generates
 
-API endpoints, lists of values and data sources are content nodes that editors publish. A package that generates some of them from code installs them with `OwnedNodeInstaller`. An `OwnedNode` identifies the definition by a fixed key. Use `OwnedNodes.SqlDataSource`, `ListOfValues`, `ApiEndpoint` or `SqlApiEndpoint` to write the editor values. The Reports companion provides `OwnedReports.FromDataSource` and `OwnedReports.FromSql`.
+API endpoints, lists of values and data sources are content nodes that editors publish. A package that generates some of them from code installs them with `OwnedNodeInstaller`. An `OwnedNode` identifies the definition by a fixed key. Use `OwnedNodes.SqlDataSource`, `ListOfValues`, `ApiEndpoint` or `SqlApiEndpoint` to write the editor values.
+
+The Reports companion's `OwnedReports.FromDataSource` and `FromSql` take a `ReportDefinitionSpec` with the report alias, title and access. Choose `ReportAccess.SignedInAccounts` for any signed-in account or `ReportAccess.SpecificGroups` with the allowed Umbraco member group keys in `AccessGroups`. Set `Controls`, `MaxRows`, `DefaultPageSize` and `MaxPageSize` to override the report defaults. For an `appReport` block, `OwnedReports.StartingView` builds its `initialState` JSON from columns, labels, sort rules and filters.
+
+AppBlocks publishes `AurorisNet.AppBlocks.Setup.AppBlocksReadyNotification` once during startup at `RuntimeLevel.Run`, after ensuring the package definitions, applying grid and list allowances, and running pending content upgrades. Subscribe to it when installing content that uses those types. Register this handler with `builder.AddNotificationAsyncHandler<AppBlocksReadyNotification, NoticeDefinitions>()` in your Umbraco composer.
 
 ```csharp
-public sealed class NoticeDefinitions(IServiceScopeFactory scopes) : INotificationHandler<UmbracoApplicationStartedNotification>
+using AurorisNet.AppBlocks.Setup;
+
+public sealed class NoticeDefinitions(IServiceScopeFactory scopes) : INotificationAsyncHandler<AppBlocksReadyNotification>
 {
-    public void Handle(UmbracoApplicationStartedNotification notification)
+    public Task HandleAsync(AppBlocksReadyNotification notification, CancellationToken ct)
     {
         // A scope of its own, as the publish checks the installer runs use scoped services.
         using var scope = scopes.CreateScope();
@@ -394,6 +400,7 @@ public sealed class NoticeDefinitions(IServiceScopeFactory scopes) : INotificati
             OwnedNodes.SqlApiEndpoint(NoticesEndpointKey, "Notices API", dataSources, "notices.current",
                 "notices", "NoticesDb", NoticeRules.CurrentSql, DataSourceAccess.Public),
         ]);
+        return Task.CompletedTask;
     }
 }
 ```
@@ -451,14 +458,16 @@ builder.AddAppBlocks(appBlocks => appBlocks.AllowInBlockGrid("Main content", Blo
 
 An application that installs pages from code, and lets editors change them afterwards, carries those pages from one release to the next with `ContentStepRunner`. A new site gets every page as the current build writes it. A site that an earlier build installed runs each change it has not run yet, once, in order.
 
+Register the page installer with `builder.AddNotificationAsyncHandler<AppBlocksReadyNotification, NoticePages>()` so it runs after the package content upgrades.
+
 ```csharp
-public sealed class NoticePages(IServiceScopeFactory scopes) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
+using AurorisNet.AppBlocks.Setup;
+
+public sealed class NoticePages(IServiceScopeFactory scopes) : INotificationAsyncHandler<AppBlocksReadyNotification>
 {
-    public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken ct)
+    public async Task HandleAsync(AppBlocksReadyNotification notification, CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
-        // The package's definitions first, as the handlers of this notification run in no set order.
-        await scope.ServiceProvider.GetRequiredService<SchemaInstaller>().EnsureAsync(ct);
         var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
         var patcher = scope.ServiceProvider.GetRequiredService<ContentPatcher>();
         await scope.ServiceProvider.GetRequiredService<ContentStepRunner>().RunAsync("Notices",
@@ -503,14 +512,16 @@ Each step runs inside one Umbraco scope, together with the record that it ran:
 
 ## Migrating C# namespaces
 
-Import `AurorisNet.AppBlocks` for `AppBlocksBuilder` and the core, Interactive Reports and Documents composer extensions. Feature namespaces now begin with `AurorisNet.AppBlocks.`, including `Forms`, `DataSources`, `InteractiveReports`, `Documents` and `Testing`. Update Razor imports and any C# in the backing class folder as well.
+Import `AurorisNet.AppBlocks` for `AppBlocksBuilder` and the core, Interactive Reports and Documents composer extensions. Feature namespaces now begin with `AurorisNet.AppBlocks.`, including `Forms`, `DataSources`, `InteractiveReports`, `Documents` and `Testing`. Update Razor imports and any files in the site's C# code folder as well.
 
-A composer can register its implementation with `services.AddFormResource<T>()`, `AddFormResourceProvider<T>()`, `AddDataSourceHandler<T>()`, `AddDataSourcePolicy<T>()` or `AddBindVariableProvider<T>()`. The concrete type and its AppBlocks interface resolve to the same instance in each request scope.
+A composer can register its implementation with `services.AddFormResource<T>()`, `AddFormResourceProvider<T>()`, `AddDataSourceHandler<T>()` or `AddBindVariableProvider<T>()`. The concrete type and its AppBlocks interface resolve to the same instance in each request scope. Register a data source policy with `AddDataSourcePolicy<T>(scope)` from `AurorisNet.AppBlocks.DataSources` and specify which data sources or pages it governs.
 
 | Previous public name | Current public name |
 | --- | --- |
 | `AppBlocks.Blocks.AppBlockSchema` | `AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys` |
 | `AppBlocks.Setup.AppBlocksSchema` | `AurorisNet.AppBlocks.Setup.PackageDefinitions` |
+| `AppBlocks.InteractiveReports.InteractiveReportsComposer` | `AurorisNet.AppBlocks.InteractiveReportsComposer` |
+| `AppBlocks.Documents.AppBlocksDocumentsComposer` | `AurorisNet.AppBlocks.AppBlocksDocumentsComposer` |
 | `AppBlocks.Connections.AppBlocksBuilder` | `AurorisNet.AppBlocks.AppBlocksBuilder` |
 | `AppBlocks.Samples.FormInventory`, `FormSampleGenerator` and their models | `AurorisNet.AppBlocks.Forms.Authoring` |
 | `AppBlocks.Samples.CodeRecipes` and recipe types | `AurorisNet.AppBlocks.Code.Generation` |
@@ -519,12 +530,17 @@ The NuGet IDs, assembly names, Umbraco aliases, stored definition keys and confi
 
 ## Plugin and site entry points
 
-Render a public website page with the `WebsiteBlocks` view component. For an application page, `AppBlocks` checks admission and returns HTTP 403 to a visitor who cannot use it. Both take the published page as their `page` argument. For grid configuration, the grouped `AllowInBlockGrid` overload takes the grid data type, the element alias and the block group name. Use named arguments for `areaKey` or `restrictToGroupAreas` when restricting placement. Configure optional block settings with `settingsElementTypeAlias` and available widths with `columnSpanOptions`. For a Block List editor, use `AllowInBlockList`.
+Render a public website page with the `WebsiteBlocks` view component. For an application page, `AppBlocks` checks admission and returns HTTP 403 to a visitor who cannot use it. Both take the published page as their `page` argument.
 
-When composing a form in code, `Form(Guid, ...)` selects the published data source by key. The `formInterface` property holds its interface block. Use `ToBlockListJson()` for a list editor value. With a return page selected, `returnWithKey` adds the newly created record's key to the return URL. Inside a form the email-link block can use the current record and unsaved field values to build a mailto link.
+For grid configuration, the grouped `AllowInBlockGrid` overload takes the grid data type, the element alias and the block group name. Use named arguments for `areaKey` or `restrictToGroupAreas` when restricting placement. Configure optional block settings with `settingsElementTypeAlias` and available widths with `columnSpanOptions`. For a Block List editor, use `AllowInBlockList`.
 
-See [Versioned installers](versioned-installers.md) for package startup and repository layouts. The site's Umbraco build adds AppBlocks settings completion to its combined `appsettings-schema.json`.
+When composing a form in code, `Form(Guid, ...)` selects the published data source by key. The `formInterface` property holds its interface block. Use `ToBlockListJson()` for a list editor value.
 
+With a return page selected, `returnWithKey` adds the newly created record's key to the return URL.
+
+Inside a form the email-link block can use the current record and unsaved field values to build a mailto link.
+
+The site's Umbraco build adds AppBlocks settings completion to its combined `appsettings-schema.json`. See [Versioned installers](versioned-installers.md) for the MSBuild setup.
 
 ### Cache validators in a site layout
 
@@ -532,4 +548,18 @@ Call `HttpContext.RegisterPageUpdateDate` with the page update time and `Registe
 
 ## Logging
 
-Filter on `AppBlocks.ApplicationForms` for form submissions, `AppBlocks.ApplicationTabular` for row operations, `AppBlocks.ApplicationAttachments` for attachment operations and `AppBlocks.ReportPrinting` for report printing. Set the category level under `Logging:LogLevel`. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
+In an Umbraco site's `appsettings.json`, set a Serilog override for `AurorisNet.AppBlocks` to include all package categories. To trace only form operations, use the more specific category:
+
+```json
+{
+  "Serilog": {
+    "MinimumLevel": {
+      "Override": {
+        "AurorisNet.AppBlocks.ApplicationForms": "Debug"
+      }
+    }
+  }
+}
+```
+
+Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.

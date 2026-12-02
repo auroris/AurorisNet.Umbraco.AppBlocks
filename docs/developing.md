@@ -4,7 +4,7 @@ How to build and test the packages in this repository, run the demo site, and ch
 
 ## Build, test and pack
 
-Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `UmbracoVersion` in `Directory.Build.props`.
+Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
 
 ```powershell
 dotnet build AppBlocks.slnx
@@ -56,7 +56,7 @@ The core `AppBlocks` project builds without either.
 
 ## Live database tests
 
-The ordinary test run uses SQLite and SQL Server LocalDB and contacts no remote server. Two test classes run the same scenarios on a real server. They run only when a command asks for them with `--explicit only`, and each reads its connection string from an environment variable, which keeps credentials out of source control.
+The ordinary test run uses SQLite and SQL Server LocalDB and contacts no remote server. Explicit test classes exercise these operations on real servers. They run only when a command asks for them with `--explicit only`, and each reads its connection string from an environment variable, which keeps credentials out of source control.
 
 **SQL Server.** Supply an empty, disposable database and an account with `db_owner` on it. The tests cover form data sources, application schema installation and attachment storage.
 
@@ -76,9 +76,16 @@ dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class Auror
 
 The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Oracle.ManagedDataAccess.Core` driver the test project references. They create uniquely named tables, views and sequences and drop them afterwards.
 
+**Oracle attachment storage.** Use a separate disposable Oracle 12c or newer schema with permission and quota to create tables. The attachment test checks for existing objects, exercises the store and drops its test tables.
+
+```powershell
+$env:APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Data Source=HOST:1521/SERVICE_NAME;"
+dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleAttachmentLiveTests
+```
+
 ## Browser tests
 
-The tests in `tests/ui` drive the backoffice screens and the browser runtime with Playwright:
+The tests in `tests/ui` drive the backoffice screens and browser runtime with Playwright. Build `tests/AppBlocks.Tests` first. Restore supplies Umbraco's static assets, and the build supplies the executable for host-backed tests. `UMBRACO_ASSETS` can point to another Umbraco static web assets directory containing `umbraco/backoffice`. `APPBLOCKS_BUILD_CONFIGURATION` selects the host's build configuration and defaults to `Debug`.
 
 ```powershell
 npm ci
@@ -93,10 +100,11 @@ Run `npm ci` and `npm run build:client` in `../AurorisNet.InteractiveReports` fi
 `tests/clean-install/Invoke-CleanInstall.ps1` builds NuGet packages, installs them into new Umbraco sites and checks installation, editing, data operations and a restart in a browser. It needs PowerShell 7 and Node.js. The [test's README](../tests/clean-install/README.md) describes what it checks.
 
 ```powershell
+npm ci
 pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 ```
 
-The script packs the three AppBlocks runtime packages. Interactive Reports and the Pressroom client restore from NuGet. Run `npm ci` in AppBlocks for the browser checks.
+The script packs the three AppBlocks runtime packages. Interactive Reports and the Pressroom client restore from NuGet.
 
 ## The demo site
 
@@ -186,13 +194,13 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 1. Put the property and its default on the feature's options class. Follow `TabularOptions.cs` and its binding in `TabularExtensions.cs`. Read the bound option in the operation that enforces it.
 2. Document the full key, units, default and effect in the settings table in `docs/site-integration.md` and in `src/AppBlocks/SettingsSchema/appsettings-schema.AppBlocks.json`. Update the feature guide when users can encounter the limit.
 3. For new runtime UI text, add the ID and English string to `ApplicationBlocks/runtime-text.js`, its French translation to `Localisation/fr.json` and its row to `docs/localisation.md`. `LocalisationTests` checks the IDs, text and placeholders.
-4. Set the key through `BlockSite.BootAsync(configure: builder => builder.Configuration["AppBlocks:Tabular:MaxRows"] = "2")` in a feature test. Exercise both sides of the limit through the feature. Check the settings table, schema and binding together by hand.
+4. Set the key through `BlockSite.BootAsync(configure: builder => builder.Configuration["AppBlocks:Tabular:MaxRows"] = "2")` in a feature test. Exercise both sides of the limit through the feature. Add new options classes to `SettingsSchemaTests`. Run that class in the Interactive Reports test project to check every bound setting against the schema and guide.
 
 ### Add an endpoint and its Testing client
 
 1. Map the route beside the feature's other endpoints. For a form write, follow `FormEndpoints` for admission, antiforgery, definition version and master/detail checks. Send the operation through `FormSubmissionService` for validation, processors and persistence.
 2. Add the corresponding method to the feature client in `src/AppBlocks.Testing/`. Reuse its URL and request helpers so the path base, API root, cookies and tokens follow the same protocol. Document the method in the Testing README.
-3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. Check the route, verb, body and response against the client by hand as well.
+3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. Add the new client call to `ClientEndpointCoverage` and run `AttachmentsHttpTests` to compare client verbs and paths with the mapped endpoints.
 4. If the browser calls the endpoint, update the corresponding module under `ApplicationBlocks/` and its browser fixture under `tests/ui/`. Check the rendered action and its backoffice preview. For new action labels, follow the definition and localisation steps above.
 
 ## Who owns the definitions
@@ -251,10 +259,10 @@ The editor uses the three project web roots in `jsconfig.json` to resolve import
 | `ApplicationBlocks` | Public block runtime and shared backoffice editors. The reports companion contributes modules under the same folder. Public entry points import browser-safe modules. |
 | `DataSourceAuthoring`, `AppBlocks.InteractiveReports`, `AppBlocks.Documents` | Feature-specific backoffice editors and previews. These may import the shared backoffice modules. |
 
-Run the pure-module tests with `node --test tests/js/*.test.mjs`.
+From the AppBlocks root, run `dotnet build AppBlocks.slnx` to generate the Umbraco manifest schema, then `npm ci` and `npm test` to run the Node tests.
 
 ## Public contracts
 
-Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note to the first section of [the changelog](../CHANGELOG.md). The release workflow uses this section as its notes unless the release specifies its own.
+Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note under `Unreleased` in [the changelog](../CHANGELOG.md).
 
-The explicit Oracle attachment round-trip uses `APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION` for a disposable Oracle 12c or newer schema. The store ensures its tables on first use. The test uploads under a unique owner, reads the bytes back and removes the attachment through the store. The normal retention policy applies to its removed data. The existing Oracle 11.2 scenario uses `APPBLOCKS_ORACLE_CONNECTION`.
+Before releasing, rename the `Unreleased` heading to the exact package version. Start a fresh `Unreleased` section for subsequent changes. The release workflow takes the version's section, falls back to `Unreleased` if needed, and appends any `Release-Note` commit trailers.
