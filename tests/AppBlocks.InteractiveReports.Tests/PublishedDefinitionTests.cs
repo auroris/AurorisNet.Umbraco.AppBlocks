@@ -14,6 +14,21 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 public sealed class PublishedDefinitionTests
 {
     [Fact]
+    public void Owned_report_starting_view_uses_the_report_engines_table_and_composables()
+    {
+        var json = OwnedReports.StartingView(["id", "title"], new Dictionary<string, string> { ["id"] = "Number" },
+            [new SortRule { Col = "id", Dir = SortDir.Desc }], [new FilterRule { Expr = "id > 0" }]);
+        var state = System.Text.Json.JsonSerializer.Deserialize<ReportState>(json, IrJson.Options)!;
+        var table = state.Tables![state.ActiveTable!];
+        Assert.Equal("definition", table.From);
+        var operations = table.Composables!.ToDictionary(c => c.Kind);
+        Assert.Equal(["id", "title"], operations["select"].Columns);
+        Assert.Equal("Number", operations["labels"].Labels!["id"]);
+        Assert.Equal(SortDir.Desc, Assert.Single(operations["sort"].Sorts!).Dir);
+        Assert.Equal("id > 0", Assert.Single(operations["filter"].Filters!).Expr);
+    }
+
+    [Fact]
     public void Report_nodes_are_refused_when_they_would_fail_to_run_or_bind_values_from_content()
     {
         var configuration = new ConfigurationBuilder().Build();
