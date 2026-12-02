@@ -1,0 +1,242 @@
+#nullable enable
+AurorisNet.AppBlocks.AppBlocksDocumentsComposer
+AurorisNet.AppBlocks.AppBlocksDocumentsComposer.AppBlocksDocumentsComposer() -> void
+AurorisNet.AppBlocks.AppBlocksDocumentsComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.AppBlocksDocumentsExtensions
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.<Clone>$() -> AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters!
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.ApiKey.get -> string?
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.ApiKey.init -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.ClearApiKey.get -> bool
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.ClearApiKey.init -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Deconstruct(out System.Guid? Id, out string! Url, out string? ApiKey, out bool ClearApiKey, out double TimeoutSeconds) -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.DiscoverPressroomPrinters(System.Guid? Id, string! Url, string? ApiKey = null, bool ClearApiKey = false, double TimeoutSeconds = 65) -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Equals(AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters? other) -> bool
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Id.get -> System.Guid?
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Id.init -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.TimeoutSeconds.get -> double
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.TimeoutSeconds.init -> void
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Url.get -> string!
+AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Url.init -> void
+AurorisNet.AppBlocks.Documents.DocumentLinks
+AurorisNet.AppBlocks.Documents.DocumentLinks.DocumentLinks(Microsoft.Extensions.Configuration.IConfiguration? configuration = null) -> void
+AurorisNet.AppBlocks.Documents.DocumentLinks.Url(System.Guid documentKey, Microsoft.AspNetCore.Http.PathString pathBase) -> string!
+AurorisNet.AppBlocks.Documents.DocumentOutputService
+AurorisNet.AppBlocks.Documents.DocumentOutputService.DiscoverPrintersAsync(AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters! request, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Documents.PressroomPrinterList!>!
+AurorisNet.AppBlocks.Documents.DocumentOutputService.DocumentOutputService(System.Net.Http.IHttpClientFactory! clients, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Documents.DocumentOutputService!>! logger, AurorisNet.AppBlocks.Documents.DocumentSettingsStore! settings) -> void
+AurorisNet.AppBlocks.Documents.DocumentOutputService.GetDestinations() -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DocumentOutput.DocumentDestination!>!
+AurorisNet.AppBlocks.Documents.DocumentOutputService.SubmitAsync(System.Guid configurationId, AurorisNet.AppBlocks.DocumentOutput.DocumentRequest! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult!>!
+AurorisNet.AppBlocks.Documents.DocumentPresentation
+AurorisNet.AppBlocks.Documents.DocumentPresentation.<Clone>$() -> AurorisNet.AppBlocks.Documents.DocumentPresentation!
+AurorisNet.AppBlocks.Documents.DocumentPresentation.Deconstruct(out string! Theme, out string? PrintStylesheet) -> void
+AurorisNet.AppBlocks.Documents.DocumentPresentation.DocumentPresentation(string! Theme = "default", string? PrintStylesheet = "/App_Plugins/AppBlocks.Documents/print.css") -> void
+AurorisNet.AppBlocks.Documents.DocumentPresentation.Equals(AurorisNet.AppBlocks.Documents.DocumentPresentation? other) -> bool
+AurorisNet.AppBlocks.Documents.DocumentPresentation.PrintStylesheet.get -> string?
+AurorisNet.AppBlocks.Documents.DocumentPresentation.PrintStylesheet.init -> void
+AurorisNet.AppBlocks.Documents.DocumentPresentation.Theme.get -> string!
+AurorisNet.AppBlocks.Documents.DocumentPresentation.Theme.init -> void
+AurorisNet.AppBlocks.Documents.DocumentSettingsStore
+AurorisNet.AppBlocks.Documents.DocumentSettingsStore.DeleteAsync(System.Guid id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.DocumentSettingsStore.DocumentSettingsStore(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.AspNetCore.Hosting.IWebHostEnvironment! environment, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection) -> void
+AurorisNet.AppBlocks.Documents.DocumentSettingsStore.List() -> AurorisNet.AppBlocks.Documents.PressroomConfigurationList!
+AurorisNet.AppBlocks.Documents.DocumentSettingsStore.SaveConfigurationAsync(AurorisNet.AppBlocks.Documents.SavePressroomConfiguration! request, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo!>!
+AurorisNet.AppBlocks.Documents.IDocumentPresentationProvider
+AurorisNet.AppBlocks.Documents.IDocumentPresentationProvider.ResolveAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Documents.DocumentPresentation!>!
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController.Delete(System.Guid id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController.DocumentsSettingsController(AurorisNet.AppBlocks.Documents.DocumentSettingsStore! settings, AurorisNet.AppBlocks.Documents.DocumentOutputService! outputs) -> void
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController.Get() -> Microsoft.AspNetCore.Mvc.IActionResult!
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController.Printers(AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Documents.Management.DocumentsSettingsController.Save(AurorisNet.AppBlocks.Documents.SavePressroomConfiguration! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportController
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportController.PaperReportController(Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Documents.PaperReports.PaperReportController!>! logger, Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine! views, Umbraco.Cms.Core.Web.IUmbracoContextAccessor! context, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.<Clone>$() -> AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.BindParameters(AurorisNet.AppBlocks.Blocks.AppBindVariables! variables) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Culture.get -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Culture.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.DataSourceKey.get -> System.Guid
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.DataSourceKey.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Deconstruct(out System.Guid DataSourceKey, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Parameters, out Pressroom.Contracts.RenderOptions! Options, out string! FileName, out string! Culture, out int MaximumRows) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Equals(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition? other) -> bool
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.FileName.get -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.FileName.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.MaximumRows.get -> int
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.MaximumRows.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Options.get -> Pressroom.Contracts.RenderOptions!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Options.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.PaperReportDefinition(System.Guid DataSourceKey, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Parameters, Pressroom.Contracts.RenderOptions! Options, string! FileName, string! Culture, int MaximumRows) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Parameters.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.ResolveCulture(AurorisNet.AppBlocks.Blocks.AppBindVariables! variables, System.Globalization.CultureInfo! requestCulture) -> System.Globalization.CultureInfo!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.ResolveFileName(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! parameters, System.DateTimeOffset now) -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDelivery
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDelivery.DeliverAsync(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument! document, Microsoft.AspNetCore.Http.HttpContext! http, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDelivery.PaperReportDelivery(AurorisNet.AppBlocks.Documents.DocumentOutputService! outputs) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.<Clone>$() -> AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Deconstruct(out string! Html, out string! FileName, out Pressroom.Contracts.RenderOptions! Options) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Equals(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument? other) -> bool
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.FileName.get -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.FileName.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Html.get -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Html.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Options.get -> Pressroom.Contracts.RenderOptions!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Options.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.PaperReportDocument(string! Html, string! FileName, Pressroom.Contracts.RenderOptions! Options) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportExtensions
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.<Clone>$() -> AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Columns.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceQueryColumn!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Columns.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Culture.get -> System.Globalization.CultureInfo!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Culture.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Deconstruct(out Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceQueryColumn!>! Columns, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! Rows, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Parameters, out AurorisNet.AppBlocks.DataSources.DataSourceUser! Person, out System.Globalization.CultureInfo! Culture, out System.DateTimeOffset GeneratedAt, out string! Theme) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Equals(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel? other) -> bool
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.GeneratedAt.get -> System.DateTimeOffset
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.GeneratedAt.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Page.get -> Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Page.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.PaperReportModel(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceQueryColumn!>! Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! Rows, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Parameters, AurorisNet.AppBlocks.DataSources.DataSourceUser! Person, System.Globalization.CultureInfo! Culture, System.DateTimeOffset GeneratedAt, string! Theme) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Parameters.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Person.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Person.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Rows.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Theme.get -> string!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Theme.init -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportPublishValidator
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportPublishValidator.HandleAsync(Umbraco.Cms.Core.Notifications.ContentPublishingNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportPublishValidator.PaperReportPublishValidator(Umbraco.Cms.Core.Services.ITemplateService! templates, Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine! views) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportRenderer
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportRenderer.PaperReportRenderer(AurorisNet.AppBlocks.DataSources.DataSourceCatalog! sources, AurorisNet.AppBlocks.DataSources.DataSourceQueries! queries, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, AurorisNet.AppBlocks.Blocks.AppBindVariableResolver! variables, Umbraco.Cms.Core.Services.ITemplateService! files, Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine! views, Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider! tempData, AurorisNet.AppBlocks.Documents.IDocumentPresentationProvider! presentation, AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml! assets) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportRenderer.RenderAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, Microsoft.AspNetCore.Http.HttpContext! http, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument!>!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.HandleAsync(Umbraco.Cms.Core.Notifications.ContentTypeSavedNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.HandleAsync(Umbraco.Cms.Core.Notifications.TemplateDeletedNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.HandleAsync(Umbraco.Cms.Core.Notifications.TemplateSavedNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.HandleAsync(Umbraco.Cms.Core.Notifications.UmbracoApplicationStartedNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.PaperReportTemplates(Umbraco.Cms.Core.Services.IRuntimeState! runtime, Umbraco.Cms.Core.Services.IContentTypeService! contentTypes, Umbraco.Cms.Core.Services.ITemplateService! templates, Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates!>! logger) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts.Allows(System.Net.IPAddress! address) -> bool
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts.Allows(string! host) -> bool
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts.AssetHosts(System.Collections.Generic.IEnumerable<string!>! entries) -> void
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.EmbedAsync(string! html, System.Uri! documentUri, Microsoft.AspNetCore.Http.PathString pathBase, string? printStylesheet, System.Threading.CancellationToken ct, string? pageStyle = null) -> System.Threading.Tasks.Task<string!>!
+AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.SelfContainedHtml(Microsoft.AspNetCore.Hosting.IWebHostEnvironment! environment, System.Net.Http.IHttpClientFactory! clients, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml!>! logger, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.<Clone>$() -> AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Deconstruct(out System.Guid Id, out string! Name, out string! Url, out bool HasApiKey, out string! Output, out double TimeoutSeconds) -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Equals(AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo? other) -> bool
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.HasApiKey.get -> bool
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.HasApiKey.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Id.get -> System.Guid
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Id.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Name.get -> string!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Name.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Output.get -> string!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Output.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.PressroomConfigurationInfo(System.Guid Id, string! Name, string! Url, bool HasApiKey, string! Output, double TimeoutSeconds) -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.TimeoutSeconds.get -> double
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.TimeoutSeconds.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Url.get -> string!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Url.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.<Clone>$() -> AurorisNet.AppBlocks.Documents.PressroomConfigurationList!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Configurations.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo!>!
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Configurations.init -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Deconstruct(out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo!>! Configurations, out bool Saved) -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Equals(AurorisNet.AppBlocks.Documents.PressroomConfigurationList? other) -> bool
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.PressroomConfigurationList(System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo!>! Configurations, bool Saved) -> void
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Saved.get -> bool
+AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Saved.init -> void
+AurorisNet.AppBlocks.Documents.PressroomPrinterList
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.<Clone>$() -> AurorisNet.AppBlocks.Documents.PressroomPrinterList!
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Printers) -> void
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.Equals(AurorisNet.AppBlocks.Documents.PressroomPrinterList? other) -> bool
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.PressroomPrinterList(System.Collections.Generic.IReadOnlyList<string!>! Printers) -> void
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.Printers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Documents.PressroomPrinterList.Printers.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.<Clone>$() -> AurorisNet.AppBlocks.Documents.SavePressroomConfiguration!
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.ApiKey.get -> string?
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.ApiKey.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.ClearApiKey.get -> bool
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.ClearApiKey.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Deconstruct(out System.Guid? Id, out string! Name, out string! Url, out string! Output, out string? ApiKey, out bool ClearApiKey, out double TimeoutSeconds) -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Equals(AurorisNet.AppBlocks.Documents.SavePressroomConfiguration? other) -> bool
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Id.get -> System.Guid?
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Id.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Name.get -> string!
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Name.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Output.get -> string!
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Output.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.SavePressroomConfiguration(System.Guid? Id, string! Name, string! Url, string! Output = "pdf", string? ApiKey = null, bool ClearApiKey = false, double TimeoutSeconds = 65) -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.TimeoutSeconds.get -> double
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.TimeoutSeconds.init -> void
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Url.get -> string!
+AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Url.init -> void
+const AurorisNet.AppBlocks.Documents.DocumentLinks.Route = "/api/paper-reports/{key:guid}" -> string!
+const AurorisNet.AppBlocks.Documents.DocumentPresentation.PackageStylesheet = "/App_Plugins/AppBlocks.Documents/print.css" -> string!
+const AurorisNet.AppBlocks.Documents.DocumentPresentation.PrintStylesheetSetting = "AppBlocks:Documents:PrintStylesheet" -> string!
+const AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Alias = "paperReport" -> string!
+const AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.DefaultMaximumRows = 5000 -> int
+const AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.MaximumRowsLimit = 50000 -> int
+const AurorisNet.AppBlocks.Documents.PaperReports.PaperReportTemplates.AllowAllTemplatesSetting = "AppBlocks:Documents:AllowAllTemplates" -> string!
+const AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AllowedHostsSetting = "AppBlocks:Documents:AllowedAssetHosts" -> string!
+const AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.ClientName = "PaperReportAssets" -> string!
+const AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.PrintStylesheetMeta = "appblocks-print-stylesheet" -> string!
+override AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.DocumentPresentation.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.DocumentPresentation.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.DocumentPresentation.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportController.Index() -> Microsoft.AspNetCore.Mvc.IActionResult!
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationList.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationList.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PressroomConfigurationList.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.PressroomPrinterList.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.PressroomPrinterList.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.PressroomPrinterList.ToString() -> string!
+override AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.GetHashCode() -> int
+override AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.ToString() -> string!
+static AurorisNet.AppBlocks.AppBlocksDocumentsExtensions.AddAppBlocksDocuments(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.operator !=(AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters? left, AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters? right) -> bool
+static AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters.operator ==(AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters? left, AurorisNet.AppBlocks.Documents.DiscoverPressroomPrinters? right) -> bool
+static AurorisNet.AppBlocks.Documents.DocumentLinks.RouteFor(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.Documents.DocumentPresentation.operator !=(AurorisNet.AppBlocks.Documents.DocumentPresentation? left, AurorisNet.AppBlocks.Documents.DocumentPresentation? right) -> bool
+static AurorisNet.AppBlocks.Documents.DocumentPresentation.operator ==(AurorisNet.AppBlocks.Documents.DocumentPresentation? left, AurorisNet.AppBlocks.Documents.DocumentPresentation? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Query(Microsoft.AspNetCore.Http.IQueryCollection! query) -> Microsoft.AspNetCore.Http.IQueryCollection!
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.Read(System.Func<string!, object?>! value) -> AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition!
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.operator !=(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition.operator ==(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDefinition? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.operator !=(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument.operator ==(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportDocument? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.operator !=(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel.operator ==(AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel? left, AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel? right) -> bool
+static AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts.From(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts!
+static AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.CreateHandler(AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts? allowed = null) -> System.Net.Http.SocketsHttpHandler!
+static AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.IsRefusedAddress(System.Net.IPAddress! address, AurorisNet.AppBlocks.Documents.PaperReports.SelfContainedHtml.AssetHosts? allowed = null) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.operator !=(AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo? left, AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo? right) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo.operator ==(AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo? left, AurorisNet.AppBlocks.Documents.PressroomConfigurationInfo? right) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomConfigurationList.operator !=(AurorisNet.AppBlocks.Documents.PressroomConfigurationList? left, AurorisNet.AppBlocks.Documents.PressroomConfigurationList? right) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomConfigurationList.operator ==(AurorisNet.AppBlocks.Documents.PressroomConfigurationList? left, AurorisNet.AppBlocks.Documents.PressroomConfigurationList? right) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomPrinterList.operator !=(AurorisNet.AppBlocks.Documents.PressroomPrinterList? left, AurorisNet.AppBlocks.Documents.PressroomPrinterList? right) -> bool
+static AurorisNet.AppBlocks.Documents.PressroomPrinterList.operator ==(AurorisNet.AppBlocks.Documents.PressroomPrinterList? left, AurorisNet.AppBlocks.Documents.PressroomPrinterList? right) -> bool
+static AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.operator !=(AurorisNet.AppBlocks.Documents.SavePressroomConfiguration? left, AurorisNet.AppBlocks.Documents.SavePressroomConfiguration? right) -> bool
+static AurorisNet.AppBlocks.Documents.SavePressroomConfiguration.operator ==(AurorisNet.AppBlocks.Documents.SavePressroomConfiguration? left, AurorisNet.AppBlocks.Documents.SavePressroomConfiguration? right) -> bool

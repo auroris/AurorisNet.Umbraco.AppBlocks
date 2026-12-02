@@ -1,5 +1,16 @@
 <Project>
   <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <!-- Track the public surface independently of the pre-1.0 policy on adding overloads. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);RS0016;RS0017</WarningsNotAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Public APIs can document individual parameters of a record or method. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573;RS0026</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'AppBlocks.Testing'">
     <Using Include="Microsoft.AspNetCore.Builder" />
     <Using Include="Microsoft.AspNetCore.Hosting" />

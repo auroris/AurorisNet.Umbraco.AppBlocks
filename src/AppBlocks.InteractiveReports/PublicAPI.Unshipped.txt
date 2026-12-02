@@ -1,0 +1,252 @@
+#nullable enable
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.AllowSystemConnectionsInReportBlocks.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.AllowSystemConnectionsInReportBlocks.set -> void
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.AppBlocksOptions() -> void
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.IncludeBackOfficeReports.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.IncludeBackOfficeReports.set -> void
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.ReportAdministratorGroups.get -> string![]!
+AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.ReportAdministratorGroups.set -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.AppReportDefinitionStore
+AurorisNet.AppBlocks.InteractiveReports.Blocks.AppReportDefinitionStore.AppReportDefinitionStore(AurorisNet.AppBlocks.InteractiveReports.Blocks.ConfiguredReportStore! configured, AurorisNet.AppBlocks.Blocks.AppBlockContent! content, InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportBindings! bindings, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null, AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks? documents = null, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews? previews = null, Microsoft.AspNetCore.Http.IHttpContextAccessor? http = null, AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore? savedViews = null, AurorisNet.AppBlocks.Blocks.AppPageAccess? pages = null, AurorisNet.AppBlocks.Forms.FormResourceRegistry? formResources = null, AurorisNet.AppBlocks.DataSources.PublishedDataCatalog? dataCatalog = null, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.InteractiveReports.Blocks.AppReportDefinitionStore!>? logger = null, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver? users = null, Umbraco.Cms.Core.Services.IMemberGroupService? memberGroups = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>? plugins = null, AurorisNet.AppBlocks.Blocks.BlockConditions? conditions = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.AppReportDefinitionStore.Find(string! name, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<InteractiveReport.Core.Model.ReportDefinition?>
+AurorisNet.AppBlocks.InteractiveReports.Blocks.AppReportDefinitionStore.FindAuthorization(string! name, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<InteractiveReport.Core.Definitions.ReportDefinitionAuthorization?>
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ConfiguredReportStore
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ConfiguredReportStore.ConfiguredReportStore(InteractiveReport.Core.Definitions.IReportDefinitionStore! value) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ConfiguredReportStore.Value.get -> InteractiveReport.Core.Definitions.IReportDefinitionStore!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Deconstruct(out AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility Visibility, out System.Collections.Generic.IReadOnlyList<string!>! UserGroups, out string! MemberGroups) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Equals(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.HasGroups.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.MemberGroups.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.MemberGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.ReportLinkRule(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility Visibility, System.Collections.Generic.IReadOnlyList<string!>! UserGroups, string! MemberGroups) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Visibility.get -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Visibility.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.FormPageDecides = 0 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Groups = 2 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Hidden = 3 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Public = 1 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceContextParameters
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceContextParameters.DataSourceContextParameters(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters! original, Microsoft.AspNetCore.Http.IHttpContextAccessor! http) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceContextParameters.Resolve(string! name, InteractiveReport.Core.Model.ContextParamSpec! spec, System.Security.Claims.ClaimsPrincipal? user, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<object?>
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportAccess.DataSourceReportAccess(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, AurorisNet.AppBlocks.DataSources.DataSourceQueries! queries, Microsoft.AspNetCore.Http.IHttpContextAccessor! http, AurorisNet.AppBlocks.Blocks.AppBlockContent? content = null, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews? previews = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportAccess.RestrictAsync(InteractiveReport.AspNetCore.InteractiveReportRowRestrictionRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<InteractiveReport.AspNetCore.RowRestriction!>
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportBindings
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportBindings.BindAsync(InteractiveReport.Core.Model.ReportDefinition! report, AurorisNet.AppBlocks.DataSources.DataSourceDefinition! source, System.Threading.CancellationToken ct, System.Guid page = default(System.Guid), System.Guid block = default(System.Guid), string? linkField = null, string? parentKey = null) -> System.Threading.Tasks.Task<InteractiveReport.Core.Model.ReportDefinition!>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.DataSourceReportBindings.DataSourceReportBindings(AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, Microsoft.AspNetCore.Http.IHttpContextAccessor! http, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Deconstruct(out InteractiveReport.Core.Execution.IContextParameterResolver! Resolver) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Equals(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.OriginalContextParameters(InteractiveReport.Core.Execution.IContextParameterResolver! Resolver) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Resolver.get -> InteractiveReport.Core.Execution.IContextParameterResolver!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Resolver.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Alias.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Alias.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.DataSource.get -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.DataSource.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Deconstruct(out System.Guid Key, out string! Alias, out InteractiveReport.Core.Model.ReportDefinition! Definition, out AurorisNet.AppBlocks.DataSources.DataSourceDefinition? DataSource, out string? MemberGroups) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Definition.get -> InteractiveReport.Core.Model.ReportDefinition!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Definition.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Equals(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Key.get -> System.Guid
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Key.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.MemberGroups.get -> string?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.MemberGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.PublishedReport(System.Guid Key, string! Alias, InteractiveReport.Core.Model.ReportDefinition! Definition, AurorisNet.AppBlocks.DataSources.DataSourceDefinition? DataSource, string? MemberGroups = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.FindReportByKey(System.Guid key) -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.IsUnavailableReport(string! alias) -> bool
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.LoadAsync() -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.PublishedReportCatalog(Umbraco.Cms.Core.Web.IUmbracoContextFactory! contexts, Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService! navigation, AurorisNet.AppBlocks.DataSources.DataSourceCatalog! sources, AurorisNet.AppBlocks.DataSources.PublishedDataCatalog! data, Microsoft.Extensions.Options.IOptionsMonitor<InteractiveReport.AspNetCore.InteractiveReportOptions!>! configured, Microsoft.Extensions.Configuration.IConfiguration! configuration, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings! warnings, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog!>! logger, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null, Microsoft.Extensions.Options.IOptionsSnapshot<AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions!>? options = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReadBlockReport(System.Guid key, System.Func<string!, object?>! value, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReadBlockReportAsync(System.Guid key, System.Func<string!, object?>! value, System.Collections.Generic.ICollection<string!>! errors) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReadReport(System.Guid key, string! name, System.Func<string!, object?>! value, System.Collections.Generic.ICollection<string!>! errors, AurorisNet.AppBlocks.DataSources.DataSourceDefinition? blockSource = null) -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportColumns(string! alias) -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportNodes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport!>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportOwner(string! alias) -> System.Guid?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.Reports.get -> System.Collections.Generic.IReadOnlyDictionary<string!, InteractiveReport.Core.Model.ReportDefinition!>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.RequiresSignedInReader(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! source) -> bool
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ResolveBlockSource(System.Guid key, string! selection, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ResolveBlockSourceAsync(System.Guid key, string! selection, System.Collections.Generic.ICollection<string!>! errors) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceDefinition?>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.SourceColumns(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! source) -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.SourceForReport(string! name) -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator.HandleAsync(Umbraco.Cms.Core.Notifications.ContentPublishingNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator.PublishedReportValidator(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy? access = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Alias.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.InteractiveReportBlock(InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Umbraco.Cms.Core.Services.IContentService! contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog! managed) -> void
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.RequiresUser.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.ViewPath.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks
+AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor
+AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor.PopulateAsync(System.Collections.Generic.IDictionary<string!, object!>! catalogue, System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor.ReportCatalogueContributor(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! reports) -> void
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.Columns(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.LoadAsync() -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.ReportScheduleSources(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog) -> void
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.TryResolve(string! alias, out AurorisNet.AppBlocks.Schedules.ScheduleSource? source) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource!
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.AdministrationSource(string! Name, string! Title, string? Culture) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Culture.get -> string?
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Culture.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Deconstruct(out string! Name, out string! Title, out string? Culture) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Equals(AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Name.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Name.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Title.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Title.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.AnonymousReportAccess
+AurorisNet.AppBlocks.InteractiveReports.Reports.BackOfficeContentReportHandler
+AurorisNet.AppBlocks.InteractiveReports.Reports.BackOfficeContentReportHandler.BackOfficeContentReportHandler(Microsoft.AspNetCore.Http.IHttpContextAccessor! http) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.BackOfficeContentReportRequirement
+AurorisNet.AppBlocks.InteractiveReports.Reports.BackOfficeContentReportRequirement.BackOfficeContentReportRequirement() -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.DefaultReportAccessPolicy
+AurorisNet.AppBlocks.InteractiveReports.Reports.DefaultReportAccessPolicy.AuthorizeAsync(InteractiveReport.AspNetCore.InteractiveReportAuthorizationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.InteractiveReports.Reports.DefaultReportAccessPolicy.DefaultReportAccessPolicy(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions!>! settings, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Microsoft.Extensions.Options.IOptionsMonitor<InteractiveReport.AspNetCore.InteractiveReportOptions!>! reportOptions, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver? users = null, Umbraco.Cms.Core.Services.IMemberGroupService? memberGroups = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.DefaultReportAccessPolicy.IsAdministratorAsync(System.Security.Claims.ClaimsPrincipal! principal) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.IReportAccessPolicy
+AurorisNet.AppBlocks.InteractiveReports.Reports.IReportAccessPolicy.AuthorizeAsync(InteractiveReport.AspNetCore.InteractiveReportAuthorizationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.InteractiveReports.Reports.IReportAccessPolicy.IsAdministratorAsync(System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.Deconstruct(out string? Owner, out System.DateTime ModifiedUtc) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.Equals(AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.ModifiedUtc.get -> System.DateTime
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.ModifiedUtc.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.Owner.get -> string?
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.Owner.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.ReassignReport(string? Owner, System.DateTime ModifiedUtc) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport
+AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.GetUserAsync(System.Security.Claims.ClaimsPrincipal! principal) -> System.Threading.Tasks.Task<Umbraco.Cms.Core.Models.Membership.IUser?>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.RecentPagesReport(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, Umbraco.Cms.Core.Services.IUserService! users, Umbraco.Cms.Core.Services.IEntityService! entities, Umbraco.Cms.Core.Cache.AppCaches! caches) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.RestrictAsync(InteractiveReport.AspNetCore.InteractiveReportRowRestrictionRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<InteractiveReport.AspNetCore.RowRestriction!>
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.Access() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.Delete(long id, System.DateTime modifiedUtc, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.Reassign(long id, AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.ReportAdministrationController(AurorisNet.AppBlocks.InteractiveReports.Reports.IReportAccessPolicy! access, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Umbraco.Cms.Core.Web.IUmbracoContextFactory! contexts, Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService! navigation, InteractiveReport.Core.SavedReports.ISavedReportStore! saved, AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore! readiness, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController!>! logger) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.Reports(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationController.Sources(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationUsers
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationUsers.ReportAdministrationUsers(Umbraco.Cms.Core.Services.IUserService! users, Umbraco.Cms.Core.Services.IMemberService! members, Microsoft.Extensions.Options.IOptionsMonitor<InteractiveReport.AspNetCore.InteractiveReportOptions!>! options) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministrationUsers.SearchUsers(InteractiveReport.AspNetCore.InteractiveReportUserSearch! search, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<InteractiveReport.AspNetCore.InteractiveReportUser!>?>
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorHandler
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorHandler.ReportAdministratorHandler(Microsoft.AspNetCore.Http.IHttpContextAccessor! http) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorRequirement
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorRequirement.ReportAdministratorRequirement() -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController.Create(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest! request) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController.ReportSourcePreviewController(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews! previews, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.DataSource.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.DataSource.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.Deconstruct(out string! DataSource) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.Equals(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.ReportSourcePreviewRequest(string! DataSource) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews.Add(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport! report, System.Security.Claims.ClaimsPrincipal! user) -> string!
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews.Find(string! name, System.Security.Claims.ClaimsPrincipal? user) -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews.ReportSourcePreviews(System.TimeProvider? time = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.Create(InteractiveReport.Core.SavedReports.SavedReport! report, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.Delete(InteractiveReport.Core.SavedReports.SavedReport! expected, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.Delete(long id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.FindConfiguredFile(string! reportName, string! sourceFile, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<InteractiveReport.Core.SavedReports.SavedReport?>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.FindDefault(string! reportName, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<InteractiveReport.Core.SavedReports.SavedReport?>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.FindTitleCollision(string! reportName, string! title, string? owner, bool isPublic, long? exceptId = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<InteractiveReport.Core.SavedReports.SavedReport?>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.Get(long id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<InteractiveReport.Core.SavedReports.SavedReport?>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.ListAll(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<InteractiveReport.Core.SavedReports.SavedReport!>!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.ListFamily(string! reportName, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<InteractiveReport.Core.SavedReports.SavedReport!>!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.ListOwners(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.ReadyAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.ReplaceDefault(InteractiveReport.Core.SavedReports.SavedReport! report, InteractiveReport.Core.SavedReports.SavedReport! expected, InteractiveReport.Core.SavedReports.SavedReport! currentDefault, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.SavedViewStore(InteractiveReport.Core.SavedReports.ISavedReportStore! inner, AurorisNet.AppBlocks.Connections.ConnectionCatalog! catalog, InteractiveReport.Core.Execution.IReportConnectionFactory! connections, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore!>! logger, Microsoft.AspNetCore.Http.IHttpContextAccessor? http = null, System.TimeProvider? time = null) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore.Update(InteractiveReport.Core.SavedReports.SavedReport! report, InteractiveReport.Core.SavedReports.SavedReport! expected, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewsSetupNote
+AurorisNet.AppBlocks.InteractiveReports.Setup.ReportAdministratorGroup
+AurorisNet.AppBlocks.InteractiveReportsComposer
+AurorisNet.AppBlocks.InteractiveReportsComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.InteractiveReportsComposer.InteractiveReportsComposer() -> void
+AurorisNet.AppBlocks.InteractiveReportsExtensions
+const AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.Section = "AppBlocks" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.Alias = "appReport" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Create = "create" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Open = "open" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias = "reportDefinition" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.SpecificGroups = "Specific groups" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.BackOfficeDownloadRoute = "/umbraco/report-download" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.BackOfficeReportsRoute = "/umbraco/reports" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.DownloadRoute = "/api/download" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.ReportsRoute = "/api/reports" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.Name = "umbraco-recent-pages" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.RecentPagesReport.Policy = "UmbracoBackOfficeContentReports" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorRequirement.Policy = "UmbracoReportAdministrators" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews.Prefix = "appblocks-preview-" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewsSetupNote.Route = "/api/reports/__saved-views-setup" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Setup.ReportAdministratorGroup.Alias = "interactiveReportsAdministrator" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Setup.ReportAdministratorGroup.Name = "Interactive Reports Administrator" -> string!
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.ToString() -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.LocalPanelAnchors(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, string? culture) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.Name(System.Guid page, System.Guid block) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.ParseName(string! name, out System.Guid page, out System.Guid block) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.ResolveAsync(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, string! name) -> System.Threading.Tasks.Task<(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, Umbraco.Cms.Core.Models.Blocks.BlockGridItem! Block, string? Culture)?>!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Parse(string? value) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, System.Func<string!, string?>! text) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroupAliases(string? value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator !=(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator ==(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.operator !=(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.operator ==(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromDataSource(System.Guid key, string! name, System.Guid parent, string! alias, System.Guid source) -> AurorisNet.AppBlocks.Setup.OwnedNode!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromSql(System.Guid key, string! name, System.Guid parent, string! alias, string! connection, string! sql) -> AurorisNet.AppBlocks.Setup.OwnedNode!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.operator !=(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.operator ==(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(InteractiveReport.Core.Model.ReportDefinition! report, string! keyColumn) -> void
+static AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.operator !=(AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource? left, AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.operator ==(AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource? left, AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.AnonymousReportAccess.Allows(InteractiveReport.AspNetCore.InteractiveReportAuthorizationRequest! request) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.DefaultReportAccessPolicy.OwnerKey(System.Security.Claims.ClaimsPrincipal! principal, string? identityClaim = null) -> string?
+static AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.DownloadRouteFor(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.ReportsRouteFor(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.operator !=(AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport? left, AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport.operator ==(AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport? left, AurorisNet.AppBlocks.InteractiveReports.Reports.ReassignReport? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.operator !=(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest? left, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.operator ==(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest? left, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewsSetupNote.RouteFor(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.InteractiveReportsExtensions.AddAppBlocksInteractiveReports(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder, System.Action<InteractiveReport.AspNetCore.InteractiveReportBuilder!>? configure = null) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.InteractiveReportsExtensions.AddConnectionsFrom(this InteractiveReport.AspNetCore.InteractiveReportBuilder! reports, AurorisNet.AppBlocks.AppBlocksBuilder! connections) -> InteractiveReport.AspNetCore.InteractiveReportBuilder!

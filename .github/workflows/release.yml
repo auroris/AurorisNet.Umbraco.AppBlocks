@@ -65,7 +65,12 @@ jobs:
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
+          global-json-file: global.json
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            Directory.Build.props
+            **/*.csproj
 
       - name: Choose the version
         id: version
@@ -80,10 +85,20 @@ jobs:
       - name: Test
         if: ${{ inputs.test }}
         run: |
+          dotnet build AppBlocks.slnx -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test tests/js/*.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($project in 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.Documents.Tests') {
-            dotnet run --project "tests/$project" -- -noLogo
+            ./tools/test-project.ps1 -Project $project
             if ($LASTEXITCODE -ne 0) { throw "$project failed." }
           }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && inputs.test }}
+        with:
+          name: test-results
+          path: artifacts/test-results/
 
       # The four packages carry one version, and the companions depend on AppBlocks at that version.
       # ContinuousIntegrationBuild makes the packed build deterministic. It is set here and not for the tests, which find
@@ -92,14 +107,32 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
+          Get-ChildItem src/*/wwwroot/App_Plugins/*/umbraco-package.json | ForEach-Object {
+            $manifest = Get-Content -LiteralPath $_.FullName -Raw
+            $manifest = [regex]::Replace($manifest, '(?m)^(  "version": )"[^"]+"', ('$1"' + $env:RELEASE_VERSION + '"'))
+            [IO.File]::WriteAllText($_.FullName, $manifest)
+          }
           foreach ($project in 'AppBlocks', 'AppBlocks.InteractiveReports', 'AppBlocks.Documents', 'AppBlocks.Testing') {
             dotnet pack "src/$project" -c Release "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -o artifacts/packages
             if ($LASTEXITCODE -ne 0) { throw "Could not pack $project." }
           }
+
+      - name: Read upgrade notes
+        id: changelog
+        env:
+          CUSTOM_NOTES: ${{ inputs.notes }}
+        run: |
+          $notes = $env:CUSTOM_NOTES
+          if (!$notes) {
+            $log = Get-Content CHANGELOG.md -Raw
+            $notes = [regex]::Match($log, '(?ms)^## [^\r\n]+\r?\n(.*?)(?=^## |\z)').Groups[1].Value.Trim()
+          }
+          $delimiter = [guid]::NewGuid().ToString()
+          "notes<<$delimiter", $notes, $delimiter >> $env:GITHUB_OUTPUT
 
       - name: Publish
         uses: auroris/AurorisNet.Build/actions/publish@main
         with:
           versions: ${{ steps.version.outputs.versions }}
           dry-run: ${{ inputs.dry-run }}
-          notes: ${{ inputs.notes }}
+          notes: ${{ steps.changelog.outputs.notes }}
