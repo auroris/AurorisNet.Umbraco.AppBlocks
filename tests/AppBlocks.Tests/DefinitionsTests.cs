@@ -9,7 +9,9 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Setup;
 using AurorisNet.AppBlocks.Tabular;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
@@ -30,6 +32,40 @@ public sealed class DefinitionsTests
 {
     private const string Api = "/umbraco/management/api/v1/appblocks/definitions";
     private static readonly Guid FormsContainerGrid = Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99");
+
+    [Fact]
+    public async Task Definition_installation_reserves_the_SQLite_writer_before_reading_package_definitions()
+    {
+        await using var site = await BlockSite.BootAsync();
+        using var scope = site.CreateScope();
+        var services = scope.ServiceProvider;
+        var packages = services.GetServices<PackageDefinitions>().ToArray();
+        var connection = services.GetRequiredService<IConfiguration>().GetConnectionString("umbracoDbDSN");
+        using var other = new SqliteConnection(new SqliteConnectionStringBuilder(connection) { DefaultTimeout = 1 }.ToString());
+        other.Open();
+        var checkedWriter = false;
+
+        IEnumerable<PackageDefinitions> DuringInstall()
+        {
+            foreach (var package in packages)
+            {
+                if (!checkedWriter)
+                {
+                    // A login on another connection must wait before it can write and invalidate the installer's snapshot.
+                    var busy = Assert.Throws<SqliteException>(() => { using var writer = other.BeginTransaction(deferred: false); });
+                    Assert.Equal(5, busy.SqliteErrorCode); // SQLITE_BUSY
+                    checkedWriter = true;
+                }
+                yield return package;
+            }
+        }
+
+        var installer = ActivatorUtilities.CreateInstance<SchemaInstaller>(services, DuringInstall());
+        await installer.EnsureAsync(TestContext.Current.CancellationToken);
+        Assert.True(checkedWriter);
+        using var afterInstall = other.BeginTransaction(deferred: false);
+        afterInstall.Commit();
+    }
 
     [Fact]
     public async Task Umbraco_discovers_the_AppBlocks_health_check_and_inspects_the_installed_site()
@@ -134,6 +170,11 @@ public sealed class DefinitionsTests
         form.PropertyTypes.Single(p => p.Alias == "heading").Name = "Site heading";
         form.AddPropertyType(new PropertyType(strings, (await dataTypes.GetAsync(form.PropertyTypes.Single(p => p.Alias == "heading").DataTypeKey))!) { Alias = "siteExtra", Name = "Site extra" }, "configuration");
         Assert.True((await types.UpdateAsync(form, Constants.Security.SuperUserKey)).Success);
+        var textArea = types.Get("appTextArea")!;
+        textArea.Alias = "siteTextArea";
+        Assert.True((await types.UpdateAsync(textArea, Constants.Security.SuperUserKey)).Success);
+        var siteType = new ContentType(strings, -1) { Alias = "appTextArea", Name = "Site text area", IsElement = true };
+        Assert.True((await types.CreateAsync(siteType, Constants.Security.SuperUserKey)).Success);
         var grid = (await dataTypes.GetAsync(FormsContainerGrid))!;
         var gridConfiguration = JsonSerializer.Serialize(grid.ConfigurationData);
         grid.Name = "Site grid";
@@ -149,10 +190,14 @@ public sealed class DefinitionsTests
         Assert.Equal(0, change.GetProperty("created").GetInt32());
         Assert.Equal(declared, change.GetProperty("updated").GetInt32());
         Assert.Contains(change.GetProperty("notes").EnumerateArray(), note => note.GetString()!.Contains("'siteExtra'"));
+        Assert.Contains(change.GetProperty("notes").EnumerateArray(), note => note.GetString()!.Contains("'Site text area' already uses 'appTextArea'"));
+        Assert.Equal("siteTextArea", types.Get(textArea.Key)!.Alias);
+        Assert.Equal(siteType.Key, types.Get("appTextArea")!.Key);
 
         // The same types, by id, as the package has them again.
         var after = types.Get(form.Key)!;
         Assert.Equal(formId, after.Id);
+        Assert.Equal("appForm", after.Alias);
         Assert.Equal("Form", after.Name);
         Assert.Equal("Heading", after.PropertyTypes.Single(p => p.Alias == "heading").Name);
         Assert.Equal(headingKey, after.PropertyTypes.Single(p => p.Alias == "heading").Key);
@@ -412,6 +457,41 @@ public sealed class DefinitionsTests
         Assert.Single(Blocks(banner.Key));
         Assert.Equal(3, Configuration()["blocks"]!.AsArray().Count);
         Assert.Equal(2, Configuration()["blocks"]![0]!["areas"]![0]!["specifiedAllowance"]!.AsArray().Count);
+
+        // Key registrations still find a renamed grid. A missing group leaves the block and its settings usable.
+        changed = (await dataTypes.GetAsync(grid.Key))!;
+        changed.Name = "Renamed site grid";
+        Assert.True((await dataTypes.UpdateAsync(changed, Constants.Security.SuperUserKey)).Success);
+        var settings = await Element("siteSettings");
+        var ungrouped = await Element("siteUngrouped");
+        var missingGrid = Guid.NewGuid();
+        var builder = services.GetRequiredService<AppBlocksBuilder>();
+        var start = builder.BlockGridAllowances.Count;
+        builder.AllowInBlockGrid(grid.Key, ungrouped.Alias, "Absent group", settingsElementTypeAlias: settings.Alias)
+            .AllowInBlockGrid(grid.Key, notice.Alias, "Absent group", settingsElementTypeAlias: settings.Alias)
+            .AllowInBlockGrid(grid.Key, banner.Alias)
+            .AllowInBlockGrid(grid.Key, "missingElement")
+            .AllowInBlockGrid(grid.Key, section.Alias, settingsElementTypeAlias: "missingSettings")
+            .AllowInBlockGrid(missingGrid, notice.Alias).AllowInBlockGrid(missingGrid, banner.Alias)
+            .AllowInBlockGrid("Missing by name", notice.Alias);
+        var registrations = builder.BlockGridAllowances.Skip(start).ToArray();
+        var log = new CapturedLog();
+        using var loggers = LoggerFactory.Create(logging => logging.AddProvider(log));
+        var allowances = ActivatorUtilities.CreateInstance<BlockGridAllowances>(services, loggers.CreateLogger<BlockGridAllowances>());
+        await allowances.ApplyAsync(registrations, default);
+        Assert.DoesNotContain(log.Entries, entry => entry.Level == LogLevel.Warning);
+        await allowances.ApplyAsync(registrations, default, reportMissing: true);
+        var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message).ToArray();
+        Assert.Equal(7, warnings.Length);
+        Assert.Equal(2, warnings.Count(message => message.Contains($"with key {missingGrid}")));
+        Assert.Single(warnings, message => message.Contains("named Missing by name"));
+        Assert.Single(warnings, message => message.Contains("missingElement"));
+        Assert.Single(warnings, message => message.Contains("missingSettings"));
+        Assert.Equal(2, warnings.Count(message => message.Contains("Absent group")));
+        Assert.Equal(settings.Key, Guid.Parse(Assert.Single(Blocks(notice.Key))["settingsElementTypeKey"]!.GetValue<string>()));
+        var blockWithoutGroup = Assert.Single(Blocks(ungrouped.Key));
+        Assert.Equal(settings.Key, Guid.Parse(blockWithoutGroup["settingsElementTypeKey"]!.GetValue<string>()));
+        Assert.Null(blockWithoutGroup["groupKey"]);
     }
 
     private static async Task WaitForInstallAsync(IContentTypeService types)
