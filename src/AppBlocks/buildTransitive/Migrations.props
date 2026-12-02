@@ -6,18 +6,18 @@
   <PropertyGroup Condition="'$(MigrationsDirectory)' != ''">
     <_MigrationsDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(MigrationsDirectory)'))'))</_MigrationsDir>
     <MigrationsComponent Condition="'$(MigrationsComponent)' == ''">$(MSBuildProjectName)</MigrationsComponent>
+    <_MigrationComponentPath Condition="'$(MigrationsComponent)' != '.'">$(MigrationsComponent)/</_MigrationComponentPath>
     <_CurrentInstallDirectory>$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))</_CurrentInstallDirectory>
-    <InstallSnapshot Condition="'$(InstallSnapshot)' == '' and '$(UseAppBlocksInstallSnapshot)' != 'false'">$(AppBlocksInstallSnapshot)</InstallSnapshot>
     <InstallSnapshot Condition="'$(InstallSnapshot)' == ''">$([System.IO.Path]::GetFileName('$(_CurrentInstallDirectory)'))</InstallSnapshot>
     <InstallRoot>$(_MigrationsDir)$(InstallSnapshot)/</InstallRoot>
     <EmbedMigrationSql Condition="'$(EmbedMigrationSql)' == ''">true</EmbedMigrationSql>
   </PropertyGroup>
   <ItemGroup Condition="'$(MigrationsDirectory)' != ''">
-    <Compile Include="$(InstallRoot)$(MigrationsComponent)/**/*.cs" />
-    <Compile Include="$(_MigrationsDir)*-*/$(MigrationsComponent)/**/*.cs"
+    <Compile Include="$(InstallRoot)$(_MigrationComponentPath)**/*.cs" />
+    <Compile Include="$(_MigrationsDir)*-*/$(_MigrationComponentPath)**/*.cs"
              Exclude="$(_MigrationsDir)*-Base/**/*;$(_MigrationsDir)*-Current/**/*"
              Condition="$(InstallSnapshot.EndsWith('-Current'))" />
-    <_MigrationSqlFiles Include="$(_MigrationsDir)*/$(MigrationsComponent)/**/*.sql" Condition="'$(EmbedMigrationSql)' == 'true'" />
+    <_MigrationSqlFiles Include="$(_MigrationsDir)*/$(_MigrationComponentPath)**/*.sql" Condition="'$(EmbedMigrationSql)' == 'true'" />
     <EmbeddedResource Include="@(_MigrationSqlFiles)"
                       Condition="'$(EmbedMigrationSql)' == 'true'"
                       Link="Migrations\$([MSBuild]::MakeRelative('$(_MigrationsDir)', '%(FullPath)'))" />

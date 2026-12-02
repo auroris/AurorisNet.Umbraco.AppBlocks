@@ -91,9 +91,22 @@ builder.AddAppBlocks(connections => connections.AddApplicationDatabase("NoticesD
 
 The connection string is a connection saved under that name, or `ConnectionStrings:<name>` with its `_ProviderName`. Without either, the database is a SQLite file beside Umbraco's SQLite file, named `<name>.sqlite.db` or the registration's `defaultFile`. When Umbraco has no SQLite file, the file goes under `App_Data`. A file that already exists under `App_Data` stays in use when no file exists beside Umbraco's.
 
+For `FromEmbedded`, reference `Microsoft.Extensions.FileProviders.Embedded` in the project that owns the SQL. With the dialect directories under that project's `Schema/`, embed the files at their paths within the project:
+
+```xml
+<PropertyGroup>
+  <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+</PropertyGroup>
+<ItemGroup>
+  <EmbeddedResource Include="Schema/**/*.sql" />
+</ItemGroup>
+```
+
 ### Schema scripts
 
-The schema is one folder per dialect: `sqlite`, `sqlserver`, `postgresql` and `oracle`. Read it from disk with `ApplicationSchema.FromDirectory`, or from embedded resources with `FromEmbedded`. The first open in a process works through it in this order:
+The schema is one folder per dialect: `sqlite`, `sqlserver`, `postgresql` and `oracle`. Read it from disk with `ApplicationSchema.FromDirectory`, or from embedded resources with `FromEmbedded`. If the schema contains SQL, supply scripts for each connection dialect you use. Opening a connection for a missing dialect raises `ApplicationSchemaException`. A schema made up entirely of C# steps can run for every dialect.
+
+The first open in a process works through the schema in this order:
 
 1. **The version table.** `APP_SCHEMA`, with the columns `SCRIPT`, `HASH` and `APPLIED_AT`, is created when it is missing. `RecordIn("ORDERS_SCHEMA")` names another table.
 2. **Ensure scripts.** The `*.sql` files of the dialect folder run in file-name order at every process start, each in its own transaction. Write them to be safe to repeat: `CREATE TABLE IF NOT EXISTS`, or a check before each change. On SQLite, an `ALTER TABLE ... ADD` whose column already exists counts as applied.
@@ -125,7 +138,7 @@ Each run-once script records its row before its statements run. A second process
 
 ### A schema that changes between releases
 
-For a versioned installer, use `ApplicationSchema.FromReleaseAssembly` or `FromReleaseDirectory`. The folder convention, release checks and database behavior are in [Release migrations](../Migrations/README.md).
+For a versioned installer, use `ApplicationSchema.FromReleaseAssembly` or `FromReleaseDirectory`. Follow [Versioned installers](versioned-installers.md) to lay out the snapshots and embed them from a NuGet or source reference.
 
 #### Existing script-directory registrations
 
@@ -203,5 +216,3 @@ AppBlocks still finds the driver by name when a connection opens. `Npgsql` needs
 - The upload store needs Oracle 12+ mode, or a separate store.
 
 AppBlocks' tests use the `Oracle.ManagedDataAccess.Core` version that `tests/AppBlocks.Tests/AppBlocks.Tests.csproj` references. Oracle's [driver certification](https://docs.oracle.com/en/database/oracle/oracle-database/26/odpnt/InstallSystemRequirements.html) lists Database 19c and later, so verify connectivity to an older server yourself, whichever mode is selected.
-
-See [Versioned installers](versioned-installers.md) for the NuGet and source-reference MSBuild setup.

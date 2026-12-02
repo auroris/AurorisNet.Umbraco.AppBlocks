@@ -1,21 +1,22 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Testing;
 
 namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class DefinitionKeyTests
 {
-    private static string DirectoryOfTest([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
-
     [Theory]
-    [InlineData("1.0.0-Base")]
-    [InlineData("1.0.0-Current")]
-    public void Definition_keys_follow_the_permanent_seed_or_match_their_historical_exception(string snapshot)
+    [InlineData("*-Base")]
+    [InlineData("*-Current")]
+    public void Definition_keys_follow_the_permanent_seed_or_match_their_historical_exception(string pattern)
     {
         Assert.Equal(Guid.Parse("259a78cc-393e-3fef-881d-219c597f14a6"), BlockDefinitionKeys.Key("appText"));
-        var exceptions = File.ReadAllLines(Path.Combine(DirectoryOfTest(), "legacy-definition-keys.tsv")).ToHashSet();
-        var root = Path.Combine(DirectoryOfTest(), "..", snapshot);
+        var migrations = ReleaseCheck.FindMigrations();
+        var lines = File.ReadAllLines(Path.Combine(migrations, "Tests", "legacy-definition-keys.tsv"));
+        Assert.InRange(lines.Length, 0, 309);
+        var exceptions = lines.ToHashSet();
+        var root = Assert.Single(Directory.GetDirectories(migrations, pattern));
         foreach (var file in Directory.EnumerateFiles(root, "*.config", SearchOption.AllDirectories))
         {
             var xml = XElement.Load(file);
@@ -35,9 +36,10 @@ public sealed class DefinitionKeyTests
     [Fact]
     public void Field_reference_lists_each_installed_setting()
     {
-        var root = Path.GetFullPath(Path.Combine(DirectoryOfTest(), "../.."));
-        var guide = File.ReadAllText(Path.Combine(root, "docs/fields.md")).Split("## ");
-        var types = Path.Combine(root, "Migrations/1.0.0-Current/AppBlocks/Schema/ContentTypes");
+        var migrations = ReleaseCheck.FindMigrations();
+        var guide = File.ReadAllText(Path.Combine(migrations, "../docs/fields.md")).Split("## ");
+        var current = Assert.Single(Directory.GetDirectories(migrations, "*-Current"));
+        var types = Path.Combine(current, "AppBlocks/Schema/ContentTypes");
         foreach (var alias in new[] { "appText", "appTextArea", "appNumber", "appDate", "appCheckbox", "appSelect" })
         {
             var section = Assert.Single(guide, s => s.Split('\n')[0].Contains("(`" + alias + "`)"));
