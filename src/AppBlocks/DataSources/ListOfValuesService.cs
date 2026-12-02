@@ -38,14 +38,14 @@ public sealed class ListOfValuesService(PublishedDataCatalog catalog, DataSource
                     ShuttleValue.TryParse(stored?.GetValueOrDefault(field)?.ToString(), out var previousItems);
                     if (value.ValueKind != JsonValueKind.String || !ShuttleValue.TryParse(value.GetString(), out var selected)
                         || selected.Any(item => !choices.Any(choice => choice.Value == item) && !previousItems.Contains(item, StringComparer.Ordinal)))
-                        errors[field] = ["Select available choices."];
+                        errors[field] = [VisitorText.Text["fieldChoices", "Select available choices."]];
                 }
-                else if (!choices.Any(choice => choice.Value == value.ToString())) errors[field] = ["Select an available choice."];
+                else if (!choices.Any(choice => choice.Value == value.ToString())) errors[field] = [VisitorText.Text["fieldChoice", "Select an available choice."]];
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
                 logger.LogWarning(error, "List {List} could not validate field {Field}.", selection, field);
-                errors[field] = ["The choices for this field are not available. Reload the page and try again."];
+                errors[field] = [VisitorText.Text["fieldChoicesUnavailable", "The choices for this field are not available. Reload the page and try again."]];
             }
         }
         return errors;

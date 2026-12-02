@@ -56,11 +56,11 @@ public static class TabularEndpoints
         var scope = await access.ResolveAsync(pageKey, blockKey, ct);
         if (scope.Status != 200) return Refusal(scope);
         if (scope.Block!.ReadOnly || !await scope.Source!.MayWriteAsync(scope.User!, ct))
-            return Audited(http, "save", scope, Results.Problem("This tabular form is read only.", statusCode: 403), 403);
+            return Audited(http, "save", scope, Results.Problem(VisitorText.Text["rowsReadOnly", "This tabular form is read only."], statusCode: 403), 403);
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return Results.BadRequest(); }
         // ReadFromJsonAsync throws for any other content type, which would otherwise be a 500.
-        if (!http.Request.HasJsonContentType()) return Results.Problem("Send the changes as JSON.", statusCode: 415);
+        if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["rowChangesJson", "Send the changes as JSON."], statusCode: 415);
         TabularSubmission? submission;
         try { submission = await http.Request.ReadFromJsonAsync<TabularSubmission>(ct); }
         catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }

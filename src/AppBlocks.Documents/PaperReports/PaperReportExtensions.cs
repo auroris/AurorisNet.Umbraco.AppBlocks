@@ -36,7 +36,7 @@ public static class PaperReportExtensions
     internal static void MapPaperReports(this IEndpointRouteBuilder endpoints)
     {
         if (endpoints.DataSources.SelectMany(source => source.Endpoints).Any(endpoint => endpoint.Metadata.GetMetadata<DocumentEndpoint>() is not null)) return;
-        endpoints.MapGet(DocumentLinks.RouteFor(endpoints.ServiceProvider.GetService<IConfiguration>()), Download).WithMetadata(new DocumentEndpoint());
+        endpoints.MapGet(DocumentLinks.RouteFor(endpoints.ServiceProvider.GetService<IConfiguration>()), Download).AddEndpointFilter(VisitorText.ForRequest).WithMetadata(new DocumentEndpoint());
     }
 
     private sealed record DocumentEndpoint;
@@ -51,14 +51,14 @@ public static class PaperReportExtensions
         {
             // Paper reports always render for a person, even on a public node, so say who may download one.
             return (await http.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded
-                ? Results.Problem("This member account does not have access to the paper report.", statusCode: 403, title: "Access denied")
-                : Results.Problem("Sign in with an Umbraco Member or backoffice User account permitted to use this report.",
-                    statusCode: 403, title: "Sign in to download this paper report");
+                ? Results.Problem(VisitorText.Text["paperMemberDenied", "This member account does not have access to the paper report."], statusCode: 403, title: VisitorText.Text["paperAccessDenied", "Access denied"])
+                : Results.Problem(VisitorText.Text["paperMemberSignIn", "Sign in with an Umbraco Member or backoffice User account permitted to use this report."],
+                    statusCode: 403, title: VisitorText.Text["paperDownloadSignIn", "Sign in to download this paper report"]);
         }
         http.User = user;
         http.Response.Headers.CacheControl = "no-store";
         try { return await delivery.DeliverAsync(await renderer.RenderAsync(page, http, ct), http, ct); }
-        catch (UnauthorizedAccessException) { return Results.Problem("This account cannot read the paper report's data.", statusCode: 403, title: "Access denied"); }
+        catch (UnauthorizedAccessException) { return Results.Problem(VisitorText.Text["paperDataDenied", "This account cannot read the paper report's data."], statusCode: 403, title: VisitorText.Text["paperAccessDenied", "Access denied"]); }
         catch (Exception error) when (error is DataSourceException or JsonException or CultureNotFoundException or FormatException)
         { return Results.Problem(error.Message, statusCode: 422); }
     }

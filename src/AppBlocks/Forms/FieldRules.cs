@@ -130,11 +130,11 @@ public sealed record FieldRule(string Field, string Action, string Match, string
             if (hidden || Active("Make read only"))
             {
                 if (submitted.TryGetProperty(field, out var sent) && (stored is null || !stored.Values.TryGetValue(field, out var old)
-                    || !DataSources.FieldValues.Unchanged(sent, old))) errors[field] = ["This field cannot be changed through this form."];
+                    || !DataSources.FieldValues.Unchanged(sent, old))) errors[field] = [VisitorText.Text["fieldLocked", "This field cannot be changed through this form."]];
                 continue;
             }
             if (string.IsNullOrWhiteSpace(FieldCondition.Text(values, field))) {
-                if (requiredOnForm.Contains(field) || Active("Require")) errors[field] = ["A value is required."];
+                if (requiredOnForm.Contains(field) || Active("Require")) errors[field] = [VisitorText.Text["fieldRequired", "A value is required."]];
                 continue;
             }
             var messages = group.Where(r => r.Action == "Validate" && !r.Matches(values)).Select(r => r.Message).Distinct().ToArray();

@@ -97,7 +97,7 @@ public sealed partial class SqlDataSource
         if (Ready is not { } plan) return DataSourceRowsResult.From(Unavailable());
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !CanRead(user)) return new(403);
         if (plan.Field(linkField) is not { } link)
-            return DataSourceRowsResult.From(FormResult.Invalid("", $"'{linkField}' is not a field of the data source."));
+            return DataSourceRowsResult.From(FormResult.Invalid("", VisitorText.Format("sourceUnknownField", "'{0}' is not a field of the data source.", linkField)));
         if (!await AllowedAsync(DataSourceAction.Query, user, context, null, null, null, null, null, ct)) return new(403);
         return new(200, [], NewRow(plan, user, new Binder(plan, user, context, runtime.Now(definition), null, await AppAsync(context, ct)), link, null));
     }
@@ -115,14 +115,14 @@ public sealed partial class SqlDataSource
         if (Link(plan, scope, out var link, out var value) is { } problem) return DataSourceRowsResult.From(problem);
         if (changes.Count == 0) return await ListRowsAsync(scope, context, maximumRows, ct);
         if (changes.Count > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [$"Save at most {MaxChanges} rows at a time."] });
-        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(422, Errors: new Dictionary<string, string[]> { [""] = ["A submission identifier is required."] });
+        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionIdRequired", "A submission identifier is required."]] });
         if (Unaccepted(changes) is { } unaccepted) return unaccepted;
         // One receipt for the whole batch, so a retried request neither writes twice nor fails on checksums its first attempt already changed.
         var (receipt, hash) = BatchReceipt(user, context, submission, changes);
         await using var gate = await runtime.Receipts.EnterAsync([receipt], ct);
         if (await runtime.Receipts.FindAsync(receipt, ct) is { } earlier)
             return earlier.Hash == hash ? await ListRowsAsync(scope, context with { SubmissionKey = null }, maximumRows, ct)
-                : new(422, Errors: new Dictionary<string, string[]> { [""] = ["This submission was already used with different rows. Reload the page."] });
+                : new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionRowConflict", "This submission was already used with different rows. Reload the page."]] });
         var now = runtime.Now(definition);
         var app = await AppAsync(context, ct);
         var outcome = await RunAsync(plan, write: true, async (connection, transaction) => {
@@ -147,7 +147,7 @@ public sealed partial class SqlDataSource
                 RowOperation.Create => definition.AllowInsert ? null : "New rows are not accepted here.",
                 RowOperation.Update => definition.AllowUpdate ? null : "Rows cannot be changed here.",
                 RowOperation.Delete => definition.AllowDelete ? null : "Rows cannot be deleted here.",
-                _ => "Each change is a create, an update or a delete.",
+                _ => VisitorText.Text["rowOperation", "Each change is a create, an update or a delete."],
             };
             if (refused is not null)
                 return new(Enum.IsDefined(changes[i].Operation) ? 403 : 422, Index: i, Errors: new Dictionary<string, string[]> { [""] = [refused] });
@@ -192,13 +192,13 @@ public sealed partial class SqlDataSource
                 return await InsertRecordAsync(plan, user, context, values, now, connection, transaction, app, ct);
             case RowOperation.Update:
                 if (change.Key is null || !TryParseKey(plan, change.Key, out var keys)) return FormResult.Missing();
-                if (change.Values.ValueKind != JsonValueKind.Object) return FormResult.Invalid("", "Row values must be an object.");
+                if (change.Values.ValueKind != JsonValueKind.Object) return FormResult.Invalid("", VisitorText.Text["rowObject", "Row values must be an object."]);
                 return await UpdateRecordAsync(plan, user, context, change.Key, keys, change.Values, change.Checksum, now, connection, transaction, scope, app, ct);
             case RowOperation.Delete:
                 if (change.Key is null || !TryParseKey(plan, change.Key, out var deleteKeys)) return FormResult.Missing();
                 return await DeleteRecordAsync(plan, user, context, change.Key, deleteKeys, change.Checksum, connection, transaction, scope, app, ct);
             default:
-                return FormResult.Invalid("", "Each change is a create, an update or a delete.");
+                return FormResult.Invalid("", VisitorText.Text["rowOperation", "Each change is a create, an update or a delete."]);
         }
     }
 
@@ -208,7 +208,7 @@ public sealed partial class SqlDataSource
         link = null!;
         value = null;
         if (plan.Field(scope.Field) is not { } column)
-            return FormResult.Invalid("", $"'{scope.Field}' is not a field of the data source.");
+            return FormResult.Invalid("", VisitorText.Format("sourceUnknownField", "'{0}' is not a field of the data source.", scope.Field));
         link = column;
         value = FieldValues.FromValue(scope.Value, column.Kind, out var valid, plan.Definition.DateTimes);
         if (!valid || value is null || value is string { Length: 0 }) return FormResult.Missing();

@@ -127,29 +127,29 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
     public Dictionary<string, string[]> Validate(JsonElement input, bool creating)
     {
         var errors = new Dictionary<string, string[]>();
-        if (input.ValueKind != JsonValueKind.Object) { errors[""] = ["Form values must be an object."]; return errors; }
+        if (input.ValueKind != JsonValueKind.Object) { errors[""] = [VisitorText.Text["formObject", "Form values must be an object."]]; return errors; }
         var bindings = Fields.ToDictionary(f => f.Content.Value<string>("field")!, StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in input.EnumerateObject()) {
-            if (!seen.Add(property.Name)) { errors[property.Name] = ["Duplicate field."]; continue; }
+            if (!seen.Add(property.Name)) { errors[property.Name] = [VisitorText.Text["duplicateField", "Duplicate field."]]; continue; }
             var field = Resource.Fields.FirstOrDefault(f => f.Key == property.Name);
             if (field is null || !bindings.TryGetValue(property.Name, out var block) || field.ReadOnly || !CanWrite(block)) {
-                errors[property.Name] = ["This field cannot be changed through this form."]; continue;
+                errors[property.Name] = [VisitorText.Text["fieldLocked", "This field cannot be changed through this form."]]; continue;
             }
             var value = property.Value;
             if (block.Content.ContentType.Alias == BlockDefinitionKeys.ColorAlias && value.ValueKind != JsonValueKind.Null
                 && (value.ValueKind != JsonValueKind.String || value.GetString() is { Length: > 0 } color
                     && (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit)))) {
-                errors[field.Key] = ["Enter a color in #RRGGBB format, such as #2a5d8f."]; continue;
+                errors[field.Key] = [VisitorText.Text["fieldColor", "Enter a color in #RRGGBB format, such as #2a5d8f."]]; continue;
             }
             var multiple = AppBlockField.StoresMultipleValues(block.Content);
             IReadOnlyList<string> selected = [];
             if (multiple && value.ValueKind == JsonValueKind.String && !ShuttleValue.TryParse(value.GetString(), out selected)) {
-                errors[field.Key] = ["Use a single line of CSV with unique, non-empty values."]; continue;
+                errors[field.Key] = [VisitorText.Text["fieldCsv", "Use a single line of CSV with unique, non-empty values."]]; continue;
             }
             var empty = value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString());
             if (empty) {
-                if (field.Required || block.Content.Value<bool>("required") && !HasAccessRule(field.Key)) errors[field.Key] = ["A value is required."];
+                if (field.Required || block.Content.Value<bool>("required") && !HasAccessRule(field.Key)) errors[field.Key] = [VisitorText.Text["fieldRequired", "A value is required."]];
                 continue;
             }
             var valid = field.Kind switch {
@@ -160,20 +160,20 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
                 "datetime" => value.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(value.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
                 _ => value.ValueKind == JsonValueKind.String,
             };
-            if (!valid) { errors[field.Key] = ["Enter a valid value."]; continue; }
-            if (value.ValueKind == JsonValueKind.String && field.MaxLength is { } max && value.GetString()!.Length > max) errors[field.Key] = [$"Use at most {max} characters."];
+            if (!valid) { errors[field.Key] = [VisitorText.Text["fieldInvalid", "Enter a valid value."]]; continue; }
+            if (value.ValueKind == JsonValueKind.String && field.MaxLength is { } max && value.GetString()!.Length > max) errors[field.Key] = [VisitorText.Format("fieldLength", "Use at most {0} characters.", max)];
             if (field.Kind == "number" && Number(value, out var numeric)
-                && (field.Minimum is { } min && numeric < min || field.Maximum is { } upper && numeric > upper)) errors[field.Key] = ["The number is outside the allowed range."];
+                && (field.Minimum is { } min && numeric < min || field.Maximum is { } upper && numeric > upper)) errors[field.Key] = [VisitorText.Text["fieldRange", "The number is outside the allowed range."]];
             if (field.Choices is null || AppBlockField.AllowsFreeText(block.Content)) continue;
             if (multiple) {
-                if (selected.Any(item => !field.Choices.Any(choice => choice.Value == item))) errors[field.Key] = ["Select available choices."];
+                if (selected.Any(item => !field.Choices.Any(choice => choice.Value == item))) errors[field.Key] = [VisitorText.Text["fieldChoices", "Select available choices."]];
             }
-            else if (value.ValueKind != JsonValueKind.String || !field.Choices.Any(choice => choice.Value == value.GetString())) errors[field.Key] = ["Select an available choice."];
+            else if (value.ValueKind != JsonValueKind.String || !field.Choices.Any(choice => choice.Value == value.GetString())) errors[field.Key] = [VisitorText.Text["fieldChoice", "Select an available choice."]];
         }
         if (creating) {
             foreach (var field in Resource.Fields.Where(f => !f.HasServerDefault && !f.ReadOnly && !IsFieldReadOnly(f.Key)))
                 if ((field.Required || bindings.TryGetValue(field.Key, out var block) && block.Content.Value<bool>("required") && !HasAccessRule(field.Key))
-                    && field.Key != Relationship?.LinkField && !input.TryGetProperty(field.Key, out _)) errors[field.Key] = ["A value is required."];
+                    && field.Key != Relationship?.LinkField && !input.TryGetProperty(field.Key, out _)) errors[field.Key] = [VisitorText.Text["fieldRequired", "A value is required."]];
         }
         return errors;
     }

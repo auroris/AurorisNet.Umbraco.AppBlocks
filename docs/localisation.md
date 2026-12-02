@@ -1,12 +1,14 @@
 # Localisation
 
+AppBlocks ships English and French for Canadian sites. The same translation resources and site dictionary support additional languages. Visitor validation messages use the published page culture sent as `appCulture`. Backoffice diagnostics and provider errors can appear in English or in the provider’s own language.
+
 How to translate or reword the texts the blocks show a visitor, and the list of every text id.
 
 Each text, from a button's label to a refusal, has an id and an English default, and AppBlocks ships a French translation of each. A site replaces any text, per language, from its Umbraco dictionary, from a source of its own or from translation files of its own. The server-rendered markup and the browser runtime both show the replacement.
 
 Texts that an editor types on a block, such as a heading, a field's label or an Actions block's button labels, are content. Umbraco's language variants translate them.
 
-The ids cover the base package's blocks on the website: forms and their fields, attachments, tabular forms, schedules and the anti-spam honeypot.
+The IDs cover the visitor-facing block controls, form and attachment validation, tabular forms, schedules, anti-spam checks, report notices and paper-report access messages.
 
 ## Shipped languages
 
@@ -51,7 +53,7 @@ A page then shows the translation for the culture Umbraco serves it in. An id wi
 A site that keeps its texts elsewhere implements `IAppBlocksTextSource` and registers it:
 
 ```csharp
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
 public sealed class SiteTexts(SiteTranslations translations) : IAppBlocksTextSource
 {
@@ -303,3 +305,118 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `scheduleRowsHidden` | {0} rows without bars in this window are not shown. |
 
 `tabularAddRow` and `tabularSaveRows` apply while the block's own **Add label** and **Save label** keep their defaults; a label the editor wrote is shown as written.
+
+## Validation and report notices
+
+| Id | English |
+| --- | --- |
+| `formObject` | Form values must be an object. |
+| `duplicateField` | Duplicate field. |
+| `fieldLocked` | This field cannot be changed through this form. |
+| `fieldColor` | Enter a color in #RRGGBB format, such as #2a5d8f. |
+| `fieldCsv` | Use a single line of CSV with unique, non-empty values. |
+| `fieldRequired` | A value is required. |
+| `fieldInvalid` | Enter a valid value. |
+| `fieldLength` | Use at most {0} characters. |
+| `fieldRange` | The number is outside the allowed range. |
+| `fieldChoices` | Select available choices. |
+| `fieldChoice` | Select an available choice. |
+| `formDefinitionInvalid` | The form definition is not valid. |
+| `formChanged` | This form has changed. Reload the page before saving. |
+| `recordChanged` | This record has changed. Reload it before saving. |
+| `parentFormSettings` | Check the parent form, its key parameter and the detail link field. |
+| `parentAncestor` | A form cannot be its own ancestor. |
+| `parentLoad` | The parent form cannot be loaded. |
+| `parentLocked` | The parent record cannot be changed through this form. |
+| `formRecord` | Enter a form record. |
+| `formRecordType` | The value must match the form's input record. |
+| `formUnknownProperty` | The form does not accept the property '{0}' at {1}. |
+| `formInvalidProperty` | The value at {0} has an invalid type or format. |
+| `rowsOnce` | The rows of a block are sent once. |
+| `rowsUnknownBlock` | This form has no such Tabular form block. |
+| `rowsOwnOwner` | This Tabular form block names its own owner, so its rows save on their own. |
+| `rowsSourceUnpublished` | The data source {0} is not a published data source. |
+| `rowsSourceUnavailable` | The data source {0} is not available: {1} |
+| `rowsReadOnly` | This tabular form is read only. |
+| `rowsChanged` | These rows have changed. Reload the page before saving. |
+| `rowsNoKey` | This record keeps no key, so its rows cannot be saved with it. |
+| `fileWrongRecord` | This file does not belong to the record. |
+| `fileMultipart` | Send the file as multipart form data. |
+| `fileChoose` | Choose a file to upload. |
+| `fileNameInvalid` | Use a filename of at most 260 characters, without path separators or special characters. |
+| `fileCountReached` | This record already has the maximum of {0} files. |
+| `fileUploadTotal` | Uploading this file would exceed the total file size allowed for this record. |
+| `filePurposeChoice` | Choose one of the purposes the block offers. |
+| `fileLabelLength` | Use at most 200 characters for the purpose and the label. |
+| `fileNotesLength` | Use at most 1000 characters for the notes. |
+| `fileNameJson` | Send the filename as JSON. |
+| `fileNameType` | The filename must use a file type this block accepts. |
+| `fileKeyJson` | Send the record's key as JSON. |
+| `fileAdoptKey` | Name the record the files now belong to. |
+| `fileWrongSubmission` | This submission does not belong to the record. |
+| `fileCountExceeded` | Adding these files would take this record past the maximum of {0} files. |
+| `fileTotalExceeded` | Adding these files would exceed the total file size allowed for this record. |
+| `fileOtherUploader` | These files were uploaded by someone else. |
+| `rowChangesJson` | Send the changes as JSON. |
+| `recordReadError` | The record could not be read with these values. |
+| `submissionIdRequired` | A submission identifier is required. |
+| `submissionValueConflict` | This submission was already used with different values. Reload the form. |
+| `submissionRowConflict` | This submission was already used with different rows. Reload the page. |
+| `fieldInvalidDefault` | The default value of this field is not valid. |
+| `fieldKeyLocked` | This field cannot be changed once the record exists. |
+| `fieldScopeLocked` | This field cannot be changed here. |
+| `fieldUnknown` | This field is not part of the data source. |
+| `sourceUnknownField` | '{0}' is not a field of the data source. |
+| `rowObject` | Row values must be an object. |
+| `rowOperation` | Each change is a create, an update or a delete. |
+| `databaseUnavailable` | The database is not available right now. Try again in a moment. |
+| `databaseTimeout` | The database did not answer in time. Try again in a moment. |
+| `databaseRefusal` | The database refused this change. Check the values and try again. |
+| `formSourceUnavailable` | This form's data source is not available. Try again later or ask an administrator. |
+| `reportSignInNotice` | Sign in to use this report. |
+| `reportOpenSetup` | Open database setup |
+| `reportSetupNote` | Saving report views is off because its database tables aren't set up. |
+| `ownerNoContext` | This request has no context. |
+| `ownerDenied` | You do not have access to {0}. |
+| `ownerMissingBlock` | This page has no such {0} block. |
+| `ownerParentUnavailable` | The parent record is unavailable. |
+| `ownerMissing` | This {0} block is not inside a form and names no owner. |
+| `ownerSignIn` | Sign in as a member to use {0}. |
+| `ownerSave` | Save the record before adding {0}. |
+| `ownerOwn` | This {0} block names its own owner. |
+| `ownerBeforeSave` | This {0} block names its own owner, so it has no {1} before that record exists. |
+| `ownerUnknownResource` | The owner resource {0} is not registered. |
+| `ownerUnknownRecord` | The record {0} belong to is not known yet. |
+| `rowsDenied` | You do not have access to these rows. |
+| `rowsNewFailed` | The form could not start a new record. |
+| `rowsSaveFirst` | Save the record before adding rows. |
+| `filesSaveFirst` | Save the record before adding files. |
+| `rowsNoSource` | This Tabular form block names no data source or no link field. |
+| `rowsChangeObject` | Each change must be an object. |
+| `rowsCannotAdd` | This tabular form does not add rows. |
+| `rowsCannotChange` | This tabular form does not change saved rows. |
+| `rowsCannotDelete` | This tabular form does not delete rows. |
+| `rowsUnknownColumn` | '{0}' is not a column of this tabular form. |
+| `fieldChoicesUnavailable` | The choices for this field are not available. Reload the page and try again. |
+| `spamRefused` | We could not confirm this came from a person, so it was not sent. Please try again. |
+| `spamUnavailable` | We cannot check submissions just now, so this was not sent. Please try again in a few minutes. |
+| `ownerFilesBlock` | Attachments |
+| `ownerTheseFiles` | these files |
+| `ownerFiles` | files |
+| `ownerRowsBlock` | Tabular form |
+| `ownerTheseRows` | these rows |
+| `ownerRows` | rows |
+| `ownerRecordNotFound` | The record {0} belong to was not found. |
+| `paperAccessDenied` | Access denied |
+| `paperMemberDenied` | This member account does not have access to the paper report. |
+| `paperMemberSignIn` | Sign in with an Umbraco Member or backoffice User account permitted to use this report. |
+| `paperDownloadSignIn` | Sign in to download this paper report |
+| `paperDataDenied` | This account cannot read the paper report's data. |
+| `fileTypeRestricted` | Files of this type are not accepted here. Accepted: {0}. |
+| `fileTypesDisjoint` | The site's and this block's allowed file types do not overlap. No file types are accepted here. |
+| `fileExceedsBlockLimit` | The file is larger than the {0} this block accepts. |
+| `fieldInvalidValue` | Invalid value. |
+| `fileMegabytes` | {0} MB |
+| `fileKilobytes` | {0} KB |
+| `fileOneByte` | 1 byte |
+| `fileBytes` | {0} bytes |

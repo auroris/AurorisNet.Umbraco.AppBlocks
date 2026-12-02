@@ -40,7 +40,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
     /// <summary>The revision string the owner's record is loaded under, and the resource's rules are asked under; attachments never compare it with a form's.</summary>
     internal const string Definition = "attachments";
 
-    private static readonly BlockOwnerWords Words = new("Attachments", "these files", "files");
+    private static BlockOwnerWords Words => new(VisitorText.Text["ownerFilesBlock", "Attachments"], VisitorText.Text["ownerTheseFiles", "these files"], VisitorText.Text["ownerFiles", "files"]);
 
     public Task<AttachmentScope> ResolveAsync(Guid pageKey, Guid blockKey, CancellationToken ct)
         => ResolveOwnerAsync(pageKey, blockKey, null, ct);
@@ -73,7 +73,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
         if (scope.Status != 200) return AttachmentScope.Refused(scope.Status, scope.Problem!);
         var block = AttachmentBlock.Read(scope.Item!.Content, settings.Value);
         if (scope.ReadOnly || !await AllowsNewUploadsAsync(block, scope.Form!, scope.User!, pageKey, blockKey, scope.Parameters, ct, settings.Value))
-            return AttachmentScope.Refused(404, "Save the record before adding files.");
+            return AttachmentScope.Refused(404, VisitorText.Text["filesSaveFirst", "Save the record before adding files."]);
         return new(200, null, block, scope.User, AttachmentOwner.Pending(AttachmentOwner.ResourceId(scope.Resource!), submissionKey, scope.User!), true, submissionKey, CanAdd: true,
             Resource: scope.Resource, Parameters: scope.Parameters);
     }

@@ -122,12 +122,13 @@ public static class AppBlocksExtensions
 
     internal static void MapAppBlocks(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapApplicationForms();
-        endpoints.MapGet(AppBlocksRoutes.Under(endpoints.ServiceProvider.GetService<IConfiguration>(), "account-picker/{pageKey:guid}/{blockKey:guid}"),
+        var visitor = endpoints.MapGroup("").AddEndpointFilter(VisitorText.ForRequest);
+        visitor.MapApplicationForms();
+        visitor.MapGet(AppBlocksRoutes.Under(endpoints.ServiceProvider.GetService<IConfiguration>(), "account-picker/{pageKey:guid}/{blockKey:guid}"),
             (HttpContext http, Guid pageKey, Guid blockKey, AccountPickerLookup lookup, CancellationToken ct) => lookup.GetAsync(http, pageKey, blockKey, ct));
-        endpoints.MapAttachments();
-        endpoints.MapTabular();
-        endpoints.MapApiEndpoints();
+        visitor.MapAttachments();
+        visitor.MapTabular();
+        visitor.MapApiEndpoints();
         AppBlocksAuthorization.MapAntiforgeryToken(endpoints);
     }
 

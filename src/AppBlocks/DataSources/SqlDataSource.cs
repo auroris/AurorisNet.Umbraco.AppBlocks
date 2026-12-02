@@ -75,7 +75,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             catch (DbException error)
             {
                 runtime.Logger.LogWarning(error, "Data source {Alias}: the database refused a statement of the backing class.", definition.Alias);
-                return FormResult.Invalid("", "The record could not be read with these values.");
+                return FormResult.Invalid("", VisitorText.Text["recordReadError", "The record could not be read with these values."]);
             }
         }
         if (!await AllowedAsync(DataSourceAction.Initialize, user, context, null, null, values, null, null, ct)) return FormResult.Denied();
@@ -109,7 +109,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     {
         if (Ready is not { } plan) return Unavailable();
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowInsert || !plan.Writable || !CanWrite(user)) return FormResult.Denied();
-        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return FormResult.Invalid("", "A submission identifier is required.");
+        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return FormResult.Invalid("", VisitorText.Text["submissionIdRequired", "A submission identifier is required."]);
         if (Parse(plan, input, null, out var rejected) is not { } values) return rejected!;
         var now = runtime.Now(definition);
         var receipt = $"{definition.Key:N}:{user.Key}:{context.PageKey:N}:{context.FormKey:N}:{submission:N}";
@@ -117,7 +117,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         await using var gate = await runtime.Receipts.EnterAsync([receipt], ct);
         if (await runtime.Receipts.FindAsync(receipt, ct) is { } earlier)
             return earlier.Hash == hash ? await LoadAsync(earlier.Key, context with { SubmissionKey = null }, ct)
-                : FormResult.Invalid("", "This submission was already used with different values. Reload the form.");
+                : FormResult.Invalid("", VisitorText.Text["submissionValueConflict", "This submission was already used with different values. Reload the form."]);
 
         var app = await AppAsync(context, ct);
         var result = await RunAsync(plan, write: true, async (connection, transaction) => {
@@ -148,7 +148,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         foreach (var value in plan.Defaults.Where(d => !values.ContainsKey(d.Column)))
         {
             var filled = binder.Default(value, out var valid);
-            if (!valid) return FormResult.Invalid(value.Column.Field, "The default value of this field is not valid.");
+            if (!valid) return FormResult.Invalid(value.Column.Field, VisitorText.Text["fieldInvalidDefault", "The default value of this field is not valid."]);
             // A default with no value, such as a request parameter that was not sent, leaves the column to the database.
             if (filled is null && value.Column.Target is { HasDefault: true }) continue;
             row[value.Column] = filled;
@@ -170,7 +170,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         // A column that must hold a value and is still empty after the defaults, with nothing in the database to fill it.
         var missing = plan.Columns.Where(c => c.NeedsValue && c.Target is { HasDefault: false, AutoValue: false, Computed: false }
             && (!row.TryGetValue(c, out var v) || v is null)).ToArray();
-        if (missing.Length > 0) return new(422, Errors: missing.ToDictionary(c => c.Field, _ => new[] { "A value is required." }));
+        if (missing.Length > 0) return new(422, Errors: missing.ToDictionary(c => c.Field, _ => new[] { VisitorText.Text["fieldRequired", "A value is required."] }));
         // Asked inside the transaction, so a rule that counts other rows sees what the insert will join; a refusal also undoes what the class wrote.
         var handled = outcome.Kind == DataSourceOutcomeKind.Handled ? HandledKey(plan, outcome, row) : null;
         var handledKey = handled is null ? null : FormatKey(plan, plan.Keys.Zip(handled).ToDictionary(p => p.First, p => p.Second));
@@ -189,7 +189,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         if (Ready is not { } plan) return Unavailable();
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowUpdate || !plan.Writable || !CanWrite(user)) return FormResult.Denied();
         if (!TryParseKey(plan, key, out var keys)) return FormResult.Missing();
-        if (input.ValueKind != JsonValueKind.Object) return FormResult.Invalid("", "Form values must be an object.");
+        if (input.ValueKind != JsonValueKind.Object) return FormResult.Invalid("", VisitorText.Text["formObject", "Form values must be an object."]);
         var now = runtime.Now(definition);
         var app = await AppAsync(context, ct);
         return await RunAsync(plan, write: true, async (connection, transaction) => {
@@ -218,9 +218,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         // Only what differs from the stored record is checked and written: the endpoint sends every field back.
         if (Parse(plan, input, current.Values, out var rejected) is not { } values) return rejected!;
         if (plan.Keys.FirstOrDefault(values.ContainsKey) is { } changedKey)
-            return FormResult.Invalid(changedKey.Field, "This field cannot be changed once the record exists.");
+            return FormResult.Invalid(changedKey.Field, VisitorText.Text["fieldKeyLocked", "This field cannot be changed once the record exists."]);
         if (scope is not null && values.TryGetValue(scope.Column, out var moved) && !FieldValues.Same(moved, scope.Value))
-            return FormResult.Invalid(scope.Column.Field, "This field cannot be changed here.");
+            return FormResult.Invalid(scope.Column.Field, VisitorText.Text["fieldScopeLocked", "This field cannot be changed here."]);
         var proposed = new Dictionary<PlanColumn, object?>(current.Values);
         foreach (var (column, value) in values) proposed[column] = value;
         var outcome = DataSourceOutcome.Continue;
@@ -236,9 +236,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             foreach (var (column, value) in current.Values) written.TryAdd(column, value);
             proposed = written;
             if (plan.Keys.FirstOrDefault(k => !FieldValues.Same(proposed[k], current.Values[k])) is { } rekeyed)
-                return FormResult.Invalid(rekeyed.Field, "This field cannot be changed once the record exists.");
+                return FormResult.Invalid(rekeyed.Field, VisitorText.Text["fieldKeyLocked", "This field cannot be changed once the record exists."]);
             if (scope is not null && !FieldValues.Same(proposed[scope.Column], scope.Value))
-                return FormResult.Invalid(scope.Column.Field, "This field cannot be changed here.");
+                return FormResult.Invalid(scope.Column.Field, VisitorText.Text["fieldScopeLocked", "This field cannot be changed here."]);
         }
         if (!await AllowedAsync(DataSourceAction.Update, user, context, key, Json(plan, current.Values), Json(plan, proposed), connection, transaction, ct))
             return FormResult.Denied();
@@ -351,7 +351,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             catch (DbException error)
             {
                 runtime.Logger.LogWarning(error, "Data source {Alias} could not open connection {Connection}.", definition.Alias, definition.Connection);
-                return failed(new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = ["The database is not available right now. Try again in a moment."] }));
+                return failed(new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["databaseUnavailable", "The database is not available right now. Try again in a moment."]] }));
             }
             return await work(connection, transaction);
         }
@@ -371,10 +371,10 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         if (plan.Dialect.IsTimeout(error))
         {
             runtime.Logger.LogWarning(error, "Data source {Alias}: the database did not answer within {Seconds} seconds.", definition.Alias, plan.CommandTimeout);
-            return new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = ["The database did not answer in time. Try again in a moment."] });
+            return new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["databaseTimeout", "The database did not answer in time. Try again in a moment."]] });
         }
         runtime.Logger.LogWarning(error, "Data source {Alias}: the database refused a statement.", definition.Alias);
-        return FormResult.Invalid("", write ? "The database refused this change. Check the values and try again." : "The record could not be read with these values.");
+        return FormResult.Invalid("", write ? VisitorText.Text["databaseRefusal", "The database refused this change. Check the values and try again."] : VisitorText.Text["recordReadError", "The record could not be read with these values."]);
     }
 
     private bool InAny(DataSourceUser user, IReadOnlyList<string> groups) => groups.Any(user.IsInMemberGroup);
@@ -483,8 +483,8 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     /// <summary>A definition whose schema cannot be read right now; the plan is retried after a few seconds.</summary>
     private FormResult Unavailable()
     {
-        runtime.Logger.LogWarning("Data source {Alias} refused a request because it is not available: {Problem}", definition.Alias, Problem);
-        return new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = ["This form's data source is not available. Try again later or ask an administrator."] });
+        // The runtime logs the cause when preparing the cached plan.
+        return new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["formSourceUnavailable", "This form's data source is not available. Try again later or ask an administrator."]] });
     }
 
     /// <summary>
@@ -499,14 +499,14 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var values = new Dictionary<PlanColumn, object?>();
         var seen = new HashSet<PlanColumn>();
-        if (input.ValueKind != JsonValueKind.Object) errors[""] = ["Form values must be an object."];
+        if (input.ValueKind != JsonValueKind.Object) errors[""] = [VisitorText.Text["formObject", "Form values must be an object."]];
         else
             foreach (var property in input.EnumerateObject())
             {
                 var column = plan.Field(property.Name);
-                if (column is null) errors[property.Name] = ["This field is not part of the data source."];
-                else if (!seen.Add(column)) errors[property.Name] = ["Duplicate field."];
-                else if (column.ReadOnly) errors[property.Name] = ["This field cannot be changed through this form."];
+                if (column is null) errors[property.Name] = [VisitorText.Text["fieldUnknown", "This field is not part of the data source."]];
+                else if (!seen.Add(column)) errors[property.Name] = [VisitorText.Text["duplicateField", "Duplicate field."]];
+                else if (column.ReadOnly) errors[property.Name] = [VisitorText.Text["fieldLocked", "This field cannot be changed through this form."]];
                 else if (stored is not null && FieldValues.Unchanged(property.Value, stored.GetValueOrDefault(column))) continue;
                 else
                 {

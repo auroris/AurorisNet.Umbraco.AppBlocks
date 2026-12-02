@@ -470,7 +470,7 @@ public sealed class SqlServerDialect : SqlDialect
                 _ => value,
             };
         }
-        catch (OverflowException) { throw new DataSourceException("The number is outside the allowed range."); }
+        catch (OverflowException) { throw new DataSourceException(VisitorText.Text["fieldRange", "The number is outside the allowed range."]); }
 
         static decimal Whole(decimal number) => number == decimal.Truncate(number) ? number : throw new DataSourceException("Enter a whole number.");
 

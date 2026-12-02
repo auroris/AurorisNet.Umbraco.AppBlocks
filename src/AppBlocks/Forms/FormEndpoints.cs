@@ -50,7 +50,7 @@ public static class FormEndpoints
     {
         var (form, member) = await Resolve(pageKey, formKey, http);
         if (member is null) return Results.StatusCode(403);
-        if (form is null) return Results.Problem("The form definition is not valid.", statusCode: 422);
+        if (form is null) return Results.Problem(VisitorText.Text["formDefinitionInvalid", "The form definition is not valid."], statusCode: 422);
         if (FormResourceAccess.Refusal(form.Resource, member) is { } refused) return Results.StatusCode(refused);
         var query = http.Request.Query[form.KeyParameter];
         if (query.Count > 1 || query.Count == 1 && string.IsNullOrWhiteSpace(query[0])) return Results.BadRequest();
@@ -92,13 +92,13 @@ public static class FormEndpoints
         var (form, member) = await Resolve(pageKey, formKey, http);
         if (member is null) return Results.StatusCode(403);
         // As a load answers it: a form whose definition does not resolve is 422, a read-only one refuses every change.
-        if (form is null) return Results.Problem("The form definition is not valid.", statusCode: 422);
+        if (form is null) return Results.Problem(VisitorText.Text["formDefinitionInvalid", "The form definition is not valid."], statusCode: 422);
         if (form.ViewOnly) return Results.StatusCode(403);
         if (FormResourceAccess.Refusal(form.Resource, member) is { } refused) return Results.StatusCode(refused);
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return Results.BadRequest(); }
         if (submission.DefinitionVersion != form.Revision)
-            return Result(new FormResult(409, Errors: new Dictionary<string, string[]> { [""] = ["This form has changed. Reload the page before saving."] }));
+            return Result(new FormResult(409, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["formChanged", "This form has changed. Reload the page before saving."]] }));
         var context = new FormExecutionContext(member, pageKey, formKey, form.Revision, submission.SubmissionKey, FormRequestValues.Parameters(http.Request.Query)) {
             FormData = FormRequestValues.FormData(submission.FormData, http.RequestServices.GetRequiredService<IOptions<AntiforgeryOptions>>().Value.FormFieldName),
         };

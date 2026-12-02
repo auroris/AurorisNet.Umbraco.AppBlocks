@@ -1,7 +1,11 @@
+// LocalisationTests reads this fallback table and compares it with the shipped translations.
 // Every text the runtime shows, by id, in English. A site that translates or rewords them writes a JSON object of the ids
 // it changes into <script type="application/json" data-appblocks-strings>, read once here; an id it leaves out, or a value
 // that is not text, keeps the English. {name} stands for a value filled in when the text is shown.
 const strings = {
+    reportSetupNote: "Saving report views is off because its database tables aren't set up.",
+    reportOpenSetup: "Open database setup",
+    reportSignInNotice: "Sign in to use this report.",
     pickerFind: "Find account",
     pickerSelectedAccount: "Selected account",
     pickerClear: "Clear selection",

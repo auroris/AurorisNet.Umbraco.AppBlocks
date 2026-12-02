@@ -27,20 +27,20 @@ internal static class TabularOperations
         for (var i = 0; i < sent.Count; i++)
         {
             var change = sent[i];
-            if (change is null) return new(422, i, "Each change must be an object.");
-            if (Operation(change.Operation) is not { } operation) return new(422, i, "Each change is a create, an update or a delete.");
-            if (operation == RowOperation.Create && block.HideAdd) return new(403, i, "This tabular form does not add rows.");
-            if (operation == RowOperation.Update && block.HideEdit) return new(403, i, "This tabular form does not change saved rows.");
-            if (operation == RowOperation.Delete && block.HideDelete) return new(403, i, "This tabular form does not delete rows.");
+            if (change is null) return new(422, i, VisitorText.Text["rowsChangeObject", "Each change must be an object."]);
+            if (Operation(change.Operation) is not { } operation) return new(422, i, VisitorText.Text["rowOperation", "Each change is a create, an update or a delete."]);
+            if (operation == RowOperation.Create && block.HideAdd) return new(403, i, VisitorText.Text["rowsCannotAdd", "This tabular form does not add rows."]);
+            if (operation == RowOperation.Update && block.HideEdit) return new(403, i, VisitorText.Text["rowsCannotChange", "This tabular form does not change saved rows."]);
+            if (operation == RowOperation.Delete && block.HideDelete) return new(403, i, VisitorText.Text["rowsCannotDelete", "This tabular form does not delete rows."]);
             var values = new JsonObject();
             if (change.Values is { ValueKind: JsonValueKind.Object } submitted)
                 foreach (var property in submitted.EnumerateObject())
                 {
                     if (property.Name.Equals(block.LinkField, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (!columns.Any(c => c.Key == property.Name)) return new(422, i, $"'{property.Name}' is not a column of this tabular form.", property.Name);
+                    if (!columns.Any(c => c.Key == property.Name)) return new(422, i, VisitorText.Format("rowsUnknownColumn", "'{0}' is not a column of this tabular form.", property.Name), property.Name);
                     values[property.Name] = JsonNode.Parse(property.Value.GetRawText());
                 }
-            else if (change.Values is { } other && other.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)) return new(422, i, "Row values must be an object.");
+            else if (change.Values is { } other && other.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)) return new(422, i, VisitorText.Text["rowObject", "Row values must be an object."]);
             converted.Add(new DataSourceChange(operation, change.Key, change.Checksum, JsonSerializer.SerializeToElement(values)));
         }
         changes = converted;

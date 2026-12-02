@@ -46,9 +46,10 @@ public sealed partial class LocalisationTests
     /// <summary>The server-rendered texts by id, with their English where the code writes it as a literal, from AppBlocks' views and code.</summary>
     private static Dictionary<string, string?> ServerTexts()
     {
-        var source = Path.Combine(Repository(), "src/AppBlocks");
+        var source = Path.Combine(Repository(), "src");
         var texts = new Dictionary<string, string?>(StringComparer.Ordinal);
-        var files = Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories)
+        var files = new[] { "AppBlocks", "AppBlocks.Documents", "AppBlocks.InteractiveReports" }
+            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(source, project), "*.*", SearchOption.AllDirectories))
             .Where(file => file.EndsWith(".cshtml", StringComparison.Ordinal) || file.EndsWith(".cs", StringComparison.Ordinal))
             .Where(file => !Path.GetRelativePath(source, file).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "obj" or "bin"));
         foreach (var file in files)
