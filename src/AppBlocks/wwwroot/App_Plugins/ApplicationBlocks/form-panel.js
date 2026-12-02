@@ -88,7 +88,9 @@ export function mountFormPanel(dialog, mountChildren) {
     });
     dialog.addEventListener("app-form:open", event => {
         event.preventDefault();
-        open(event.detail.url, event.detail.afterSave);
+        /** @type {import("./contracts.js").FormOpenDetail} */
+        const detail = event.detail;
+        open(detail.url, detail.afterSave);
     });
     const launcher = document.querySelector(`[data-open-panel="${dialog.id}"]`);
     // The report supplies its own Create and Open controls, including their visibility rules.

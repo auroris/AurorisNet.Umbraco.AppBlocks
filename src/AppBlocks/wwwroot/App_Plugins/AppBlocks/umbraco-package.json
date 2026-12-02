@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../umbraco-package-schema.json",
   "id": "AppBlocks",
   "name": "AppBlocks",
   "version": "0.1.0-alpha.1",
@@ -58,10 +59,10 @@
     {
       "type": "menuItem",
       "alias": "AppBlocks.Code.MenuItem",
-      "name": "AppBlocks Backing Classes menu item",
+      "name": "AppBlocks C# code menu item",
       "weight": 80,
       "meta": {
-        "label": "Backing Classes",
+        "label": "C# code",
         "icon": "icon-code",
         "entityType": "appblocks-code",
         "menus": [
@@ -78,11 +79,11 @@
       "type": "workspace",
       "kind": "default",
       "alias": "AppBlocks.Code.Workspace",
-      "name": "AppBlocks Backing Classes workspace",
+      "name": "AppBlocks C# code workspace",
       "element": "/App_Plugins/AppBlocks/code.js",
       "meta": {
         "entityType": "appblocks-code",
-        "headline": "Backing Classes"
+        "headline": "C# code"
       }
     },
     {

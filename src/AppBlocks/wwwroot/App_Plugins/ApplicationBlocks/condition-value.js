@@ -1,7 +1,7 @@
 import { html } from "@umbraco-cms/backoffice/external/lit";
 import { UMB_BLOCK_ELEMENT_PROPERTY_DATASET_CONTEXT } from "@umbraco-cms/backoffice/block";
 import { AppEditor } from "./editor-base.js";
-import { request } from "../AppBlocks/api.js";
+import { appBlocksRequest } from "../AppBlocks/api.js";
 
 export default class ConditionValue extends AppEditor {
     static properties = { ...AppEditor.properties, comparison: { state: true }, groups: { state: true } };
@@ -11,7 +11,7 @@ export default class ConditionValue extends AppEditor {
             this.observe(await dataset?.propertyValueByAlias("comparison"), async value => {
                 this.comparison = value;
                 if (value === "Backoffice user is in group" && !this.groups) {
-                    try { this.groups = await request("user-groups"); }
+                    try { this.groups = await appBlocksRequest("user-groups"); }
                     catch (error) { this.error = error.message; }
                 }
             }, "comparison");

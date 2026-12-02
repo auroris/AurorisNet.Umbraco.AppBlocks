@@ -2,14 +2,14 @@ import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { html, css } from "@umbraco-cms/backoffice/external/lit";
 import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
-import { request } from "./api.js";
+import { appBlocksRequest } from "./api.js";
 
 export default class ConnectionPicker extends UmbLitElement {
     static properties = { value: {}, readonly: { type:Boolean }, items: {state:true}, error: {state:true} };
     static styles = css`select { width:100%; padding:10px; border:1px solid var(--uui-color-border); border-radius:4px; background:var(--uui-color-surface); color:inherit; } p { color:var(--uui-color-text-alt); }`;
     constructor() {
         super(); this.items = [];
-        this.consumeContext(UMB_AUTH_CONTEXT, async auth => { if (!auth) return; try { this.items = await request("connections"); } catch(error) { this.error=error.message; } });
+        this.consumeContext(UMB_AUTH_CONTEXT, async auth => { if (!auth) return; try { this.items = await appBlocksRequest("connections"); } catch(error) { this.error=error.message; } });
     }
     render() {
         const selected = this.value || "AppBlocksDb";
