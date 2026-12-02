@@ -1,12 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using AppBlocks.AntiSpam;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Tabular;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 internal enum FormOperation { Create, Update, Delete }
 internal sealed record FormSubmissionResult(int Status, object? Body = null);
@@ -15,8 +15,8 @@ internal sealed record FormSubmissionResult(int Status, object? Body = null);
 internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesService lists, FormResourceRegistry resources,
     IOptions<TabularOptions> limits, ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null)
 {
-    private readonly ILogger logger = logs.CreateLogger("ApplicationForms");
-    private readonly ILogger tabularLogger = logs.CreateLogger("ApplicationTabular");
+    private readonly ILogger logger = logs.CreateLogger("AppBlocks.ApplicationForms");
+    private readonly ILogger tabularLogger = logs.CreateLogger("AppBlocks.ApplicationTabular");
     private static FormSubmissionResult Result(FormResult result) => new(result.Status, result.Status == 204 ? null : result);
 
     public async Task<FormSubmissionResult> SubmitAsync(FormDefinition form, string? key, FormSubmission submission, FormOperation operation,
@@ -149,7 +149,7 @@ internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesS
     private async Task<(IReadOnlyList<FormDetail>? Details, FormSubmissionResult? Refusal)> DetailsAsync(FormDefinition form, IReadOnlyList<FormDetailSubmission> sent,
         ClaimsPrincipal member, Guid pageKey, FormExecutionContext context, CancellationToken ct)
     {
-        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a)).Where(b => form.Includes(b) && b.Content.ContentType.Alias == AppBlockSchema.TabularAlias).ToArray();
+        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a)).Where(b => form.Includes(b) && b.Content.ContentType.Alias == BlockDefinitionKeys.TabularAlias).ToArray();
         var details = new List<FormDetail>(sent.Count);
         foreach (var detail in sent)
         {

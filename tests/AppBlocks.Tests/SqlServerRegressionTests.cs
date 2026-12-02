@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The SQL Server side of fixes whose SQLite tests in <see cref="DataSourceTests"/> pass either way: SQLite reads a negative LIMIT as

@@ -1,0 +1,309 @@
+ContentType	apiEndpoint	299d9d6d-c1f6-4391-914d-38141159a69b
+ContentType	apiEndpoints	d02adb0f-3d99-4684-bc14-8f7c8e025aa1
+ContentType	dataSources	0ec4f87b-ecaf-9c30-dbce-df5a5ade88f4
+ContentType	sqlDataSource	6a79805a-4170-811d-64a8-83ee1422bade
+DataType	AppBlocks: Connection	0bb63f2b-95ed-4a5a-81d4-5a7ddcd52751
+DataType	AppBlocks: Field comparison	d8341818-d41f-0646-377e-e30413c3d36a
+DataType	AppBlocks: Field conditions	0ee02c0a-e8a7-9ff1-d829-86ca80c1ec74
+DataType	AppBlocks: Field rule action	03705fd9-cbb6-edb8-f386-f9b5071227ed
+DataType	AppBlocks: Field rules	2b4d5fa5-aac5-d04b-aa6a-45d33f0b7d78
+DataType	AppBlocks: Forms container	97b36051-4abe-e750-6667-9cb7ee6a9a99
+DataType	AppBlocks: Match conditions	f5e7dcea-dcc0-3277-38e4-cb55ad555c34
+DataType	AppBlocks: Parent form	253abf2a-a0d1-ff1b-0c7f-fe3abfada964
+DataType	AppBlocks: Rule field	c6032f9b-a6bd-fee2-197b-56e0be5078a4
+DataType	AppBlocks: Table	64d2fba9-1cb2-490b-9de9-37211a072cf4
+DataType	Application: API endpoint test	71ccaa02-c4e2-47fc-aada-f3919562a0c4
+DataType	Application: API route	e45154ee-9f59-4046-9488-4e3f942aed6b
+DataType	Application: API shape	bfc7746c-600e-4be7-a211-073342196a38
+DataType	Application: Account type	02a15341-047a-5037-72cc-7a9ff0faa8ae
+DataType	Application: Anti-spam service	4600050e-1256-3c89-8cf0-d127bfcf9354
+DataType	Application: Anti-spam size	a9b89392-84b2-0961-0045-c3ef999cac83
+DataType	Application: Anti-spam theme	fb58028e-98a3-6891-8534-f80a62884bbe
+DataType	Application: Backing class	198f6f49-8caf-4573-ae2f-4b6112a8def0
+DataType	Application: Backoffice user groups	3b496528-960e-4ce9-a451-1e7179a62a1f
+DataType	Application: Boolean	6ca658dd-336e-13b9-ba6c-3316c6d6a010
+DataType	Application: CSS	784d14b6-59c0-772d-2ce7-83795c32ac32
+DataType	Application: Column split	a815d7ec-dfd1-e0f8-382b-e8681d48315a
+DataType	Application: Condition item	1859bbf4-05ca-5f08-83eb-aebcb569bd4c
+DataType	Application: Condition value	1bef76b7-95d2-5185-84ac-8f7cf266f0ed
+DataType	Application: Create form	c435c7bd-4c1e-534c-b4de-2e3be106c3e1
+DataType	Application: Data source access	3df70151-e67d-4bae-98c9-d5413e4eead5
+DataType	Application: Data source concurrency	ae711083-8f78-4a8d-938d-1f035bdefe06
+DataType	Application: Data source date-times	0c6ac9d2-361a-4459-896c-4ea69116b7be
+DataType	Application: Data source test	4d5a03ab-16ab-4e7c-9d81-282fe72fc35a
+DataType	Application: Field binding	0dbab308-d3ed-c7ee-2433-2163ba106c23
+DataType	Application: Field width	5ebc3073-fcda-7efe-d08d-cca045b8bf2d
+DataType	Application: Form Interface	e40346b8-4576-8645-4dff-f8032990c127
+DataType	Application: Form class	01f7ca62-d968-44c8-a514-4847c73f70de
+DataType	Application: Form resource	9d07467f-c5f8-6c9b-ab3e-66c7a2341679
+DataType	Application: HTML	1c25417d-d7dd-8f89-5a34-bfd3dd894b70
+DataType	Application: Integer	3651cf3d-5f0f-ce7e-0e44-1a91ca7b8171
+DataType	Application: JavaScript	2a6a2c5d-484c-db04-595c-70df4a4053b7
+DataType	Application: List of values	faf93c1d-11df-4535-5cf9-55141afe89b7
+DataType	Application: Member groups	b11c6fc7-5003-09af-5c9d-7dae42cd813b
+DataType	Application: Multiline	306b51cd-102b-ad7d-459c-be97ee8778e7
+DataType	Application: Open form	2b933dcf-6012-5023-9af1-b029078d7712
+DataType	Application: Page picker	ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b
+DataType	Application: Report access	684bd1d9-95d7-43a9-b56f-943ad15a5952
+DataType	Application: Report link visibility	d3203e61-c42d-4346-a688-9c5ff85b3a24
+DataType	Application: Report starting view	c1e9ddbb-de9e-21ac-6e8a-b82033fedc1e
+DataType	Application: Report table or SQL	996a3ce5-b660-4da4-97c7-bb7cdd55d3b5
+DataType	Application: Rich text	d2fdd59c-f407-79cc-5349-7e28f6cf3338
+DataType	Application: SQL data source	32f959d2-f116-57de-20b7-e54c95db31cc
+DataType	Application: Schedule columns	d48f648c-7975-4209-999d-3abd2bdbb99a
+DataType	Application: Schedule source	1d126810-fb87-55ff-94b2-70af3eed389e
+DataType	Application: Text	90cb2487-adcb-2ec5-c4a0-840175ba5424
+DataType	Application: Writable text field	0cd31ca8-bfb8-4728-14bb-f89dc2b72afc
+Property	apiEndpoint:access	4b162f5c-f4a9-4b90-bc1c-e52e3ce1775a
+Property	apiEndpoint:alias	9d9c5a12-4d42-420d-91af-3766d5d9849a
+Property	apiEndpoint:connection	7619460f-7f17-45e8-ada1-eecbbb716da8
+Property	apiEndpoint:dataSource	981275c0-d172-4a64-98fd-3848090de425
+Property	apiEndpoint:endpointTest	c9c1e342-2f0b-4b56-ae9c-f2d9c67be87d
+Property	apiEndpoint:maximumRows	2eb84043-4228-4d56-8060-a5148d046aab
+Property	apiEndpoint:orderBy	126b0eab-cf23-40b5-aed2-04604be0a005
+Property	apiEndpoint:queryParameters	711ce6d9-257c-418e-897a-864dca2ae82b
+Property	apiEndpoint:readGroups	6d0f75d4-b725-43d7-b893-62d39b69fab7
+Property	apiEndpoint:route	548c0ca4-9873-4b48-9bfb-9ef46abfa9a7
+Property	apiEndpoint:rowRestriction	1a925c03-d893-41ab-b75b-90766d8a064e
+Property	apiEndpoint:shape	e1c16f86-3f19-4ff8-b169-b95a1fad8228
+Property	apiEndpoint:sql	f4190ff7-043e-477e-ac62-1624de386d16
+Property	appActions:cancelLabel	11ba3379-9722-15fb-6f3b-b1ccbf9dc229
+Property	appActions:deleteLabel	f2d74589-1a61-c3c7-7210-7be3cb3ef6c4
+Property	appActions:saveLabel	22a9a5ec-7160-5f49-a003-71b190bae908
+Property	appAntiSpam:scoreThreshold	515bd229-dc89-3877-4a07-e6a0a2244cf4
+Property	appAntiSpam:service	954142d9-a1c6-0243-5157-511ba8a98be4
+Property	appAntiSpam:siteKey	e127a515-2324-4533-0726-8a67f3971fa7
+Property	appAntiSpam:size	c737933a-6fbb-fdeb-60c2-a4144b5aaaf3
+Property	appAntiSpam:theme	26e2059a-0cbf-8963-ff77-8176efb30b6b
+Property	appAttachments:allowedTypes	75165c0b-7732-408b-80a3-c0e3c68de883
+Property	appAttachments:heading	40fdc089-dac9-4a16-9ef0-5a404d11b073
+Property	appAttachments:helpText	4ec085d9-f869-4b4d-a15f-a22cd245c95d
+Property	appAttachments:maxSize	a827233b-d06d-4cfc-b7f5-9a77422d8e4a
+Property	appAttachments:ownerKey	d4b61ef5-a5c7-4ff3-8198-480fcdcec6fd
+Property	appAttachments:ownerResource	22935bd5-9c74-4e35-9712-f058b3d32a8d
+Property	appAttachments:purposes	22c64181-af14-40c1-8fa9-23ceb876a217
+Property	appAttachments:readOnly	e5b749d6-660d-4b9d-a809-430f6616dc58
+Property	appCheckbox:defaultValue	10ce33ea-8a4b-6169-e814-a674b21ecc23
+Property	appCheckbox:field	7ce3ccfb-6076-a32a-9ec9-8fec887f8623
+Property	appCheckbox:helpText	75785084-8753-2273-a1c3-47150660fa61
+Property	appCheckbox:hidden	f9e6f8dd-e6e7-4b29-848c-b07768841c09
+Property	appCheckbox:label	2f205691-95aa-3583-5ddc-bf07c4b5881d
+Property	appCheckbox:placeholder	fd37dc81-6a9f-1228-c363-f4853426868e
+Property	appCheckbox:readOnly	21e91822-774b-7be1-76e1-652280316762
+Property	appCheckbox:required	fabb24b3-0ed5-48de-6e45-6ff45a62abf5
+Property	appCheckbox:width	8363be4a-da8e-f8bd-aa57-26ae92acc355
+Property	appColor:defaultValue	01f32884-3cbc-7c7d-46e1-bc52a1163681
+Property	appColor:field	36288801-e259-f885-3318-14c598f6aa40
+Property	appColor:helpText	783f4854-1731-e6fa-e0b2-f9d64fc2b874
+Property	appColor:hidden	23f32d2a-3be2-328b-da75-5572fb8c0a07
+Property	appColor:label	d205b876-c053-6ed3-65e1-6131a3bb8b59
+Property	appColor:placeholder	2e411086-8a90-b9a9-e508-02616f2a4a4c
+Property	appColor:readOnly	ca6495b6-7e64-0e07-ae9c-ddde8b67e56d
+Property	appColor:required	3bc57a2c-ae37-439e-4bfa-18cb4b6c0330
+Property	appColor:width	928b034a-70f9-88ea-f80a-1ad83d2d2e31
+Property	appColumnsSettings:split	cf58078b-3275-16dd-efdd-7fd87d6f6158
+Property	appCss:css	78250a20-1b0d-e673-4680-a2cbf1011630
+Property	appDate:defaultValue	54d8939e-37c6-fe07-aef2-c8a002c4c8ed
+Property	appDate:field	b3da6468-798b-a81e-5708-a8e68f18f0ae
+Property	appDate:helpText	7b234117-aff9-ccec-74d3-053edc276624
+Property	appDate:hidden	bccd4f0f-41d3-e6ba-ac4c-ce32a92a3900
+Property	appDate:label	e939d4a4-0190-f028-1b0b-49d30ed8e59b
+Property	appDate:placeholder	9865b64b-283f-b0bc-e026-f2734ba53817
+Property	appDate:readOnly	0802e294-4b02-274a-30a0-179102ef38ba
+Property	appDate:required	649ebf9e-c1c8-223a-bbbe-d771d07c4bbb
+Property	appDate:width	5eb3aaba-385f-dbb8-450d-e4d522768082
+Property	appDateTime:defaultValue	f8d085d6-43ff-669b-6842-e0b8a7d4bacd
+Property	appDateTime:field	fb03a2ce-3a9a-10b1-cbc2-a222ac659bbc
+Property	appDateTime:helpText	cb06bdd9-0761-85c1-529d-d19b2a2c143c
+Property	appDateTime:hidden	fc030d16-0c57-e256-4627-3cee47de6ac0
+Property	appDateTime:label	d9d47fe9-764d-f681-c445-6b9f5fae20bc
+Property	appDateTime:placeholder	cfd97302-2271-39c7-d68f-225c187df20c
+Property	appDateTime:readOnly	6a138c9b-a6a4-a28a-c94d-426feb498450
+Property	appDateTime:required	3bec4f07-d7c0-b3ca-c6b0-54b4f66481e2
+Property	appDateTime:width	07acc6ef-6dc5-e7ec-df19-99c5a09e5ad7
+Property	appDisplay:defaultValue	d89b9cda-1108-e06c-5915-72b8f23bc584
+Property	appDisplay:field	8e1d837e-4e15-6fdc-7970-811665ab56ee
+Property	appDisplay:helpText	47970705-70d9-2a6a-1fb5-28e7aaf26fdc
+Property	appDisplay:hidden	df4fe6c8-5773-0417-1ecd-e876e50c9112
+Property	appDisplay:label	68d463e8-5f0c-d8c5-4b9a-f99a0f55affa
+Property	appDisplay:linkTemplate	10035c33-8881-410b-ab5c-e2f95f73747a
+Property	appDisplay:placeholder	eb77e9bb-4404-d52e-8264-44df4fd2946d
+Property	appDisplay:readOnly	11aef03e-118f-90de-53a0-98dd80535435
+Property	appDisplay:required	9ea74882-9e97-a9ee-a788-4394f1636d2a
+Property	appDisplay:width	d9345d10-01fc-ae9f-47e9-16c4abe306c7
+Property	appFieldCondition:comparison	02a5cb61-8a79-0aef-60c9-05a4c3ca1cd5
+Property	appFieldCondition:field	43f4b369-2ea8-10bc-d145-5d99997be05a
+Property	appFieldCondition:literal	3d5af112-6521-c34a-d9bd-9771a564f750
+Property	appFieldCondition:otherField	883621f8-9cb8-93e5-528d-1a5ccff89c24
+Property	appFieldRule:action	10f4057b-14b4-d60e-b710-0bc4f1946cde
+Property	appFieldRule:conditions	ea8a0b91-2deb-b7cd-ab79-450670860b93
+Property	appFieldRule:field	1b9ac2cc-bed8-47f7-45ca-766d87fbd5ae
+Property	appFieldRule:match	e9b4634e-d1b9-afe6-dbed-119a5ed936d9
+Property	appFieldRule:message	49847310-9272-6bd5-0422-e4c58c2792fb
+Property	appFieldset:heading	93d53e1c-01a6-0827-dbbf-b0aa7e7c044d
+Property	appFieldset:helpText	2e9d35d0-f9a5-6da3-b168-4512baea87b1
+Property	appForm:fieldRules	2fe0f9ea-9416-a6d9-00c2-d558c055d2a0
+Property	appForm:formInterface	5dc7604f-6076-2e2e-dabd-1218b49a3f16
+Property	appForm:heading	d96db091-1f73-5010-3383-b3de0f2bfca3
+Property	appForm:labelPosition	8cecd78c-6eed-2194-e29e-6d58bf94472a
+Property	appForm:linkField	b848ecef-dc9c-4435-b4ca-ff4d73c8604c
+Property	appForm:paperReport	a0d3f966-38f3-f7f4-5bdb-774a158efab3
+Property	appForm:parentForm	1a8baa88-6955-5a8a-82f7-06147cb6f2bd
+Property	appForm:parentPage	009ca626-f102-a8e6-5084-01c1d4e71f5a
+Property	appForm:sidePanel	44a8f841-32fe-451f-b281-72c8eafc38bd
+Property	appFormInterface:keyParameter	e759c152-ce4a-79bd-575f-ef500ed83425
+Property	appFormInterface:resource	47235157-f7cd-7770-24f0-41bc5e12c47d
+Property	appFormInterface:returnPage	80d89832-9bf0-a5ba-747c-478b899e19fe
+Property	appFormInterface:returnWithKey	6b3a9d41-2c7e-4b88-9a5f-1e0d3f7c8a21
+Property	appFormInterface:viewOnly	8e0d0a5a-758c-a4d8-7185-e8bbd98125ac
+Property	appFormsContainer:forms	d4a33ae1-b60d-4e0f-bca3-03be57166a49
+Property	appHtml:html	fdbf06c6-4b2d-78a1-b860-afcc739db363
+Property	appNumber:defaultValue	003510ef-ee0e-a63f-da3c-9a33d2bae440
+Property	appNumber:field	103a439f-a381-ff88-65cc-9cc1201e30c2
+Property	appNumber:helpText	cbc29cb2-ee3d-b1ee-333b-ec57ee07d268
+Property	appNumber:hidden	341c0d92-d6e9-2851-83ab-d2193fb9a4b5
+Property	appNumber:label	bad80cec-5f6a-2f2b-d7e1-672bb6a3848a
+Property	appNumber:placeholder	1a94bfc1-7b9a-d2eb-a8ee-aa9be5e31c9a
+Property	appNumber:readOnly	b1387740-897f-0821-e6ff-5923b0c788b9
+Property	appNumber:required	502968fb-1d5e-c78f-abf6-3a34d939f0e9
+Property	appNumber:width	1dce2a4b-cfd0-1e54-aa5a-b5c8e4b64335
+Property	appRegion:heading	85b8aa7d-638a-cf68-a45f-3abec0f445be
+Property	appRegionSettings:collapsible	57d6232b-3ccd-1202-4bcd-94bc1392a56e
+Property	appReport:controls	0954fb3c-15cc-d35d-9f76-4889cdc0f985
+Property	appReport:createFormPage	208110f5-514e-43a4-8a09-ce394ef4225c
+Property	appReport:createLabel	4f9b59c4-7c60-f7bb-bad6-181360e1b749
+Property	appReport:createMemberGroups	02a8163a-ffbf-489b-92f1-3b4037b6290f
+Property	appReport:createUserGroups	c0c6b535-48d2-437d-a135-541ae0a33bc2
+Property	appReport:createVisibility	5fcb524b-496a-4b90-9f12-527f3137f783
+Property	appReport:dataSource	1a069450-57a1-438a-8df4-05b306dc9db8
+Property	appReport:editLabel	7932c1f0-389c-322d-660d-17c62fcb425b
+Property	appReport:emptyMessage	0129b7c0-1222-cfbb-1bdf-25e865d8d53c
+Property	appReport:formOnThisPage	f0037cf3-7bd6-421b-a7ee-6cc6b5eaedc5
+Property	appReport:formPage	381ab562-b57b-9625-7e88-db5871252e46
+Property	appReport:heading	c6378cd0-8a39-6291-bbce-735da612b79c
+Property	appReport:initialState	3dd8a5ef-c34f-d394-e745-6122b1e94259
+Property	appReport:keyColumn	cbf0edf3-2535-a50d-73f4-9b6ea9dc6c3c
+Property	appReport:keyParameter	5f2f3fa8-5996-17ac-1ea7-371e851a22fc
+Property	appReport:openMemberGroups	18ddcb85-b456-4d1a-8267-3471f131b770
+Property	appReport:openUserGroups	fd5755b7-e313-4fb1-a386-5e3f1b1f49ad
+Property	appReport:openVisibility	3af9825d-db6b-4aa2-a581-5253876fb239
+Property	appReport:pageSize	7fd14fed-3a9d-a624-5dbf-ef5fb17d918b
+Property	appReport:paperReport	19d44ea0-2fc1-9c96-2309-48b710df73a7
+Property	appRichText:text	ece23449-ba4a-839a-9b5e-9c5073766603
+Property	appSchedule:barsSource	7b757f6f-4e4e-4a89-bfdc-37eb63218e80
+Property	appSchedule:columns	f027fdea-4dc7-41bc-8222-11227b8f8cdb
+Property	appSchedule:daysAfter	8013c3b6-04c6-4dac-b874-d9017e9ab08a
+Property	appSchedule:daysBefore	5ae7fbe9-8238-4b79-accb-743d4d8448be
+Property	appSchedule:heading	e3b86e7f-086a-431b-b825-487abc28ec9e
+Property	appSchedule:helpText	463572bd-8f3d-4d71-bfbe-f7135d6d9106
+Property	appSchedule:hideEmptyRows	3f2c9a1e-7d4b-4c58-9e21-6b8f0a5d1c77
+Property	appSchedule:linkTemplate	8d885970-718d-4a21-ad86-281aa7a40877
+Property	appSchedule:rowsSource	1b3c74a0-1ede-4c2c-8b75-2a1df530b427
+Property	appScript:script	555a045e-0261-6d81-480c-578f23d815ec
+Property	appSelect:defaultValue	de81d512-4307-de70-2b7f-8a6acc1aa19e
+Property	appSelect:field	2a92536c-c54c-3486-afd5-2f10ebe42562
+Property	appSelect:helpText	e4224483-b1b2-4983-b246-788aac86f323
+Property	appSelect:hidden	b19133ac-90b8-8405-38f1-40b789e458ae
+Property	appSelect:label	42e83a47-3559-2c22-8b4e-fefd5f487b25
+Property	appSelect:listOfValues	54b19676-641b-bb53-4886-e7e03c9f60aa
+Property	appSelect:placeholder	7f0ab62a-1730-6096-b2cc-19040d76ee1f
+Property	appSelect:readOnly	77e329ca-a491-da41-d42b-a6d2c686b4c1
+Property	appSelect:required	f035d68d-02f8-b6ea-5e8d-99f6240ab514
+Property	appSelect:width	4541a326-4af1-9220-cda2-5af97abaedb8
+Property	appShuttle:defaultValue	4485a3e5-c281-45f9-467e-341690db1811
+Property	appShuttle:field	9b96adfc-7ec5-b7c5-bcf5-10fe888235ba
+Property	appShuttle:helpText	41c19bfa-84da-1db6-0650-664ee4655182
+Property	appShuttle:hidden	5024a6bb-dd34-90b1-5df8-838ded459f78
+Property	appShuttle:label	57d09834-056e-d037-ca00-a4d335dca429
+Property	appShuttle:listOfValues	981127de-f42b-c67e-d6ce-7e7999754a83
+Property	appShuttle:readOnly	624f05ca-3df5-c491-c3e0-3f4a4e7850bd
+Property	appShuttle:required	fd65ac1b-118f-1f75-f892-fa186f706ddd
+Property	appShuttle:width	016b6d53-2141-f5d2-5512-fc1778d4470a
+Property	appTabular:addLabel	e76cafc4-b668-45e1-9d23-b4e06b559843
+Property	appTabular:dataSource	b3842ac4-4496-42b5-b2d9-07996466a225
+Property	appTabular:emptyMessage	2673b7d5-452d-416f-b50b-4c7676b7ba2c
+Property	appTabular:fields	fe4ccf18-a1f8-4ba8-a4b7-db9c89fbf21a
+Property	appTabular:heading	8e6a3bd6-8b81-48ff-8ef2-d46c8cbe1738
+Property	appTabular:helpText	7ec7be89-f613-44c1-98f1-522ec7cb913b
+Property	appTabular:hideAdd	f980bc6e-5bbc-499c-8fef-f0b2626f7386
+Property	appTabular:hideDelete	a0a51571-144d-4b1c-ad9c-c4b3ed438489
+Property	appTabular:hideEdit	1d8be5fe-403d-4e58-94da-cc8a31a3e42f
+Property	appTabular:linkField	b7ccf292-7ba0-4b85-89ec-768c9d380358
+Property	appTabular:maxRows	94848b29-6d24-41ea-bea5-40825e6c7c05
+Property	appTabular:ownerKey	bc85fa4e-1a53-4e94-8d3b-e6bd48d52584
+Property	appTabular:ownerResource	bd02362f-c4d5-457c-bd2f-88e5f70aa8ae
+Property	appTabular:readOnly	2dac8917-9740-462f-a701-da36e327a91c
+Property	appTabular:saveLabel	0ce7d429-bf60-49a1-b0ee-18de1a431922
+Property	appText:defaultValue	77685c30-0d46-94ad-543c-49e073999488
+Property	appText:field	f8e57df7-7ccd-7522-b092-c829e7b8b31e
+Property	appText:helpText	3f83e088-d8cf-805c-5225-7b1a5e64bda5
+Property	appText:hidden	5d4d573c-bc86-77d3-299c-c6bc63351a29
+Property	appText:label	b728f8b7-479a-3068-8be4-af04a2d38109
+Property	appText:placeholder	8d5259b5-c332-c5ac-2130-bcbfd14ddbac
+Property	appText:readOnly	73207cc3-f921-1745-d67c-f8c4412d075f
+Property	appText:required	041223df-9c9f-e1d4-09c3-57a7ab7acff1
+Property	appText:width	0200d94c-fd18-5a34-562d-08ad0bfd1202
+Property	appTextArea:defaultValue	4f836e49-6d39-dcc6-0289-fe115a579ee6
+Property	appTextArea:field	f809bde8-6f4d-2c1f-42f4-3e52405ccb50
+Property	appTextArea:helpText	a0f985c0-5baa-984b-0d7b-59f4ad1ddeb7
+Property	appTextArea:hidden	228cdad3-1eaa-067b-9013-e40c3fd589b7
+Property	appTextArea:label	cba3f2e5-928f-930c-1a1d-c4f735ce202e
+Property	appTextArea:placeholder	1503c615-c687-fedb-40f7-8e81cd7102bb
+Property	appTextArea:readOnly	62a670b1-c673-4e8d-acba-47b762713e99
+Property	appTextArea:required	18be41d9-c344-aac4-af9c-b59f3d72514c
+Property	appTextArea:width	7d27800a-a04c-25ee-4fe3-3e7f7d12dc18
+Property	appTime:defaultValue	9266561f-23b7-cdbd-bc6f-63415113481c
+Property	appTime:field	758de1de-7367-3dae-f690-97c1307a038b
+Property	appTime:helpText	dd284fbb-6a18-2e6a-32b3-afeb8312e152
+Property	appTime:hidden	53301ab9-6516-56c6-79c5-ae553069624d
+Property	appTime:label	3f304316-a2e7-1740-0345-44bf80182945
+Property	appTime:placeholder	457fc27a-c049-dd0b-6875-ec6bd7488ef3
+Property	appTime:readOnly	f332e84d-1ae2-8d53-3498-b052ce0963d2
+Property	appTime:required	3f49ac97-e716-d4c7-cef1-1f4fafa9fbb3
+Property	appTime:width	2ae3e1e3-bccc-382e-59c1-2bef3c6ce283
+Property	listOfValues:access	23809770-9f6c-4ea1-934d-df4b477768bb
+Property	listOfValues:alias	cab9a535-65d0-09e4-04de-56bc689bd050
+Property	listOfValues:connection	4cb25ec8-5d8e-a6fb-d354-d9e72fc36bf8
+Property	listOfValues:dataSource	98802ace-309c-50ba-1f2f-350368f74bf4
+Property	listOfValues:displayColumn	cc591fa2-4f6b-e259-574c-d058eac5e642
+Property	listOfValues:maximumRows	835003db-8362-bc9d-28ac-b02c8370f868
+Property	listOfValues:sql	9bd1192d-8bbe-fcf5-a6d6-58e64d9c6cb0
+Property	listOfValues:valueColumn	fc73246a-b015-dd68-366c-90325466c17d
+Property	paperReport:culture	1ec6d1fb-ef81-1408-cd62-cabe347126c0
+Property	paperReport:dataSource	b1ac796e-69ab-69a5-7393-93ff3522b0e9
+Property	paperReport:fileName	a727af7f-41d6-6407-b4f0-3858660c538f
+Property	paperReport:maximumRows	168d8555-f0d5-4fd9-2d02-112f40856ff0
+Property	paperReport:pageOptions	e686330e-6e99-200d-9093-ee87a72645e3
+Property	paperReport:parameters	57076e7a-822b-c4ee-c511-a5f6c99b7788
+Property	reportDefinition:access	9fea51a7-f506-419e-9566-cf202dc1244e
+Property	reportDefinition:accessGroups	20fac08c-b41f-49b3-abdf-3cefd9c6bad8
+Property	reportDefinition:alias	c5cfd25d-b212-897e-2d72-a2aad4da2c60
+Property	reportDefinition:connection	9573cae2-eeab-def2-fc83-9c21e7dcabe7
+Property	reportDefinition:controls	83ebedd3-8a1a-4898-bf96-2eb8535ff7f2
+Property	reportDefinition:dataSource	fa324239-6740-9f12-4860-0a8483d5270c
+Property	reportDefinition:defaultPageSize	fd2e5f2e-04e7-c284-ca44-d61d0b40c373
+Property	reportDefinition:maxPageSize	bcc3c320-1ad0-32d4-05b3-7dd7ee4bf1f3
+Property	reportDefinition:options	17e265c1-cf0a-1371-98af-524867739e71
+Property	reportDefinition:sql	1db3ba24-c11f-1001-21ff-c765b008b50e
+Property	reportDefinition:title	5e5bd76f-28cf-9c5d-09c9-c7cba8850150
+Property	sqlDataSource:access	455d7c77-32dd-46e3-a61b-af728e859742
+Property	sqlDataSource:alias	1cebeb2b-0047-96c5-33df-5324b116c2d6
+Property	sqlDataSource:allowAnonymousWrites	ba2be6fb-f091-47e2-a1c7-5cc0e72169cf
+Property	sqlDataSource:allowDelete	76940278-9459-3b59-3559-ebfa16f99136
+Property	sqlDataSource:allowInsert	38f78d36-5610-3fd5-20c9-89e0a69c77f8
+Property	sqlDataSource:allowUpdate	ef28d569-653d-9285-f5eb-caef8905559e
+Property	sqlDataSource:auditColumns	1e459bb9-30ad-f759-e6e3-9678db20862c
+Property	sqlDataSource:concurrencyMode	5a260e17-d693-4848-9b63-20e9601290cd
+Property	sqlDataSource:connection	48291e6c-8a51-26c2-87df-aa8929694d6a
+Property	sqlDataSource:customStatements	b5e2dd62-b6d6-6dcc-5ae3-7ff25ae561da
+Property	sqlDataSource:dataSourceTest	53e21412-a5ee-4e43-bd62-6d1d2966587e
+Property	sqlDataSource:dateTimeMode	ea2d0b25-1d67-4741-84ac-b82e124a1c25
+Property	sqlDataSource:handler	6842f052-16ea-43a7-aaf3-ec75cff71f04
+Property	sqlDataSource:insertDefaults	123b5bbd-12c4-160a-3f98-7dd959a29b0b
+Property	sqlDataSource:keyColumns	c020e8e9-5115-5e8b-9502-84de6e2ff4f4
+Property	sqlDataSource:keySequences	74395163-846e-45b6-b88d-251e84f12be0
+Property	sqlDataSource:mapping	03c01bc0-4716-6ccf-d925-f334fe9b124a
+Property	sqlDataSource:readGroups	f448e697-3f4b-0247-2a5f-a3206ceb0062
+Property	sqlDataSource:rowRestriction	cf024383-f802-82e3-74e3-5621c6493af4
+Property	sqlDataSource:source	fdbc1a5a-d332-cad9-89ff-ce1631851f23
+Property	sqlDataSource:writeGroups	ccc3c297-dd33-1e93-9c9b-b19864306562

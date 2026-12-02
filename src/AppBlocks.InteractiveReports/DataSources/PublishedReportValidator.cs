@@ -1,9 +1,9 @@
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
 
-namespace AppBlocks.InteractiveReports.DataSources;
+namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
 public sealed class PublishedReportValidator(PublishedReportCatalog catalog, IBackOfficeSecurityAccessor? security = null, ApplicationAccessPolicy? access = null)
     : INotificationAsyncHandler<ContentPublishingNotification>

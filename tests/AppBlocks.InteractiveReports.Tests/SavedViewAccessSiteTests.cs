@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>A saved view shows its report's rows, so reading, changing or deleting one asks whether the caller may read the report now.</summary>
 [Collection("Standalone Umbraco")]
@@ -22,7 +22,7 @@ public sealed class SavedViewAccessSiteTests
             var contents = services.GetRequiredService<IContentService>();
             var root = contents.GetRootContent().Single(c => c.ContentType.Alias == "dataSources");
             var node = contents.Create(Report, root.Id, DataSources.PublishedReportCatalog.ReportAlias);
-            node.SetValue("alias", Report); node.SetValue("connection", AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
+            node.SetValue("alias", Report); node.SetValue("connection", AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
             node.SetValue("sql", "SELECT id, title FROM PUBLIC_ROWS");
             node.SetValue("access", DataSources.PublishedReportCatalog.SpecificGroups); node.SetValue("accessGroups", writers.Key.ToString());
             Assert.True(contents.Save(node).Success);

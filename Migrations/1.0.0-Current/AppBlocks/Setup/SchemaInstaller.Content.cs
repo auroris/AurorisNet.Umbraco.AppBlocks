@@ -1,4 +1,4 @@
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 public sealed partial class SchemaInstaller
 {

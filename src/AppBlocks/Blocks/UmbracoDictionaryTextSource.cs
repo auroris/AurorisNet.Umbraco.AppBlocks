@@ -1,6 +1,6 @@
 using Umbraco.Cms.Core.Dictionary;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// The blocks' texts from the site's Umbraco dictionary: the children of the item whose key is <c>AppBlocks</c>, in the request's

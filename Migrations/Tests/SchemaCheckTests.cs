@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Databases;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The schema listing and the script checks AppBlocks.Testing gives an application's tests.</summary>
 public sealed class SchemaCheckTests
@@ -217,20 +217,40 @@ public sealed class SchemaCheckTests
     }
 
     private static string MigrationRoot([System.Runtime.CompilerServices.CallerFilePath] string source = "")
-        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "../../Migrations"));
+        => ReleaseCheck.FindMigrations(source);
+
+    [Fact]
+    public void Baseline_lists_each_difference_and_ignores_text_line_endings()
+    {
+        var root = Folder(("1.0.0-Base/install.sql", "one\r\ntwo"), ("1.0.0-Current/install.sql", "one\ntwo"),
+            ("1.0.0-Base/removed.config", "removed"), ("1.0.0-Current/added.config", "added"),
+            ("1.0.0-Base/changed.cs", "old"), ("1.0.0-Current/changed.cs", "new"),
+            ("1.0.0-Base/template.pdf", "\r\n"), ("1.0.0-Current/template.pdf", "\n"));
+        try
+        {
+            var message = Assert.Throws<SchemaCheckException>(() => ReleaseCheck.CheckBaseline(root)).Message;
+            Assert.Contains("Only in Base: removed.config", message);
+            Assert.Contains("Only in Current: added.config", message);
+            Assert.Contains("Changed: changed.cs", message);
+            Assert.Contains("Changed: template.pdf", message);
+            Assert.DoesNotContain("install.sql", message);
+            Assert.Contains($"robocopy '{Path.Combine(root, "1.0.0-Current")}' '{Path.Combine(root, "1.0.0-Base")}' /MIR", message);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 
     private const string AttachmentTables = "AppBlocks attachment tables\nThe scripts in the selected installation snapshot under AppBlocks/Attachments/Schema, which the upload store ensures on its connection.";
 
     private static string AttachmentListing(string dialect)
-        => Path.Combine(ReleaseCheck.Snapshot(MigrationRoot(), typeof(AppBlocks.Attachments.AttachmentStore).Assembly), "AppBlocks", "Attachments", "Schema", "current", dialect + ".txt");
+        => Path.Combine(ReleaseCheck.Snapshot(MigrationRoot(), typeof(AurorisNet.AppBlocks.Attachments.AttachmentStore).Assembly), "AppBlocks", "Attachments", "Schema", "current", dialect + ".txt");
 
     [Fact]
     public void The_attachment_scripts_make_the_listed_tables_on_sqlite()
-        => SchemaCheck.Sqlite(AppBlocks.Attachments.AttachmentStore.Schema, AttachmentListing("sqlite"), AttachmentTables);
+        => SchemaCheck.Sqlite(AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema, AttachmentListing("sqlite"), AttachmentTables);
 
     [LocalDbFact]
     public void The_attachment_scripts_make_the_listed_tables_on_sql_server()
-        => SchemaCheck.SqlServer(AppBlocks.Attachments.AttachmentStore.Schema, @"Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Connect Timeout=90;TrustServerCertificate=true",
+        => SchemaCheck.SqlServer(AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema, @"Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Connect Timeout=90;TrustServerCertificate=true",
             AttachmentListing("sqlserver"), AttachmentTables);
 
     [Fact]
@@ -256,7 +276,7 @@ public sealed class SchemaCheckTests
     /// <summary>A new temporary folder holding the given files, by path relative to it.</summary>
     private static string Folder(params (string Path, string Content)[] files)
     {
-        var root = Directory.CreateTempSubdirectory("schema-check-test-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("schema-check-test-").FullName;
         foreach (var (path, content) in files)
         {
             var target = Path.Combine(root, path);

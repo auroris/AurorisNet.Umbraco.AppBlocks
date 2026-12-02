@@ -4,10 +4,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Forms;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class FormsTests
 {

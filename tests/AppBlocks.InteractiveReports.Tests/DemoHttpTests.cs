@@ -5,20 +5,21 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
-using AppBlocks.Blocks;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
+[Trait("Category", "Site")]
 public sealed class DemoHttpTests
 {
-    public static bool DemoIsConfigured => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("APPBLOCKS_DEMO_SETTINGS"));
-    private static Guid Key(string name) => AppBlockSchema.Key("standalone-demo:" + name);
+    private static Guid Key(string name) => BlockDefinitionKeys.Key("standalone-demo:" + name);
     private static Uri Address => new(Environment.GetEnvironmentVariable("APPBLOCKS_DEMO_URL") ?? "http://localhost:5079");
 
-    [Fact(Skip = "Start the seeded demo and set APPBLOCKS_DEMO_SETTINGS to its ignored local settings file.", SkipUnless = nameof(DemoIsConfigured))]
+    [Fact(Explicit = true)]
     public async Task Native_blocks_work_on_arbitrary_page_properties_with_block_owned_reports_and_page_authorization()
     {
+        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("APPBLOCKS_DEMO_SETTINGS")), "Start the seeded demo and set APPBLOCKS_DEMO_SETTINGS to its local settings file.");
         Assert.True(Address.IsLoopback, "The demo acceptance test only runs against a local site.");
         using var anonymous = new HttpClient { BaseAddress = Address };
         var html = await anonymous.GetStringAsync("/a-normal-content-page/");

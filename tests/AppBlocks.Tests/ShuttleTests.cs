@@ -1,14 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class ShuttleTests
@@ -41,10 +41,10 @@ public sealed class ShuttleTests
     [Fact]
     public void Shuttle_requires_a_text_field_with_choices_or_a_list()
     {
-        Assert.True(AppBlocksValidator.Compatible(AppBlockSchema.ShuttleAlias, new("x", "X", "text"), true));
-        Assert.True(AppBlocksValidator.Compatible(AppBlockSchema.ShuttleAlias, new("x", "X", "text", Choices: [new("a", "A")])));
-        Assert.False(AppBlocksValidator.Compatible(AppBlockSchema.ShuttleAlias, new("x", "X", "number"), true));
-        Assert.False(AppBlocksValidator.Compatible(AppBlockSchema.ShuttleAlias, new("x", "X", "text")));
+        Assert.True(AppBlocksValidator.Compatible(BlockDefinitionKeys.ShuttleAlias, new("x", "X", "text"), true));
+        Assert.True(AppBlocksValidator.Compatible(BlockDefinitionKeys.ShuttleAlias, new("x", "X", "text", Choices: [new("a", "A")])));
+        Assert.False(AppBlocksValidator.Compatible(BlockDefinitionKeys.ShuttleAlias, new("x", "X", "number"), true));
+        Assert.False(AppBlocksValidator.Compatible(BlockDefinitionKeys.ShuttleAlias, new("x", "X", "text")));
         Assert.Throws<ArgumentException>(() => ShuttleValue.Serialize(["a", "a"]));
         Assert.Throws<ArgumentException>(() => ShuttleValue.Serialize(["a\nb"]));
     }
@@ -70,8 +70,8 @@ public sealed class ShuttleTests
             Assert.True(contents.Save(list).Success);
             Assert.True(contents.Publish(list, ["*"]).Success);
             var blocks = BlockPages.Empty();
-            var items = BlockPages.Add(blocks, AppBlockSchema.ShuttleAlias, ("field", "items"), ("required", "1"), ("defaultValue", "b,a"));
-            var orders = BlockPages.Add(blocks, AppBlockSchema.ShuttleAlias, ("field", "orders"), ("listOfValues", "shuttle.orders"));
+            var items = BlockPages.Add(blocks, BlockDefinitionKeys.ShuttleAlias, ("field", "items"), ("required", "1"), ("defaultValue", "b,a"));
+            var orders = BlockPages.Add(blocks, BlockDefinitionKeys.ShuttleAlias, ("field", "orders"), ("listOfValues", "shuttle.orders"));
             var form = BlockPages.FormBlock(blocks, resource.Alias, [items, orders], []);
             formKey = Guid.Parse(form["contentKey"]!.GetValue<string>());
             BlockPages.Layout(blocks).Add(form);

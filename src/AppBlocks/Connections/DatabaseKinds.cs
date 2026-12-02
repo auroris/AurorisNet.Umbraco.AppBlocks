@@ -2,7 +2,7 @@ using System.Data.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 /// <summary>
 /// Every name a database kind goes by, and the conversions between them: the provider name that connections.json, configuration and

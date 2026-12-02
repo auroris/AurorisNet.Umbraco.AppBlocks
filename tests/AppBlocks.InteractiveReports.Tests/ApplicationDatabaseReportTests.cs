@@ -1,6 +1,7 @@
-using AppBlocks.Connections;
-using AppBlocks.Databases;
-using AppBlocks.InteractiveReports.Connections;
+using AurorisNet.AppBlocks.Testing;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.InteractiveReports.Connections;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.Model;
@@ -12,13 +13,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>The report engine opens an application database through its own factory; the schema comes with it.</summary>
 public sealed class ApplicationDatabaseReportTests : IDisposable
 {
     private const string Name = "InnDb";
-    private readonly string root = Directory.CreateTempSubdirectory("appblocks-app-db-report-").FullName;
+    private readonly string root = SiteDiagnostics.CreateTempSubdirectory("appblocks-app-db-report-").FullName;
     private readonly List<ServiceProvider> providers = [];
     private int steps;
 

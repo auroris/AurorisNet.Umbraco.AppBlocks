@@ -1,6 +1,6 @@
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 /// <summary>Where a feature's tables stand, as the setup screen shows it.</summary>
 public static class DatabaseFeatureState
@@ -25,7 +25,7 @@ public sealed record DatabaseFeatureTable(string Name, string State, bool Requir
 
 /// <summary>One feature's database standing for an administrator. It carries names and SQL only, never a connection string.</summary>
 /// <param name="Connection">The connection's name as the Connections tab shows it.</param>
-/// <param name="Provider">The database type, as <see cref="ConnectionInfo.Provider"/> gives it.</param>
+/// <param name="Provider">The database type, as <see cref="Connections.ConnectionInfo.Provider"/> gives it.</param>
 /// <param name="Lost">What stops working without the tables, and what keeps working.</param>
 /// <param name="GrantText">How to let AppBlocks create the tables itself.</param>
 /// <param name="GrantSql">The statements to run for that, when the database type has them.</param>
@@ -70,7 +70,7 @@ public static class DatabaseSetupGuide
     /// <summary>The feature's state and summary from what the inspection found.</summary>
     public static (string State, string Summary) Standing(DatabaseInspection inspection, IEnumerable<string> required, bool autoCreate = true)
     {
-        if (!inspection.Reachable) return (DatabaseFeatureState.Unreachable, "AppBlocks could not connect to this database. Check the connection on the Connections tab, then refresh.");
+        if (!inspection.Reachable) return (DatabaseFeatureState.Unreachable, ("AppBlocks could not connect to this database. Check the connection on the Connections tab, then refresh. " + inspection.ProviderError).TrimEnd());
         var states = required.Select(inspection.StateOf).ToArray();
         if (states.All(state => state == InspectedTableState.Ready)) return (DatabaseFeatureState.Ready, "The tables are in place and this account can use them.");
         if (states.Contains(InspectedTableState.NoAccess)) return (DatabaseFeatureState.Action, "The tables exist, but this account is not allowed to read and write them.");

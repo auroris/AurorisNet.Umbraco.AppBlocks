@@ -1,16 +1,17 @@
 using System.Text.Json;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Setup;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Manifest;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Manifest;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// Publishes element-type key-to-alias mappings for backoffice nested block previews, so plugins and host
 /// packages can register nested previews by element alias instead of hardcoding element-type GUIDs in JavaScript.
 /// </summary>
-internal sealed class BlockTypeAliasesManifest(IEnumerable<AppBlocksSchema> schemas, IContentTypeService contentTypes)
+internal sealed class BlockTypeAliasesManifest(IEnumerable<PackageDefinitions> schemas, IContentTypeService contentTypes, IRuntimeState runtime)
     : IPackageManifestReader
 {
     public Task<IEnumerable<PackageManifest>> ReadPackageManifestsAsync()
@@ -24,7 +25,8 @@ internal sealed class BlockTypeAliasesManifest(IEnumerable<AppBlocksSchema> sche
             if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(alias))
                 aliases[key] = alias;
         }
-        foreach (var type in contentTypes.GetAll())
+        // The installer renders the backoffice import map before a database is configured.
+        foreach (var type in runtime.Level == RuntimeLevel.Run ? contentTypes.GetAll() : [])
         {
             if (type.IsElement && !string.IsNullOrWhiteSpace(type.Alias))
                 aliases[type.Key.ToString()] = type.Alias;

@@ -2,7 +2,7 @@ using System.Data.Common;
 using System.Text;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 public static partial class ApplicationDatabase
 {
@@ -42,7 +42,11 @@ public static partial class ApplicationDatabase
         {
             if (applied.TryGetValue(HistoryKey(schema, release), out var hash)
                 && hash != ReleaseHash(release.Schema.Scripts(dialect), release.Schema.Migrations(dialect)))
+            {
+                if (plan.IsFirstRelease)
+                    throw new ApplicationSchemaException($"{schema.Name} installer {release.Folder} has changed since it ran. Before the first release, test the updated snapshots on a fresh development database. For a shipped installer, restore the released scripts and add a transition in the next release.");
                 throw new ApplicationSchemaException($"{schema.Name} migration {release.Folder} has changed since it ran. Restore its released scripts and put the change in a new transition.");
+            }
         }
 
         foreach (var step in plan.Transitions.Where(step => step.Version > position))
@@ -77,6 +81,7 @@ public static partial class ApplicationDatabase
     private static async Task<int> ExecuteReleaseAsync(DbConnection connection, DbTransaction transaction, ApplicationSchema schema,
         ReleasePlan.Release release, string dialect, Dictionary<string, string>? legacy, bool sync, CancellationToken ct)
     {
+        release.Schema.CheckDialect(dialect);
         var scripts = release.Schema.Scripts(dialect);
         var migrations = release.Schema.Migrations(dialect);
         if (release.Snapshot && scripts.Count + migrations.Count == 0)

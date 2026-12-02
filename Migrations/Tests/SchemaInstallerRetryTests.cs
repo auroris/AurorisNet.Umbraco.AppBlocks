@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +12,7 @@ using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>An installation that fails part way, on a real site: nothing of it stays, and trying again works, in the same process and in a new one.</summary>
 [Collection("Standalone Umbraco")]
@@ -77,7 +77,7 @@ public sealed class SchemaInstallerRetryTests
     [Fact]
     public async Task A_retry_in_a_new_process_installs_everything_over_what_the_failed_one_left()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-retry-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-retry-").FullName;
         try
         {
             await RunStageAsync("fail", root);
@@ -86,11 +86,11 @@ public sealed class SchemaInstallerRetryTests
         finally { try { Directory.Delete(root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task Retry_stage_in_its_own_process()
     {
         var stage = Environment.GetEnvironmentVariable(StageVariable);
-        Assert.SkipWhen(stage is null, "Run only as a stage of A_retry_in_a_new_process_installs_everything_over_what_the_failed_one_left.");
+        Assert.True(stage is "fail" or "retry", "The parent retry test must supply the stage.");
         var root = Environment.GetEnvironmentVariable(RootVariable)!;
         if (stage == "fail")
         {
@@ -118,9 +118,14 @@ public sealed class SchemaInstallerRetryTests
     {
         var runner = Path.ChangeExtension(typeof(SchemaInstallerRetryTests).Assembly.Location, OperatingSystem.IsWindows() ? ".exe" : null);
         var start = new ProcessStartInfo(runner) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
-        start.ArgumentList.Add("-method");
-        start.ArgumentList.Add("*" + nameof(Retry_stage_in_its_own_process));
-        start.ArgumentList.Add("-noLogo");
+        start.ArgumentList.Add("--filter-method");
+        start.ArgumentList.Add(typeof(SchemaInstallerRetryTests).FullName + "." + nameof(Retry_stage_in_its_own_process));
+        start.ArgumentList.Add("--explicit");
+        start.ArgumentList.Add("only");
+        start.ArgumentList.Add("--minimum-expected-tests");
+        start.ArgumentList.Add("1");
+        start.ArgumentList.Add("--fail-skips");
+        start.ArgumentList.Add("on");
         start.Environment[StageVariable] = stage;
         start.Environment[RootVariable] = root;
         using var process = Process.Start(start)!;
@@ -129,10 +134,10 @@ public sealed class SchemaInstallerRetryTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         await process.WaitForExitAsync(timeout.Token);
         var text = await output + await errors;
-        Assert.True(process.ExitCode == 0 && text.Contains("Total: 1, Errors: 0, Failed: 0, Skipped: 0"), $"The {stage} stage: {text}");
+        Assert.True(process.ExitCode == 0, $"The {stage} stage: {text}");
     }
 
-    private static IEnumerable<AppBlocksSchema> Schemas(IServiceProvider services) => services.GetServices<AppBlocksSchema>().DistinctBy(schema => schema.Assembly);
+    private static IEnumerable<PackageDefinitions> Schemas(IServiceProvider services) => services.GetServices<PackageDefinitions>().DistinctBy(schema => schema.Assembly);
 
     private static async Task AssertNothingInstalledAsync(IServiceProvider services)
     {

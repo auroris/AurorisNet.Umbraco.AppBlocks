@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppBlocks.AntiSpam;
+namespace AurorisNet.AppBlocks.AntiSpam;
 
 /// <summary>
 /// A service that follows the shape Turnstile, reCAPTCHA and hCaptcha share: the secret and the token posted as a form to one

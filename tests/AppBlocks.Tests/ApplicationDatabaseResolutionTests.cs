@@ -1,5 +1,5 @@
-using AppBlocks.Connections;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
@@ -7,13 +7,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>An application database's schema belongs to its name, whichever source supplies its connection string.</summary>
 public sealed class ApplicationDatabaseResolutionTests : IDisposable
 {
     private const string Name = "InnDb";
-    private readonly string root = Directory.CreateTempSubdirectory("appblocks-app-db-").FullName;
+    private readonly string root = SiteDiagnostics.CreateTempSubdirectory("appblocks-app-db-").FullName;
     private readonly List<ServiceProvider> providers = [];
     private int steps;
 
@@ -83,7 +83,7 @@ public sealed class ApplicationDatabaseResolutionTests : IDisposable
         // As the setup screen and the readiness checks do, for the registered database and AppBlocks' own, and as its connection list does.
         foreach (var name in new[] { Name, ConnectionCatalog.ApplicationConnection })
             using (var connection = site.Catalog.Inspectable(name))
-                Assert.Equal(AppBlocks.Databases.InspectedTableState.Missing, (await AppBlocks.Databases.DatabaseInspector.InspectAsync(connection, ["THINGS"], false, default)).StateOf("THINGS"));
+                Assert.Equal(AurorisNet.AppBlocks.Databases.InspectedTableState.Missing, (await AurorisNet.AppBlocks.Databases.DatabaseInspector.InspectAsync(connection, ["THINGS"], false, default)).StateOf("THINGS"));
         Assert.Contains(site.Catalog.List(), connection => connection.Name == Name);
         Assert.False(Directory.Exists(folder));
         Open(site.Connections);

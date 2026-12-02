@@ -1,11 +1,11 @@
-using AppBlocks.Blocks;
-using AppBlocks.Testing;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The listing of a site's content that an application's tests keep under source control, and the check that compares it.</summary>
 [Collection("Standalone Umbraco")]
@@ -18,7 +18,7 @@ public sealed class ContentListingTests
         using var scope = site.CreateScope();
         var services = scope.ServiceProvider;
         var contents = services.GetRequiredService<IContentService>();
-        var home = contents.GetById(AppBlockSchema.Key("block-site:home"))!;
+        var home = contents.GetById(BlockDefinitionKeys.Key("block-site:home"))!;
 
         // A page an application might install: a script of several lines, and a form that returns to another page.
         var blocks = new AppBlockValues();
@@ -36,7 +36,7 @@ public sealed class ContentListingTests
 
         var listing = await ContentListing.OfAsync(services);
         Assert.Equal(listing, await ContentListing.OfAsync(services));
-        string Key(string id) => AppBlockSchema.Key("block:" + id).ToString();
+        string Key(string id) => BlockDefinitionKeys.Key("block:" + id).ToString();
         var expected = $$"""
             /Home/Listing sample
               key {{page.Key}}; type {{BlockSite.PageAlias}}; unpublished
@@ -73,7 +73,7 @@ public sealed class ContentListingTests
         Assert.Contains("/Home/Orders form", withoutSample);
 
         // The check writes the file when asked, passes while the site matches it, and says what changed when it does not.
-        var folder = Directory.CreateTempSubdirectory("appblocks-content-").FullName;
+        var folder = SiteDiagnostics.CreateTempSubdirectory("appblocks-content-").FullName;
         try
         {
             var file = Path.Combine(folder, "pages", "current.txt");

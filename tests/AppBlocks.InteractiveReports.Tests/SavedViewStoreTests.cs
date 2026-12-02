@@ -1,9 +1,10 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Data.Common;
-using AppBlocks.Connections;
-using AppBlocks.Databases;
-using AppBlocks.InteractiveReports.Connections;
-using AppBlocks.InteractiveReports.Reports;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.InteractiveReports.Connections;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.Tests;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Authorization;
 using InteractiveReport.Core.Execution;
@@ -20,9 +21,9 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// The store the report engine gets on an AppBlocks site, and the saved views' side of the setup screen. SQLite's read-only
@@ -36,7 +37,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_fresh_store_is_created_on_first_use_and_looking_first_creates_nothing()
     {
-        var root = Directory.CreateTempSubdirectory("saved-views-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName;
         var file = Path.Combine(root, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
 
@@ -56,7 +57,7 @@ public sealed class SavedViewStoreTests
     public async Task Without_the_table_reads_answer_as_an_empty_store_and_the_remedy_works_while_running()
     {
         // A file marked read-only: SQLite has no accounts, and this refuses both the DDL and every write.
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await Run(file, "CREATE TABLE OTHER (ID INTEGER)");
         File.SetAttributes(file, FileAttributes.ReadOnly);
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
@@ -89,7 +90,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_connection_opened_read_only_finds_the_table_but_keeps_saving_off()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False;Mode=ReadOnly", text => new SqliteConnection(text));
         await Run(file, (await site.Setup.ScriptAsync(default))!);
         Assert.False(await site.Store.ReadyAsync());
@@ -102,7 +103,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_table_that_stops_answering_reads_as_empty_and_is_looked_for_again()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
         Assert.True(await site.Store.ReadyAsync());
         await site.Store.Create(View());
@@ -114,7 +115,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_table_that_is_not_the_one_the_store_needs_reads_as_empty_and_is_logged_once()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await Run(file, "CREATE TABLE IR_SAVED_REPORTS (ID INTEGER)");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
         for (var i = 0; i < 3; i++) Assert.Empty(await site.Store.ListFamily("tasks"));
@@ -125,7 +126,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_literal_connection_string_in_the_settings_is_never_shown_and_looking_creates_nothing()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site("", _ => throw new InvalidOperationException(), dataSource: $"Data Source={file};Pooling=False");
         var status = await site.Setup.StatusAsync(default);
         Assert.Equal(DatabaseFeatureState.Automatic, status.State);
@@ -142,7 +143,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_replaced_store_is_the_sites_own_business()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
         var replaced = new SavedViewStore(new OtherStore(), site.Catalog, site.Connections, site.Provider.GetRequiredService<ILogger<SavedViewStore>>());
         Assert.True(await replaced.ReadyAsync());
@@ -157,7 +158,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_report_blocks_saved_views_answer_as_an_empty_store_for_someone_anonymous()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
         var block = ReportBlocks.Name(Guid.NewGuid(), Guid.NewGuid());
         var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
@@ -185,7 +186,7 @@ public sealed class SavedViewStoreTests
     [Fact]
     public async Task A_store_with_no_auto_create_is_told_apart_from_one_that_cannot()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
         await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text), autoCreate: false);
         var status = await site.Setup.StatusAsync(default);
         Assert.Equal(DatabaseFeatureState.Action, status.State);
@@ -419,7 +420,7 @@ public sealed class SavedViewStoreTests
 
     private static Fixture Site(string connectionString, Func<string, DbConnection> open, bool autoCreate = true, string? dataSource = null, TimeProvider? time = null)
     {
-        var root = Directory.CreateTempSubdirectory("saved-views-site-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("saved-views-site-").FullName;
         const string name = "ViewsDb";
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["AppBlocks:DataRoot"] = root,

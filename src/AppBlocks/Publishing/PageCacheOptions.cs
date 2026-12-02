@@ -1,4 +1,4 @@
-namespace AppBlocks.Publishing;
+namespace AurorisNet.AppBlocks.Publishing;
 
 /// <summary>Which website pages AppBlocks sends <c>no-store</c> and keeps out of the output cache.</summary>
 public enum NoStorePages

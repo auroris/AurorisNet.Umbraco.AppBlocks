@@ -1,13 +1,13 @@
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
-namespace AppBlocks.InteractiveReports.Blocks;
+namespace AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
 /// <summary>The report companion's naming and lookup of page-owned report blocks.</summary>
 public static class ReportBlocks
 {
-    public const string Alias = "appReport";
+    public const string Alias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppReport;
     public static string Name(Guid page, Guid block) => AppBlockContent.BlockName(page, block);
     public static string LocalPanelAnchors(IPublishedElement block, IPublishedContent page, string? culture)
     {

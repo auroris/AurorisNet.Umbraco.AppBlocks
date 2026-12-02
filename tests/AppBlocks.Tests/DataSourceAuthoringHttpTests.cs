@@ -4,9 +4,9 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Api;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Api;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -28,7 +28,7 @@ using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>The backoffice's Test button over a plain Umbraco site with only AppBlocks installed.</summary>
 [Collection("Standalone Umbraco")]
@@ -37,7 +37,7 @@ public sealed class DataSourceAuthoringHttpTests
     [Fact]
     public async Task Previews_and_code_editing_require_AppBlocks_administration_and_Umbraco_permissions()
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-authoring-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-authoring-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
             ApplicationName = typeof(DataSourceAuthoringHttpTests).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
@@ -45,7 +45,7 @@ public sealed class DataSourceAuthoringHttpTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
             ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
@@ -63,6 +63,7 @@ public sealed class DataSourceAuthoringHttpTests
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
         await using var app = builder.Build();
         try
@@ -131,7 +132,7 @@ public sealed class DataSourceAuthoringHttpTests
                         }
                     }
             }
-            using var anonymous = new HttpClient { BaseAddress = address };
+            using var anonymous = SiteDiagnostics.CreateClient(address);
             await ExpectPreviews(anonymous, HttpStatusCode.Unauthorized);
 
             var users = scope.ServiceProvider.GetRequiredService<IUserService>();
@@ -270,7 +271,7 @@ public sealed class DataSourceAuthoringHttpTests
 
     private static async Task<HttpClient> SignInAsync(Uri address, string username, string password)
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = address };
+        var client = SiteDiagnostics.CreateClient(address, new HttpClientHandler { AllowAutoRedirect = false });
         const string security = "/umbraco/management/api/v1/security/back-office";
         using var login = await client.PostAsJsonAsync(security + "/login", new { username, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
@@ -292,5 +293,6 @@ public sealed class DataSourceAuthoringHttpTests
     }
 }
 
+[Trait("Category", "Site")]
 [CollectionDefinition("Standalone Umbraco", DisableParallelization = true)]
 public sealed class StandaloneUmbracoCollection;

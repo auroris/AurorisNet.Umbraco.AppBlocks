@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
-using AppBlocks.Api;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Api;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
@@ -9,7 +9,7 @@ using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Who publishes and who last wrote the node, for <see cref="PublishAuthorizationMatrixTests"/>.</summary>
 public enum Publisher

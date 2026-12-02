@@ -1,10 +1,10 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Reflection;
-using AppBlocks.Connections;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// A data source's backing class: application code an editor picks on a <c>sqlDataSource</c> node by its <see cref="Alias"/>,

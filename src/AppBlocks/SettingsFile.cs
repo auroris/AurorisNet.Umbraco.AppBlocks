@@ -1,4 +1,4 @@
-namespace AppBlocks;
+namespace AurorisNet.AppBlocks;
 
 /// <summary>
 /// A settings file under App_Data, such as connections.json, parsed once per version of the file. The parsed value is kept with the

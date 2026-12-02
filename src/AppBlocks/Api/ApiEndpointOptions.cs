@@ -1,4 +1,4 @@
-namespace AppBlocks.Api;
+namespace AurorisNet.AppBlocks.Api;
 
 /// <summary>The <c>AppBlocks:ApiEndpoints</c> configuration section: limits on the routes editors give API endpoints.</summary>
 public sealed class ApiEndpointOptions

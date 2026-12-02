@@ -2,7 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Text;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>The bind variables editor SQL may use: facts about the signed-in account, the clock, request parameters, field values and application values, each bound as a parameter.</summary>
 public enum BindVariableKind
@@ -249,9 +249,9 @@ internal sealed class SqlTemplate
             if (variable.Kind == BindVariableKind.UserGroups)
             {
                 var names = value(variable) as IReadOnlyList<string> ?? [];
-                text.Append(names.Count == 0 ? "NULL" : string.Join(", ", names.Select(name => parameters.Add(name))));
+                text.Append(names.Count == 0 ? "NULL" : string.Join(", ", names.Select(name => parameters.Add(name, variable))));
             }
-            else text.Append(parameters.Add(value(variable)));
+            else text.Append(parameters.Add(value(variable), variable));
         }
         return text.ToString();
     }
@@ -350,19 +350,23 @@ internal sealed record UntypedText(string Value);
 /// literals, request values and the signed-in person's facts alike. Bounded below SQL Server's 2100.
 /// </summary>
 /// <param name="commandTimeout">The command's timeout in seconds (<see cref="DataSourceOptions.CommandTimeoutSeconds"/>).</param>
-internal sealed class SqlParameters(SqlDialect dialect, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds)
+internal sealed class SqlParameters(SqlDialect dialect, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds, SqlPreviewTrace? trace = null)
 {
     public const int Max = 2000;
     private readonly List<(string Name, object? Value)> values = [];
 
     internal IReadOnlyList<(string Name, object? Value)> Bindings => values;
 
-    public string Add(object? value)
+    private readonly List<string>? bindingNames = trace is null ? null : [];
+
+    public string Add(object? value, BindVariable? variable = null)
     {
         if (values.Count >= Max) throw new DataSourceException($"A data source statement may bind at most {Max} values.");
         var name = "ds" + values.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         values.Add((name, value));
-        return dialect.Marker(name);
+        var marker = dialect.Marker(name);
+        if (variable is { } source) bindingNames?.Add($"{marker} = {source}");
+        return marker;
     }
 
     public DbCommand Command(DbConnection connection, DbTransaction? transaction, string text)
@@ -370,6 +374,7 @@ internal sealed class SqlParameters(SqlDialect dialect, int commandTimeout = Dat
         var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = text;
+        if (trace is not null) trace.Statement = [$"{dialect.Kind}: {text}", .. bindingNames!];
         command.CommandTimeout = commandTimeout;
         dialect.ConfigureCommand(command);
         foreach (var (name, value) in values)

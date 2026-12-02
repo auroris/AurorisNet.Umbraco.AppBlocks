@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Configuration;
-using AppBlocks.DataSources;
-using AppBlocks.Schedules;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Schedules;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The Schedule block's layout apart from a site: the lane packing, the window from the address or the settings, the

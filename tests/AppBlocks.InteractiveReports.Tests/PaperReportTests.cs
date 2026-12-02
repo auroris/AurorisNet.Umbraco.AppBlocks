@@ -1,7 +1,7 @@
 using InteractiveReport.Core.Model;
-using AppBlocks.InteractiveReports;
+using AurorisNet.AppBlocks.InteractiveReports;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class PaperReportTests
 {

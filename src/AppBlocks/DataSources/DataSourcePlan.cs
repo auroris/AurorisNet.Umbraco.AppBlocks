@@ -1,10 +1,10 @@
 using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
-using AppBlocks.Connections;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>A column of the row source as a form field: its alias and presentation, its rules, and the table column it writes.</summary>
 /// <param name="Column">The row source's name for it, which reads use.</param>
@@ -67,7 +67,7 @@ internal sealed class DataSourcePlan
     public IEnumerable<string> ReadColumns => Columns.Select(c => c.Column);
     public string From(SqlParameters parameters, Func<BindVariable, object?> value) => Dialect.From(Table, Query?.Render(parameters, value));
     /// <summary>The parameters of a new command of this plan, which also carry its timeout.</summary>
-    public SqlParameters Parameters() => new(Dialect, CommandTimeout);
+    public SqlParameters Parameters(SqlPreviewTrace? trace = null) => new(Dialect, CommandTimeout, trace);
     public bool IsAudit(PlanColumn column) => column == CreatedBy || column == CreatedAt || column == UpdatedBy || column == UpdatedAt;
 }
 
@@ -84,7 +84,7 @@ internal static class DataSourcePlanner
     /// <param name="warnings">Receives what publishing reports without refusing, such as a view written through or a statement that cannot be compiled.</param>
     /// <param name="commandTimeout">The timeout of the catalog reads and probes, and of every command the plan runs later.</param>
     public static DataSourcePlan? Build(DataSourceDefinition definition, SqlDialect dialect, DbConnection connection, ICollection<string> errors, bool compileStatements = false,
-        ICollection<string>? warnings = null, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds)
+        ICollection<string>? warnings = null, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds, SqlPreviewTrace? trace = null)
     {
         var start = errors.Count;
         var d = definition;
@@ -111,7 +111,7 @@ internal static class DataSourcePlanner
         IReadOnlyList<SourceColumn> probed;
         try
         {
-            var parameters = new SqlParameters(dialect, commandTimeout);
+            var parameters = new SqlParameters(dialect, commandTimeout, trace);
             probed = dialect.Probe(connection, dialect.ProbeText(dialect.From(table, query?.Render(parameters, Nothing))), parameters);
         }
         catch (DbException error) { errors.Add("The row source could not be read: " + error.Message); return null; }
@@ -123,7 +123,7 @@ internal static class DataSourcePlanner
         {
             try
             {
-                var parameters = new SqlParameters(dialect, commandTimeout);
+                var parameters = new SqlParameters(dialect, commandTimeout, trace);
                 var from = dialect.From(table, query?.Render(parameters, Nothing));
                 dialect.Probe(connection, dialect.ProbeText(from, restriction.Render(parameters, Nothing)), parameters);
             }
@@ -320,7 +320,7 @@ internal static class DataSourcePlanner
                 {
                     try { transaction = connection.BeginTransaction(); }
                     catch (Exception error) when (error is NotSupportedException or NotImplementedException) { }
-                    var parameters = new SqlParameters(dialect, commandTimeout);
+                    var parameters = new SqlParameters(dialect, commandTimeout, trace);
                     using var command = parameters.Command(connection, transaction, dialect.CompileOnly(single.Render(parameters, Nothing)));
                     dialect.ConfigureCompilation(command);
                     using var reader = command.ExecuteReader();

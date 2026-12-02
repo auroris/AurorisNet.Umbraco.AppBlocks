@@ -1,10 +1,10 @@
 using System.Data;
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 /// <summary>What a database says about one of a feature's tables.</summary>
 public enum InspectedTableState
@@ -26,6 +26,7 @@ public sealed record InspectedTable(string Name, InspectedTableState State);
 /// <param name="Schema">Where this account's unqualified names create tables, on the database types that say: SQL Server's default schema and PostgreSQL's current schema. Null there means it has none it can use.</param>
 public sealed record DatabaseInspection(bool Reachable, string? Account, bool? CanCreateTables, string? ServerVersion, IReadOnlyList<InspectedTable> Tables, string? Schema = null)
 {
+    public string? ProviderError { get; init; }
     public InspectedTableState StateOf(string table) => Tables.FirstOrDefault(t => t.Name.Equals(table, StringComparison.OrdinalIgnoreCase))?.State ?? InspectedTableState.Missing;
 }
 
@@ -64,7 +65,7 @@ public static class DatabaseInspector
         }
         catch (Exception error) when (!ct.IsCancellationRequested && error is DbException or InvalidOperationException or OperationCanceledException or TimeoutException)
         {
-            return new(false, null, null, null, tables.Select(table => new InspectedTable(table, InspectedTableState.Missing)).ToArray());
+            return new(false, null, null, null, tables.Select(table => new InspectedTable(table, InspectedTableState.Missing)).ToArray()) { ProviderError = DatabaseProviderError.Describe(error, connection.ConnectionString) };
         }
         var version = connection is SqliteConnection ? null : connection.ServerVersion;
         try
@@ -82,7 +83,7 @@ public static class DatabaseInspector
         // A database that opens and then stops answering says nothing about its tables.
         catch (Exception error) when (!ct.IsCancellationRequested && error is DbException or OperationCanceledException)
         {
-            return new(false, null, null, version, tables.Select(table => new InspectedTable(table, InspectedTableState.Missing)).ToArray());
+            return new(false, null, null, version, tables.Select(table => new InspectedTable(table, InspectedTableState.Missing)).ToArray()) { ProviderError = DatabaseProviderError.Describe(error, connection.ConnectionString) };
         }
     }
 
@@ -189,7 +190,7 @@ public static class DatabaseInspector
         string QuotePart(string part) => kind == DatabaseDialect.SqlServer
             ? $"[{part.Replace("]", "]]")}]"
             : $"\"{part.Replace("\"", "\"\"")}\"";
-        return AppBlocks.DataSources.TableName.Parse(table) is { } parsed
+        return AurorisNet.AppBlocks.DataSources.TableName.Parse(table) is { } parsed
             ? (parsed.Schema is { Length: > 0 } schema ? QuotePart(schema) + "." : "") + QuotePart(parsed.Name)
             : QuotePart(table);
     }

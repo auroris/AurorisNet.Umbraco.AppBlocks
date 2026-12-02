@@ -1,6 +1,6 @@
-using AppBlocks.Forms;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
 using System.Text.Json.Nodes;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Composing;
@@ -100,7 +100,7 @@ public sealed class CleanAttachmentSeed(IContentService contents) : INotificatio
         var key = DemoSeed.Key("files").ToString();
         if (forms["contentData"]!.AsArray().Any(block => block!["key"]!.GetValue<string>() == key)) return Task.CompletedTask;
         forms["contentData"]!.AsArray().Add(new JsonObject {
-            ["key"] = key, ["contentTypeKey"] = AppBlockSchema.Key("appAttachments").ToString(),
+            ["key"] = key, ["contentTypeKey"] = BlockDefinitionKeys.Key("appAttachments").ToString(),
             ["values"] = new JsonArray(new JsonObject { ["alias"] = "heading", ["value"] = "Task attachments", ["culture"] = null, ["segment"] = null }),
         });
         forms["expose"]!.AsArray().Add(new JsonObject { ["contentKey"] = key, ["culture"] = null, ["segment"] = null });

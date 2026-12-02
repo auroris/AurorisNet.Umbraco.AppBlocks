@@ -1,6 +1,6 @@
 using Umbraco.Cms.Infrastructure.BackgroundJobs;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
 /// Deletes expired pending uploads even when nobody visits an Attachments block. It first looks at the upload tables as the

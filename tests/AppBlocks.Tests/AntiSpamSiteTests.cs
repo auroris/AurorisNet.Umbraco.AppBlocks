@@ -4,12 +4,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using AppBlocks.AntiSpam;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.Logging;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The Anti-spam block on a real site with AppBlocks alone, through its HTTP endpoints. Stand-ins answer in place of the
@@ -108,8 +108,9 @@ public sealed class AntiSpamSiteTests
 
         // A pass reaches the class with the fields alone, and the token stops at the check.
         var key = Guid.NewGuid().ToString();
-        using (var passed = await Submit(visitor, HttpMethod.Post, Standin, form, new { name = "Pat" }, new Dictionary<string, object> { [StandInService.Field] = "good", ["topic"] = "Sales" }, key))
-            Assert.True(passed.StatusCode == HttpStatusCode.OK, await passed.Content.ReadAsStringAsync());
+        var client = new FormsClient(visitor, "", AntiSpamSite.StandInPage, AntiSpamSite.StandInForm);
+        (await client.LoadAsync()).EnsureSuccess();
+        (await client.CreateAsync(new { name = "Pat" }, submissionKey: key, formData: new Dictionary<string, string> { [StandInService.Field] = "good", ["topic"] = "Sales" })).EnsureSuccess();
         Assert.Equal(creates + 1, site.Calls.Count("create"));
         var received = site.Calls.All.Last();
         Assert.Equal("{\"name\":\"Pat\"}", received.Values);

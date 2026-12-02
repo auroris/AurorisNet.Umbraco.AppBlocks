@@ -1,13 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using AppBlocks.InteractiveReports.Blocks;
-using AppBlocks.InteractiveReports.Setup;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// Who sees a report block's create button and open link, as its settings choose: on a real site, through the report's schema as
@@ -130,7 +130,7 @@ public sealed class ReportLinkVisibilityTests
             foreach (var (alias, access, groups) in new[] { ("signed-in-rows", "", ""), ("writers-rows", DataSources.PublishedReportCatalog.SpecificGroups, writers.Key.ToString()) })
             {
                 var node = contents.Create(alias, root.Id, DataSources.PublishedReportCatalog.ReportAlias);
-                node.SetValue("alias", alias); node.SetValue("connection", AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
+                node.SetValue("alias", alias); node.SetValue("connection", AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection);
                 node.SetValue("sql", "SELECT id, title FROM PUBLIC_ROWS");
                 if (access.Length > 0) { node.SetValue("access", access); node.SetValue("accessGroups", groups); }
                 Assert.True(contents.Save(node).Success);

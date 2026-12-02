@@ -5,11 +5,11 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Web;
-using AppBlocks.Authentication;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// The published data sources, beside the C# resources in <see cref="FormResourceRegistry"/>: every published
@@ -25,7 +25,7 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
 
     private Task? loading;
     public Task LoadAsync() => loading ??= LoadCoreAsync();
-    public IReadOnlyList<SqlDataSource> DataSources => sources ?? throw new InvalidOperationException("Call LoadAsync before reading the data source catalogue.");
+    public IReadOnlyList<SqlDataSource> DataSources => sources ?? throw new NotLoadedException(typeof(DataSourceCatalog));
     public SqlDataSource? FindByKey(Guid key) { _ = DataSources; return byKey?.GetValueOrDefault(key); }
     IEnumerable<IFormResource> IFormResourceProvider.Resources => DataSources;
     IFormResource? IFormResourceProvider.FindByKey(Guid key) => FindByKey(key);
@@ -47,7 +47,7 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
             var definition = runtime.Definition(node.Key, node.UpdateDate, () => {
                 var errors = new List<string>();
                 var read = DataSourceDefinition.Read(node.Key, node.Name, alias => node.GetProperty(alias)?.GetValue(),
-                    picked => AppBlocks.Authentication.MemberGroupNames.Resolve(allGroups, picked, failOnMissing: true), errors);
+                    picked => AurorisNet.AppBlocks.Authentication.MemberGroupNames.Resolve(allGroups, picked, failOnMissing: true), errors);
                 if (read is null) logger.LogWarning("Data source {Name} ({Key}) is left out: {Errors}", node.Name, node.Key, string.Join(" ", errors));
                 return read;
             }, groupVersion);
@@ -117,7 +117,7 @@ public sealed class DataSourcePublishValidator(DataSourceRuntime runtime, IMembe
         var errors = new List<string>();
         var allGroups = (await groups.GetAllAsync()).ToArray();
         var definition = DataSourceDefinition.Read(key, name, value,
-            picked => AppBlocks.Authentication.MemberGroupNames.Resolve(allGroups, picked, failOnMissing: true), errors);
+            picked => AurorisNet.AppBlocks.Authentication.MemberGroupNames.Resolve(allGroups, picked, failOnMissing: true), errors);
         await catalog.LoadAsync();
         if (definition is null) return errors;
         if (code.Concat(compiled?.Create<IFormResource>() ?? []).Any(resource => resource.Alias == definition.Alias))
@@ -133,10 +133,10 @@ public sealed class DataSourcePublishValidator(DataSourceRuntime runtime, IMembe
 
 /// <summary>
 /// Gives data source, list of values and API endpoint nodes, and the companions' definition nodes they register with
-/// <see cref="Connections.AppBlocksBuilder.AddKeySegmentContentType"/>, a URL segment of their own key, so a node named like a page
+/// <see cref="AurorisNet.AppBlocks.AppBlocksBuilder.AddKeySegmentContentType"/>, a URL segment of their own key, so a node named like a page
 /// ("Orders") can never take that page's URL. The nodes have no template, so their own URLs show nothing.
 /// </summary>
-public sealed class DataSourceUrlSegmentProvider(Connections.AppBlocksBuilder? builder = null) : IUrlSegmentProvider
+public sealed class DataSourceUrlSegmentProvider(AurorisNet.AppBlocks.AppBlocksBuilder? builder = null) : IUrlSegmentProvider
 {
     private static readonly string[] Aliases = [DataSourceSchema.RootAlias, DataSourceSchema.SqlAlias, PublishedDataCatalog.ListAlias, Api.ApiEndpointCatalog.RootAlias, Api.ApiEndpointCatalog.Alias];
 
@@ -153,10 +153,14 @@ public static class DataSourceExtensions
     /// are the ones registered with AppBlocks. Add <see cref="IDataSourcePolicy"/> implementations for
     /// rules a row restriction cannot express, and <see cref="IDataSourceHandler"/> backing classes for data sources to pick.
     /// </summary>
-    public static IUmbracoBuilder AddDataSources(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddDataSources(this IUmbracoBuilder builder)
     {
         builder.Services.AddOptions<DataSourceOptions>().Bind(builder.Config.GetSection(DataSourceOptions.Section))
-            .Validate(options => options.InRange(), "AppBlocks:DataSources: CommandTimeoutSeconds cannot be negative, and MaxChanges, ReceiptLifetimeMinutes and ReceiptCapacity must be at least 1.");
+            .Validate(options => options.CommandTimeoutSeconds >= 0, "AppBlocks:DataSources:CommandTimeoutSeconds must be at least 0.")
+            .Validate(options => options.MaxChanges >= 1, "AppBlocks:DataSources:MaxChanges must be at least 1.")
+            .Validate(options => options.ReceiptLifetimeMinutes >= 1, "AppBlocks:DataSources:ReceiptLifetimeMinutes must be at least 1.")
+            .Validate(options => options.ReceiptCapacity >= 1, "AppBlocks:DataSources:ReceiptCapacity must be at least 1.")
+            .ValidateOnStart();
         // A load-balanced site registers a store its servers share; one registered before or after this one replaces it.
         builder.Services.TryAddSingleton<IDataSourceReceiptStore, DataSourceReceipts>();
         builder.Services.AddSingleton<DataSourceRuntime>();

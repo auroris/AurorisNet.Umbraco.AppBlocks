@@ -1,5 +1,5 @@
-using AppBlocks.Blocks;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
@@ -9,7 +9,7 @@ using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class InstallationSafetyTests
@@ -31,7 +31,7 @@ public sealed class InstallationSafetyTests
             ConfigurationData = new Dictionary<string, object>
             {
                 ["gridColumns"] = 12,
-                ["blocks"] = new[] { new { contentElementTypeKey = AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias) } }
+                ["blocks"] = new[] { new { contentElementTypeKey = BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias) } }
             }
         };
         Assert.True((await dataTypes.CreateAsync(grid, Constants.Security.SuperUserKey)).Success);
@@ -41,18 +41,18 @@ public sealed class InstallationSafetyTests
         var contents = services.GetRequiredService<IContentService>();
         var page = contents.Create("Host page with AppBlocks", -1, pageType.Alias);
         var blocks = BlockPages.Empty();
-        BlockPages.Layout(blocks).Add(BlockPages.Add(blocks, AppBlockSchema.FormsContainerAlias, ("forms", BlockPages.Empty().ToJsonString())));
+        BlockPages.Layout(blocks).Add(BlockPages.Add(blocks, BlockDefinitionKeys.FormsContainerAlias, ("forms", BlockPages.Empty().ToJsonString())));
         page.SetValue("body", blocks.ToJsonString());
         Assert.True(contents.Save(page).Success);
         Assert.True(contents.Publish(page, ["*"]).Success);
-        Assert.False(types.HasContentNodes(types.Get(AppBlockSchema.FormsContainerAlias)!.Id));
+        Assert.False(types.HasContentNodes(types.Get(BlockDefinitionKeys.FormsContainerAlias)!.Id));
         await Assert.ThrowsAsync<SchemaInUseException>(() => installer.UninstallAsync(default));
         // Removing the picker option does not remove blocks already saved in content.
         grid.ConfigurationData = new Dictionary<string, object> { ["gridColumns"] = 12, ["blocks"] = Array.Empty<object>() };
         Assert.True((await dataTypes.UpdateAsync(grid, Constants.Security.SuperUserKey)).Success);
         var used = await Assert.ThrowsAsync<SchemaInUseException>(() => installer.UninstallAsync(default));
         Assert.Contains(used.Problems, problem => problem.Contains(page.Name!) && problem.Contains("body"));
-        Assert.NotNull(types.Get(AppBlockSchema.FormsContainerAlias));
+        Assert.NotNull(types.Get(BlockDefinitionKeys.FormsContainerAlias));
     }
 
     [Fact]

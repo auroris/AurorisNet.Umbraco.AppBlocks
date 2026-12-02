@@ -1,10 +1,10 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
-namespace AppBlocks.AccountPickers;
+namespace AurorisNet.AppBlocks.AccountPickers;
 
 /// <summary>A form companion. Register its provider as a scoped, keyed IAccountPickerProvider under this block's alias.</summary>
 public abstract class AccountPickerBlock : IAppBlockPlugin

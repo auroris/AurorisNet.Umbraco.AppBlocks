@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Text;
-using AppBlocks.Attachments;
-using AppBlocks.Connections;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The attachment store when its account cannot create its tables, and what the setup screen reads and prints. The SQL Server
@@ -251,15 +251,15 @@ public sealed class DatabaseSetupTests
     [Fact]
     public void The_setup_screen_follows_the_backoffice_path()
     {
-        Assert.Equal("/umbraco/section/settings/workspace/appblocks/view/setup", AppBlocks.Databases.DatabaseSetupGuide.ScreenPath);
-        Assert.Equal("/office/section/settings/workspace/appblocks/view/setup", AppBlocks.Databases.DatabaseSetupGuide.ScreenPathUnder("~/office/"));
-        Assert.Equal("/office/section/settings/workspace/appblocks/view/setup", AppBlocks.Databases.DatabaseSetupGuide.ScreenPathUnder("/office"));
+        Assert.Equal("/umbraco/section/settings/workspace/appblocks/view/setup", AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPath);
+        Assert.Equal("/office/section/settings/workspace/appblocks/view/setup", AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPathUnder("~/office/"));
+        Assert.Equal("/office/section/settings/workspace/appblocks/view/setup", AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPathUnder("/office"));
     }
 
     [Fact]
     public async Task Status_reads_create_no_sqlite_file_or_folder_contents_and_a_fresh_site_reads_as_created_on_first_use()
     {
-        var root = Directory.CreateTempSubdirectory("setup-sqlite-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("setup-sqlite-").FullName;
         var file = Path.Combine(root, "nothing-yet.db");
         var site = Site($"Data Source={file};Pooling=False", connection => new SqliteConnection(connection));
 
@@ -278,7 +278,7 @@ public sealed class DatabaseSetupTests
     [Fact]
     public async Task Status_reads_leave_an_empty_sqlite_database_empty()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("setup-sqlite-").FullName, "empty.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("setup-sqlite-").FullName, "empty.db");
         await SqliteRun(file, "CREATE TABLE OTHER (ID INTEGER); DROP TABLE OTHER;");
         var site = Site($"Data Source={file};Pooling=False", connection => new SqliteConnection(connection));
         await site.Setup().StatusAsync(default);
@@ -289,7 +289,7 @@ public sealed class DatabaseSetupTests
     [Fact]
     public async Task A_read_only_sqlite_database_stands_in_for_no_rights_and_the_script_takes_effect_while_running()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("setup-sqlite-").FullName, "readonly.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("setup-sqlite-").FullName, "readonly.db");
         await SqliteRun(file, "CREATE TABLE OTHER (ID INTEGER);");
         var site = Site($"Data Source={file};Pooling=False;Mode=ReadOnly", connection => new SqliteConnection(connection));
 
@@ -311,7 +311,7 @@ public sealed class DatabaseSetupTests
     [Fact]
     public async Task The_sqlite_script_creates_what_the_store_uses()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("setup-sqlite-").FullName, "scripted.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("setup-sqlite-").FullName, "scripted.db");
         await SqliteRun(file, ApplicationDatabase.Script(AttachmentStore.Schema, "sqlite"));
         await SqliteRun(file, "CREATE TABLE PROOF (ID INTEGER)");
         var site = Site($"Data Source={file};Pooling=False", connection => new SqliteConnection(connection));

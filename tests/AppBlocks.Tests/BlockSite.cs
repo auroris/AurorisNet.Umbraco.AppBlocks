@@ -8,10 +8,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -40,7 +40,7 @@ using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A plain Umbraco site with AppBlocks and nothing else: no host application, no uSync, no reports companion. Its orders live in the
@@ -49,8 +49,8 @@ namespace AppBlocks.Tests;
 /// </summary>
 internal sealed class BlockSite : IAsyncDisposable
 {
-    public static readonly Guid FormPageKey = AppBlockSchema.Key("block-site:orders-form");
-    public static readonly Guid WebsitePageKey = AppBlockSchema.Key("block-site:website");
+    public static readonly Guid FormPageKey = BlockDefinitionKeys.Key("block-site:orders-form");
+    public static readonly Guid WebsitePageKey = BlockDefinitionKeys.Key("block-site:website");
     /// <summary>The site's own page type and its block property; <see cref="AppBlockPageController"/> answers the type's route by its name.</summary>
     public const string PageAlias = "appBlockPage";
     public const string BodyAlias = "applicationBlocks";
@@ -77,7 +77,7 @@ internal sealed class BlockSite : IAsyncDisposable
     public JsonNode FormContent { get; } = BlockPages.OrdersForm();
 
     /// <summary>The Attachments block <see cref="FormContent"/> places in its form.</summary>
-    public Guid AttachmentsBlock => Guid.Parse(BlockPages.Blocks(FormContent, AppBlockSchema.AttachmentsAlias).Single()["key"]!.GetValue<string>());
+    public Guid AttachmentsBlock => Guid.Parse(BlockPages.Blocks(FormContent, BlockDefinitionKeys.AttachmentsAlias).Single()["key"]!.GetValue<string>());
 
     /// <summary>The site with its orders and pages in place.</summary>
     public static async Task<BlockSite> StartAsync()
@@ -92,7 +92,7 @@ internal sealed class BlockSite : IAsyncDisposable
     public static async Task<BlockSite> BootAsync(string? root = null, Action<WebApplicationBuilder>? configure = null)
     {
         var owned = root is null;
-        root ??= Directory.CreateTempSubdirectory("appblocks-block-site-").FullName;
+        root ??= SiteDiagnostics.CreateTempSubdirectory("appblocks-block-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         // Derived from the folder, so a later site on it can still sign in as this one's administrator.
         var password = "Block-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root)))[..24] + "!a";
@@ -104,7 +104,7 @@ internal sealed class BlockSite : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AppBlocks:DataRoot"] = root,
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
@@ -122,6 +122,7 @@ internal sealed class BlockSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute).Assembly)
@@ -150,13 +151,13 @@ internal sealed class BlockSite : IAsyncDisposable
         await app.StopAsync();
         await app.DisposeAsync();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (ownedRoot is not null) try { Directory.Delete(ownedRoot, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        if (ownedRoot is not null) SiteDiagnostics.Delete(ownedRoot);
     }
 
     public IServiceScope CreateScope() => app.Services.CreateScope();
 
     /// <summary>A browser stand-in with its own cookies that does not follow redirects.</summary>
-    public HttpClient CreateClient(CookieContainer? cookies = null) => new(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies ?? new() }) { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(30) };
+    public HttpClient CreateClient(CookieContainer? cookies = null) => SiteDiagnostics.CreateClient(Address, new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies ?? new() }, TimeSpan.FromSeconds(30));
 
     public AttachmentsClient Attachments(HttpClient client, Guid page, Guid block) => new(client, PathBase, page, block);
     public TabularClient Tabular(HttpClient client, Guid page, Guid block) => new(client, PathBase, page, block);
@@ -198,7 +199,7 @@ internal sealed class BlockSite : IAsyncDisposable
                 """;
             await command.ExecuteNonQueryAsync();
         }
-        var pageType = new ContentType(services.GetRequiredService<IShortStringHelper>(), -1) { Key = AppBlockSchema.Key("block-site:type"), Alias = BlockSite.PageAlias, Name = "Block page", AllowedAsRoot = true };
+        var pageType = new ContentType(services.GetRequiredService<IShortStringHelper>(), -1) { Key = BlockDefinitionKeys.Key("block-site:type"), Alias = BlockSite.PageAlias, Name = "Block page", AllowedAsRoot = true };
         var grid = await services.GetRequiredService<IDataTypeService>().GetAsync(Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99"));
         pageType.AddPropertyType(new PropertyType(services.GetRequiredService<IShortStringHelper>(), grid!) { Alias = BlockSite.BodyAlias, Name = "Blocks" });
         var typed = await types.CreateAsync(pageType, Constants.Security.SuperUserKey);
@@ -229,7 +230,7 @@ internal sealed class BlockSite : IAsyncDisposable
             Publish(page);
             return page;
         }
-        var home = Page("Home", AppBlockSchema.Key("block-site:home"), -1, null);
+        var home = Page("Home", BlockDefinitionKeys.Key("block-site:home"), -1, null);
         Page("Orders form", FormPageKey, home.Id, FormContent);
         Page("Website", WebsitePageKey, home.Id, BlockPages.OrdersForm());
 #pragma warning restore CS0618

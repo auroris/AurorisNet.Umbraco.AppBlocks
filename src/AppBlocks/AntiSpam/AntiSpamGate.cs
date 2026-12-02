@@ -2,10 +2,10 @@ using System.Globalization;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.AntiSpam;
+namespace AurorisNet.AppBlocks.AntiSpam;
 
 /// <summary>What an editor set on one Anti-spam block. It comes from the published page, so no request can change or remove it.</summary>
 public sealed record AntiSpamBlock(Guid Key, string Service, string? SiteKey, decimal ScoreThreshold, string? Theme, string? Size)
@@ -30,7 +30,7 @@ public sealed record AntiSpamBlock(Guid Key, string Service, string? SiteKey, de
     public static bool IsSiteKey(string value) => value.Length <= 256 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or ':');
 
     /// <summary>The honeypot and reCAPTCHA v3 show nothing, so a grid cell for them would only leave a gap.</summary>
-    public static bool ShowsNothing(IPublishedElement block) => block.ContentType.Alias == AppBlockSchema.AntiSpamAlias
+    public static bool ShowsNothing(IPublishedElement block) => block.ContentType.Alias == BlockDefinitionKeys.AntiSpamAlias
         && (block.Value<string>("service")?.Trim() is { } service && (service.Equals(Honeypot, StringComparison.OrdinalIgnoreCase) || service.Equals("recaptchaV3", StringComparison.OrdinalIgnoreCase)));
 }
 
@@ -159,7 +159,7 @@ public sealed class AntiSpamCatalogue(AntiSpamGate gate) : IAppBlocksCatalogueCo
 
 public static class AntiSpamExtensions
 {
-    public static IUmbracoBuilder AddAntiSpam(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddAntiSpam(this IUmbracoBuilder builder)
     {
         var services = builder.Services;
         services.AddSingleton<AntiSpamSettings>();

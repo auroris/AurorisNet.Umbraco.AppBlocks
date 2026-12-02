@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.Extensions.Options;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// What every data source shares: the application connections and dialects, the plan cache, the create
@@ -12,7 +12,8 @@ namespace AppBlocks.DataSources;
 /// expired plan serves; a failure is retried after five seconds.
 /// </summary>
 public sealed class DataSourceRuntime(IApplicationConnectionFactory connections, ILogger<DataSourceRuntime> logger,
-    TimeProvider? time = null, ConnectionCatalog? managed = null, IOptions<DataSourceOptions>? options = null, IDataSourceReceiptStore? receipts = null)
+    TimeProvider? time = null, ConnectionCatalog? managed = null, IOptions<DataSourceOptions>? options = null, IDataSourceReceiptStore? receipts = null,
+    IHostApplicationLifetime? lifetime = null)
 {
     private static readonly TimeSpan PlanLifetime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan ProblemLifetime = TimeSpan.FromSeconds(5);
@@ -112,6 +113,9 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
         now = clock.GetUtcNow();
         var entry = plan is not null ? new PlanEntry(plan, null, now + PlanLifetime)
             : new PlanEntry(null, errors.Count > 0 ? string.Join(" ", errors) : "The data source could not be prepared.", now + ProblemLifetime);
+        // A form can ask for its fields before the site's startup handler has installed the underlying table.
+        // Retry that lookup immediately after installation instead of caching the pre-install failure.
+        if (plan is null && lifetime?.ApplicationStarted.IsCancellationRequested == false) return entry;
         if (plan is null) logger.LogWarning("Data source {Alias} is not available: {Problem}", definition.Alias, entry.Problem);
         if (plans.Count > 500) foreach (var stale in plans.Where(p => p.Value.Expires <= now).Select(p => p.Key).ToArray()) plans.TryRemove(stale, out _);
         return plans[key] = entry;
@@ -132,10 +136,10 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
     }
 
     /// <summary>Authoring tests inspect the current schema, without reusing a cached application plan.</summary>
-    internal DataSourcePlan? Inspect(DataSourceDefinition definition, List<string> errors, ICollection<string>? warnings = null)
-        => Build(definition, errors, compileStatements: true, warnings);
+    internal DataSourcePlan? Inspect(DataSourceDefinition definition, List<string> errors, ICollection<string>? warnings = null, SqlPreviewTrace? trace = null)
+        => Build(definition, errors, compileStatements: true, warnings, trace);
 
-    private DataSourcePlan? Build(DataSourceDefinition definition, List<string> errors, bool compileStatements, ICollection<string>? warnings = null)
+    private DataSourcePlan? Build(DataSourceDefinition definition, List<string> errors, bool compileStatements, ICollection<string>? warnings = null, SqlPreviewTrace? trace = null)
     {
         var start = errors.Count;
         definition.ValidateAccess(errors);
@@ -150,7 +154,7 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
                 dialect = OracleDialect.Legacy;
                 connections.SetDetectedDialect(definition.Connection, DatabaseDialect.Oracle11g);
             }
-            return DataSourcePlanner.Build(definition, dialect, connection, errors, compileStatements, warnings, Options.CommandTimeoutSeconds);
+            return DataSourcePlanner.Build(definition, dialect, connection, errors, compileStatements, warnings, Options.CommandTimeoutSeconds, trace);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

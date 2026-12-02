@@ -1,10 +1,11 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>A table or view as the database's catalog names it.</summary>
 public sealed record TableName(string? Schema, string Name)

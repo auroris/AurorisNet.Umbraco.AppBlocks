@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 /// <summary>
 /// Opens PostgreSQL and Oracle connections through the driver the site installed. AppBlocks references neither driver

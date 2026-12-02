@@ -1,9 +1,9 @@
 using System.Data.Common;
-using AppBlocks.Connections;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using Microsoft.Extensions.Options;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>The attachment tables on the setup screen. Its script is the store's own schema file for the connection's dialect.</summary>
 internal sealed class AttachmentDatabaseSetup(ConnectionCatalog connections, IApplicationConnectionFactory factory, IOptions<AttachmentSettings> settings) : IDatabaseSetupFeature

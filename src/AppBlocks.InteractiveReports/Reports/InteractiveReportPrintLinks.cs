@@ -1,6 +1,6 @@
 using InteractiveReport.Core.Model;
 
-namespace AppBlocks.InteractiveReports;
+namespace AurorisNet.AppBlocks.InteractiveReports;
 
 public static class InteractiveReportPrintLinks
 {

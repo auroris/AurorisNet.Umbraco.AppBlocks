@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 public sealed class ReportAdministratorRequirement : IAuthorizationRequirement
 {

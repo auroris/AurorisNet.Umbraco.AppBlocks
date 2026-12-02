@@ -1,11 +1,13 @@
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Web.Common.ApplicationBuilder;
-using AppBlocks.Documents.PaperReports;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.Documents.PaperReports;
+using AurorisNet.AppBlocks.DocumentOutput;
 
-namespace AppBlocks.Documents;
+using AurorisNet.AppBlocks.Documents;
+
+namespace AurorisNet.AppBlocks;
 
 [ComposeAfter(typeof(AppBlocksComposer))]
 public sealed class AppBlocksDocumentsComposer : IComposer
@@ -32,7 +34,7 @@ public static class AppBlocksDocumentsExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.TryAddScoped<IDocumentPresentationProvider, DefaultDocumentPresentationProvider>();
         builder.Services.TryAddSingleton<IAppDocumentLinks, DocumentLinks>();
-        builder.Services.AddSingleton(new AppBlocksSchema(typeof(AppBlocksDocumentsExtensions).Assembly));
+        builder.Services.AddSingleton(new PackageDefinitions(typeof(AppBlocksDocumentsExtensions).Assembly));
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(AppBlocksDocumentsExtensions).Assembly);
         PaperReportExtensions.RegisterPaperReports(builder);
         builder.Services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks.Documents")

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// The page-level properties every field block has besides its binding: how it shows (hidden, width,
@@ -19,10 +19,10 @@ public static class AppBlockField
     public const string FreeTextAlias = "allowFreeText";
     public const string MaxOptionsAlias = "maxOptions";
     public const int DefaultMaxOptions = 50;
-    public static bool UsesChoices(string alias) => alias is "appSelect" or AppBlockSchema.SearchSelectAlias or AppBlockSchema.ShuttleAlias;
-    public static bool AllowsFreeText(IPublishedElement block) => block.ContentType.Alias == AppBlockSchema.SearchSelectAlias && block.Value<bool>(FreeTextAlias);
-    public static bool StoresMultipleValues(IPublishedElement block) => block.ContentType.Alias == AppBlockSchema.ShuttleAlias
-        || block.ContentType.Alias == AppBlockSchema.SearchSelectAlias && block.Value<bool>(MultipleAlias);
+    public static bool UsesChoices(string alias) => alias is "appSelect" or BlockDefinitionKeys.SearchSelectAlias or BlockDefinitionKeys.ShuttleAlias;
+    public static bool AllowsFreeText(IPublishedElement block) => block.ContentType.Alias == BlockDefinitionKeys.SearchSelectAlias && block.Value<bool>(FreeTextAlias);
+    public static bool StoresMultipleValues(IPublishedElement block) => block.ContentType.Alias == BlockDefinitionKeys.ShuttleAlias
+        || block.ContentType.Alias == BlockDefinitionKeys.SearchSelectAlias && block.Value<bool>(MultipleAlias);
 
     /// <summary>
     /// Maximum matching choices shown in a Searchable select dropdown: <see cref="DefaultMaxOptions"/> when unset,
@@ -82,7 +82,7 @@ public static class AppBlockField
     /// resource, not to a hidden field.
     /// </summary>
     public static bool IsHidden(IPublishedElement block)
-        => AppBlockSchema.FieldAliases.Contains(block.ContentType.Alias) && block.Value<bool>(HiddenAlias);
+        => BlockDefinitionKeys.FieldAliases.Contains(block.ContentType.Alias) && block.Value<bool>(HiddenAlias);
 
     /// <summary>
     /// The columns of the twelve-column grid the field spans, or null to keep the span the backoffice gives the
@@ -90,6 +90,6 @@ public static class AppBlockField
     /// off the grid.
     /// </summary>
     public static int? Width(IPublishedElement block)
-        => AppBlockSchema.FieldAliases.Contains(block.ContentType.Alias) && block.Value<int?>(WidthAlias) is >= 1 and <= 12 and var width
+        => BlockDefinitionKeys.FieldAliases.Contains(block.ContentType.Alias) && block.Value<int?>(WidthAlias) is >= 1 and <= 12 and var width
             ? width : null;
 }

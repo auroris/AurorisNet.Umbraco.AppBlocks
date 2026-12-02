@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using InteractiveReport.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 using Umbraco.Cms.Core;
@@ -9,7 +9,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>Limits the Welcome report to the content available to the current backoffice user.</summary>
 public sealed class RecentPagesReport(ApplicationAccessPolicy access, IUserService users, IEntityService entities, AppCaches caches)

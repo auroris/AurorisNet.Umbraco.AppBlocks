@@ -2,11 +2,11 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.Options;
 
-namespace AppBlocks.Code;
+namespace AurorisNet.AppBlocks.Code;
 
 public sealed class CodeOptions
 {
@@ -229,8 +229,14 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             if (output.Image is null)
             {
                 var errors = output.Diagnostics.Count(d => d.IsError);
-                logger.LogWarning("The C# folder did not compile ({Reason}): {Errors} error(s). Generation {Generation} stays in use. First: {First}", reason, errors, serving.Number,
-                    output.Diagnostics.FirstOrDefault(d => d.IsError) is { } first ? $"{first.File}({first.Line},{first.Column}): {first.Id} {first.Message}" : "none");
+                logger.LogWarning("The C# folder did not compile ({Reason}): {Errors} error(s). Generation {Generation} stays in use.", reason, errors, serving.Number);
+                foreach (var diagnostic in output.Diagnostics.Where(d => d.IsError))
+                {
+                    if (diagnostic.File is { } file)
+                        logger.LogError("{File}({Line},{Column}): error {Id}: {Message}", Path.Combine(Folder.Root, file), diagnostic.Line, diagnostic.Column, diagnostic.Id, diagnostic.Message);
+                    else
+                        logger.LogError("CSC : error {Id}: {Message}", diagnostic.Id, diagnostic.Message);
+                }
                 return status = status with { Succeeded = false, Attempted = started, Diagnostics = [.. skipped, .. output.Diagnostics] };
             }
             var context = new AssemblyLoadContext($"AppBlocks.Code.{number}", isCollectible: true);

@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class FieldRuleTests
 {

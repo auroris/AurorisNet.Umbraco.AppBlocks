@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>Checks saved values too, including drafts, published values, the recycle bins and the element library.</summary>
 public sealed class SchemaUsage(IEntityService entities, IContentService documents, IMediaService media,
@@ -27,7 +27,7 @@ public sealed class SchemaUsage(IEntityService entities, IContentService documen
                 if (content is null) continue;
                 if (kind == UmbracoObjectTypes.Element && types.Get(content.ContentTypeId) is { } type && definitions.Contains(type.Key))
                     yield return $"The element library contains '{content.Name}' of type '{type.Name}'. Delete it first, from the recycle bin too.";
-                foreach (var property in content.Properties.Where(p => AppBlockSchema.IsBlockEditor(p.PropertyType.PropertyEditorAlias)
+                foreach (var property in content.Properties.Where(p => BlockDefinitionKeys.IsBlockEditor(p.PropertyType.PropertyEditorAlias)
                     || p.PropertyType.PropertyEditorAlias == "Umbraco.RichText"))
                 foreach (var value in property.Values.SelectMany(v => new[] { v.EditedValue, v.PublishedValue }).OfType<string>().Distinct())
                 {

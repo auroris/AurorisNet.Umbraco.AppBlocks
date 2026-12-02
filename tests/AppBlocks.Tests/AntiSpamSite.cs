@@ -7,9 +7,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using AppBlocks.AntiSpam;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -34,7 +34,7 @@ using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Web.Common.Controllers;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A plain Umbraco site with AppBlocks and nothing else, whose forms carry Anti-spam blocks. The class behind them records
@@ -79,13 +79,13 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     public List<string> PublishMessages { get; } = [];
     public List<string> Refused { get; } = [];
 
-    private static Guid Key(string name) => AppBlockSchema.Key("antispam-site:" + name);
+    private static Guid Key(string name) => BlockDefinitionKeys.Key("antispam-site:" + name);
     public static string FormUrl(Guid page, Guid form) => $"/api/forms/{page}/{form}";
     public static string HoneypotField => new AntiSpamBlock(HoneypotBlock, AntiSpamBlock.Honeypot, null, 0, null, null).HoneypotField;
 
     public static async Task<AntiSpamSite> StartAsync(bool realKeys = false)
     {
-        var root = Directory.CreateTempSubdirectory("appblocks-antispam-site-").FullName;
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-antispam-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
         var password = "Spam-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)) + "!a";
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
@@ -94,7 +94,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         var settings = new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(root, "umbraco.db")};Pooling=False",
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AppBlocks:DataRoot"] = root,
             ["AppBlocks:AntiSpam:standin:SecretKey"] = StandInSecret,
@@ -116,6 +116,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             options => { options.InstallData = InstallDefaultDataOption.Values; options.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute).Assembly)
@@ -153,7 +154,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     {
         await app.StopAsync();
         await app.DisposeAsync();
-        try { Directory.Delete(Root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        SiteDiagnostics.Delete(Root);
     }
 
     private async Task PublishAsync(bool realKeys)
@@ -161,14 +162,14 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var types = services.GetRequiredService<IContentTypeService>();
-        for (var i = 0; i < 100 && (types.Get(AppBlockSchema.FormsContainerAlias) is null || types.Get(AppBlockSchema.AntiSpamAlias) is null); i++) await Task.Delay(100);
+        for (var i = 0; i < 100 && (types.Get(BlockDefinitionKeys.FormsContainerAlias) is null || types.Get(BlockDefinitionKeys.AntiSpamAlias) is null); i++) await Task.Delay(100);
         var strings = services.GetRequiredService<IShortStringHelper>();
         var dataTypes = services.GetRequiredService<IDataTypeService>();
         var list = new DataType(services.GetRequiredService<DataEditorCollection>().First(e => e.Alias == "Umbraco.BlockList"), services.GetRequiredService<IConfigurationEditorJsonSerializer>()) {
             Key = Key("list"), Name = "Anti-spam page blocks", EditorUiAlias = "Umb.PropertyEditorUi.BlockList",
         };
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var configuration = new BlockListConfiguration { Blocks = [new BlockListConfiguration.BlockConfiguration { ContentElementTypeKey = AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias) }] };
+        var configuration = new BlockListConfiguration { Blocks = [new BlockListConfiguration.BlockConfiguration { ContentElementTypeKey = BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias) }] };
         list.SetConfigurationData(JsonSerializer.Deserialize<Dictionary<string, object>>(JsonSerializer.Serialize(configuration, options), options)!);
         var created = await dataTypes.CreateAsync(list, Constants.Security.SuperUserKey);
         Assert.True(created.Success, created.Status.ToString());
@@ -228,13 +229,13 @@ internal sealed class AntiSpamSite : IAsyncDisposable
 
     private sealed record Item(Guid Key, string Alias, (string Alias, object Value)[] Values, Item[] Children);
 
-    private static Item Field(string field, string label) => new(AppBlockSchema.Key("antispam-site:field:" + Guid.NewGuid()), "appText", [("field", field), ("label", label)], []);
-    private static Item Spam(Guid key, string service, params (string Alias, object Value)[] values) => new(key, AppBlockSchema.AntiSpamAlias, [("service", service), .. values], []);
+    private static Item Field(string field, string label) => new(BlockDefinitionKeys.Key("antispam-site:field:" + Guid.NewGuid()), "appText", [("field", field), ("label", label)], []);
+    private static Item Spam(Guid key, string service, params (string Alias, object Value)[] values) => new(key, BlockDefinitionKeys.AntiSpamAlias, [("service", service), .. values], []);
     private static Item FormBlock(Guid key, params Item[] fields) => FormBlock(key, false, fields);
     private static Item FormBlock(Guid key, bool viewOnly, params Item[] fields)
     {
         var binding = Set("Umbraco.SingleBlock");
-        Add(binding, "Umbraco.SingleBlock", AppBlockSchema.Key("antispam-site:interface:" + key), AppBlockSchema.Key("appFormInterface"), ("resource", JsonValue.Create(RecordingContact.ResourceAlias)), ("viewOnly", JsonValue.Create(viewOnly)));
+        Add(binding, "Umbraco.SingleBlock", BlockDefinitionKeys.Key("antispam-site:interface:" + key), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create(RecordingContact.ResourceAlias)), ("viewOnly", JsonValue.Create(viewOnly)));
         return new(key, "appForm", [("heading", "Form"), ("formInterface", binding)], fields);
     }
 
@@ -243,25 +244,25 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     {
         using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
         var grid = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
-        var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == AppBlockSchema.Key("appForm").ToString())!;
+        var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         var area = formBlock["areas"]![0]!["key"]!.GetValue<string>();
         var fields = Set("Umbraco.BlockGrid");
         var top = fields["layout"]!["Umbraco.BlockGrid"]!.AsArray();
         foreach (var item in items)
         {
-            var layout = Add(fields, "Umbraco.BlockGrid", item.Key, AppBlockSchema.Key(item.Alias), Values(item));
+            var layout = Add(fields, "Umbraco.BlockGrid", item.Key, BlockDefinitionKeys.Key(item.Alias), Values(item));
             if (item.Children.Length == 0) continue;
             var children = new JsonArray();
             foreach (var child in item.Children)
             {
-                var childLayout = Add(fields, "Umbraco.BlockGrid", child.Key, AppBlockSchema.Key(child.Alias), Values(child));
+                var childLayout = Add(fields, "Umbraco.BlockGrid", child.Key, BlockDefinitionKeys.Key(child.Alias), Values(child));
                 top.Remove(childLayout);
                 children.Add(childLayout);
             }
             layout["areas"]!.AsArray().Add(new JsonObject { ["key"] = area, ["items"] = children });
         }
         var body = Set("Umbraco.BlockList");
-        Add(body, "Umbraco.BlockList", AppBlockSchema.Key("antispam-site:container:" + items[0].Key), AppBlockSchema.Key(AppBlockSchema.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
+        Add(body, "Umbraco.BlockList", BlockDefinitionKeys.Key("antispam-site:container:" + items[0].Key), BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));
         return body;
     }
 
@@ -283,7 +284,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     {
         var inner = new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() };
         foreach (var (name, value) in cookies) inner.CookieContainer.Add(Address, new Cookie(name, value));
-        var client = new HttpClient(new RecordingAnswers(inner, Answers)) { BaseAddress = Address };
+        var client = SiteDiagnostics.CreateClient(Address, new RecordingAnswers(inner, Answers));
         jars.Add(client, inner.CookieContainer);
         return client;
     }

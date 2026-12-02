@@ -1,17 +1,18 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Globalization;
 using System.Net.Mime;
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Authentication;
-using AppBlocks.Databases;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>The body of an adoption: the key of the record the form saved.</summary>
 public sealed record AttachmentAdoption(string? Key);
@@ -36,7 +37,7 @@ public static class AttachmentEndpoints
     /// <summary>Room for the multipart framing and the text fields around a file of the allowed size.</summary>
     private const long MultipartOverhead = 64 * 1024;
 
-    public static void MapAttachments(this IEndpointRouteBuilder endpoints)
+    internal static void MapAttachments(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup(Route(endpoints.ServiceProvider.GetService<IConfiguration>()) + "/{pageKey:guid}/{blockKey:guid}");
         group.MapGet("", (Guid pageKey, Guid blockKey, HttpContext http, AttachmentAccess access, AttachmentStore store, CancellationToken ct)
@@ -324,7 +325,7 @@ public static class AttachmentEndpoints
     /// <summary>What the list and the writes return for a file. Account names are for people signed in themselves.</summary>
     private static object Item(AttachmentItem item, ClaimsPrincipal reader)
     {
-        string By(string actor) => reader.Identity?.IsAuthenticated == true || actor == AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor ? actor : HiddenAccount;
+        string By(string actor) => reader.Identity?.IsAuthenticated == true || actor == AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor ? actor : HiddenAccount;
         return new {
             id = item.Id, fileName = item.FileName, contentType = item.ContentType, size = item.Size, sha256 = item.Sha256,
             purpose = item.Purpose, label = item.Label, notes = item.Notes,
@@ -373,9 +374,9 @@ public static class AttachmentEndpoints
 
     private static IResult Audited(HttpContext http, string operation, AttachmentScope scope, long? id, IResult result, int status)
     {
-        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ApplicationAttachments").LogInformation(
+        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ApplicationAttachments").LogInformation(
             "Attachment operation {Operation} on {Owner}/{Key} file {File} by {Member} returned {Status}", operation, scope.Owner?.Alias, scope.Owner?.Key, id,
-            scope.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor, status);
+            scope.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor, status);
         return result;
     }
 

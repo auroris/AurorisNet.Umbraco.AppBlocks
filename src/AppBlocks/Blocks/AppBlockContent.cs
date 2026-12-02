@@ -3,7 +3,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 public sealed class AppBlockContent(IUmbracoContextFactory contexts, IHttpContextAccessor http)
 {
@@ -15,7 +15,7 @@ public sealed class AppBlockContent(IUmbracoContextFactory contexts, IHttpContex
     {
         using var reference = contexts.EnsureUmbracoContext();
         var page = reference.UmbracoContext.Content is { } cache ? await cache.GetByIdAsync(key, false) : null;
-        return page is not null && AppBlockSchema.HasBlocks(page.ContentType) ? page : null;
+        return page is not null && BlockDefinitionKeys.HasBlocks(page.ContentType) ? page : null;
     }
 
     public static BlockGridModel Blocks(IPublishedContent page, string? culture = null) =>
@@ -29,18 +29,18 @@ public sealed class AppBlockContent(IUmbracoContextFactory contexts, IHttpContex
     /// content blocks alone is cached as Umbraco and the host decide.
     /// </summary>
     public static bool IsInteractive(IPublishedContent page, IEnumerable<IAppBlockPlugin> plugins, string? culture = null)
-        => AppBlockSchema.HasBlocks(page.ContentType) && IsInteractive(Blocks(page, culture), plugins, culture);
+        => BlockDefinitionKeys.HasBlocks(page.ContentType) && IsInteractive(Blocks(page, culture), plugins, culture);
 
     /// <summary>The same question for some blocks of a page and everything inside them, such as the one block a native Block Grid partial renders.</summary>
     public static bool IsInteractive(IEnumerable<BlockGridItem> blocks, IEnumerable<IAppBlockPlugin> plugins, string? culture = null)
         => Flatten(blocks, culture).Any(block =>
-            block.Content.ContentType.Alias is "appForm" or AppBlockSchema.AttachmentsAlias or AppBlockSchema.ScheduleAlias or AppBlockSchema.TabularAlias
+            block.Content.ContentType.Alias is "appForm" or BlockDefinitionKeys.AttachmentsAlias or BlockDefinitionKeys.ScheduleAlias or BlockDefinitionKeys.TabularAlias
             || BlockConditions.VariesByRequest(block)
             || plugins.Any(plugin => Varies(plugin) && plugin.Alias == block.Content.ContentType.Alias));
 
     /// <summary>Whether any block on <paramref name="page"/> carries a visitor- or item-based Security or Read Only condition.</summary>
     public static bool HasDynamicAccessConditions(IPublishedContent page, string? culture = null)
-        => AppBlockSchema.HasBlocks(page.ContentType) && Flatten(Blocks(page, culture), culture).Any(BlockConditions.RequiresNoStore);
+        => BlockDefinitionKeys.HasBlocks(page.ContentType) && Flatten(Blocks(page, culture), culture).Any(BlockConditions.RequiresNoStore);
 
     /// <summary>Whether a plugin's block keeps its page out of caches: it requires the user, or its output varies by data.</summary>
     internal static bool Varies(IAppBlockPlugin plugin) => plugin.RequiresUser || plugin.VariesByData;

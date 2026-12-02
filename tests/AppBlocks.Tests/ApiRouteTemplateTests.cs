@@ -1,6 +1,6 @@
-using AppBlocks.Api;
+using AurorisNet.AppBlocks.Api;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class ApiRouteTemplateTests
 {

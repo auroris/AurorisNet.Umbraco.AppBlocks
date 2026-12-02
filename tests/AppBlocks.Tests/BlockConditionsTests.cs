@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
@@ -11,7 +11,7 @@ using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class BlockConditionsTests
 {
@@ -209,7 +209,7 @@ public sealed class BlockConditionsTests
     {
         var page = Page();
         var resource = StubResource(new FormField("status", "Status", "text"));
-        var tabularBlock = GridItem(Guid.NewGuid(), Element(AppBlockSchema.TabularAlias));
+        var tabularBlock = GridItem(Guid.NewGuid(), Element(BlockDefinitionKeys.TabularAlias));
         var statusBlock = GridItem(Guid.NewGuid(), Element("appText", ("field", "status"),
             (BlockConditions.Security, ConditionList("appSecurityCondition", [("comparison", "Is empty"), ("item", "status")]))));
         var formBlock = GridItem(Guid.NewGuid(), Element("appForm"), statusBlock, tabularBlock);

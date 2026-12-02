@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// Values the application computes for editor SQL and field defaults, written as <c>:APP.name</c>: a tenant, a

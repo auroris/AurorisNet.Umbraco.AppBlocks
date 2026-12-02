@@ -6,13 +6,13 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using AppBlocks.Code;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Samples;
+using AurorisNet.AppBlocks.Code;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Code.Generation;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// Every wizard recipe, for every access choice and every database, compiles as the C# folder compiles it: the framework, AppBlocks and
@@ -87,6 +87,15 @@ public sealed class CodeRecipeTests
     }
 
     [Theory]
+    [InlineData("blank")]
+    [InlineData("form")]
+    [InlineData("backing")]
+    [InlineData("policy")]
+    [InlineData("variables")]
+    public void Each_new_file_starter_compiles(string kind)
+        => Assert.Empty(Compile(CodeRecipes.Starter(kind, "OrderExtension")));
+
+    [Theory]
     [MemberData(nameof(Recipes))]
     public void Every_recipe_compiles_without_errors_or_warnings(DatabaseDialect dialect, CodeRecipeKind kind, string access)
     {
@@ -138,7 +147,7 @@ public sealed class CodeRecipeTests
     [InlineData(true)]
     public async Task A_generated_SQLite_form_class_runs_its_whole_cycle_once_compiled_at_run_time(bool useChecksum)
     {
-        var directory = Directory.CreateTempSubdirectory("code-recipe-").FullName;
+        var directory = SiteDiagnostics.CreateTempSubdirectory("code-recipe-").FullName;
         var file = Path.Combine(directory, "orders.db");
         await using (var setup = new SqliteConnection($"Data Source={file};Pooling=False"))
         {

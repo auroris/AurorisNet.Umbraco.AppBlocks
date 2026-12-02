@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Schedules;
+namespace AurorisNet.AppBlocks.Schedules;
 
 /// <summary>A schedule's source resolved to the data source it reads: the alias an editor wrote and the definition to query.</summary>
 /// <param name="FromReport">True when the alias named a published report definition rather than the data source itself.</param>
@@ -150,9 +150,14 @@ public static class ScheduleValidation
 public static class ScheduleExtensions
 {
     /// <summary>The Schedule block's services: its limits, the source resolver publishing and rendering share, and the two-query read.</summary>
-    public static IUmbracoBuilder AddSchedules(this IUmbracoBuilder builder)
+    internal static IUmbracoBuilder AddSchedules(this IUmbracoBuilder builder)
     {
-        builder.Services.AddOptions<ScheduleOptions>().Bind(builder.Config.GetSection(ScheduleOptions.Section));
+        builder.Services.AddOptions<ScheduleOptions>().Bind(builder.Config.GetSection(ScheduleOptions.Section))
+            .Validate(options => options.MaxDays >= 1, "AppBlocks:Schedule:MaxDays must be at least 1.")
+            .Validate(options => options.MaxHourDays >= 1, "AppBlocks:Schedule:MaxHourDays must be at least 1.")
+            .Validate(options => options.MaxBars >= 1, "AppBlocks:Schedule:MaxBars must be at least 1.")
+            .Validate(options => options.MaxRows >= 1, "AppBlocks:Schedule:MaxRows must be at least 1.")
+            .ValidateOnStart();
         builder.Services.AddScoped<ScheduleSources>();
         builder.Services.AddScoped<ScheduleQueries>();
         return builder;

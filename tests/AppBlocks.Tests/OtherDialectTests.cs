@@ -1,9 +1,9 @@
 using System.Data;
 using System.Data.Common;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class OtherDialectTests
 {

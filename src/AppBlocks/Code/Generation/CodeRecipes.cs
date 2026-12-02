@@ -2,11 +2,10 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Samples;
+namespace AurorisNet.AppBlocks.Code.Generation;
 
 public enum CodeRecipeKind { FormClass, BackingClass }
 
@@ -40,7 +39,7 @@ public sealed class CodeRecipeException(string message) : InvalidOperationExcept
 /// The wizard's recipes. Each writes ordinary C# for the C# folder, which the site compiles at run time: a form class that owns full CRUD
 /// against one table through <see cref="IApplicationConnectionFactory"/>, with parameterized SQL and optional checksum checking,
 /// or a backing class for a SQL data source on that table. Both check the caller in every operation, as the access choice says, using the
-/// helpers the business rules guide documents. Unlike <see cref="FormSampleGenerator"/>, which writes an example nobody runs, this is code the
+/// helpers the business rules guide documents. Unlike <see cref="Forms.Authoring.FormSampleGenerator"/>, which writes an example nobody runs, this is code the
 /// site will run once it is saved.
 /// </summary>
 public static partial class CodeRecipes
@@ -302,9 +301,9 @@ public static partial class CodeRecipes
             using System.Text;
             using System.Text.Json;
             using System.Text.Json.Serialization;
-            using AppBlocks.Connections;
-            using AppBlocks.DataSources;
-            using AppBlocks.Forms;
+            using AurorisNet.AppBlocks.Connections;
+            using AurorisNet.AppBlocks.DataSources;
+            using AurorisNet.AppBlocks.Forms;
 
             """);
         code.AppendLine($"namespace {recipe.Namespace};");
@@ -325,7 +324,7 @@ public static partial class CodeRecipes
         code.AppendLine("}");
         code.AppendLine();
         code.AppendLine($"public sealed class {recipe.ClassName}(IApplicationConnectionFactory connections, IDataSourceUserResolver users, ILogger<{recipe.ClassName}> logger)");
-        code.AppendLine($"    : FormResource<{input}, {input}>, AppBlocks.Attachments.IAttachmentOwner");
+        code.AppendLine($"    : FormResource<{input}, {input}>, AurorisNet.AppBlocks.Attachments.IAttachmentOwner");
         code.AppendLine("{");
         code.AppendLine($"    private const string ConnectionName = {Literal(recipe.Connection)};");
         code.AppendLine("    private static readonly bool UseChecksum = false;");
@@ -559,7 +558,7 @@ public static partial class CodeRecipes
         code.AppendLine("// The data source checks its own Access, groups and allow flags before it asks this class, so these checks can only narrow");
         code.AppendLine("// what it allows, never widen it. Every IDataSourcePolicy and the row restriction still apply after it.");
         code.AppendLine("""
-            using AppBlocks.DataSources;
+            using AurorisNet.AppBlocks.DataSources;
 
             """);
         code.AppendLine($"namespace {recipe.Namespace};");

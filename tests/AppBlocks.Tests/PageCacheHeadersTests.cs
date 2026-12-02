@@ -1,5 +1,5 @@
-using AppBlocks.Blocks;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Publishing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -9,7 +9,7 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Routing;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The page cache decision at routing, apart from a site: which culture's blocks it reads, and that a page whose blocks vary by

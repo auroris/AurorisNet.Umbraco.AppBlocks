@@ -1,10 +1,10 @@
 using System.Net;
 using System.Xml.Linq;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Setup;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 internal static class SchemaFolderChecks
 {
@@ -15,7 +15,7 @@ internal static class SchemaFolderChecks
         var contentFolders = services.GetRequiredService<IContentTypeContainerService>();
         var dataFolders = services.GetRequiredService<IDataTypeContainerService>();
 
-        foreach (var schema in services.GetServices<AppBlocksSchema>())
+        foreach (var schema in services.GetServices<PackageDefinitions>())
         {
             foreach (var definition in schema.Definitions("ContentTypes"))
                 await AssertFolderAsync(contentFolders, types.Get(Key(definition))!, Folder(definition));

@@ -1,9 +1,9 @@
 @using System.Text.Json
-@using AppBlocks.AntiSpam
-@using AppBlocks.Blocks
+@using AurorisNet.AppBlocks.AntiSpam
+@using AurorisNet.AppBlocks.Blocks
 @model AppBlockView
 @inject AntiSpamGate Gate
-@inject AppBlocks.Blocks.AppBlocksText Text
+@inject AurorisNet.AppBlocks.Blocks.AppBlocksText Text
 @*
     The Anti-spam block, inside a form. It carries only public things: the site key, the widget's options and the service's own
     script address, which the adapter writes. Enforcement is on the server, in FormEndpoints, so none of this decides anything.

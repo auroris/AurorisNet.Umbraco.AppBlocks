@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace AppBlocks.AntiSpam;
+namespace AurorisNet.AppBlocks.AntiSpam;
 
 /// <summary>Where a service's secret key comes from. Never the key itself.</summary>
 public enum AntiSpamSecretState

@@ -3,7 +3,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>
 /// Builds properties and groups for newly installed definitions from their schema files.

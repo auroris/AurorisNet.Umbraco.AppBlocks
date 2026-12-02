@@ -3,35 +3,35 @@ using System.Text;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>Stable identities shared by the embedded schema catalogue and block rendering.</summary>
-public static class AppBlockSchema
+public static class BlockDefinitionKeys
 {
-    public const string FormsContainerAlias = "appFormsContainer";
+    public const string FormsContainerAlias = AppBlocksAliases.AppFormsContainer;
     public static bool IsBlockEditor(string? alias) => alias is "Umbraco.BlockGrid" or "Umbraco.BlockList" or "Umbraco.SingleBlock";
 
     /// <summary>The shared block property is a capability of a page, including composed/custom document types.</summary>
     public static bool HasBlocks(IPublishedContentType type) => type.PropertyTypes.Any(p => IsBlockEditor(p.EditorAlias));
     public static bool HasBlocks(IContentBase page) => page.Properties.Any(p => IsBlockEditor(p.PropertyType.PropertyEditorAlias));
-    public const string ShuttleAlias = "appShuttle";
-    public const string SearchSelectAlias = "appSearchSelect";
-    public const string ColorAlias = "appColor";
-    public static readonly string[] FieldAliases = ["appText", "appTextArea", ColorAlias, "appNumber", "appDate", "appTime", "appDateTime", "appCheckbox", "appSelect", SearchSelectAlias, ShuttleAlias, "appDisplay"];
+    public const string ShuttleAlias = AppBlocksAliases.AppShuttle;
+    public const string SearchSelectAlias = AppBlocksAliases.AppSearchSelect;
+    public const string ColorAlias = AppBlocksAliases.AppColor;
+    public static readonly string[] FieldAliases = [AppBlocksAliases.AppText, AppBlocksAliases.AppTextArea, ColorAlias, AppBlocksAliases.AppNumber, AppBlocksAliases.AppDate, AppBlocksAliases.AppTime, AppBlocksAliases.AppDateTime, AppBlocksAliases.AppCheckbox, AppBlocksAliases.AppSelect, SearchSelectAlias, ShuttleAlias, AppBlocksAliases.AppDisplay];
 
     /// <summary>Page and form column layouts share the same renderer and settings.</summary>
-    public static readonly string[] ColumnLayoutAliases = ["appFullWidth", "appColumns", "appThreeColumns", "appFormFullWidth", "appFormColumns", "appFormThreeColumns"];
+    public static readonly string[] ColumnLayoutAliases = [AppBlocksAliases.AppFullWidth, AppBlocksAliases.AppColumns, AppBlocksAliases.AppThreeColumns, AppBlocksAliases.AppFormFullWidth, AppBlocksAliases.AppFormColumns, AppBlocksAliases.AppFormThreeColumns];
 
-    public const string RegionAlias = "appRegion";
-    public const string FormRegionAlias = "appFormRegion";
+    public const string RegionAlias = AppBlocksAliases.AppRegion;
+    public const string FormRegionAlias = AppBlocksAliases.AppFormRegion;
 
     /// <summary>Blocks that only arrange other blocks, so a form or a validator can pass over them to their contents.</summary>
     public static readonly string[] LayoutAliases = [.. ColumnLayoutAliases, RegionAlias, FormRegionAlias];
 
-    public const string RichTextAlias = "appRichText";
-    public const string HtmlAlias = "appHtml";
-    public const string CssAlias = "appCss";
-    public const string ScriptAlias = "appScript";
+    public const string RichTextAlias = AppBlocksAliases.AppRichText;
+    public const string HtmlAlias = AppBlocksAliases.AppHtml;
+    public const string CssAlias = AppBlocksAliases.AppCss;
+    public const string ScriptAlias = AppBlocksAliases.AppScript;
 
     /// <summary>
     /// Blocks that carry content rather than data: rich text and raw HTML render where they sit, CSS and
@@ -45,32 +45,32 @@ public static class AppBlockSchema
     /// block names. It binds to no field, so a form passes over it, and it is interactive, so a page that carries one
     /// resolves the signed-in person as it does for a form.
     /// </summary>
-    public const string AttachmentsAlias = "appAttachments";
+    public const string AttachmentsAlias = AppBlocksAliases.AppAttachments;
 
     /// <summary>
     /// Resources against time: rows from one source, bars from another, in a window the page's address sets. It binds
     /// to no field and reads its sources for the signed-in person, so a page that carries one resolves them as for a form.
     /// </summary>
-    public const string ScheduleAlias = "appSchedule";
+    public const string ScheduleAlias = AppBlocksAliases.AppSchedule;
 
     /// <summary>
     /// The rows of a record, edited several at a time: a child data source whose link field holds the record's key.
     /// Inside a form the record is the form's; on its own the block names the owner, as Attachments does. It binds to
     /// no field and reads and writes for the signed-in person, so a page that carries one resolves them as for a form.
     /// </summary>
-    public const string TabularAlias = "appTabular";
+    public const string TabularAlias = AppBlocksAliases.AppTabular;
 
     /// <summary>
     /// A form's spam check, which the form endpoints enforce on the server before its class runs. It binds to no field and
     /// runs no editor-written code, which is why the Forms container's grid can offer it on a plain site.
     /// </summary>
-    public const string AntiSpamAlias = "appAntiSpam";
+    public const string AntiSpamAlias = AppBlocksAliases.AppAntiSpam;
 
     /// <summary>
     /// A templated <c>mailto:</c> link inside a form: builds recipients, subject and body from the form's loaded record and live edits.
     /// </summary>
-    public const string EmailLinkAlias = "appEmailLink";
+    public const string EmailLinkAlias = AppBlocksAliases.AppEmailLink;
 
-    // Every definition key derives from this seed, so changing it changes every key: an installed site then needs Reinstall.
+    // The seed and Guid byte order are permanent. Existing exceptions are pinned by DefinitionKeyTests.
     public static Guid Key(string value) => new(SHA256.HashData(Encoding.UTF8.GetBytes("AppBlocks.Blocks.v1:" + value))[..16]);
 }

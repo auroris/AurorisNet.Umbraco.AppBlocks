@@ -1,4 +1,4 @@
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>
 /// The values of the bind variables that hold for a whole operation: the caller's facts (<c>:USER_*</c>), the clock (<c>:NOW</c>,

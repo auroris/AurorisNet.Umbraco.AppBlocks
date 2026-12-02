@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
@@ -7,10 +7,10 @@ using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Infrastructure.Migrations.Notifications;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>
-/// An element type allowed in a Block Grid or Block List data type, registered through <see cref="AppBlocksBuilder.AllowInBlockGrid"/>,
+/// An element type allowed in a Block Grid or Block List data type, registered through <see cref="AppBlocksBuilder.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>,
 /// <see cref="AppBlocksBuilder.AllowInBlockList"/>, or directly via DI (<c>services.AddSingleton(new BlockGridAllowance(...))</c>).
 /// </summary>
 public sealed record BlockGridAllowance(
@@ -22,7 +22,10 @@ public sealed record BlockGridAllowance(
     string? Group = null,
     bool RestrictToGroupAreas = false,
     string? SettingsElementTypeAlias = null,
-    int[]? ColumnSpanOptions = null);
+    int[]? ColumnSpanOptions = null)
+{
+    public Guid? DataTypeKey { get; init; }
+}
 
 /// <summary>
 /// Published once at startup after AppBlocks has ensured its schema definitions, applied Block Grid/List allowances,
@@ -33,7 +36,7 @@ public sealed record BlockGridAllowance(
 public sealed class AppBlocksReadyNotification : INotification;
 
 /// <summary>
-/// Adds each element type registered with <see cref="AppBlocksBuilder.AllowInBlockGrid"/>, <see cref="AppBlocksBuilder.AllowInBlockList"/>,
+/// Adds each element type registered with <see cref="AppBlocksBuilder.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>, <see cref="AppBlocksBuilder.AllowInBlockList"/>,
 /// or DI <see cref="BlockGridAllowance"/> singletons to its Block Grid or Block List data type once the definitions
 /// are there: at startup when nothing waits to be upgraded, after Umbraco finishes an unattended installation or upgrade, and when an element type it
 /// names is saved, as a package's own startup may create one after this ran. Each pass reads the data type afresh and saves it only when
@@ -66,7 +69,7 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
         using var scope = services.CreateScope();
         var installer = scope.ServiceProvider.GetRequiredService<SchemaInstaller>();
         await installer.EnsureAsync(ct);
-        await ApplyAsync(AllAllowances(), ct);
+        await ApplyAsync(AllAllowances(), ct, reportMissing: publishReady);
         if (upgradeContent) await installer.UpgradeContentAsync(ct);
         if (publishReady && upgradeContent && events is not null && Interlocked.Exchange(ref builder.ReadyPublished, 1) == 0)
             await events.PublishAsync(new AppBlocksReadyNotification(), ct);
@@ -81,12 +84,12 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
     }
 
     /// <summary>Applies every registration; a data type or element type that is not there yet is skipped and tried at the next pass.</summary>
-    internal async Task ApplyAsync(IReadOnlyList<BlockGridAllowance> allowances, CancellationToken ct)
+    internal async Task ApplyAsync(IReadOnlyList<BlockGridAllowance> allowances, CancellationToken ct, bool reportMissing = false)
     {
-        foreach (var group in allowances.GroupBy(allowance => allowance.DataType, StringComparer.Ordinal))
+        foreach (var group in allowances.GroupBy(allowance => (allowance.DataType, allowance.DataTypeKey)))
         {
             ct.ThrowIfCancellationRequested();
-            try { await ApplyAsync(group.Key, group.ToArray()); }
+            try { await ApplyAsync(group.Key.DataType, group.Key.DataTypeKey, group.ToArray(), reportMissing); }
             // One grid or list that cannot be changed must not stop the site starting; the next start tries again.
             catch (Exception error) when (error is not OperationCanceledException)
             {
@@ -95,13 +98,13 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
         }
     }
 
-    private async Task ApplyAsync(string name, IReadOnlyList<BlockGridAllowance> allowances)
+    private async Task ApplyAsync(string name, Guid? dataTypeKey, IReadOnlyList<BlockGridAllowance> allowances, bool reportMissing)
     {
-        var dataType = await dataTypes.GetAsync(name);
+        var dataType = dataTypeKey is { } keyValue ? await dataTypes.GetAsync(keyValue) : await dataTypes.GetAsync(name);
         if (dataType is not { Editor: { } editor }
             || dataType.EditorAlias is not (Constants.PropertyEditors.Aliases.BlockGrid or Constants.PropertyEditors.Aliases.BlockList))
         {
-            logger.LogDebug("No Block Grid or Block List data type is named {DataType} yet, so its registered blocks wait.", name);
+            if (reportMissing) logger.LogWarning("No Block Grid or Block List data type is named {DataType} yet, so its registered blocks wait.", name);
             return;
         }
         var isGrid = dataType.EditorAlias == Constants.PropertyEditors.Aliases.BlockGrid;
@@ -113,7 +116,7 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
         {
             if (contentTypes.Get(allowance.ElementType) is not { IsElement: true } element)
             {
-                logger.LogDebug("No element type {Alias} yet, so it waits to be allowed in {DataType}.", allowance.ElementType, name);
+                if (reportMissing) logger.LogWarning("No element type {Alias} yet, so it waits to be allowed in {DataType}.", allowance.ElementType, name);
                 continue;
             }
             string? settingsKey = null;
@@ -121,8 +124,15 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
             {
                 if (contentTypes.Get(allowance.SettingsElementTypeAlias) is { IsElement: true } settingsElement)
                     settingsKey = settingsElement.Key.ToString();
-                else
-                    logger.LogDebug("No settings element type {Alias} yet for {Element} in {DataType}.", allowance.SettingsElementTypeAlias, allowance.ElementType, name);
+                else if (reportMissing)
+                    logger.LogWarning("No settings element type {Alias} yet for {Element} in {DataType}.", allowance.SettingsElementTypeAlias, allowance.ElementType, name);
+            }
+            var groupKey = allowance.Group is { } group && configuration["blockGroups"] is JsonArray groups
+                ? groups.FirstOrDefault(item => Same(item?["name"], group))?["key"] : null;
+            if (allowance.Group is not null && groupKey is null)
+            {
+                if (reportMissing) logger.LogWarning("Data type {DataType} has no group {Group} for element {Element}.", name, allowance.Group, allowance.ElementType);
+                continue;
             }
             var key = element.Key.ToString();
             var existing = blocks.OfType<JsonObject>().FirstOrDefault(block => Same(block["contentElementTypeKey"], key));
@@ -144,9 +154,7 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
                         ["rowMaxSpan"] = Math.Max(1, allowance.RowSpan),
                         ["areas"] = new JsonArray(),
                     };
-                    if (allowance.Group is { } group && configuration["blockGroups"] is JsonArray groups &&
-                        groups.FirstOrDefault(item => Same(item?["name"], group))?["key"] is { } groupKey)
-                        block["groupKey"] = groupKey.DeepClone();
+                    if (groupKey is not null) block["groupKey"] = groupKey.DeepClone();
                 }
                 else
                 {

@@ -1,4 +1,4 @@
-namespace AppBlocks;
+namespace AurorisNet.AppBlocks;
 
 /// <summary>
 /// Where the blocks' own endpoints answer: <c>AppBlocks:ApiRoot</c>, by default <c>/api</c>. Forms, attachments, tabular

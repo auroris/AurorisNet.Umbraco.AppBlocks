@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using InteractiveReport.AspNetCore;
@@ -7,12 +8,12 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Tests;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class FormsTests
 {
@@ -103,7 +104,7 @@ public sealed class FormsTests
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
         public string WebRootPath { get; set; } = "";
         public string EnvironmentName { get; set; } = "Test";
-        public string ContentRootPath { get; set; } = Directory.CreateTempSubdirectory("app-form-test-").FullName;
+        public string ContentRootPath { get; set; } = SiteDiagnostics.CreateTempSubdirectory("app-form-test-").FullName;
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

@@ -1,10 +1,10 @@
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tabular;
+namespace AurorisNet.AppBlocks.Tabular;
 
 /// <summary>
 /// One request's standing with a Tabular form block: the block, the person, the child data source and the scope (the
@@ -33,7 +33,7 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
     public async Task<TabularScope> ResolveAsync(Guid pageKey, Guid blockKey, CancellationToken ct)
     {
         await resources.LoadAsync();
-        var owner = await owners.ResolveAsync(pageKey, blockKey, AppBlockSchema.TabularAlias, Words, element => {
+        var owner = await owners.ResolveAsync(pageKey, blockKey, BlockDefinitionKeys.TabularAlias, Words, element => {
             var settings = TabularBlock.Read(element);
             return (settings.OwnerResource, settings.OwnerKey);
         }, Definition, ct, allowAnonymous: true);
@@ -50,7 +50,7 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
     public async Task<TabularScope> ResolveNewAsync(Guid pageKey, Guid blockKey, CancellationToken ct)
     {
         await resources.LoadAsync();
-        var owner = await owners.ResolveAsync(pageKey, blockKey, AppBlockSchema.TabularAlias, Words, element => {
+        var owner = await owners.ResolveAsync(pageKey, blockKey, BlockDefinitionKeys.TabularAlias, Words, element => {
             var settings = TabularBlock.Read(element);
             return (settings.OwnerResource, settings.OwnerKey);
         }, Definition, ct, allowAnonymous: true, newRecord: true);

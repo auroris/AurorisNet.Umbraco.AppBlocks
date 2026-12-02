@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AppBlocks.Forms;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 public sealed class ListOfValuesService(PublishedDataCatalog catalog, DataSourceQueries queries, ILogger<ListOfValuesService> logger)
 {

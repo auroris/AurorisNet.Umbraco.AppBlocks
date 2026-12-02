@@ -1,13 +1,13 @@
 using System.Text.Json.Nodes;
-using AppBlocks.Attachments;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class DurableReferenceTests
@@ -45,7 +45,7 @@ public sealed class DurableReferenceTests
             source.Name = "Renamed lines";
             source.SetValue("alias", "lines.renamed");
             Publish(contents, source);
-            var home = contents.GetById(AppBlockSchema.Key("block-site:home"))!;
+            var home = contents.GetById(BlockDefinitionKeys.Key("block-site:home"))!;
 #pragma warning disable CS0618
             Assert.True(contents.Move(source, home.Id).Success);
 #pragma warning restore CS0618
@@ -89,7 +89,7 @@ public sealed class DurableReferenceTests
         Assert.Equal("earlier.txt", Assert.Single(await files.ListAsync(AttachmentOwner.ForResource(selected, "2"), ct)).FileName);
         Assert.NotNull(await files.ReadAsync(AttachmentOwner.ForResource(selected, "2"), earlier.Id, ct));
         Assert.Empty(await files.ListAsync(AttachmentOwner.ForResource(other, "2"), ct));
-        var schedules = services.GetRequiredService<AppBlocks.Schedules.ScheduleSources>();
+        var schedules = services.GetRequiredService<AurorisNet.AppBlocks.Schedules.ScheduleSources>();
         await schedules.LoadAsync();
         Assert.Equal("lines.renamed", schedules.Resolve(AppBlockValues.Udi(sourceKey))!.Alias);
         var controller = ActivatorUtilities.CreateInstance<AppBlocksController>(services);

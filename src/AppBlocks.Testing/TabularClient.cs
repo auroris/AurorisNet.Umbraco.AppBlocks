@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>One change of a batch: <c>create</c> with values, <c>update</c> with the key, checksum and changed values, or <c>delete</c> with the key and checksum.</summary>
 public sealed record TabularChange(string Operation, string? Key = null, string? Checksum = null, object? Values = null);
@@ -18,9 +18,14 @@ public sealed class TabularClient(HttpClient client, string pathBase, Guid pageK
     private string? antiforgeryToken;
 
     /// <summary>The record's rows, the columns, what the caller may do, and the record a new row starts from.</summary>
-    public async Task<TabularResponse> ListAsync(string? query = null)
+    public Task<TabularResponse> ListAsync(string? query = null) => ListAsync(api, query);
+
+    /// <summary>The detail block before its parent record has been saved.</summary>
+    public Task<TabularResponse> ListNewAsync(string? query = null) => ListAsync(api + "/new", query);
+
+    private async Task<TabularResponse> ListAsync(string path, string? query)
     {
-        var listed = await SendAsync(new HttpRequestMessage(HttpMethod.Get, Http.WithQuery(api, query)));
+        var listed = await SendAsync(new HttpRequestMessage(HttpMethod.Get, Http.WithQuery(path, query)));
         if (listed.IsSuccess) antiforgeryToken = Http.Text(listed.Body, "antiforgeryToken");
         return listed;
     }
@@ -54,6 +59,7 @@ public sealed class TabularClient(HttpClient client, string pathBase, Guid pageK
 public sealed record TabularResponse(HttpResponseMessage Response, JsonElement Body)
 {
     public bool IsSuccess => Response.IsSuccessStatusCode;
+    public void EnsureSuccess() => Http.EnsureSuccess(Response, Body);
 
     /// <summary>The listed rows in key order, or none.</summary>
     public IReadOnlyList<JsonElement> Rows

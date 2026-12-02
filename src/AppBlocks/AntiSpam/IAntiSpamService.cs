@@ -1,4 +1,4 @@
-namespace AppBlocks.AntiSpam;
+namespace AurorisNet.AppBlocks.AntiSpam;
 
 public enum AntiSpamOutcome
 {

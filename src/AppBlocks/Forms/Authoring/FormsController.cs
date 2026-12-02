@@ -1,13 +1,12 @@
-using AppBlocks.Samples;
+using AurorisNet.AppBlocks.Forms.Authoring;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Management;
+namespace AurorisNet.AppBlocks.Management;
 
 [ApiVersion("1.0")]
 [VersionedApiBackOfficeRoute("appblocks/forms")]

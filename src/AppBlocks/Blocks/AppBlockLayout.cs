@@ -1,7 +1,7 @@
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// The column arithmetic of the layout blocks. Umbraco's grid stylesheet places each area from the
@@ -52,7 +52,7 @@ public static class AppBlockLayout
     /// Assets, hidden fields and invisible anti-spam blocks need no layout item either.
     /// </summary>
     public static bool OccupiesCell(BlockGridItem item)
-        => item.Content.ContentType.Alias is not (AppBlockSchema.HtmlAlias or AppBlockSchema.CssAlias or AppBlockSchema.ScriptAlias)
+        => item.Content.ContentType.Alias is not (BlockDefinitionKeys.HtmlAlias or BlockDefinitionKeys.CssAlias or BlockDefinitionKeys.ScriptAlias)
             && !AppBlockField.IsHidden(item.Content) && !AntiSpam.AntiSpamBlock.ShowsNothing(item.Content);
 
     /// <summary>The modifier of the <c>ah-layout</c> hook, named for what an editor picked rather than the alias.</summary>

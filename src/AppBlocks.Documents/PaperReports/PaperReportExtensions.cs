@@ -6,11 +6,11 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 public static class PaperReportExtensions
 {
@@ -33,7 +33,7 @@ public static class PaperReportExtensions
         builder.AddNotificationAsyncHandler<ContentTypeSavedNotification, PaperReportTemplates>();
     }
 
-    public static void MapPaperReports(this IEndpointRouteBuilder endpoints)
+    internal static void MapPaperReports(this IEndpointRouteBuilder endpoints)
     {
         if (endpoints.DataSources.SelectMany(source => source.Endpoints).Any(endpoint => endpoint.Metadata.GetMetadata<DocumentEndpoint>() is not null)) return;
         endpoints.MapGet(DocumentLinks.RouteFor(endpoints.ServiceProvider.GetService<IConfiguration>()), Download).WithMetadata(new DocumentEndpoint());

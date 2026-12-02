@@ -16,7 +16,7 @@ using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 
-namespace AppBlocks.Setup;
+namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>
 /// Installs missing package definitions from the current schema for a fresh site, and on request resets every definition to
@@ -30,10 +30,10 @@ namespace AppBlocks.Setup;
 public sealed partial class SchemaInstaller(IContentTypeService contentTypes, IDataTypeService dataTypes,
     IContentTypeContainerService contentFolders, IDataTypeContainerService dataFolders,
     PropertyEditorCollection editors, IConfigurationEditorJsonSerializer serializer, IPackagingService packaging,
-    ICoreScopeProvider scopes, ILogger<SchemaInstaller> logger, IEnumerable<AppBlocksSchema> schemas,
+    ICoreScopeProvider scopes, ILogger<SchemaInstaller> logger, IEnumerable<PackageDefinitions> schemas,
     SchemaProperties properties, IOptions<PackageMigrationSettings> migrationSettings, AppCaches caches, IIdKeyMap keys, IKeyValueService keyValues,
     IMediaTypeService mediaTypes, IMemberTypeService memberTypes,
-    SchemaUsage usage, ContentStepRunner contentSteps, IConfiguration configuration, Connections.AppBlocksBuilder registrations)
+    SchemaUsage usage, ContentStepRunner contentSteps, IConfiguration configuration, AurorisNet.AppBlocks.AppBlocksBuilder registrations)
 {
     /// <summary>The setting that has a start reset each definition whose record differs from this build's. It is false unless the site sets it.</summary>
     public const string UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup";
@@ -308,6 +308,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     private async Task ResetAsync(IContentType type, XElement definition, Change change)
     {
         var info = Info(definition);
+        type.Alias = (string)definition.Attribute("Alias")!;
         type.Name = Value(info, "Name");
         type.Icon = Value(info, "Icon");
         type.Thumbnail = Value(info, "Thumbnail");

@@ -1,7 +1,7 @@
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.Schedules;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.Schedules;
 
-namespace AppBlocks.InteractiveReports;
+namespace AurorisNet.AppBlocks.InteractiveReports;
 
 public sealed class ReportScheduleSources(PublishedReportCatalog catalog) : IScheduleSourceProvider
 {
@@ -9,7 +9,7 @@ public sealed class ReportScheduleSources(PublishedReportCatalog catalog) : ISch
     public bool TryResolve(string alias, out ScheduleSource? source)
     {
         source = null;
-        var node = AppBlocks.Blocks.AppBlockValues.DocumentKey(alias) is { } key
+        var node = AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(alias) is { } key
             ? catalog.FindReportByKey(key) : catalog.ReportNodes.GetValueOrDefault(alias);
         if (node is null) return catalog.IsUnavailableReport(alias);
         if (node.DataSource is { } definition) source = new(node.Alias, definition, FromReport: true);

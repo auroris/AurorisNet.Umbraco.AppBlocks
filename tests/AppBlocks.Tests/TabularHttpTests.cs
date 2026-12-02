@@ -5,9 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// Tabular forms on a real site with AppBlocks alone: an Orders form's order lines through /api/tabular as a member, the owner

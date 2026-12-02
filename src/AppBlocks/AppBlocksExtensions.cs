@@ -1,8 +1,8 @@
-using static AppBlocks.ServiceDecoration;
-using AppBlocks.AntiSpam;
-using AppBlocks.AccountPickers;
-using AppBlocks.Api;
-using AppBlocks.Connections;
+using static AurorisNet.AppBlocks.ServiceDecoration;
+using AurorisNet.AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.AccountPickers;
+using AurorisNet.AppBlocks.Api;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.Composing;
@@ -10,15 +10,15 @@ using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.ApplicationBuilder;
 using Umbraco.Cms.Web.Website.Routing;
-using AppBlocks.Authentication;
-using AppBlocks.Attachments;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Schedules;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Schedules;
+using AurorisNet.AppBlocks.Tabular;
 
-namespace AppBlocks;
+namespace AurorisNet.AppBlocks;
 
 public sealed class AppBlocksComposer : IComposer
 {
@@ -37,17 +37,17 @@ public static class AppBlocksExtensions
             return builder;
         }
         builder.DataValueReferenceFactories().Append<DocumentReferenceTracking>();
-        var connections = new AppBlocksBuilder(services);
+        var connections = new AppBlocksBuilder();
         services.AddSingleton(connections);
         connections.AddConnection(ConnectionCatalog.ApplicationConnection, provider => provider.GetRequiredService<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection));
-        connections.AddAttachmentsDatabase(builder.Config);
+        connections.AddAttachmentsDatabase();
         configure?.Invoke(connections);
         services.AddSingleton<IApplicationConnectionFactory, ApplicationConnections>();
-        services.AddSingleton(new Setup.AppBlocksSchema(typeof(AppBlocksExtensions).Assembly));
+        services.AddSingleton(new Setup.PackageDefinitions(typeof(AppBlocksExtensions).Assembly));
         services.AddScoped<Setup.SchemaProperties>();
         services.AddSingleton<ConnectionCatalog>();
         services.AddScoped<ConnectionTables>();
-        services.AddScoped<Samples.FormInventory>();
+        services.AddScoped<AurorisNet.AppBlocks.Forms.Authoring.FormInventory>();
         // Also resolvable on its own, so a site's import tool can install the definitions before it imports what uses them.
         services.AddTransient<Setup.SchemaInstaller>();
         services.AddTransient<Setup.SchemaUsage>();
@@ -70,13 +70,14 @@ public static class AppBlocksExtensions
         services.AddScoped<AppBlocksText>();
         services.AddScoped<AppPageAccess>();
         services.AddScoped<FormResourceRegistry>();
+        services.AddHostedService<FormResourceValidation>();
         services.AddScoped<FormSubmissionService>();
         services.AddSingleton<IAppBlockPlugin, UmbracoAccountPickerBlock>();
         services.AddKeyedScoped<IAccountPickerProvider, UmbracoAccountPicker>(UmbracoAccountPickerBlock.AliasName);
         services.AddScoped<AccountPickerLookup>();
         services.AddScoped<IFormSubmissionProcessor>(AccountPickerForm.FromServices);
         // The C# folder: compiled at run time only when the site brings a compiler, and read by the registries beside registered classes.
-        services.AddOptions<Code.CodeOptions>().Bind(builder.Config.GetSection(Code.CodeOptions.Section));
+        services.AddOptions<Code.CodeOptions>().Bind(builder.Config.GetSection(Code.CodeOptions.Section)).ValidateOnStart();
         services.AddSingleton<Code.CodeCompilation>();
         services.AddHostedService(provider => provider.GetRequiredService<Code.CodeCompilation>());
         services.AddScoped<Code.CompiledTypes>();
@@ -100,7 +101,7 @@ public static class AppBlocksExtensions
         services.AddTransient<Microsoft.AspNetCore.Razor.TagHelpers.ITagHelperComponent, AppPageAssetsTagHelperComponent>();
         services.AddScoped<AppBindVariableResolver>();
         services.AddScoped<BlockConditions>();
-        builder.AddNotificationAsyncHandler<RoutingRequestNotification, AppBlocks.Publishing.PageCacheHeaders>();
+        builder.AddNotificationAsyncHandler<RoutingRequestNotification, AurorisNet.AppBlocks.Publishing.PageCacheHeaders>();
         // A layout's ApplyCacheHeaders answers 304 after Razor has buffered output, which this filter discards; once, whoever else adds it.
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options => { if (!options.Filters.OfType<Publishing.PageCacheResponseFilter>().Any()) options.Filters.Add(new Publishing.PageCacheResponseFilter()); });
         services.AddScoped<IAppBlocksTextSource, UmbracoDictionaryTextSource>();
@@ -111,7 +112,7 @@ public static class AppBlocksExtensions
         // Umbraco's website routing registers the Public Access check; whoever a host's IProtectedPageAdmission admits passes it, as on the blocks' endpoints.
         if (services.Any(descriptor => descriptor.ServiceType == typeof(IPublicAccessRequestHandler)))
             Decorate<IPublicAccessRequestHandler>(services, (provider, inner) =>
-                new AppBlocks.Publishing.ProtectedPageAdmissionRequestHandler(inner, provider.GetRequiredService<IPublicAccessService>()));
+                new AurorisNet.AppBlocks.Publishing.ProtectedPageAdmissionRequestHandler(inner, provider.GetRequiredService<IPublicAccessService>()));
         services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks")
         {
             PostMapEndpoints = endpoints => endpoints.MapAppBlocks(),
@@ -119,21 +120,7 @@ public static class AppBlocksExtensions
         return builder;
     }
 
-    /// <summary>Scans <paramref name="assembly"/> and registers public non-abstract AppBlocks extension implementations.</summary>
-    public static IUmbracoBuilder AddAppBlocksExtensionsFromAssembly(this IUmbracoBuilder builder, System.Reflection.Assembly assembly)
-    {
-        AppBlocksBuilder.RegisterExtensionsFromAssembly(builder.Services, assembly);
-        return builder;
-    }
-
-    /// <summary>Scans <paramref name="assembly"/> and registers public non-abstract AppBlocks extension implementations.</summary>
-    public static IServiceCollection AddAppBlocksExtensionsFromAssembly(this IServiceCollection services, System.Reflection.Assembly assembly)
-    {
-        AppBlocksBuilder.RegisterExtensionsFromAssembly(services, assembly);
-        return services;
-    }
-
-    public static void MapAppBlocks(this IEndpointRouteBuilder endpoints)
+    internal static void MapAppBlocks(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapApplicationForms();
         endpoints.MapGet(AppBlocksRoutes.Under(endpoints.ServiceProvider.GetService<IConfiguration>(), "account-picker/{pageKey:guid}/{blockKey:guid}"),

@@ -1,11 +1,11 @@
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.WebUtilities;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.InteractiveReports.Blocks;
+namespace AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
 internal sealed record ReportFormTarget(IPublishedContent Page, BlockGridItem? Block, string Parameter, bool SamePage, string? Culture = null)
 {

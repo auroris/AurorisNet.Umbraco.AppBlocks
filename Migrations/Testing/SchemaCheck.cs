@@ -1,10 +1,10 @@
 using System.Data.Common;
 using System.Text;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Databases;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>An application database's scripts and the files a test compares them with disagree; the message says where.</summary>
 public sealed class SchemaCheckException(string message) : Exception(message);
@@ -69,19 +69,13 @@ public static class SchemaCheck
 
     internal static void SqlServer(ApplicationSchema schema, string server, string listingPath, string description, bool write)
     {
-        var name = "AppBlocksSchema_" + Guid.NewGuid().ToString("N");
-        var master = new SqlConnectionStringBuilder(server) { InitialCatalog = "master", Pooling = false }.ToString();
-        Execute(master, $"CREATE DATABASE [{name}]");
-        try
-        {
-            var listing = Install(schema, start => new SqlConnection(
-                new SqlConnectionStringBuilder(server) { InitialCatalog = name, Pooling = false, ApplicationName = "AppBlocks schema check, start " + (start + 1) }.ToString()));
-            var unnamed = listing.Split('\n').Where(line => line.Contains(SchemaListing.Unnamed, StringComparison.Ordinal)).Select(line => line.Trim()).ToArray();
-            if (unnamed.Length > 0)
-                throw new SchemaCheckException("Give every constraint a name in the script that creates it, so a later script can drop or change it: " + string.Join("; ", unnamed));
-            Compare(listingPath, description, "SQL Server", listing, write);
-        }
-        finally { Execute(master, $"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]"); }
+        using var database = new TemporarySqlServerDatabase(server);
+        var listing = Install(schema, start => new SqlConnection(
+            new SqlConnectionStringBuilder(database.ConnectionString) { ApplicationName = "AppBlocks schema check, start " + (start + 1) }.ToString()));
+        var unnamed = listing.Split('\n').Where(line => line.Contains(SchemaListing.Unnamed, StringComparison.Ordinal)).Select(line => line.Trim()).ToArray();
+        if (unnamed.Length > 0)
+            throw new SchemaCheckException("Give every constraint a name in the script that creates it, so a later script can drop or change it: " + string.Join("; ", unnamed));
+        Compare(listingPath, description, "SQL Server", listing, write);
     }
 
     /// <summary>
@@ -215,13 +209,4 @@ public static class SchemaCheck
 
     private static string Difference(string before, string after) => ListingDifference.Of(before, after);
 
-    private static void Execute(string connectionString, string sql)
-    {
-        using var connection = new SqlConnection(connectionString);
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        command.CommandTimeout = 90;
-        command.ExecuteNonQuery();
-    }
 }

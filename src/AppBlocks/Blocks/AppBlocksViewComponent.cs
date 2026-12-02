@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Antiforgery;
-using AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
-using AppBlocks.Forms;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Publishing;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <param name="MemberId">The signed-in person's key; null for anyone not signed in, admitted or not.</param>
 /// <param name="Variables">The signed-in person, the time and the query string, which field defaults resolve against. Null when page access refused the request; an admitted anonymous visitor has variables with no person in them.</param>

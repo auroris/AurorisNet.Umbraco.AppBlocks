@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.InteractiveReports.DataSources;
+namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
 /// <summary>A report's own row source: a table/view, an inline SQL query, or a published SQL data source alias.</summary>
 internal static class ReportBlockSource
@@ -45,7 +45,7 @@ internal static class ReportBlockSource
                 else if (resolveDataSource?.Invoke(source) is { } resolved)
                 {
                     if (!isConnection(resolved.Connection))
-                        errors.Add("Select a data source configured in Settings → AppBlocks → Connections.");
+                        errors.Add($"Data source {resolved.Alias} uses unavailable connection {resolved.Connection}. Select a data source configured in Settings → AppBlocks → Connections.");
                     return errors.Count == start ? resolved : null;
                 }
                 else
@@ -53,7 +53,7 @@ internal static class ReportBlockSource
                 return null;
             }
             if (!isConnection(connection))
-                errors.Add("Select a data source configured in Settings → AppBlocks → Connections.");
+                errors.Add($"Select a data source configured in Settings → AppBlocks → Connections. Connection {connection} is unavailable.");
             if (source.Length is 0 or > DataSourceDefinition.MaxSourceLength)
                 errors.Add($"Enter a table or SQL query of at most {DataSourceDefinition.MaxSourceLength} characters.");
             else if (kind == "table")

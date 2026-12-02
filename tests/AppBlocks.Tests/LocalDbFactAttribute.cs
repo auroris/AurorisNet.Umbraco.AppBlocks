@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Runs only where SQL Server Express LocalDB is installed; elsewhere the test is skipped with the reason.</summary>
 public sealed class LocalDbFactAttribute : FactAttribute

@@ -1,12 +1,13 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data.Common;
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>The rows that belong to one parent record: those whose <paramref name="Field"/> holds the parent's key, given as text.</summary>
 public sealed record DataSourceScope(string Field, string Value);
@@ -240,7 +241,7 @@ public sealed partial class SqlDataSource
         var rows = new List<Row>();
         while (await reader.ReadAsync(ct))
         {
-            if (rows.Count == maximumRows) throw new DataSourceException($"The record has more than {maximumRows} rows here. Narrow the data source or raise the block's row limit.");
+            if (rows.Count == maximumRows) throw new DataSourceException($"The record has more than {maximumRows} rows here. Fewer rows are needed to display or save this record.");
             var values = new Dictionary<PlanColumn, object?>();
             for (var i = 0; i < plan.Columns.Count; i++)
             {

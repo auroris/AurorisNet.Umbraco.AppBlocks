@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 internal static class Http
 {
@@ -25,6 +25,12 @@ internal static class Http
         {
             throw new TestSiteException($"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri} returned {(int)response.StatusCode} {response.StatusCode} with a body that is not JSON: {text}");
         }
+    }
+
+    public static void EnsureSuccess(HttpResponseMessage response, JsonElement body)
+    {
+        if (!response.IsSuccessStatusCode)
+            throw new TestSiteException($"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri} returned {(int)response.StatusCode} {response.StatusCode}: {body}");
     }
 
     public static string? Text(JsonElement element, string property)

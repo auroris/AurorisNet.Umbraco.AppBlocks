@@ -1,7 +1,8 @@
+using AurorisNet.AppBlocks.Testing;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppBlocks.InteractiveReports.Setup;
+using AurorisNet.AppBlocks.InteractiveReports.Setup;
 using InteractiveReport.Core.SavedReports;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
@@ -10,7 +11,7 @@ using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 [Collection("Standalone Umbraco")]
 public sealed class ReportAdministrationSiteTests
@@ -142,9 +143,8 @@ public sealed class ReportAdministrationSiteTests
     [Fact]
     public async Task Only_an_AppBlocks_administrator_previews_a_report_source_or_reads_the_preview()
     {
-        const string preview = "/umbraco/management/api/v1/appblocks/report-preview";
         const string catalogue = "/umbraco/management/api/v1/application-blocks/catalogue";
-        await using var site = await PublicSite.StartAsync();
+        await using var site = await PublicSite.StartAsync(apiRoot: "services");
         const string reportsEmail = "preview.reports@example.test", bothEmail = "preview.both@example.test";
         Guid reportsKey = Guid.Empty, bothKey = Guid.Empty;
         await site.WithServices(async services => {
@@ -164,16 +164,21 @@ public sealed class ReportAdministrationSiteTests
         await site.SetUserPassword(bothKey);
         using var reportAdmin = await site.Administrator(reportsEmail);
         using var administrator = await site.Administrator(bothEmail);
-        var selection = JsonSerializer.Serialize(new { kind = "table", connection = AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, source = "PUBLIC_ROWS" });
+        var selection = JsonSerializer.Serialize(new { kind = "table", connection = AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection, source = "PUBLIC_ROWS" });
 
         // A report administrator manages saved views, but choosing what a report runs is an AppBlocks administrator's, as publishing it is.
         Assert.False((await Json(reportAdmin, catalogue)).GetProperty("canPreview").GetBoolean());
-        using (var refused = await reportAdmin.PostAsJsonAsync(preview, new { dataSource = selection }))
+        using (var refused = await new ReportsClient(reportAdmin, "").PreviewAsync(selection))
             Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.True((await Json(administrator, catalogue)).GetProperty("canPreview").GetBoolean());
-        using var created = await administrator.PostAsJsonAsync(preview, new { dataSource = selection });
+        using var created = await new ReportsClient(administrator, "").PreviewAsync(selection);
         Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
-        var name = JsonSerializer.Deserialize<JsonElement>(await created.Content.ReadAsStringAsync()).GetProperty("name").GetString();
+        var result = JsonSerializer.Deserialize<JsonElement>(await created.Content.ReadAsStringAsync());
+        var name = result.GetProperty("name").GetString();
+        var widgetUrl = result.GetProperty("widgetUrl").GetString();
+        Assert.Equal("/services/reports/ui/ir.js", widgetUrl);
+        using var widget = await administrator.GetAsync(widgetUrl);
+        Assert.True(widget.IsSuccessStatusCode);
         await Json(administrator, Reports + "/" + name + "/schema");
         Assert.False((await reportAdmin.GetAsync(Reports + "/" + name + "/schema")).IsSuccessStatusCode);
 

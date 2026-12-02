@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>The file an upload sends: its name, its content type and its bytes.</summary>
 public sealed record AttachmentFile(string FileName, string ContentType, byte[] Content);
@@ -48,7 +48,18 @@ public sealed class AttachmentsClient(HttpClient client, string pathBase, Guid p
     /// </summary>
     public Task<AttachmentsResponse> RenameAsync(long id, string? fileName, string? query = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Patch, Http.WithQuery(Item(id), query)) { Content = JsonContent.Create(new { fileName }) };
+        return RenameAsync(Item(id), fileName, query);
+    }
+
+    public Task<AttachmentsResponse> RenamePendingAsync(Guid submissionKey, long id, string? fileName, string? query = null)
+        => RenameAsync($"{Pending(submissionKey)}/{id}", fileName, query);
+
+    public Task<HttpResponseMessage> DownloadPendingAsync(Guid submissionKey, long id, string? query = null)
+        => client.GetAsync(Http.WithQuery($"{Pending(submissionKey)}/{id}", query));
+
+    private Task<AttachmentsResponse> RenameAsync(string path, string? fileName, string? query)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Patch, Http.WithQuery(path, query)) { Content = JsonContent.Create(new { fileName }) };
         request.Headers.Add("RequestVerificationToken", Token());
         return SendAsync(request);
     }
@@ -119,6 +130,7 @@ public sealed class AttachmentsClient(HttpClient client, string pathBase, Guid p
 public sealed record AttachmentsResponse(HttpResponseMessage Response, JsonElement Body)
 {
     public bool IsSuccess => Response.IsSuccessStatusCode;
+    public void EnsureSuccess() => Http.EnsureSuccess(Response, Body);
 
     /// <summary>The listed items, newest first, or none.</summary>
     public IReadOnlyList<JsonElement> Items

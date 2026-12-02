@@ -1,11 +1,11 @@
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 /// <summary>The master form's record key supplies a detail's link field. The URL identifies the master;
 /// loading it through its published form establishes the caller's access and its canonical key.</summary>

@@ -1,9 +1,9 @@
 using System.Globalization;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tabular;
+namespace AurorisNet.AppBlocks.Tabular;
 
 /// <summary>
 /// What an editor sets on a Tabular form block: the child data source and the field of it that holds the parent's
@@ -15,7 +15,7 @@ namespace AppBlocks.Tabular;
 /// <param name="HideEdit">The block changes no row that is already saved, whatever the data source allows; a new row is still filled in.</param>
 /// <param name="HideDelete">The block offers no deletions, whatever the data source allows.</param>
 /// <param name="ReadOnly">The block shows rows and writes nothing.</param>
-/// <param name="MaxRows">The most rows the block lists for one record.</param>
+/// <param name="MaxRows">Maximum rows per record when listing or saving.</param>
 public sealed record TabularBlock(string? Heading, string? Help, string DataSource, string LinkField, IReadOnlyList<string> Fields,
     string? OwnerResource, string? OwnerKey, bool HideAdd, bool HideEdit, bool HideDelete, bool ReadOnly, int MaxRows, string? EmptyMessage, string AddLabel, string SaveLabel)
 {

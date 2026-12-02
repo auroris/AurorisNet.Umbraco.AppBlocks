@@ -1,9 +1,10 @@
 @using Umbraco.Extensions
 @using Umbraco.Cms.Core.Models.PublishedContent
 @using Umbraco.Cms.Core.Strings
-@using AppBlocks.Blocks
-@using AppBlocks.Forms
-@using AppBlocks.DataSources
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Publishing
+@using AurorisNet.AppBlocks.Forms
+@using AurorisNet.AppBlocks.DataSources
 @model AppBlockView
 @inject BlockConditions Conditions
 @inject FormResourceRegistry Resources
@@ -12,7 +13,8 @@
 @inject ListOfValuesService Lists
 @inject IVariationContextAccessor VariationContext
 @inject IEnumerable<IAppBlockPlugin> Plugins
-@inject AppBlocks.Blocks.AppBlocksText Text
+@inject AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy AccessPolicy
+@inject AurorisNet.AppBlocks.Blocks.AppBlocksText Text
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var item = Model.Block;
@@ -22,11 +24,11 @@
     string? Property(string property) => block.Value<string>(property) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
     var heading = Property("heading");
     var paperReport = block.Value<IPublishedContent>("paperReport");
-    var printUrl = paperReport is null ? null : Context.RequestServices.GetService<AppBlocks.DocumentOutput.IAppDocumentLinks>()?.Url(paperReport.Key, Context.Request.PathBase);
+    var printUrl = paperReport is null ? null : Context.RequestServices.GetService<AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks>()?.Url(paperReport.Key, Context.Request.PathBase);
     var culture = VariationContext.VariationContext?.Culture;
     var apiQuery = culture is not null && Model.Page.Cultures.ContainsKey(culture) ? "?" + AppBlockContent.CultureParameter + "=" + Uri.EscapeDataString(culture) : "";
 }
-@if (alias == AppBlockSchema.FormsContainerAlias)
+@if (alias == BlockDefinitionKeys.FormsContainerAlias)
 {
     var forms = block.Value<BlockGridModel>("forms") ?? BlockGridModel.Empty;
     <div class="app-forms-container">
@@ -44,12 +46,18 @@ else if (Plugins.FirstOrDefault(plugin => plugin.Alias == alias) is { } plugin)
 }
 else if (alias == "appForm")
 {
-    var definition = await FormDefinition.ResolveAsync(Model.Page, item.ContentKey, Resources, Definitions, apiQuery.Length > 0 ? culture : null, Plugins);
+    string? formProblem = null;
+    var definition = await FormDefinition.ResolveAsync(Model.Page, item.ContentKey, Resources, Definitions, apiQuery.Length > 0 ? culture : null, Plugins, reason => formProblem = reason);
     Task<FormResult?>? initial = null;
     Task<FormResult?> Load() => initial ??= FormAccess.LoadForPageAsync(definition!, Context.User, Context);
     if (definition is null)
     {
         <p role="alert">@Text["formInvalid", "This form has an invalid resource or field configuration."]</p>
+        if (formProblem is not null && !Context.Response.HasStarted && await AccessPolicy.BackOfficeAdministratorAsync(Context) is not null)
+        {
+            Context.KeepOutOfCaches();
+            <p>@formProblem</p>
+        }
     }
     else if (Model.Anonymous && (await Load())?.Status is 401 or 403)
     {
@@ -64,7 +72,7 @@ else if (alias == "appForm")
         async Task RenderForm()
         {
             var destination = definition.ReturnUrl(Context.Request.PathBase);
-            var api = Context.Request.PathBase + AppBlocks.AppBlocksRoutes.Under(Configuration, $"forms/{Model.Page.Key}/{item.ContentKey}") + apiQuery;
+            var api = Context.Request.PathBase + AurorisNet.AppBlocks.AppBlocksRoutes.Under(Configuration, $"forms/{Model.Page.Key}/{item.ContentKey}") + apiQuery;
             <form id="@(panel ? null : anchor)" class="app-form" data-label-position="@(string.Equals(block.Value<string>("labelPosition")?.Trim(), "left", StringComparison.OrdinalIgnoreCase) ? "left" : "top")" data-app-form data-api="@api"
                 data-field-rules="@(!definition.ClientRules.Any() ? null : System.Text.Json.JsonSerializer.Serialize(definition.ClientRules, System.Text.Json.JsonSerializerOptions.Web))"
                 data-key-parameter="@definition.KeyParameter" data-return="@destination" data-return-with-key="@(definition.ReturnWithKey ? "true" : null)" data-anonymous="@(Model.Anonymous ? "true" : null)" novalidate>
@@ -115,52 +123,52 @@ else if (alias == "appFieldset")
         }
     </fieldset>
 }
-else if (AppBlockSchema.ColumnLayoutAliases.Contains(alias))
+else if (BlockDefinitionKeys.ColumnLayoutAliases.Contains(alias))
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Layout.cshtml", Model)
 }
-else if (alias is AppBlockSchema.RegionAlias or AppBlockSchema.FormRegionAlias)
+else if (alias is BlockDefinitionKeys.RegionAlias or BlockDefinitionKeys.FormRegionAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Region.cshtml", Model)
 }
-else if (alias == AppBlockSchema.RichTextAlias)
+else if (alias == BlockDefinitionKeys.RichTextAlias)
 {
     @* Rich text takes the theme's typography from the ah-rich-text hook. Umbraco's own views write the editor's
        HTML unencoded; this partial is a plain Razor view, so it does that explicitly. *@
     <div class="ah-rich-text">@Html.Raw(block.Value<IHtmlEncodedString>("text")?.ToHtmlString())</div>
 }
-else if (alias == AppBlockSchema.HtmlAlias)
+else if (alias == BlockDefinitionKeys.HtmlAlias)
 {
     @* Raw HTML renders as written: back-office access is the trust boundary. *@
     @Html.Raw(block.Value<string>("html"))
 }
-else if (alias == AppBlockSchema.CssAlias)
+else if (alias == BlockDefinitionKeys.CssAlias)
 {
     @* Collected once into the head, so nothing renders here. *@
     Assets.AddStyle(block.Value<string>("css"));
 }
-else if (alias == AppBlockSchema.ScriptAlias)
+else if (alias == BlockDefinitionKeys.ScriptAlias)
 {
     @* Collected for the end of the body, after the shell's own scripts. *@
     Assets.AddScript(block.Value<string>("script"));
 }
-else if (alias == AppBlockSchema.AttachmentsAlias)
+else if (alias == BlockDefinitionKeys.AttachmentsAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Attachments.cshtml", Model)
 }
-else if (alias == AppBlockSchema.TabularAlias)
+else if (alias == BlockDefinitionKeys.TabularAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Tabular.cshtml", Model)
 }
-else if (alias == AppBlockSchema.ScheduleAlias)
+else if (alias == BlockDefinitionKeys.ScheduleAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Schedule.cshtml", Model)
 }
-else if (alias == AppBlockSchema.AntiSpamAlias && Model.Form is not null)
+else if (alias == BlockDefinitionKeys.AntiSpamAlias && Model.Form is not null)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/AntiSpam.cshtml", Model)
 }
-else if (alias == AppBlockSchema.EmailLinkAlias && Model.Form is not null)
+else if (alias == BlockDefinitionKeys.EmailLinkAlias && Model.Form is not null)
 {
     var id = "email-" + item.ContentKey.ToString("N");
     var label = Property("label") ?? Text["sendEmail", "Send email"];
@@ -184,7 +192,7 @@ else if (alias == "appActions" && Model.Form is not null)
         <button type="button" data-delete hidden>@(Property("deleteLabel") ?? Text["delete", "Delete"])</button>
     </div>
 }
-else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
+else if (Model.Form is not null && BlockDefinitionKeys.FieldAliases.Contains(alias))
 {
     var key = block.Value<string>("field");
     var field = Model.Form.Resource.Fields.FirstOrDefault(f => f.Key == key);
@@ -197,7 +205,7 @@ else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
         var label = Property("label") ?? field.Label;
         var placeholder = Property(AppBlockField.PlaceholderAlias);
         var multiple = AppBlockField.StoresMultipleValues(block);
-        var kind = alias == AppBlockSchema.ShuttleAlias ? "shuttle" : multiple ? "csv" : field.Kind;
+        var kind = alias == BlockDefinitionKeys.ShuttleAlias ? "shuttle" : multiple ? "csv" : field.Kind;
         // Resolved now and applied by the runtime to a new record's empty field; null leaves the field as the resource starts it.
         var defaultValue = Model.Variables?.Resolve(Property(AppBlockField.DefaultValueAlias), field.Kind);
         // Razor writes a data-* attribute even when its value is null, so this one is written whole, and only when there is a default.
@@ -212,7 +220,7 @@ else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
         {
             // A Display value with a link template shows its value as a link, which no label can point at; the link names the label instead.
             var linkTemplate = alias == "appDisplay" ? BlockLinkTemplate.Read(block, culture, Context.Request.PathBase) : null;
-            var labelTarget = alias switch { AppBlockSchema.ShuttleAlias => id + "-available", AppBlockSchema.SearchSelectAlias => id + "-picker", _ => id };
+            var labelTarget = alias switch { BlockDefinitionKeys.ShuttleAlias => id + "-available", BlockDefinitionKeys.SearchSelectAlias => id + "-picker", _ => id };
             <div class="app-form-field">
                 <label id="@id-label" for="@(linkTemplate is not null ? null : labelTarget)">@(label)@if (required || Model.Form.Rules.Any(rule => rule.Field == key && rule.Action == "Require")) { <span data-required-mark aria-hidden="true" hidden="@(!required)"> *</span> }</label>
                 @if (alias == "appTextArea")
@@ -221,7 +229,7 @@ else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
                         rows="4" required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" placeholder="@placeholder" @defaultAttribute
                         aria-describedby="@id-help @id-error"></textarea>
                 }
-                else if (alias == AppBlockSchema.ColorAlias)
+                else if (alias == BlockDefinitionKeys.ColorAlias)
                 {
                     <div class="app-color" data-app-color>
                         @* {label} stands for the field's label, so a translation can put it where its language does. *@
@@ -246,7 +254,7 @@ else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
                         }
                         catch (Exception error) when (error is not OperationCanceledException) { choices = []; listProblem = Text["choicesUnavailable", "The choices for this field are not available. Try reloading the page."]; }
                     }
-                    @if (alias == AppBlockSchema.SearchSelectAlias)
+                    @if (alias == BlockDefinitionKeys.SearchSelectAlias)
                     {
                         Assets.PrependStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/tom-select.css"));
                         var freeText = AppBlockField.AllowsFreeText(block);
@@ -261,7 +269,7 @@ else if (Model.Form is not null && AppBlockSchema.FieldAliases.Contains(alias))
                             </select>
                         </div>
                     }
-                    else if (alias == AppBlockSchema.ShuttleAlias)
+                    else if (alias == BlockDefinitionKeys.ShuttleAlias)
                     {
                         <div class="app-shuttle" data-app-shuttle data-required="@required.ToString().ToLowerInvariant()" role="group" aria-labelledby="@id-label">
                             <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="shuttle" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />

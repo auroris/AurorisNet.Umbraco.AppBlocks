@@ -1,4 +1,4 @@
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>Which Umbraco sessions can act on the published website.</summary>
 public sealed class WebsiteIdentityOptions

@@ -2,11 +2,10 @@ using Umbraco.Cms.Core.Models.Blocks;
 using System.Text.Json;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 
-// Public namespace retained for source compatibility; the file lives with its owning feature.
-namespace AppBlocks.Samples;
+namespace AurorisNet.AppBlocks.Forms.Authoring;
 
 public sealed record DiscoveredForm(Guid PageKey, Guid FormKey, string? Culture, string PageName, string Name,
     string Resource, bool Published, IReadOnlyList<FormField> Fields);
@@ -29,13 +28,13 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
         foreach (var page in Pages(pageKey))
         {
             if (page.Trashed) continue;
-            foreach (var property in page.Properties.Where(p => AppBlockSchema.IsBlockEditor(p.PropertyType.PropertyEditorAlias)))
+            foreach (var property in page.Properties.Where(p => BlockDefinitionKeys.IsBlockEditor(p.PropertyType.PropertyEditorAlias)))
             foreach (var value in property.Values)
             {
                 var json = Convert.ToString(value.EditedValue ?? value.PublishedValue);
                 if (string.IsNullOrWhiteSpace(json)) continue;
                 try { forms.AddRange(Parse(page.Key, page.Name ?? "Untitled", page.Published, value.Culture, json, resources, types)); }
-                catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+                catch (Exception error) when (error is not NotLoadedException && error is (JsonException or InvalidOperationException or KeyNotFoundException or FormatException))
                 { problems.Add($"{page.Name}: the saved blocks could not be read. Open this page and check its form configuration."); }
             }
         }
@@ -61,7 +60,7 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
         {
         var data = set.ContentData.ToDictionary(d => d.Key);
         var layouts = BlockValueSets.Layout(set);
-        foreach (var form in data.Values.Where(d => d.ContentTypeKey == AppBlockSchema.Key("appForm")))
+        foreach (var form in data.Values.Where(d => d.ContentTypeKey == BlockDefinitionKeys.Key("appForm")))
         {
             var formKey = form.Key;
             var resourceAlias = "";
@@ -72,16 +71,16 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
                 if (first is not null) resourceAlias = Text(first, "resource");
             }
             IReadOnlyList<FormField> contract;
-            // Find reads the providers only once they are loaded, and throws otherwise, which leaves a data source's form without its contract.
+            // Find reads the providers only once they are loaded, and throws otherwise, so ReadAsync loads them before reaching this lookup.
             try { contract = resourceAlias.Length > 0 ? resources?.Find(resourceAlias)?.Fields ?? [] : []; }
-            catch (Exception error) when (error is not OperationCanceledException) { contract = []; }
+            catch (Exception error) when (error is not (OperationCanceledException or NotLoadedException)) { contract = []; }
             var fieldKeys = FindChildren(layouts, formKey);
             var fields = new List<FormField>();
             foreach (var key in fieldKeys)
             {
                 if (!data.TryGetValue(key, out var field)) continue;
                 var typeKey = field.ContentTypeKey;
-                var kind = AppBlockSchema.FieldAliases.FirstOrDefault(alias => AppBlockSchema.Key(alias) == typeKey);
+                var kind = BlockDefinitionKeys.FieldAliases.FirstOrDefault(alias => BlockDefinitionKeys.Key(alias) == typeKey);
                 if (kind is null) continue;
                 var binding = Text(field, "field");
                 if (binding.Length == 0) binding = "field" + (fields.Count + 1);

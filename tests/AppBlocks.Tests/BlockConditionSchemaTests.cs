@@ -1,8 +1,8 @@
 using System.Xml.Linq;
-using AppBlocks.Blocks;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Setup;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The Visibility, Security and Read Only lists as the package's definitions declare them. A block type that has the conditions
@@ -15,7 +15,7 @@ public sealed class BlockConditionSchemaTests
     [Fact]
     public void Every_conditions_group_holds_the_lists_its_caption_names()
     {
-        var schema = new AppBlocksSchema(typeof(AppBlocksExtensions).Assembly);
+        var schema = new PackageDefinitions(typeof(AppBlocksExtensions).Assembly);
         string List(string alias) => schema.Definitions("DataTypes").Single(type => type.Attribute("Alias")!.Value == alias).Attribute("Key")!.Value;
         var lists = new Dictionary<string, string> {
             [BlockConditions.Visibility] = List("Application: Visibility conditions"), [BlockConditions.Security] = List("Application: Security conditions"),
@@ -29,7 +29,7 @@ public sealed class BlockConditionSchemaTests
             string[] expected = caption == "Visibility, Security and Read Only" ? [BlockConditions.Visibility, BlockConditions.Security, BlockConditions.ReadOnly]
                 : [BlockConditions.Visibility, BlockConditions.Security];
             if (expected.Length == 2) Assert.Equal("Visibility and Security", caption);
-            Assert.Equal(AppBlockSchema.Key($"{alias}:group:{Group}").ToString(), tab.Element("Key")!.Value);
+            Assert.Equal(BlockDefinitionKeys.Key($"{alias}:group:{Group}").ToString(), tab.Element("Key")!.Value);
             var properties = type.Element("GenericProperties")!.Elements("GenericProperty").Where(property => (string?)property.Element("Tab")!.Attribute("Alias") == Group)
                 .OrderBy(property => (int)property.Element("SortOrder")!).ToArray();
             var declared = properties.Select(property => property.Element("Alias")!.Value).ToArray();
@@ -37,17 +37,17 @@ public sealed class BlockConditionSchemaTests
             foreach (var property in properties)
             {
                 var name = property.Element("Alias")!.Value;
-                Assert.Equal(AppBlockSchema.Key($"{alias}:{name}").ToString(), property.Element("Key")!.Value);
+                Assert.Equal(BlockDefinitionKeys.Key($"{alias}:{name}").ToString(), property.Element("Key")!.Value);
                 Assert.Equal(lists[name], property.Element("Definition")!.Value);
                 Assert.Equal("Umbraco.BlockList", property.Element("Type")!.Value);
                 Assert.Equal(caption, property.Element("Tab")!.Value);
             }
         }
         // Every block an editor places has the group, and every field a visitor can change can be locked.
-        string[] placed = ["appForm", "appFieldset", "appActions", AppBlockSchema.FormsContainerAlias, AppBlockSchema.AttachmentsAlias, AppBlockSchema.ScheduleAlias,
-            AppBlockSchema.TabularAlias, AppBlockSchema.AntiSpamAlias, ..AppBlockSchema.LayoutAliases, ..AppBlockSchema.ContentAliases, ..AppBlockSchema.FieldAliases];
+        string[] placed = ["appForm", "appFieldset", "appActions", BlockDefinitionKeys.FormsContainerAlias, BlockDefinitionKeys.AttachmentsAlias, BlockDefinitionKeys.ScheduleAlias,
+            BlockDefinitionKeys.TabularAlias, BlockDefinitionKeys.AntiSpamAlias, ..BlockDefinitionKeys.LayoutAliases, ..BlockDefinitionKeys.ContentAliases, ..BlockDefinitionKeys.FieldAliases];
         foreach (var alias in placed) Assert.True(Tab(types[alias]) is not null, $"{alias} has no conditions group.");
-        foreach (var alias in AppBlockSchema.FieldAliases.Where(alias => alias != "appDisplay"))
+        foreach (var alias in BlockDefinitionKeys.FieldAliases.Where(alias => alias != "appDisplay"))
             Assert.True(types[alias].Element("GenericProperties")!.Elements("GenericProperty").Any(property => property.Element("Alias")!.Value == BlockConditions.ReadOnly),
                 $"{alias} has no Read Only list.");
     }

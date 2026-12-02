@@ -1,16 +1,16 @@
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 using System.Security.Claims;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.Model;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.InteractiveReports.DataSources;
+namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
 internal static class DataSourceReportParameters
 {

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Databases;
 
-namespace AppBlocks.Connections;
+namespace AurorisNet.AppBlocks.Connections;
 
 /// <summary>The databases AppBlocks works with. <see cref="DatabaseKinds"/> knows each one's provider name, schema folder and display name.</summary>
 public enum DatabaseDialect { Sqlite, SqlServer, Postgres, Oracle, Oracle11g }

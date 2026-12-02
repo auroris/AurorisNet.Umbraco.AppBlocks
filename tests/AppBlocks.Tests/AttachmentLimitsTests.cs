@@ -1,6 +1,6 @@
-using AppBlocks.Attachments;
+using AurorisNet.AppBlocks.Attachments;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class AttachmentLimitsTests
 {

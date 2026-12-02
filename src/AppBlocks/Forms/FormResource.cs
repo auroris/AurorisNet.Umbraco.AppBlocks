@@ -1,9 +1,12 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using System.Text.RegularExpressions;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 public sealed record FormChoice(string Value, string Label);
 public sealed record FormField(string Key, string Label, string Kind, bool Required = false,
@@ -49,6 +52,10 @@ public sealed record FormExecutionContext(ClaimsPrincipal Member, Guid PageKey, 
 
 public sealed record FormResult(int Status, FormRecord? Record = null, IReadOnlyDictionary<string, string[]>? Errors = null)
 {
+    private int status = CheckStatus(Status);
+    public int Status { get => status; init => status = CheckStatus(value); }
+    private static int CheckStatus(int value) => value is >= 200 and < 300 or >= 400 and < 600 ? value
+        : throw new ArgumentOutOfRangeException(nameof(Status), value, "A form result requires a success or error HTTP status.");
     public static FormResult Ok(FormRecord record) => new(200, record);
     public static FormResult Invalid(string field, string error) => new(422, Errors: new Dictionary<string, string[]> { [field] = [error] });
     public static FormResult Denied() => new(403);
@@ -64,6 +71,8 @@ public sealed record FormResult(int Status, FormRecord? Record = null, IReadOnly
 /// </summary>
 public interface IFormResource
 {
+    /// <summary>The stable key for a resource supplied by a provider that supports selection by key.</summary>
+    Guid? ResourceKey => null;
     string Alias { get; }
     string ContractVersion { get; }
     IReadOnlyList<FormField> Fields { get; }
@@ -117,14 +126,51 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
 
     private static Task<FormResult> Bind<T>(JsonElement input, Func<T, Task<FormResult>> execute) where T : class
     {
+        T? value;
         try {
-            var value = input.Deserialize<T>(Json) ?? throw new JsonException();
-            var errors = new List<ValidationResult>();
-            if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, true))
-                return Task.FromResult(new FormResult(422, Errors: errors.SelectMany(e => e.MemberNames.DefaultIfEmpty("").Select(name => (name, e.ErrorMessage)))
-                    .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.name)).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage ?? "Invalid value.").ToArray())));
-            return execute(value);
-        } catch (JsonException) { return Task.FromResult(FormResult.Invalid("", "One or more values have an invalid type.")); }
+            value = input.Deserialize<T>(Json);
+        } catch (JsonException error) {
+            return Task.FromResult(BindingError<T>(error.Path));
+        }
+        if (value is null) return Task.FromResult(FormResult.Invalid("", "Enter a form record."));
+        var errors = new List<ValidationResult>();
+        if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, true))
+            return Task.FromResult(new FormResult(422, Errors: errors.SelectMany(e => e.MemberNames.DefaultIfEmpty("").Select(name => (name, e.ErrorMessage)))
+                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.name)).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage ?? "Invalid value.").ToArray())));
+        return execute(value);
+    }
+
+    // System.Text.Json uses dot notation for simple names and brackets for array indexes and quoted names.
+    private static readonly Regex PathSegment = new(@"\G(?:\.(?<property>[^.\[]+)|\['(?<property>.*?)'\]|\[\d+\])", RegexOptions.Singleline);
+
+    private static FormResult BindingError<T>(string? path)
+    {
+        if (path is null or "$" || !path.StartsWith('$')) return FormResult.Invalid("", "The value must match the form's input record.");
+        string? field = null;
+        var type = typeof(T);
+        foreach (Match part in PathSegment.Matches(path, 1))
+        {
+            var member = part.Groups["property"];
+            if (member.Success) field ??= member.Value;
+            if (!Json.TryGetTypeInfo(Nullable.GetUnderlyingType(type) ?? type, out var contract)) break;
+            if (contract.ElementType is { } elementType)
+            {
+                type = elementType;
+                continue;
+            }
+            if (contract.Kind != JsonTypeInfoKind.Object || !member.Success) break;
+            var comparison = Json.PropertyNameCaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var property = contract.Properties.FirstOrDefault(p => p.Name.Equals(member.Value, comparison));
+            if (property is null)
+            {
+                if (contract.PolymorphismOptions is null && !contract.Properties.Any(p => p.IsExtensionData))
+                    return FormResult.Invalid(field ?? "", $"The form does not accept the property '{member.Value}' at {path}.");
+                break;
+            }
+            if (property.CustomConverter is not null) break;
+            type = property.PropertyType;
+        }
+        return FormResult.Invalid(field ?? "", $"The value at {path} has an invalid type or format.");
     }
 }
 
@@ -136,7 +182,7 @@ public interface IFormResourceProvider
 {
     IEnumerable<IFormResource> Resources { get; }
     Task<IEnumerable<IFormResource>> GetResourcesAsync() => Task.FromResult(Resources);
-    IFormResource? FindByKey(Guid key) => Resources.OfType<DataSources.SqlDataSource>().FirstOrDefault(source => source.Definition.Key == key);
+    IFormResource? FindByKey(Guid key) => Resources.FirstOrDefault(resource => resource.ResourceKey == key);
 }
 
 /// <summary>
@@ -145,8 +191,10 @@ public interface IFormResourceProvider
 /// Classes compiled into the site come before classes compiled from the C# folder (<see cref="Code.CompiledTypes"/>), which keep only an alias still free.
 /// Provider resources are read on first use, so a request that only needs a C# resource never reads content.
 /// </summary>
-public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, IEnumerable<IFormResourceProvider> providers, Code.CompiledTypes? compiled = null)
+public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, IEnumerable<IFormResourceProvider> providers, Code.CompiledTypes? compiled = null, ILogger<FormResourceRegistry>? logger = null)
 {
+    internal void LogResolution(Guid page, Guid block, string reason) => logger?.LogWarning("Form {Block} on page {Page} could not be resolved: {Reason}", block, page, reason);
+
     private Dictionary<string, IFormResource>? indexed;
     // Compiled classes are made on first use, not in the constructor, so one that takes this registry is given this instance.
     private Dictionary<string, IFormResource> Indexed => indexed ??= Index(resources, compiled);
@@ -160,30 +208,30 @@ public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, I
     }
 
     private IReadOnlyDictionary<string, IFormResource>? all;
-    private Dictionary<Guid, DataSources.SqlDataSource>? byKey;
+    private Dictionary<Guid, IFormResource>? byKey;
 
     private Task? loading;
     public Task LoadAsync() => loading ??= LoadCoreAsync();
     public IReadOnlyDictionary<string, IFormResource> Resources => all ?? (providers.Any()
-        ? throw new InvalidOperationException("Call LoadAsync before reading provider resources.") : Indexed);
+        ? throw new NotLoadedException(typeof(FormResourceRegistry)) : Indexed);
     /// <summary>The C# resources alone, registered and compiled, which need no content read; <see cref="Resources"/> adds the providers'.</summary>
     public IReadOnlyDictionary<string, IFormResource> RegisteredResources => Indexed;
     public IFormResource? Find(string selection)
     {
-        if (AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key)
+        if (AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(selection) is { } key)
         {
             _ = Resources;
             if (byKey is not null && byKey.TryGetValue(key, out var found)) return found;
             foreach (var provider in providers)
                 if (provider.FindByKey(key) is { } supplied) return supplied;
-            return Indexed.Values.OfType<DataSources.SqlDataSource>().FirstOrDefault(source => source.Definition.Key == key);
+            return Indexed.Values.FirstOrDefault(resource => resource.ResourceKey == key);
         }
         return Indexed.GetValueOrDefault(selection) ?? Resources.GetValueOrDefault(selection);
     }
 
     public async Task<IFormResource?> FindAsync(string alias)
     {
-        if (AppBlocks.Blocks.AppBlockValues.DocumentKey(alias) is null && Indexed.TryGetValue(alias, out var resource)) return resource;
+        if (AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(alias) is null && Indexed.TryGetValue(alias, out var resource)) return resource;
         await LoadAsync();
         return Find(alias);
     }
@@ -191,12 +239,12 @@ public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, I
     private async Task LoadCoreAsync()
     {
         var merged = new Dictionary<string, IFormResource>(Indexed, StringComparer.Ordinal);
-        var keys = Indexed.Values.OfType<DataSources.SqlDataSource>().ToDictionary(source => source.Definition.Key);
+        var keys = Indexed.Values.Where(resource => resource.ResourceKey.HasValue).ToDictionary(resource => resource.ResourceKey!.Value);
         foreach (var provider in providers)
             foreach (var resource in await provider.GetResourcesAsync())
             {
                 merged.TryAdd(resource.Alias, resource);
-                if (resource is DataSources.SqlDataSource sql) keys.TryAdd(sql.Definition.Key, sql);
+                if (resource.ResourceKey is { } key) keys.TryAdd(key, resource);
             }
         byKey = keys;
         all = merged;

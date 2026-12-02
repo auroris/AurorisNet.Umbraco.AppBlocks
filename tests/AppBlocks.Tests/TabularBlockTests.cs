@@ -3,12 +3,12 @@ using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
-using AppBlocks.Tabular;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Tabular;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The Tabular form block's settings and what publishing checks: a published data source with a writable link field,
@@ -140,18 +140,18 @@ public sealed class TabularBlockTests
 
         // The rules moved out of the Attachments check unchanged.
         var attachments = BlockPages.Empty();
-        BlockPages.Layout(attachments).Add(BlockPages.Add(attachments, AppBlockSchema.AttachmentsAlias, ("heading", "Files")));
+        BlockPages.Layout(attachments).Add(BlockPages.Add(attachments, BlockDefinitionKeys.AttachmentsAlias, ("heading", "Files")));
         Assert.Contains(validator.Validate(attachments.ToJsonString()), e => e == "Place the Attachments block inside a form, or select the resource that owns the files.");
     }
 
     [Fact]
     public void The_tabular_form_type_keeps_its_key_and_its_settings_in_order()
     {
-        var key = AppBlockSchema.Key(AppBlockSchema.TabularAlias).ToString();
+        var key = BlockDefinitionKeys.Key(BlockDefinitionKeys.TabularAlias).ToString();
         Assert.Equal("79343cba-465f-6ee6-08c7-c00efc155c40", key);
-        var type = new AppBlocks.Setup.AppBlocksSchema(typeof(AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == AppBlockSchema.TabularAlias);
+        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.TabularAlias);
         Assert.Equal(key, type.Attribute("Key")!.Value);
-        Assert.Equal(AppBlockSchema.TabularAlias, type.Attribute("Alias")!.Value);
+        Assert.Equal(BlockDefinitionKeys.TabularAlias, type.Attribute("Alias")!.Value);
         var properties = type.Element("GenericProperties")!.Elements("GenericProperty").Where(p => (string?)p.Element("Tab")!.Attribute("Alias") != "blockConditions").ToArray();
         var aliases = properties.Select(p => p.Element("Alias")!.Value).ToArray();
         Assert.Equal(new[] { TabularBlock.HeadingAlias, TabularBlock.HelpAlias, TabularBlock.DataSourceAlias, TabularBlock.LinkFieldAlias, TabularBlock.FieldsAlias,
@@ -169,7 +169,7 @@ public sealed class TabularBlockTests
         await scope.ServiceProvider.GetRequiredService<AppBlocksValidator>().LoadAsync();
         var source = Assert.IsType<SqlDataSource>(await scope.ServiceProvider.GetRequiredService<FormResourceRegistry>().FindAsync("orders.lines"));
         var values = System.Text.Json.JsonSerializer.SerializeToElement(new { item = "Bolt" });
-        AppBlocks.Tabular.TabularChange[] sent = [new("create", null, null, values), new("update", "1", "checksum", values), new("delete", "2", "checksum", null)];
+        AurorisNet.AppBlocks.Tabular.TabularChange[] sent = [new("create", null, null, values), new("update", "1", "checksum", values), new("delete", "2", "checksum", null)];
 
         var log = Read(("linkField", "orderId"), ("hideEdit", "1"));
         var refused = TabularOperations.Changes(log, source, sent, out var none);
@@ -197,7 +197,7 @@ public sealed class TabularBlockTests
     private static string Standalone(params (string Alias, string Value)[] settings)
     {
         var page = BlockPages.Empty();
-        BlockPages.Layout(page).Add(BlockPages.Add(page, AppBlockSchema.TabularAlias,
+        BlockPages.Layout(page).Add(BlockPages.Add(page, BlockDefinitionKeys.TabularAlias,
             [("dataSource", "orders.lines"), ("linkField", "orderId"), ("fields", "item, quantity, unitPrice, notes"), .. settings]));
         return page.ToJsonString();
     }
@@ -205,7 +205,7 @@ public sealed class TabularBlockTests
     /// <summary>A validator over Orders and Orders lines data sources and a broken copy of the latter, with their database in a temporary folder.</summary>
     private static ServiceProvider Services()
     {
-        var file = Path.Combine(Directory.CreateTempSubdirectory("app-tabular-test-").FullName, "orders.db");
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("app-tabular-test-").FullName, "orders.db");
         var connectionString = $"Data Source={file};Pooling=False";
         using (var connection = new SqliteConnection(connectionString))
         {

@@ -1,9 +1,9 @@
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 
-namespace AppBlocks.Publishing;
+namespace AurorisNet.AppBlocks.Publishing;
 
 /// <summary>Applies the host's page cache setting, including when Public Access substitutes a login or denied page.</summary>
 public sealed class PageCacheHeaders(IOptions<PageCacheOptions> settings, IHttpContextAccessor http, IEnumerable<IAppBlockPlugin> plugins)

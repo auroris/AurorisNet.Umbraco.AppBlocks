@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>Short-lived, user-owned definitions for configuring an unpublished block's starting view.</summary>
 public sealed class ReportSourcePreviews(TimeProvider? time = null)

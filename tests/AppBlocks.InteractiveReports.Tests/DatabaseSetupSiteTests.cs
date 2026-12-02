@@ -3,11 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AppBlocks.Tests;
+using AurorisNet.AppBlocks.Tests;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>
 /// The owner's scenario on a real site, through its HTTP endpoints. AppBlocks' database is on LocalDB and its connection signs
@@ -102,8 +102,8 @@ public sealed class DatabaseSetupSiteTests
             await AssertReportWorks(editor, savedViews: false);
             await editor.GetAsync(SetupSite.FilesUrl("1"));
             var warnings = site.Logs.Entries.Where(e => e.Level == LogLevel.Warning).ToArray();
-            var uploadsWarning = Assert.Single(warnings, e => e.Category == "AppBlocks.Attachments.AttachmentStore");
-            var savedWarning = Assert.Single(warnings, e => e.Category == "AppBlocks.InteractiveReports.Reports.SavedViewStore");
+            var uploadsWarning = Assert.Single(warnings, e => e.Category == "AurorisNet.AppBlocks.Attachments.AttachmentStore");
+            var savedWarning = Assert.Single(warnings, e => e.Category == "AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore");
             Assert.Contains("Database setup", uploadsWarning.Message);
             Assert.Contains("Database setup", savedWarning.Message);
             Assert.DoesNotContain(database.Password, uploadsWarning.Message + savedWarning.Message);
@@ -162,8 +162,8 @@ public sealed class DatabaseSetupSiteTests
 
             // Each said it recovered, and nothing was ever unhandled.
             var entries = site.Logs.Entries;
-            Assert.Contains(entries, e => e.Category == "AppBlocks.Attachments.AttachmentStore" && e.Level == LogLevel.Information && e.Message.Contains("work again"));
-            Assert.Contains(entries, e => e.Category == "AppBlocks.InteractiveReports.Reports.SavedViewStore" && e.Level == LogLevel.Information && e.Message.Contains("work again"));
+            Assert.Contains(entries, e => e.Category == "AurorisNet.AppBlocks.Attachments.AttachmentStore" && e.Level == LogLevel.Information && e.Message.Contains("work again"));
+            Assert.Contains(entries, e => e.Category == "AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewStore" && e.Level == LogLevel.Information && e.Message.Contains("work again"));
             Assert.DoesNotContain(entries, e => e.Category.Contains("ExceptionHandlerMiddleware") || e.Category.Contains("DeveloperExceptionPageMiddleware"));
         }
         finally { SqlConnection.ClearAllPools(); }
@@ -258,5 +258,6 @@ public sealed class DatabaseSetupSiteTests
     }
 }
 
+[Trait("Category", "Site")]
 [CollectionDefinition("Standalone Umbraco", DisableParallelization = true)]
 public sealed class StandaloneUmbracoCollection;

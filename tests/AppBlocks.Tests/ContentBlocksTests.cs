@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
-using AppBlocks.Blocks;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The parts of the content blocks that need no site: how a field's default resolves, how a width becomes a
@@ -196,10 +196,10 @@ public sealed class ContentBlocksTests
 
         var page = BlockPages.ContentBlocksForm();
         var aliases = page["contentData"]!.AsArray().Select(block => Guid.Parse(block!["contentTypeKey"]!.GetValue<string>())).ToHashSet();
-        Assert.All(AppBlockSchema.ContentAliases, alias => Assert.Contains(AppBlockSchema.Key(alias), aliases));
+        Assert.All(BlockDefinitionKeys.ContentAliases, alias => Assert.Contains(BlockDefinitionKeys.Key(alias), aliases));
         Assert.Empty(validator.Validate(page.ToJsonString()));
 
-        var unknown = page["contentData"]!.AsArray().First(block => block!["contentTypeKey"]!.GetValue<string>() == AppBlockSchema.Key(AppBlockSchema.HtmlAlias).ToString())!;
+        var unknown = page["contentData"]!.AsArray().First(block => block!["contentTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias).ToString())!;
         unknown["contentTypeKey"] = Guid.NewGuid().ToString();
         Assert.Contains(validator.Validate(page.ToJsonString()), error => error.Contains("unsupported block"));
     }

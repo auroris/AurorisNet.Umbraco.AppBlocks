@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
-namespace AppBlocks.Authentication;
+namespace AurorisNet.AppBlocks.Authentication;
 
 /// <summary>
 /// A host's rule for a page Umbraco's Public Access protects, asked only once Umbraco has refused the request: there is no

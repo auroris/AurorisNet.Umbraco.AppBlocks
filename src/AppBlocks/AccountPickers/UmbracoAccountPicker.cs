@@ -1,13 +1,13 @@
 using System.Globalization;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.AccountPickers;
+namespace AurorisNet.AppBlocks.AccountPickers;
 
 public enum UmbracoAccountType { Members, BackofficeUsers, Both }
 
@@ -18,7 +18,7 @@ public sealed record UmbracoAccountPickerSettings : AccountPickerSettings
 
 public sealed class UmbracoAccountPickerBlock : AccountPickerBlock
 {
-    public const string AliasName = "appUmbracoAccountPicker";
+    public const string AliasName = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppUmbracoAccountPicker;
     public override string Alias => AliasName;
 
     public override UmbracoAccountPickerSettings ReadSettings(Func<string, string> value)

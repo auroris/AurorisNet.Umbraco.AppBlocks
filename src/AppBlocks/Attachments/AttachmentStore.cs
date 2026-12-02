@@ -5,12 +5,12 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using AppBlocks.Authentication;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Extensions.Options;
-using AppBlocks.Databases;
+using AurorisNet.AppBlocks.Databases;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
 /// The record a file belongs to: the form resource's owner identifier and the record's key, as the form endpoints know them.
@@ -444,7 +444,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         command.Transaction = transaction;
         command.CommandText = Sql(kind, sql);
         // Oracle binds by position unless told otherwise, and the store's SQL uses some parameters twice.
-        if (isOracle) AppBlocks.DataSources.OracleDialect.Instance.ConfigureCommand(command);
+        if (isOracle) AurorisNet.AppBlocks.DataSources.OracleDialect.Instance.ConfigureCommand(command);
         foreach (var (name, value) in parameters)
         {
             var parameter = command.CreateParameter();

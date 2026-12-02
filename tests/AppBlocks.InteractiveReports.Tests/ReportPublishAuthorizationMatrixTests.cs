@@ -1,14 +1,14 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using AppBlocks.Blocks;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 /// <summary>Who publishes and who last wrote the node, for <see cref="ReportPublishAuthorizationMatrixTests"/>.</summary>
 public enum ReportPublisher
@@ -37,7 +37,10 @@ public sealed class ReportPublishAuthorizationMatrixTests(ReportPublishAuthoriza
     public sealed record Kind(string Name, string? OnlyAdministrators, Func<IContentService, string, IContent> Draft);
 
     private const string ChangeReports = "Only AppBlocks administrators may add or change Interactive Report data sources.";
-    private static readonly Guid Home = AppBlockSchema.Key("public-site:home");
+    private static readonly Guid Home = BlockDefinitionKeys.Key("public-site:home");
+
+    private static readonly string Table = new JsonObject { ["kind"] = "table", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "PUBLIC_ROWS" }.ToJsonString();
+    private static readonly string Sql = new JsonObject { ["kind"] = "sql", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "SELECT id, title FROM PUBLIC_ROWS" }.ToJsonString();
 
     public static readonly Kind[] Kinds = [
         new("reportDefinition", "Only AppBlocks administrators may publish report definitions.", (contents, slug) => {
@@ -77,9 +80,6 @@ public sealed class ReportPublishAuthorizationMatrixTests(ReportPublishAuthoriza
         if (refusal is not null) Assert.Contains(refusal, messages);
     }
 
-    private static readonly string Table = new JsonObject { ["kind"] = "table", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "PUBLIC_ROWS" }.ToJsonString();
-    private static readonly string Sql = new JsonObject { ["kind"] = "sql", ["connection"] = ConnectionCatalog.ApplicationConnection, ["source"] = "SELECT id, title FROM PUBLIC_ROWS" }.ToJsonString();
-
     /// <summary>A page under the site's home: <paramref name="published"/> published first by the super user, when there is one, then <paramref name="draft"/> set.</summary>
     private static IContent Page(IContentService contents, string slug, JsonObject? published, JsonObject draft)
     {
@@ -96,14 +96,14 @@ public sealed class ReportPublishAuthorizationMatrixTests(ReportPublishAuthoriza
 
     /// <summary>One report block, keyed by the page so its draft and published versions are the same block.</summary>
     private static JsonObject Report(string slug, string source, string heading = "Rows")
-        => Blocks(AppBlockSchema.Key("matrix-report:" + slug), "appReport", ("heading", heading), ("dataSource", source));
+        => Blocks(BlockDefinitionKeys.Key("matrix-report:" + slug), "appReport", ("heading", heading), ("dataSource", source));
 
-    private static JsonObject Html(string slug) => Blocks(AppBlockSchema.Key("matrix-html:" + slug), AppBlockSchema.HtmlAlias, ("html", "<p>No report here</p>"));
+    private static JsonObject Html(string slug) => Blocks(BlockDefinitionKeys.Key("matrix-html:" + slug), BlockDefinitionKeys.HtmlAlias, ("html", "<p>No report here</p>"));
 
     private static JsonObject Blocks(Guid key, string alias, params (string Alias, string Value)[] values) => new() {
         ["layout"] = new JsonObject { ["Umbraco.BlockList"] = new JsonArray(new JsonObject { ["contentKey"] = key.ToString(), ["settingsKey"] = null }) },
         ["contentData"] = new JsonArray(new JsonObject {
-            ["key"] = key.ToString(), ["contentTypeKey"] = AppBlockSchema.Key(alias).ToString(),
+            ["key"] = key.ToString(), ["contentTypeKey"] = BlockDefinitionKeys.Key(alias).ToString(),
             ["values"] = new JsonArray(values.Select(v => (JsonNode)new JsonObject { ["alias"] = v.Alias, ["value"] = v.Value, ["culture"] = null, ["segment"] = null }).ToArray()),
         }),
         ["settingsData"] = new JsonArray(),

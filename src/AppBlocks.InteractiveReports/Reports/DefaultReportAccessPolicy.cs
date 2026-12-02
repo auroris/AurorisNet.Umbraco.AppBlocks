@@ -1,17 +1,17 @@
-using AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 using System.Security.Claims;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Identity;
 using Microsoft.Extensions.Options;
-using AppBlocks.Authentication;
-using AppBlocks.Blocks;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.InteractiveReports.Setup;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports.Setup;
+using AurorisNet.AppBlocks.DataSources;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.InteractiveReports.Reports;
+namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
 /// <summary>
 /// What an anonymous visitor may do with a report, for a policy to apply first: a report block on a page that let them in may

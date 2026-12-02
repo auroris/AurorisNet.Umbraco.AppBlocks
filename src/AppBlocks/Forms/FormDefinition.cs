@@ -4,10 +4,10 @@ using System.Text.Json;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block, IPublishedElement Interface,
     IFormResource Resource, IReadOnlyList<BlockGridItem> Fields)
@@ -62,7 +62,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         || item.Content.Value<string>(AppBlockField.DefaultValueAlias)?.TrimStart().StartsWith(':') == true)
         || BlockConditions.VariesByRequest(Block) || Ancestors.Any(BlockConditions.VariesByRequest)
         || AppBlockContent.Flatten(Block.Areas.SelectMany(area => area)).Any(item =>
-            item.Content.ContentType.Alias is AppBlockSchema.AttachmentsAlias or AppBlockSchema.ScheduleAlias || BlockConditions.VariesByRequest(item));
+            item.Content.ContentType.Alias is BlockDefinitionKeys.AttachmentsAlias or BlockDefinitionKeys.ScheduleAlias || BlockConditions.VariesByRequest(item));
 
     /// <summary>Where Save and Cancel return to: the Form interface's return page, or the site's root under <paramref name="pathBase"/>.</summary>
     public string ReturnUrl(PathString pathBase) => Interface.Value<IPublishedContent>("returnPage")?.Url() ?? pathBase + "/";
@@ -72,32 +72,42 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
     /// or a block of one of <paramref name="plugins"/> that acts for the user, which publishing refuses too.
     /// </summary>
     public static async Task<FormDefinition?> ResolveAsync(IPublishedContent page, Guid key, FormResourceRegistry resources, PublishedDataCatalog? definitions = null, string? culture = null,
-        IEnumerable<IAppBlockPlugin>? plugins = null)
+        IEnumerable<IAppBlockPlugin>? plugins = null, Action<string>? reportProblem = null)
     {
+        FormDefinition? Invalid(string reason)
+        {
+            resources.LogResolution(page.Key, key, reason);
+            reportProblem?.Invoke(reason);
+            return null;
+        }
         var blocks = AppBlockContent.Blocks(page, culture);
         var forms = AppBlockContent.Flatten(blocks, culture)
             .Where(b => b.Content.ContentType.Alias == "appForm").ToArray();
         var matches = forms.Where(b => b.ContentKey == key).ToArray();
-        if (matches.Length != 1) return null;
+        if (matches.Length != 1) return Invalid($"Expected one matching form block and found {matches.Length}.");
         var block = matches[0];
         var configuration = block.Content.Value<BlockListItem>("formInterface")?.Content;
-        if (configuration?.Value<string>("resource") is not { Length: > 0 } alias || await resources.FindAsync(alias) is not { } resource) return null;
+        if (configuration?.Value<string>("resource") is not { Length: > 0 } alias) return Invalid("The form interface requires a resource.");
+        if (await resources.FindAsync(alias) is not { } resource) return Invalid($"Resource {alias} is unavailable.");
         var children = AppBlockContent.Flatten(block.Areas.SelectMany(a => a)).ToArray();
         var standaloneBlocks = plugins?.Where(p => !p.CanNestInForm).Select(p => p.Alias).ToHashSet(StringComparer.Ordinal) ?? [];
-        if (children.Any(b => b.Content.ContentType.Alias == "appForm" || standaloneBlocks.Contains(b.Content.ContentType.Alias))) return null;
-        var fields = children.Where(b => AppBlockSchema.FieldAliases.Contains(b.Content.ContentType.Alias)).ToArray();
+        if (children.FirstOrDefault(b => b.Content.ContentType.Alias == "appForm" || standaloneBlocks.Contains(b.Content.ContentType.Alias)) is { } nested)
+            return Invalid($"The form contains a {nested.Content.ContentType.Alias} block that must stand alone.");
+        var fields = children.Where(b => BlockDefinitionKeys.FieldAliases.Contains(b.Content.ContentType.Alias)).ToArray();
         var bindings = fields.Select(f => f.Content.Value<string>("field") ?? "").ToArray();
-        if (bindings.Distinct(StringComparer.Ordinal).Count() != bindings.Length || bindings.Any(binding => !resource.Fields.Any(f => f.Key == binding))) return null;
+        if (bindings.GroupBy(b => b, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } duplicate) return Invalid($"Field {duplicate.Key} is bound more than once.");
+        if (bindings.FirstOrDefault(binding => !resource.Fields.Any(f => f.Key == binding)) is { } missing) return Invalid($"Resource {alias} has no field {missing}.");
         if (fields.Any(f => !AppBlocksValidator.Compatible(f.Content.ContentType.Alias, resource.Fields.First(r => r.Key == f.Content.Value<string>("field")),
-            !string.IsNullOrWhiteSpace(f.Content.Value<string>("listOfValues")), AppBlockField.StoresMultipleValues(f.Content), AppBlockField.AllowsFreeText(f.Content)))) return null;
+            !string.IsNullOrWhiteSpace(f.Content.Value<string>("listOfValues")), AppBlockField.StoresMultipleValues(f.Content), AppBlockField.AllowsFreeText(f.Content)))) return Invalid($"A field block is incompatible with its field on resource {alias}.");
         var selected = fields.Where(f => AppBlockField.UsesChoices(f.Content.ContentType.Alias)).Select(f => f.Content.Value<string>("listOfValues")).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
         if (selected.Length > 0 && definitions is not null) await definitions.LoadAsync();
         var lists = selected.Select(s => definitions?.FindList(s)).ToArray();
-        if (lists.Any(list => list is null)) return null;
+        var missingList = Array.FindIndex(lists, list => list is null);
+        if (missingList >= 0) return Invalid($"List of values {selected[missingList]} is unavailable.");
         var rules = FieldRule.Published(block.Content, resource.Fields);
-        if (FieldRule.Problems(rules, bindings).Any()) return null;
+        if (FieldRule.Problems(rules, bindings).FirstOrDefault() is { } problem) return Invalid(problem);
         return new(page, block, configuration, resource, fields) { Ancestors = AppBlockContent.PathTo(blocks, key, culture)!.SkipLast(1).ToArray(),
-            Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, AntiSpam = children.Where(b => b.Content.ContentType.Alias == AppBlockSchema.AntiSpamAlias).ToArray(), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + list.DataSource.ComputeFingerprint() + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
+            Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, AntiSpam = children.Where(b => b.Content.ContentType.Alias == BlockDefinitionKeys.AntiSpamAlias).ToArray(), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + list.DataSource.ComputeFingerprint() + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
     }
 
     public async Task<FormResult> LoadAsync(string? key, FormExecutionContext context, CancellationToken ct)
@@ -127,7 +137,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
                 errors[property.Name] = ["This field cannot be changed through this form."]; continue;
             }
             var value = property.Value;
-            if (block.Content.ContentType.Alias == AppBlockSchema.ColorAlias && value.ValueKind != JsonValueKind.Null
+            if (block.Content.ContentType.Alias == BlockDefinitionKeys.ColorAlias && value.ValueKind != JsonValueKind.Null
                 && (value.ValueKind != JsonValueKind.String || value.GetString() is { Length: > 0 } color
                     && (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit)))) {
                 errors[field.Key] = ["Enter a color in #RRGGBB format, such as #2a5d8f."]; continue;

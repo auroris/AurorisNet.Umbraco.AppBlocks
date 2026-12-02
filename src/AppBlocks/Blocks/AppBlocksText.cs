@@ -1,4 +1,4 @@
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>
 /// A source of the texts the blocks show, by id, for the current request's culture: a site's Umbraco dictionary, or anything

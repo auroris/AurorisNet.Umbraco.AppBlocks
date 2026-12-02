@@ -1,9 +1,9 @@
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Runs the existing SQL Server integration scenarios against an opt-in, disposable database.</summary>
 public sealed class SqlServerLiveTests(ITestOutputHelper output)

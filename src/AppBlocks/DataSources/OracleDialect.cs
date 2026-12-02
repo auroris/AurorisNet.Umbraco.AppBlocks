@@ -1,9 +1,9 @@
 using System.Data;
 using System.Data.Common;
 using System.Text;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.DataSources;
+namespace AurorisNet.AppBlocks.DataSources;
 
 /// <summary>Oracle 12c and 11g: named binds, RETURNING INTO, sequence keys and FOR UPDATE row locks.</summary>
 public sealed class OracleDialect : SqlDialect

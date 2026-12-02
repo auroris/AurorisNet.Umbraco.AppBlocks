@@ -1,19 +1,19 @@
 using System.Text.Json;
-using AppBlocks.InteractiveReports.Connections;
-using AppBlocks.Connections;
-using AppBlocks.Authentication;
-using AppBlocks.InteractiveReports.Reports;
+using AurorisNet.AppBlocks.InteractiveReports.Connections;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Authentication;
+using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Definitions;
 using InteractiveReport.Core.Model;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
-using AppBlocks.InteractiveReports.DataSources;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.InteractiveReports.DataSources;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.InteractiveReports.Blocks;
+namespace AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
 /// <summary>Retains normal configured reports and resolves published block instances on demand.</summary>
 public sealed class ConfiguredReportStore(IReportDefinitionStore value) { public IReportDefinitionStore Value { get; } = value; }
@@ -22,7 +22,7 @@ public sealed class AppReportDefinitionStore(
     ConfiguredReportStore configured, AppBlockContent content,
     ReportDefinitionCompiler compiler,
     PublishedReportCatalog catalog, DataSourceReportBindings bindings, ConnectionCatalog? managed = null,
-    AppBlocks.DocumentOutput.IAppDocumentLinks? documents = null,
+    AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks? documents = null,
     ReportSourcePreviews? previews = null, IHttpContextAccessor? http = null, SavedViewStore? savedViews = null, AppPageAccess? pages = null,
     FormResourceRegistry? formResources = null, PublishedDataCatalog? dataCatalog = null, ILogger<AppReportDefinitionStore>? logger = null,
     IDataSourceUserResolver? users = null, Umbraco.Cms.Core.Services.IMemberGroupService? memberGroups = null,
@@ -155,7 +155,7 @@ public sealed class AppReportDefinitionStore(
             result.CreateLink = new ReportCreateLink { Url = createTarget.Url(instance.Culture, http?.HttpContext), Mode = createTarget.LinkMode, Label = Label(block, "createLabel") };
         // A paper report always renders for a person, so it is no action to offer someone anonymous.
         if (documents is not null && !CallerIsAnonymous && block.Value<IPublishedContent>("paperReport") is not null && block.Value<string>("keyColumn") is { Length: > 0 } printKey)
-            AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(result, printKey);
+            AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(result, printKey);
         return compiler.CompileManaged(name, result, managed);
     }
     /// <summary>

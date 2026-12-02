@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Pressroom.Contracts;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
-namespace AppBlocks.Documents.PaperReports;
+namespace AurorisNet.AppBlocks.Documents.PaperReports;
 
 public sealed record PaperReportDocument(string Html, string FileName, RenderOptions Options);
 
@@ -59,7 +59,7 @@ public sealed class PaperReportRenderer(DataSourceCatalog sources, DataSourceQue
         if (page.Url() is { Length: > 0 } pageUrl && pageUrl != "#") documentUri = new Uri(documentUri, pageUrl);
         var html = await assets.EmbedAsync(writer.ToString(), documentUri, http.Request.PathBase, theme.PrintStylesheet, ct, PageStyle(definition.Options));
         var options = definition.Options with {
-            Locale = AppBlocks.DocumentOutput.DocumentRenderOptions.LocaleName(culture),
+            Locale = AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.LocaleName(culture),
             HeaderTemplate = definition.Options.HeaderTemplate is { } header ? await assets.EmbedAsync(header, documentUri, http.Request.PathBase, null, ct) : null,
             FooterTemplate = definition.Options.FooterTemplate is { } footer ? await assets.EmbedAsync(footer, documentUri, http.Request.PathBase, null, ct) : null,
         };

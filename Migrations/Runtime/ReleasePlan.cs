@@ -1,4 +1,4 @@
-namespace AppBlocks.Databases;
+namespace AurorisNet.AppBlocks.Databases;
 
 /// <summary>The single chain of releases shipped by one project. Versions compare numerically.</summary>
 internal sealed class ReleasePlan
@@ -6,6 +6,7 @@ internal sealed class ReleasePlan
     internal sealed record Release(Version Version, string Folder, ApplicationSchema Schema, bool Snapshot);
     internal Release Base { get; }
     internal Release Install { get; }
+    internal bool IsFirstRelease { get; }
     internal List<Release> Transitions { get; } = [];
 
     internal ReleasePlan(IEnumerable<string> directories, string? snapshot, Func<string, ApplicationSchema> schema)
@@ -17,6 +18,7 @@ internal sealed class ReleasePlan
             throw new InvalidOperationException($"Unknown installation snapshot {snapshot}.");
         var first = Parse(baseFolder[..^"-Base".Length]);
         var current = Parse(currentFolder[..^"-Current".Length]);
+        IsFirstRelease = first == current;
         Base = new(first, baseFolder, schema(baseFolder), true);
         Install = snapshot == baseFolder ? Base : new(current, currentFolder, schema(currentFolder), true);
         if (snapshot == baseFolder) return;

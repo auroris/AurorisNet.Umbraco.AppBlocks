@@ -3,9 +3,9 @@ using System.Text.Json;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.Model;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 
-namespace AppBlocks.InteractiveReports.Connections;
+namespace AurorisNet.AppBlocks.InteractiveReports.Connections;
 
 internal sealed class ManagedConnectionFactory(IReportConnectionFactory inner, ConnectionCatalog catalog) : IReportConnectionFactory
 {

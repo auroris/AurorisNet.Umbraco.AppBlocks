@@ -1,5 +1,5 @@
-using AppBlocks.Blocks;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
@@ -7,7 +7,7 @@ using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Content an application installs from code: the steps that change it once per site, and the patch that keeps an editor's draft.</summary>
 [Collection("Standalone Umbraco")]
@@ -22,8 +22,8 @@ public sealed class ContentStepTests
         T With<T>(Func<IServiceProvider, T> use) { using var scope = site.CreateScope(); return use(scope.ServiceProvider); }
         string? Position() => With(services => services.GetRequiredService<ContentStepRunner>().Position(Plan));
         // The home page's name as the content service gives it, which is from Umbraco's cache when it has it, and as the database has it.
-        string? HomeName() => With(services => services.GetRequiredService<IContentService>().GetById(AppBlockSchema.Key("block-site:home"))!.Name);
-        var homeId = With(services => services.GetRequiredService<IContentService>().GetById(AppBlockSchema.Key("block-site:home"))!.Id);
+        string? HomeName() => With(services => services.GetRequiredService<IContentService>().GetById(BlockDefinitionKeys.Key("block-site:home"))!.Name);
+        var homeId = With(services => services.GetRequiredService<IContentService>().GetById(BlockDefinitionKeys.Key("block-site:home"))!.Id);
         string? StoredHomeName() => With(services =>
         {
             using var scope = services.GetRequiredService<Umbraco.Cms.Infrastructure.Scoping.IScopeProvider>().CreateScope(autoComplete: true);
@@ -38,7 +38,7 @@ public sealed class ContentStepTests
         {
             using var scope = site.CreateScope();
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
-            var home = contents.GetById(AppBlockSchema.Key("block-site:home"))!;
+            var home = contents.GetById(BlockDefinitionKeys.Key("block-site:home"))!;
             home.Name = to;
 #pragma warning disable CS0618
             Assert.True(contents.Save(home).Success);

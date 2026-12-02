@@ -1,6 +1,6 @@
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.DataSources;
 
-namespace AppBlocks.Code;
+namespace AurorisNet.AppBlocks.Code;
 
 /// <summary>
 /// The compiled folder's classes for one request scope, made through <see cref="ActivatorUtilities"/> on the scope's provider so their

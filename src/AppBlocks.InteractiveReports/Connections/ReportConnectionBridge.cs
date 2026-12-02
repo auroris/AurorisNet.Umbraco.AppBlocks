@@ -1,10 +1,10 @@
 using System.Data.Common;
-using AppBlocks.Connections;
+using AurorisNet.AppBlocks.Connections;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.Model;
 
-namespace AppBlocks.InteractiveReports;
+namespace AurorisNet.AppBlocks.InteractiveReports;
 
 internal sealed class ReportConnectionBridge(IApplicationConnectionFactory application, AppBlocksBuilder builder,
     ConnectionCatalog catalog, IReportConnectionFactory reports, ReportDefinitionCompiler compiler) : IApplicationConnectionFactory

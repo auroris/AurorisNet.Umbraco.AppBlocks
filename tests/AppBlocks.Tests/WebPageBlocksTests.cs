@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Publishing;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class WebPageBlocksTests
 {

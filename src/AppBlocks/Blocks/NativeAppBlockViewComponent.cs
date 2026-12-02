@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Antiforgery;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Web;
-using AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Publishing;
 
-namespace AppBlocks.Blocks;
+namespace AurorisNet.AppBlocks.Blocks;
 
 /// <summary>Renders one native Block Grid/List item inside the site's own page and layout.</summary>
 [ViewComponent(Name = "AppBlocksBlock")]

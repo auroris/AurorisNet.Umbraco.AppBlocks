@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.Forms;
+namespace AurorisNet.AppBlocks.Forms;
 
 /// <summary>Bounded external values shared by form, block and data requests.</summary>
 public static class FormRequestValues

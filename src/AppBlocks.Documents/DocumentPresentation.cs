@@ -1,7 +1,7 @@
 using Umbraco.Cms.Core.Models.PublishedContent;
-using AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.DocumentOutput;
 
-namespace AppBlocks.Documents;
+namespace AurorisNet.AppBlocks.Documents;
 
 /// <param name="PrintStylesheet">A site path of a stylesheet placed first in every document, or null for none.</param>
 public sealed record DocumentPresentation(string Theme = "default",

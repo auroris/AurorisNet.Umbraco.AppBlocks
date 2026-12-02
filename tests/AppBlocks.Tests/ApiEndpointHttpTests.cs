@@ -1,15 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppBlocks.Api;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Api;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Published API endpoints over the block site's orders, called over HTTP as anonymous visitors, Members and backoffice Users.</summary>
 [Collection("Standalone Umbraco")]
@@ -222,6 +222,7 @@ public sealed class ApiEndpointHttpTests
 /// The block site for tests/ui/api-endpoints.browser.test.mjs: writes its address, an administrator's management API token and its Data
 /// endpoints root to the file APPBLOCKS_API_HOST names, then serves until the browser test deletes that file.
 /// </summary>
+[Collection("Standalone Umbraco")]
 public sealed class ApiEndpointBrowserHost
 {
     [Fact(Explicit = true)]

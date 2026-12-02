@@ -1,13 +1,13 @@
 using System.Text.Json;
 using System.Xml.Linq;
-using AppBlocks.Setup;
+using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.FileProviders;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
-using AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 
-namespace AppBlocks.Documents.Tests;
+namespace AurorisNet.AppBlocks.Documents.Tests;
 
 internal static class SchemaInstallationChecks
 {
@@ -23,7 +23,7 @@ internal static class SchemaInstallationChecks
             library => library.Name.StartsWith("uSync", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name!.StartsWith("uSync", StringComparison.OrdinalIgnoreCase));
 
-        foreach (var schema in services.GetServices<AppBlocksSchema>())
+        foreach (var schema in services.GetServices<PackageDefinitions>())
         {
             var files = new ManifestEmbeddedFileProvider(schema.Assembly);
             foreach (var file in files.GetDirectoryContents("Schema/ContentTypes").Where(f => !f.IsDirectory))
@@ -74,7 +74,7 @@ internal static class SchemaInstallationChecks
         await SchemaFolderChecks.VerifyAsync(services);
         var grid = Assert.Single(await dataTypes.GetByEditorAliasAsync("Umbraco.BlockGrid"), d => d.Name == "AppBlocks: Forms container");
         var configuration = Assert.IsType<BlockGridConfiguration>(grid.ConfigurationObject);
-        Assert.Contains(configuration.Blocks, b => b.ContentElementTypeKey == AppBlockSchema.Key("appForm"));
+        Assert.Contains(configuration.Blocks, b => b.ContentElementTypeKey == BlockDefinitionKeys.Key("appForm"));
         Assert.Contains(configuration.Blocks, b => b.Areas.Length > 0);
         Assert.Single(await folders.GetAllAsync(), f => f.Name == "Data sources"); // Encoded and plain paths share one folder.
 
@@ -137,7 +137,7 @@ internal static class SchemaInstallationChecks
         var types = services.GetRequiredService<IContentTypeService>();
         var dataTypes = services.GetRequiredService<IDataTypeService>();
         var contents = services.GetRequiredService<IContentService>();
-        await using (var connection = services.GetRequiredService<AppBlocks.Connections.ConnectionCatalog>().Openable("AppBlocksDb")) {
+        await using (var connection = services.GetRequiredService<AurorisNet.AppBlocks.Connections.ConnectionCatalog>().Openable("AppBlocksDb")) {
             await connection.OpenAsync();
             using var command = connection.CreateCommand();
             command.CommandText = "CREATE TABLE SourceOrders (id INTEGER PRIMARY KEY, title TEXT)";
@@ -164,7 +164,7 @@ internal static class SchemaInstallationChecks
 
         const string prefix = "SELECT id FROM SourceOrders /*";
         var sql = prefix + new string('x', 20000 - prefix.Length - 3) + " */";
-        Assert.Equal(AppBlocks.DataSources.DataSourceDefinition.MaxSourceLength, sql.Length);
+        Assert.Equal(AurorisNet.AppBlocks.DataSources.DataSourceDefinition.MaxSourceLength, sql.Length);
         node = contents.GetById(node.Id)!;
         node.SetValue("source", sql);
         Assert.True(contents.Save(node).Success);

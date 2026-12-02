@@ -1,12 +1,12 @@
-using AppBlocks.AntiSpam;
+using AurorisNet.AppBlocks.AntiSpam;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The adapters against the real services, with the test keys each one publishes. These need the network, so an ordinary run
 /// leaves them out. Run them with:
-/// <c>dotnet run --project tests/AppBlocks.Tests -- -noLogo -explicit only -class AppBlocks.Tests.AntiSpamRealServiceTests</c>
+/// <c>dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.AntiSpamRealServiceTests</c>
 /// </summary>
 public sealed class AntiSpamRealServiceTests
 {

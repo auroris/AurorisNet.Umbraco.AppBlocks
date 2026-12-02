@@ -1,4 +1,4 @@
-namespace AppBlocks.Testing;
+namespace AurorisNet.AppBlocks.Testing;
 
 /// <summary>
 /// Downloads paper reports through <c>/api/paper-reports</c>, as a report block's Print button does. The endpoint

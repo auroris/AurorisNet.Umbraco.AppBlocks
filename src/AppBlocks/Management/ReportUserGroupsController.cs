@@ -6,7 +6,7 @@ using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 
-namespace AppBlocks.Management;
+namespace AurorisNet.AppBlocks.Management;
 
 /// <summary>The backoffice user groups, by key, alias and name, that the User Group Picker offers to an editor of content.</summary>
 [ApiVersion("1.0")]

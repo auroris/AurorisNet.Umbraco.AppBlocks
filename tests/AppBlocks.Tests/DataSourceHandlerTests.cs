@@ -5,13 +5,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 
 // Hooks are async lambdas whether or not they await, so each test reads as the class it stands for.
 #pragma warning disable CS1998
 
-namespace AppBlocks.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A data source's backing class on SQLite, without Umbraco: each hook's outcomes, the SQL helper's binds, what the engine still
@@ -21,7 +21,7 @@ public sealed class DataSourceHandlerTests : IDisposable
 {
     private static readonly DataSourceUser Owner = new("1001", "S-1-5-21-1", "jsmith", "jsmith@example.invalid", ["Buyers"], false);
     private static readonly DataSourceUser Other = new("1002", "S-1-5-21-2", "kjones", "kjones@example.invalid", ["Crew"], false);
-    private readonly string file = Path.Combine(Directory.CreateTempSubdirectory("data-source-handler-").FullName, "orders.db");
+    private readonly string file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("data-source-handler-").FullName, "orders.db");
     private readonly ServiceProvider services;
     private readonly DataSourceRuntime runtime;
 
@@ -308,14 +308,14 @@ public sealed class DataSourceHandlerTests : IDisposable
         await Assert.ThrowsAsync<DataSourceException>(() => queries.QueryAsync(definition, Context(Owner), maximumRows: 2));
 
         var errors = new List<string>();
-        var endpoint = new AppBlocks.Api.ApiEndpointDefinition(Guid.NewGuid(), "orders", "Orders", AppBlocks.Api.ApiRouteTemplate.Parse("orders", errors)!, definition, true,
-            AppBlocks.Api.ApiEndpointShape.Collection, 10, [("ORDER_ID", true)], []);
-        var runner = new AppBlocks.Api.ApiEndpointRunner(queries, Microsoft.Extensions.Logging.Abstractions.NullLogger<AppBlocks.Api.ApiEndpointRunner>.Instance);
+        var endpoint = new AurorisNet.AppBlocks.Api.ApiEndpointDefinition(Guid.NewGuid(), "orders", "Orders", AurorisNet.AppBlocks.Api.ApiRouteTemplate.Parse("orders", errors)!, definition, true,
+            AurorisNet.AppBlocks.Api.ApiEndpointShape.Collection, 10, [("ORDER_ID", true)], []);
+        var runner = new AurorisNet.AppBlocks.Api.ApiEndpointRunner(queries, Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.Api.ApiEndpointRunner>.Instance);
         var answer = await runner.RunAsync(endpoint, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
         Assert.Equal(200, answer.Status);
         var items = JsonSerializer.SerializeToElement(answer.Body).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("orderId").GetDecimal()).ToArray();
         Assert.Equal([99m, 2m, 1m], items);
-        var single = await runner.RunAsync(endpoint with { Shape = AppBlocks.Api.ApiEndpointShape.Single }, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
+        var single = await runner.RunAsync(endpoint with { Shape = AurorisNet.AppBlocks.Api.ApiEndpointShape.Single }, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
         Assert.Equal("Code only", JsonSerializer.SerializeToElement(single.Body).GetProperty("customer").GetString());
     }
 

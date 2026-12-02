@@ -1,7 +1,7 @@
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
 
-namespace AppBlocks.Attachments;
+namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
 /// The <c>Attachments</c> configuration section: the connection whose database keeps the files, and the limits
@@ -12,10 +12,10 @@ public sealed class AttachmentSettings
     public const string Section = "Attachments";
 
     /// <summary>Uploads share the application database unless the site selects a separate store.</summary>
-    public const string DefaultConnection = AppBlocks.Connections.ConnectionCatalog.ApplicationConnection;
-    public const string SeparateConnection = AppBlocks.Connections.ConnectionCatalog.AttachmentsConnection;
+    public const string DefaultConnection = AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection;
+    public const string SeparateConnection = AurorisNet.AppBlocks.Connections.ConnectionCatalog.AttachmentsConnection;
     /// <summary>The filename used when the optional separate upload store is selected.</summary>
-    public const string DefaultDatabaseFile = AppBlocks.Connections.ConnectionCatalog.AttachmentsDatabaseFile;
+    public const string DefaultDatabaseFile = AurorisNet.AppBlocks.Connections.ConnectionCatalog.AttachmentsDatabaseFile;
 
     /// <summary>A registered connection (see the README's application databases). Its database receives the two attachment tables on first use.</summary>
     public string Connection { get; set; } = DefaultConnection;
