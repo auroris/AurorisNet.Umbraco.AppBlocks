@@ -19,7 +19,7 @@ public sealed class AccountPickerHttpTests
         var member = site.CreateMember("picker.member", "member@example.invalid", "Picker Example");
         var retiring = site.CreateMember("picker.retiring", "retiring@example.invalid", "Retiring member");
         var user = await site.CreateUserAsync("picker.user", "user@example.invalid", "Picker Example");
-        var memberKey = member.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var memberKey = member.Key.ToString("D");
         var userKey = "backoffice:" + user.Key.ToString("D");
         var content = BlockPages.Empty();
         (Guid Form, Guid Picker) Add(string scope, bool bindName = true)
@@ -76,7 +76,7 @@ public sealed class AccountPickerHttpTests
         Assert.True(row.IsSuccess, row.Body.ToString());
         var wrongType = await form.UpdateAsync("1", row.RecordChecksum, new { notes = userKey, item = "Posted name" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongType.Response.StatusCode);
-        var retired = await form.UpdateAsync("1", row.RecordChecksum, new { notes = retiring.Id.ToString(), item = "Posted name" });
+        var retired = await form.UpdateAsync("1", row.RecordChecksum, new { notes = retiring.Key.ToString("D"), item = "Posted name" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, retired.Response.StatusCode);
         var linked = await form.UpdateAsync("1", row.RecordChecksum, new { notes = memberKey, item = "Posted name" });
         Assert.True(linked.IsSuccess, linked.Body.ToString());
@@ -110,7 +110,7 @@ public sealed class AccountPickerHttpTests
     {
         await using var site = await BlockSite.StartAsync();
         var member = site.CreateMember("picker.viewer", "viewer@example.invalid", "Viewer Example");
-        var memberKey = member.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var memberKey = member.Key.ToString("D");
         var content = BlockPages.Empty();
         // The same key-only picker in a form that edits the record and in one that only shows it.
         (Guid Form, Guid Picker) Add(bool viewOnly)
@@ -160,7 +160,7 @@ public sealed class AccountPickerHttpTests
     {
         await using var site = await BlockSite.StartAsync();
         var member = site.CreateMember("picker.omitted", "omitted@example.invalid", "Omitted Example");
-        var memberKey = member.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var memberKey = member.Key.ToString("D");
         var content = BlockPages.Empty();
         // The block's Security list, with the one condition that fails for every visitor.
         JsonNode Omitted(JsonNode layout)

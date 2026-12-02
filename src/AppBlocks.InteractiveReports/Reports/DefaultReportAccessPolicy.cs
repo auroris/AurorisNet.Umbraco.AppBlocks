@@ -89,6 +89,13 @@ public sealed class DefaultReportAccessPolicy(ApplicationAccessPolicy access, IO
     /// key is read through <paramref name="identityClaim"/> (<c>InteractiveReport:IdentityClaim</c>), as the engine stores owners.
     /// </summary>
     public static string? OwnerKey(ClaimsPrincipal principal, string? identityClaim = null)
-        => ReportIdentity.Resolve(ApplicationAccessPolicy.MemberIdentity(principal) ?? ApplicationAccessPolicy.BackOfficeIdentity(principal)
-            ?? principal.Identities.FirstOrDefault(identity => identity.IsAuthenticated), identityClaim);
+    {
+        var member = ApplicationAccessPolicy.MemberIdentity(principal);
+        var backoffice = ApplicationAccessPolicy.BackOfficeIdentity(principal);
+        if (member is not null && string.IsNullOrWhiteSpace(identityClaim))
+            return ReportIdentity.Resolve(member, ApplicationAccessPolicy.AccountKeyClaim);
+        if (member is null && backoffice is not null && identityClaim == ApplicationAccessPolicy.AccountKeyClaim)
+            return backoffice.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return ReportIdentity.Resolve(member ?? backoffice ?? principal.Identities.FirstOrDefault(identity => identity.IsAuthenticated), identityClaim);
+    }
 }

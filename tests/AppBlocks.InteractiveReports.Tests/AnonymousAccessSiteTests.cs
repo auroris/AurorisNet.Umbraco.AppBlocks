@@ -110,7 +110,7 @@ public sealed class AnonymousAccessSiteTests
     {
         await using var site = await PublicSite.StartAsync(outputCache: true, noStorePages: "Off");
         site.Switch.PublicEngine = site.Switch.AnonymousEngineWrites = true;
-        var member = await CreateMemberAsync(site, "reviewer");
+        var member = await site.CreateMemberAsync("reviewer");
         using var staff = await site.SignedIn("member", member.Id.ToString(), member.Username);
         using var visitor = site.Anonymous();
         using var editor = await site.SignedIn("backoffice", (await CreateUserAsync(site, "editorial")).ToString(), "editorial");
@@ -203,7 +203,7 @@ public sealed class AnonymousAccessSiteTests
         await using var site = await PublicSite.StartAsync();
         site.Switch.PublicEngine = site.Switch.AnonymousEngineWrites = true;
         using var visitor = site.Anonymous();
-        var member = await CreateMemberAsync(site, "read-only-reviewer");
+        var member = await site.CreateMemberAsync("read-only-reviewer");
         await site.WithServices(services => {
             services.GetRequiredService<IMemberService>().AssignRole(member.Id, PublicSite.ReviewersGroup);
             return Task.CompletedTask;
@@ -277,7 +277,7 @@ public sealed class AnonymousAccessSiteTests
     public async Task A_sites_output_cache_never_keeps_a_page_that_depends_on_who_asked()
     {
         await using var site = await PublicSite.StartAsync(outputCache: true);
-        var member = await CreateMemberAsync(site, "cached");
+        var member = await site.CreateMemberAsync("cached");
         await site.WithServices(services => {
             var access = services.GetRequiredService<IPublicAccessService>();
             var entry = access.GetEntryForContent(services.GetRequiredService<IContentService>().GetById(PublicSite.MembersPage)!)!;
@@ -759,9 +759,9 @@ public sealed class AnonymousAccessSiteTests
         }
         await AssertOpenForVisitor();
 
-        var locked = await CreateMemberAsync(site, "locked");
+        var locked = await site.CreateMemberAsync("locked");
         using var lockedClient = await site.SignedIn("member", locked.Id.ToString(), locked.Username);
-        var unapproved = await CreateMemberAsync(site, "unapproved");
+        var unapproved = await site.CreateMemberAsync("unapproved");
         using var unapprovedClient = await site.SignedIn("member", unapproved.Id.ToString(), unapproved.Username);
         var disabled = await CreateUserAsync(site, "disabled");
         using var disabledClient = await site.SignedIn("backoffice", disabled.ToString(), "disabled");
@@ -806,7 +806,7 @@ public sealed class AnonymousAccessSiteTests
 
     private static async Task Both_sessions_reach_forms_and_reports_as_distinct_accounts(PublicSite site)
     {
-        var member = await CreateMemberAsync(site, "combined");
+        var member = await site.CreateMemberAsync("combined");
         var userKey = await CreateUserAsync(site, "combined");
         using var client = await site.SignedIn("member", member.Id.ToString(), member.Username);
         await site.SignInAsync(client, "backoffice", userKey.ToString(), "combined-editor");
@@ -836,26 +836,13 @@ public sealed class AnonymousAccessSiteTests
         void Check(DataSourceUser account)
         {
             Assert.True(account.IsMember && account.IsBackOfficeUser);
-            Assert.Equal(member.Id.ToString(), account.Key);
+            Assert.Equal(member.Key.ToString("D"), account.Key);
             Assert.Equal(member.Username, account.Member!.Name);
             Assert.Equal("backoffice:" + userKey, account.BackOfficeUser!.Key);
             Assert.NotEqual(account.Member.Email, account.BackOfficeUser.Email);
             Assert.True(account.IsInUserGroup("editor"));
             Assert.True(account.CanEditPage && account.BackOfficeUser.CanEditPage);
         }
-    }
-
-    private static async Task<IMember> CreateMemberAsync(PublicSite site, string name)
-    {
-        IMember? created = null;
-        await site.WithServices(services => {
-            var members = services.GetRequiredService<IMemberService>();
-            var username = name + "-" + Guid.NewGuid().ToString("N")[..8];
-            created = members.CreateMemberWithIdentity(username, username + "@example.invalid", username, "Member", isApproved: true);
-            members.Save(created);
-            return Task.CompletedTask;
-        });
-        return created!;
     }
 
     private static async Task<Guid> CreateUserAsync(PublicSite site, string name)

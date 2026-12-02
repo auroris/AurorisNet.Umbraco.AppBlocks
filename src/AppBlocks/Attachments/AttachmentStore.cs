@@ -303,6 +303,10 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         return expired.Links;
     });
 
+    /// <summary>Discard pending uploads during the account-key transition using its open transaction.</summary>
+    public static Task<AttachmentPurge> ClearPendingAsync(DbConnection connection, DbTransaction transaction, CancellationToken ct)
+        => DeleteLinksAsync(connection, transaction, "OWNER_ALIAS LIKE @pending", ct, ("@pending", AttachmentOwner.PendingPrefix + "%"));
+
     /// <summary>
     /// Deletes the links that <paramref name="where"/>, a condition on <c>APP_ATTACHMENT_LINK</c>, selects, each with its file. Each
     /// link is deleted only while it still meets the condition, so one another request changed after it was selected, such as a

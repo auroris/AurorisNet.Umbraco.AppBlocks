@@ -115,7 +115,7 @@ var account = await userResolver.ResolveAsync(context, cancellationToken);
 if (account is null)
     return FormResult.Denied();
 
-var ownerKey = account.Key;     // Member ID, or "backoffice:" followed by the User ID.
+var ownerKey = account.Key;     // Member GUID, or "backoffice:" followed by the User GUID.
 var name = account.Name;
 var email = account.Email;
 var groups = account.Groups;   // Member Group names, or backoffice User Group names.

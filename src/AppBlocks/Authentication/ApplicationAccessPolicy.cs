@@ -75,17 +75,32 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
         foreach (var scheme in new[] { Constants.Security.BackOfficeExposedAuthenticationType, Constants.Security.BackOfficeAuthenticationType })
         {
             var result = await context.AuthenticateAsync(scheme);
-            if (result.Succeeded && result.Principal is { Identity.IsAuthenticated: true } principal && IsBackOfficeIdentity(principal)) return principal;
+            if (result.Succeeded && result.Principal is { Identity.IsAuthenticated: true } principal && IsBackOfficeIdentity(principal))
+            {
+                var identity = BackOfficeIdentity(principal)!;
+                if (identity.FindFirst(ClaimTypes.NameIdentifier) is { } account &&
+                    identity.FindFirst(AccountKeyClaim)?.Value != account.Value)
+                {
+                    foreach (var old in identity.FindAll(AccountKeyClaim).ToArray()) identity.RemoveClaim(old);
+                    identity.AddClaim(new Claim(AccountKeyClaim, account.Value));
+                }
+                return principal;
+            }
         }
         return null;
     }
 
-    // Member and backoffice IDs belong to separate account stores. Keep their browser state and
-    // submission receipts separate, preserving existing member keys. An anonymous visitor has no
-    // account and so no key: this is empty for them, which must never be used as anyone's identity.
+    // Keep Umbraco's own Identity subject available to the sign-in manager. Application
+    // owners use the member GUID from the ticket or the backoffice user's namespaced key.
     internal const string BackOfficeKeyPrefix = "backoffice:";
-    public static string UserKey(ClaimsPrincipal user) =>
-        (IsBackOfficeIdentity(user) ? BackOfficeKeyPrefix : "") + user.FindFirstValue(ClaimTypes.NameIdentifier);
+    public const string AccountKeyClaim = "urn:appblocks:account-key";
+
+    public static string UserKey(ClaimsPrincipal user)
+    {
+        if (MemberIdentity(user) is { } member) return member.FindFirst(AccountKeyClaim)?.Value ?? "";
+        if (BackOfficeIdentity(user)?.FindFirst(ClaimTypes.NameIdentifier)?.Value is { } id) return BackOfficeKeyPrefix + id;
+        return user.Identities.FirstOrDefault(identity => identity.IsAuthenticated)?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+    }
 
     /// <summary>
     /// The approved, not locked-out User a backoffice principal names, read from the store so its

@@ -37,6 +37,8 @@ public static class AppBlocksExtensions
             return builder;
         }
         builder.DataValueReferenceFactories().Append<DocumentReferenceTracking>();
+        services.PostConfigure<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(
+            Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme, MemberAccountTicket.Configure);
         var connections = new AppBlocksBuilder();
         services.AddSingleton(connections);
         connections.AddConnection(ConnectionCatalog.ApplicationConnection, provider => provider.GetRequiredService<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection));

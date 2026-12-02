@@ -24,7 +24,7 @@ public sealed record DataSourceBackOfficeAccount(string Key, string? Sid, string
 /// The current Umbraco Member, backoffice User, or both. The application decides how to use these account facts.
 /// The top-level identity and Groups belong to the Member when both accounts are signed in.
 /// </summary>
-/// <param name="Key">The application's key for the account (<see cref="ApplicationAccessPolicy.UserKey"/>): the member id, or <c>backoffice:</c> and the user id.</param>
+/// <param name="Key">The application's key for the account (<see cref="ApplicationAccessPolicy.UserKey"/>): the member GUID, or <c>backoffice:</c> and the user id.</param>
 /// <param name="Sid">The external login provider's key; null when no external login is linked. It is not necessarily a Windows SID.</param>
 /// <param name="Groups">Member Group names for a Member, or User Group names for a backoffice User.</param>
 /// <param name="IsBackOfficeUser">True when a backoffice User is signed in, including alongside a Member.</param>
@@ -141,7 +141,7 @@ public sealed class UmbracoDataSourceUsers(IMemberManager members, ApplicationAc
         {
             var user = await access.ActiveUserAsync(new ClaimsPrincipal(identity));
             return user is null ? null
-                : new("backoffice:" + id, Sid(user.Key), user.Username, user.Email,
+                : new("backoffice:" + user.Key.ToString("D"), Sid(user.Key), user.Username, user.Email,
                     Bounded(user.Groups.Select(g => g.Name ?? g.Alias)), IsBackOfficeUser: true) {
                     UserGroupAliases = Bounded(user.Groups.Select(g => g.Alias)),
                     UserGroupKeys = user.Groups.Select(g => g.Key).Distinct().ToArray(),
@@ -162,7 +162,7 @@ public sealed class UmbracoDataSourceUsers(IMemberManager members, ApplicationAc
         if (identity?.FindFirst(ClaimTypes.NameIdentifier)?.Value is not { Length: > 0 } id) return null;
         var member = await members.FindByIdAsync(id);
         if (member is not { IsApproved: true, IsLockedOut: false }) return null;
-        return new(id, Sid(member.Key), member.UserName, member.Email,
+        return new(member.Key.ToString("D"), Sid(member.Key), member.UserName, member.Email,
             Bounded(await members.GetRolesAsync(member)), IsBackOfficeUser: false);
     }
 
