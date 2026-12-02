@@ -1,0 +1,20 @@
+<Project>
+  <!-- The source manifests share the schema Umbraco writes into the core project. -->
+  <Target Name="UseSharedUmbracoPackageSchema" BeforeTargets="CopyUmbracoJsonSchemaFiles" Condition="'$(MSBuildProjectName)' != 'AppBlocks'">
+    <ItemGroup>
+      <UmbracoPackageSchemaFiles Remove="@(UmbracoPackageSchemaFiles)" Condition="'%(UmbracoPackageSchemaFiles.Filename)%(UmbracoPackageSchemaFiles.Extension)' == 'umbraco-package-schema.json'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="GenerateAppBlocksDefinitionManifest" BeforeTargets="AssignTargetPaths" Condition="'@(AppBlocksDefinition)' != ''">
+    <PropertyGroup>
+      <_DefinitionManifest>$(IntermediateOutputPath)appblocks-definitions.txt</_DefinitionManifest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DefinitionFile Include="@(AppBlocksDefinition->'%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_DefinitionManifest)" Lines="@(_DefinitionFile->Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(_DefinitionManifest)" LogicalName="AppBlocks.DefinitionFiles" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+</Project>

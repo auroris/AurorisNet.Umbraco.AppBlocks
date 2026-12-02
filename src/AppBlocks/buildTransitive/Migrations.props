@@ -1,5 +1,5 @@
 <Project>
-  <!-- Opt-in MSBuild helper for sites or plugins using AppBlocks release-based Migrations/.
+  <!-- Opt-in MSBuild helper for sites or plugins using AurorisNet.AppBlocks release-based Migrations/.
        Set <MigrationsDirectory>$(MSBuildThisFileDirectory)Migrations\</MigrationsDirectory> (and optionally
        <MigrationsComponent>...</MigrationsComponent> or <InstallSnapshot>...</InstallSnapshot>) in your .csproj,
        or import this file directly. Sites without MigrationsDirectory are unaffected. -->
@@ -7,7 +7,7 @@
     <_MigrationsDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(MigrationsDirectory)'))'))</_MigrationsDir>
     <MigrationsComponent Condition="'$(MigrationsComponent)' == ''">$(MSBuildProjectName)</MigrationsComponent>
     <_CurrentInstallDirectory>$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))</_CurrentInstallDirectory>
-    <InstallSnapshot Condition="'$(InstallSnapshot)' == '' and '$(AppBlocksInstallSnapshot)' != ''">$(AppBlocksInstallSnapshot)</InstallSnapshot>
+    <InstallSnapshot Condition="'$(InstallSnapshot)' == '' and '$(UseAppBlocksInstallSnapshot)' != 'false'">$(AppBlocksInstallSnapshot)</InstallSnapshot>
     <InstallSnapshot Condition="'$(InstallSnapshot)' == ''">$([System.IO.Path]::GetFileName('$(_CurrentInstallDirectory)'))</InstallSnapshot>
     <InstallRoot>$(_MigrationsDir)$(InstallSnapshot)/</InstallRoot>
     <EmbedMigrationSql Condition="'$(EmbedMigrationSql)' == ''">true</EmbedMigrationSql>

@@ -6,7 +6,7 @@ artifacts-*.log
 **/appsettings-schema*.json
 **/umbraco-package-schema.json
 # Written by hand: the schema of AppBlocks' own settings. Umbraco's build generates the others.
-!src/AppBlocks/appsettings-schema.json
+!src/AppBlocks/SettingsSchema/appsettings-schema.AppBlocks.json
 .vs/
 .idea/
 **/App_Data/
@@ -14,5 +14,8 @@ artifacts-*.log
 **/umbraco/Logs/
 **/appsettings.*.local.json
 *.log
-/.claude
+/.claude/settings.local.json
+/.claude/worktrees/
 samples/AppBlocks.Demo/AppBlocks/Code/
+
+TestResults/

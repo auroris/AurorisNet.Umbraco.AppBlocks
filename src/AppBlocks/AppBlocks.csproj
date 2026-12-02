@@ -14,12 +14,13 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="AppBlocks.Documents" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
     <InternalsVisibleTo Include="AppBlocks.InteractiveReports.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
-    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
     <!-- No database driver: Microsoft.Data.Sqlite and Microsoft.Data.SqlClient come with Umbraco.Cms, and a site installs
          Npgsql or Oracle.ManagedDataAccess.Core itself, which Connections/DatabaseDrivers.cs loads by name. -->
   </ItemGroup>
@@ -28,6 +29,7 @@
     <None Include="../../docs/business-rules.md" Pack="true" PackagePath="docs/" />
     <!-- Keeps a site's C# folder out of its own compilation; the demo imports it directly, as a project reference brings no build files. -->
     <!-- NuGet imports a build file only when it is named after the package id. -->
+    <Content Update="SettingsSchema/appsettings-schema.AppBlocks.json" Pack="true" PackagePath="schemas/appsettings-schema.AppBlocks.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <None Include="buildTransitive/**" Pack="true" PackagePath="buildTransitive/" />
     <EmbeddedResource Include="../../docs/business-rules.md" LogicalName="AppBlocks.BusinessRules.md" />
     <EmbeddedResource Include="Views/**/*.cshtml" />
@@ -38,7 +40,8 @@
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <!-- Embedded above, so a site's project must not receive them as well. -->
     <Content Update="Schema/**/*.config;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
-    <EmbeddedResource Include="$(InstallRoot)AppBlocks/Schema/**/*.config" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Migrations/Runtime/**/*.cs" />
     <_AppBlocksMigrationSql Include="../../Migrations/*/AppBlocks/**/*.sql" />
     <EmbeddedResource Include="@(_AppBlocksMigrationSql)" Link="Migrations\$([MSBuild]::MakeRelative('$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../Migrations'))', '%(FullPath)'))" />
