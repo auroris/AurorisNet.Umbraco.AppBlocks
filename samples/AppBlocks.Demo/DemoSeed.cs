@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Databases;
 using AurorisNet.AppBlocks.Setup;
 using Microsoft.Extensions.FileProviders;
 using Umbraco.Cms.Core;
@@ -41,9 +42,8 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         await using (var connection = connections.Openable(ConnectionCatalog.ApplicationConnection))
         {
             await connection.OpenAsync(ct);
-            using var command = connection.CreateCommand();
-            command.CommandText = "CREATE TABLE IF NOT EXISTS AppBlocksDemoTasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL); INSERT INTO AppBlocksDemoTasks (title) SELECT 'A task from a normal content page' WHERE NOT EXISTS (SELECT 1 FROM AppBlocksDemoTasks);";
-            await command.ExecuteNonQueryAsync(ct);
+            var schema = ApplicationSchema.FromDirectory(Path.Combine(environment.ContentRootPath, "Schema"), "DemoTasks");
+            await ApplicationDatabase.EnsureAsync(connection, schema, ct);
         }
         var text = await dataTypes.GetAsync(Guid.Parse("90cb2487-adcb-2ec5-c4a0-840175ba5424")) ?? throw new InvalidOperationException("Missing text data type.");
         var richText = types.Get("demoText") ?? new ContentType(strings, -1) { Key = Key("text-type"), Alias = "demoText", Name = "Demo text", IsElement = true };

@@ -18,6 +18,8 @@ namespace AurorisNet.AppBlocks.Databases;
 public static partial class ApplicationDatabase
 {
     private static readonly ConcurrentDictionary<(string ConnectionString, string Dialect, string Schema), Memo> Ensured = new();
+    private static long schemaRevision;
+    internal static long SchemaRevision => Volatile.Read(ref schemaRevision);
 
     /// <summary>SQLite has no <c>ADD COLUMN IF NOT EXISTS</c>; such a statement whose column is there counts as applied.</summary>
     private static readonly Regex AddColumn = new(@"^(?:\s|--[^\n]*|/\*.*?\*/)*ALTER\s+TABLE\s.+\sADD\s",
@@ -27,6 +29,12 @@ public static partial class ApplicationDatabase
     {
         public readonly SemaphoreSlim Gate = new(1, 1);
         public volatile bool Done;
+
+        public void Complete()
+        {
+            Interlocked.Increment(ref schemaRevision);
+            Done = true;
+        }
     }
 
     /// <summary>
@@ -99,7 +107,7 @@ public static partial class ApplicationDatabase
             && error is not ApplicationSchemaException { UpgradeFailed: true } && (schema.Releases is null || DatabaseInspector.Refusal(error) == DatabaseRefusal.Denied))
         {
             if (!await DatabaseInspector.TablesReadableAsync(connection, tables, ct)) throw;
-            Ensured[(connection.ConnectionString, Dialect(connection), schema.Id)].Done = true;
+            Ensured[(connection.ConnectionString, Dialect(connection), schema.Id)].Complete();
         }
     }
 
@@ -253,7 +261,7 @@ public static partial class ApplicationDatabase
                     throw new ApplicationSchemaException($"A step of schema {schema.Id} failed: {error.Message}", error);
                 }
             }
-            memo.Done = true;
+            memo.Complete();
             return ran;
         }
         finally { memo.Gate.Release(); }

@@ -113,6 +113,7 @@ try {
             $settings.Umbraco.CMS.TypeFinder = @{ AdditionalAssemblyExclusionEntries = @('Oracle.ManagedDataAccess') }
             # Add ordinary website content only after automatic installation has passed on the empty site.
             Copy-Item samples/AppBlocks.Demo/DemoSeed.cs,samples/AppBlocks.Demo/DemoTasks.cs -Destination $site
+            Copy-Item -LiteralPath samples/AppBlocks.Demo/Schema -Destination $site -Recurse
             Copy-Item (Join-Path $PSScriptRoot 'SeedComposer.cs') -Destination $site
             Copy-Item samples/AppBlocks.Demo/Views/* -Destination "$site/Views" -Recurse -Force
             Copy-Item (Join-Path $PSScriptRoot 'Views/CleanDocument.cshtml') -Destination "$site/Views"

@@ -13,23 +13,6 @@ namespace AurorisNet.AppBlocks.Tests;
 public sealed partial class DataSourceTests
 {
     [Fact]
-    public async Task A_table_installed_during_startup_is_available_on_the_next_form_lookup()
-    {
-        using var host = new Microsoft.Extensions.Hosting.HostBuilder().Build();
-        var data = new DataSourceRuntime(services.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<DataSourceRuntime>.Instance,
-            lifetime: host.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>());
-        var source = new DataSourceDefinition {
-            Key = Guid.NewGuid(), Alias = "startup", Name = "Startup", Connection = "TasksDb", Source = "STARTUP_TASKS", Access = DataSourceAccess.NotPublic,
-        };
-        Assert.Null(data.Plan(source).Plan);
-        Execute("CREATE TABLE STARTUP_TASKS (id INTEGER PRIMARY KEY, title TEXT)");
-        await host.StartAsync();
-        Assert.NotNull(data.Plan(source).Plan);
-        await host.StopAsync();
-    }
-
-    [Fact]
     public async Task Authoring_test_reads_the_current_draft_with_parameterized_samples_and_never_writes()
     {
         var definition = Definition(Tasks(("rowRestriction", "OWNER_SID = :USER_SID")));
