@@ -456,59 +456,7 @@ builder.AddAppBlocks(appBlocks => appBlocks.AllowInBlockGrid("Main content", Blo
 
 ### Pages that change between releases
 
-An application that installs pages from code, and lets editors change them afterwards, carries those pages from one release to the next with `ContentStepRunner`. A new site gets every page as the current build writes it. A site that an earlier build installed runs each change it has not run yet, once, in order.
-
-Register the page installer with `builder.AddNotificationAsyncHandler<AppBlocksReadyNotification, NoticePages>()` so it runs after the package content upgrades.
-
-```csharp
-using AurorisNet.AppBlocks.Setup;
-
-public sealed class NoticePages(IServiceScopeFactory scopes) : INotificationAsyncHandler<AppBlocksReadyNotification>
-{
-    public async Task HandleAsync(AppBlocksReadyNotification notification, CancellationToken ct)
-    {
-        using var scope = scopes.CreateScope();
-        var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
-        var patcher = scope.ServiceProvider.GetRequiredService<ContentPatcher>();
-        await scope.ServiceProvider.GetRequiredService<ContentStepRunner>().RunAsync("Notices",
-            install: _ => { NoticeInstaller.InstallPages(contents); return Task.CompletedTask; },
-            steps: [
-                new ContentStep("0001-v1.0.1-lead-time-notice", _ =>
-                {
-                    patcher.Patch(contents.GetById(NoticesPageKey)!, "blocks", NoticeBlocks.WithLeadTimeNotice);
-                    return Task.CompletedTask;
-                }),
-            ], ct);
-    }
-}
-```
-
-| Site | What `RunAsync` does |
-|---|---|
-| The plan has installed nothing here | Runs `install`, and records the site at the last step. `install` writes the pages as this build has them, with the result of every step in them |
-| An earlier build installed the pages | Runs each step after the site's position, in order |
-| The site is at the last step | Nothing |
-
-The plan is the application's name for its content, and it stays the same across releases. The site's position is one entry in Umbraco's key-value table, `AppBlocks:ContentSteps:<plan>`.
-
-Name each step with the next number, the release that ships it and the change, as [run-once scripts](connections.md#a-schema-that-changes-between-releases) are named. Steps run in the ordinal order of their names, and `RunAsync` refuses a list whose names are out of order. A shipped step keeps its name and what it does, and stays in the list, so a site that skipped releases runs the steps of each.
-
-Each step runs inside one Umbraco scope, together with the record that it ran:
-
-- **A step that throws stops the run** with a `ContentStepException`. Its changes to Umbraco's database roll back, the site stays at the step before, and the next start runs the step again.
-- **What a step writes elsewhere stays written**, such as rows in the application's own database. Write those so that a second run changes nothing.
-- **A site that another build took further is left alone.** When the site has run a step that sorts after the build's last one, `RunAsync` runs nothing and throws a `ContentStepException` with `SiteFromAnotherBuild` set. Install that build, or restore the backup of Umbraco's database taken before it was installed.
-- **`RunAsync` opens each step's scope itself**, so call it where no Umbraco scope is open, as startup code is.
-
-`install` runs outside those scopes, so a page it publishes is in the published cache for the pages it publishes next. When `install` throws, nothing is recorded and the next start runs it again. Write it to find what it already created, as an installer that looks its pages up by key does.
-
-**Changing a page an editor may have changed.** `ContentPatcher.Patch(content, property, change)` applies a change to the stored value of one property, such as the JSON of a page's blocks. `change` takes the value and returns the new one, or null for a value that already has the change. The published version takes the change and is published again. A draft that an editor saved since the last publish stays a draft and takes the same change, so the editor's unpublished work is neither published nor lost. Pass `culture` for a document type that varies by culture, and `name` to rename the node. `Patch` answers false when both versions already were as the change leaves them.
-
-**A site installed before its application had steps.** `Record(plan, "")` marks the site's content as installed. `RunAsync` then runs the steps on it and leaves `install` alone.
-
-**Nodes with no editor's changes to keep** need no steps. [`OwnedNodeInstaller`](#nodes-a-package-generates) rewrites them whenever their definition changes.
-
-**Keeping the two routes equal.** A new site reaches its pages through `install` and an updated one through the steps, so a step and the matching change to `install` are written together. `AppBlocks.Testing` lists a site's pages as text and compares the listing with a file under source control, for a new installation and for a site updated from the previous release. See [Content checks](../src/AppBlocks.Testing/README.md#content-checks).
+Applications hosted by UmbracoAppHost ship pages and definitions in their uSync export. Add the keys to the application's ledger. AppHost composes the incoming exports and imports them during first boot of the rebuilt CMS. Handle `DefinitionsReadyNotification` for application-owned items that need an installer, including data sources, lists, reports and access rules. Keep application database changes in their transition folders.
 
 ## Migrating C# namespaces
 

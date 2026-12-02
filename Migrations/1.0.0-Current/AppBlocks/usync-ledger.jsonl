@@ -1,0 +1,98 @@
+{"Kind":"ContentType","Key":"299d9d6d-c1f6-4391-914d-38141159a69b","Alias":"apiEndpoint","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"d02adb0f-3d99-4684-bc14-8f7c8e025aa1","Alias":"apiEndpoints","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"a6f2bd72-53a0-41ab-3e1d-21fbb2c25edb","Alias":"appActions","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"bb529b16-87cc-a2f5-2806-165bb5edcd8c","Alias":"appAntiSpam","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"0ebcb1a4-fee4-67c0-ffeb-000cf35c2be6","Alias":"appAttachments","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"c819438f-529f-e470-1160-7916132f9b9d","Alias":"appCheckbox","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"184166c8-4d0d-6246-d831-035a83206238","Alias":"appColor","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"20c1eb05-5580-38f0-68be-0fcdc5dc49b6","Alias":"appColumns","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"b120b001-8414-545d-5b88-b43becb44b82","Alias":"appColumnsSettings","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"e4dc84a5-75c9-3dc7-a338-e0746c1803b3","Alias":"appCss","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"2f471a86-e0cd-370e-9b72-05f20c1af119","Alias":"appDate","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"e56ff412-2e1b-f4f3-fa4c-97b07501c75d","Alias":"appDateTime","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"11138a4f-ddc0-2af4-8d06-06fd79f3e268","Alias":"appDisplay","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"65ec6c3c-f330-fdfa-4e9a-63b3c500e814","Alias":"appEmailLink","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"ef6200cb-540c-ab5a-e31f-fe04c2f8d10b","Alias":"appFieldCondition","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"9a62a61f-6af7-f0b5-f891-4d4ee9da03a7","Alias":"appFieldRule","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"3bb4998d-9a1a-e732-d6a0-2d6015596419","Alias":"appFieldset","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"d84c2849-e284-4330-4ebd-eb2efdfb4344","Alias":"appForm","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"3d429154-64cd-c5a5-7dcb-f7a7ad7ddcad","Alias":"appFormColumns","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"d9095210-699e-ec00-84c0-ba86037bf922","Alias":"appFormFullWidth","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"35e2a656-168d-e61b-fc2b-620ca2f59f99","Alias":"appFormInterface","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"9fda4545-d1b2-40db-f588-5bb4da76c018","Alias":"appFormRegion","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"0d29493d-0fb5-7ecf-728a-6ec34c0fe7a9","Alias":"appFormsContainer","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"424a57d3-9f88-e56c-7ff1-4c80b4e8b00a","Alias":"appFormThreeColumns","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"486f1587-ae2d-92fb-a699-2062321afd38","Alias":"appFullWidth","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"31844585-310a-f012-7a57-6a6bf9da9637","Alias":"appHtml","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"099c3232-3ac1-7efb-9470-e7efd8412f8a","Alias":"appNumber","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"a17e0688-0ad2-3b6d-c2ce-7ebed04d2a27","Alias":"appReadOnlyCondition","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"5977326b-3a82-d6c3-6303-8063a722a7cb","Alias":"appRegion","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"4132d21a-a121-688f-9f40-2c53f44b92a4","Alias":"appRegionSettings","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"bc947ee0-4719-c830-b4a9-e98de1f383b9","Alias":"appRichText","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"e3f870e7-e565-c78a-a924-8853afc0acac","Alias":"appSchedule","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"95e588fe-cd88-74d3-02c2-48e348f3bd53","Alias":"appScript","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"8ca20eb0-0547-d09b-9fab-f28c720955ba","Alias":"appSearchSelect","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"46f8f34c-d11c-8781-1b90-97244308f074","Alias":"appSecurityCondition","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"efd4bb91-7c06-4d1d-0dca-0fa25fe67ef4","Alias":"appSelect","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"a847a825-df14-a3ed-8cbe-a3f986bdb2eb","Alias":"appShuttle","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"79343cba-465f-6ee6-08c7-c00efc155c40","Alias":"appTabular","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"259a78cc-393e-3fef-881d-219c597f14a6","Alias":"appText","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"d940e690-29a9-5ee3-cf13-90d752fa4eee","Alias":"appTextArea","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"a27dce00-3842-1c11-ee2c-c3bbdf10065c","Alias":"appThreeColumns","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"528ca2a4-fab9-02eb-526c-ce80e09d9b59","Alias":"appTime","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"56d572c9-2339-06cc-1ce8-4276cd9eeb7b","Alias":"appUmbracoAccountPicker","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"74781936-b852-e65b-0b2f-d8c5e456026a","Alias":"appVisibilityCondition","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"0ec4f87b-ecaf-9c30-dbce-df5a5ade88f4","Alias":"dataSources","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"82c174da-0007-7152-7971-05a4936aed08","Alias":"listOfValues","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"6a79805a-4170-811d-64a8-83ee1422bade","Alias":"sqlDataSource","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"0bb63f2b-95ed-4a5a-81d4-5a7ddcd52751","Alias":"AppBlocks: Connection","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"64d2fba9-1cb2-490b-9de9-37211a072cf4","Alias":"AppBlocks: Table","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"02a15341-047a-5037-72cc-7a9ff0faa8ae","Alias":"Application: Account type","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"4600050e-1256-3c89-8cf0-d127bfcf9354","Alias":"Application: Anti-spam service","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"a9b89392-84b2-0961-0045-c3ef999cac83","Alias":"Application: Anti-spam size","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"fb58028e-98a3-6891-8534-f80a62884bbe","Alias":"Application: Anti-spam theme","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"71ccaa02-c4e2-47fc-aada-f3919562a0c4","Alias":"Application: API endpoint test","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"e45154ee-9f59-4046-9488-4e3f942aed6b","Alias":"Application: API route","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"bfc7746c-600e-4be7-a211-073342196a38","Alias":"Application: API shape","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"97b36051-4abe-e750-6667-9cb7ee6a9a99","Alias":"AppBlocks: Forms container","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"198f6f49-8caf-4573-ae2f-4b6112a8def0","Alias":"Application: Backing class","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"6ca658dd-336e-13b9-ba6c-3316c6d6a010","Alias":"Application: Boolean","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"a815d7ec-dfd1-e0f8-382b-e8681d48315a","Alias":"Application: Column split","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"1859bbf4-05ca-5f08-83eb-aebcb569bd4c","Alias":"Application: Condition item","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"1bef76b7-95d2-5185-84ac-8f7cf266f0ed","Alias":"Application: Condition value","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"784d14b6-59c0-772d-2ce7-83795c32ac32","Alias":"Application: CSS","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"3df70151-e67d-4bae-98c9-d5413e4eead5","Alias":"Application: Data source access","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"ae711083-8f78-4a8d-938d-1f035bdefe06","Alias":"Application: Data source concurrency","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"0c6ac9d2-361a-4459-896c-4ea69116b7be","Alias":"Application: Data source date-times","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"32f959d2-f116-57de-20b7-e54c95db31cc","Alias":"Application: SQL data source","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"4d5a03ab-16ab-4e7c-9d81-282fe72fc35a","Alias":"Application: Data source test","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"0dbab308-d3ed-c7ee-2433-2163ba106c23","Alias":"Application: Field binding","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"5ebc3073-fcda-7efe-d08d-cca045b8bf2d","Alias":"Application: Field width","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"01f7ca62-d968-44c8-a514-4847c73f70de","Alias":"Application: Form class","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"e40346b8-4576-8645-4dff-f8032990c127","Alias":"Application: Form Interface","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"9d07467f-c5f8-6c9b-ab3e-66c7a2341679","Alias":"Application: Form resource","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"1c25417d-d7dd-8f89-5a34-bfd3dd894b70","Alias":"Application: HTML","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"3651cf3d-5f0f-ce7e-0e44-1a91ca7b8171","Alias":"Application: Integer","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"2a6a2c5d-484c-db04-595c-70df4a4053b7","Alias":"Application: JavaScript","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"faf93c1d-11df-4535-5cf9-55141afe89b7","Alias":"Application: List of values","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"b11c6fc7-5003-09af-5c9d-7dae42cd813b","Alias":"Application: Member groups","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"306b51cd-102b-ad7d-459c-be97ee8778e7","Alias":"Application: Multiline","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b","Alias":"Application: Page picker","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d109555d-4f7c-3088-7b9a-4f5238f8f12f","Alias":"Application: Read only conditions","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"e9715129-4951-c5ab-43c8-e026b8458b7e","Alias":"Application: Read only condition type","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d2fdd59c-f407-79cc-5349-7e28f6cf3338","Alias":"Application: Rich text","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d48f648c-7975-4209-999d-3abd2bdbb99a","Alias":"Application: Schedule columns","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"1d126810-fb87-55ff-94b2-70af3eed389e","Alias":"Application: Schedule source","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"6b0fedba-1682-137f-144e-073f73ba96ca","Alias":"Application: Security conditions","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d1de3393-4099-1620-2e9c-fb8ee968e55f","Alias":"Application: Security condition type","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"90cb2487-adcb-2ec5-c4a0-840175ba5424","Alias":"Application: Text","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d00f1187-e3cc-993f-3057-6c807d702691","Alias":"Application: Visibility conditions","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"74106554-f330-2344-af00-f1498c4b7f48","Alias":"Application: Visibility condition type","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"0cd31ca8-bfb8-4728-14bb-f89dc2b72afc","Alias":"Application: Writable text field","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"2b4d5fa5-aac5-d04b-aa6a-45d33f0b7d78","Alias":"AppBlocks: Field rules","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"253abf2a-a0d1-ff1b-0c7f-fe3abfada964","Alias":"AppBlocks: Parent form","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"03705fd9-cbb6-edb8-f386-f9b5071227ed","Alias":"AppBlocks: Field rule action","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"0ee02c0a-e8a7-9ff1-d829-86ca80c1ec74","Alias":"AppBlocks: Field conditions","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"c6032f9b-a6bd-fee2-197b-56e0be5078a4","Alias":"AppBlocks: Rule field","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"f5e7dcea-dcc0-3277-38e4-cb55ad555c34","Alias":"AppBlocks: Match conditions","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d8341818-d41f-0646-377e-e30413c3d36a","Alias":"AppBlocks: Field comparison","FirstRelease":"1.0.0-Current"}

@@ -61,6 +61,10 @@ public static class InteractiveReportsSite
             .UseAuthorization((request, cancellationToken) =>
                 request.RequestServices.GetRequiredService<IReportAccessPolicy>().AuthorizeAsync(request, cancellationToken));
         configure?.Invoke(reports);
+        services.PostConfigure<InteractiveReportOptions>(options =>
+        {
+            if (string.IsNullOrWhiteSpace(options.IdentityClaim)) options.IdentityClaim = ApplicationAccessPolicy.AccountKeyClaim;
+        });
 
         services.AddOptions<AppBlocksOptions>().Bind(configuration.GetSection(AppBlocksOptions.Section)).ValidateOnStart();
         services.AddBuiltInReports(configuration);

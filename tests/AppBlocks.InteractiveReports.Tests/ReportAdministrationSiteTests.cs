@@ -45,7 +45,8 @@ public sealed class ReportAdministrationSiteTests
         using var reportAdmin = await site.Administrator(email);
         using var admin = await site.Administrator();
         using var editor = await site.Administrator(editorEmail);
-        using var member = await site.SignedIn("member", Guid.NewGuid().ToString(), "Report owner");
+        var owner = await site.CreateMemberAsync("report-owner");
+        using var member = await site.SignedIn("member", owner.Id.ToString(), owner.Username);
         using var anonymous = site.Anonymous();
 
         foreach (var allowed in new[] { reportAdmin, admin })
@@ -81,6 +82,7 @@ public sealed class ReportAdministrationSiteTests
         });
         // Both visibility scopes are returned by the administration listing, including other owners' private reports.
         var listing = await Json(reportAdmin, Management + "/reports");
+        Assert.Equal(owner.Key.ToString("D"), Row(listing, privateId).GetProperty("owner").GetString());
         Assert.Contains("User private report", listing.GetRawText());
         Assert.Contains("Other administrator public report", listing.GetRawText());
         Assert.Contains("New public report", listing.GetRawText());
@@ -134,7 +136,8 @@ public sealed class ReportAdministrationSiteTests
         var block = PublicSite.ReportName(PublicSite.ReportPage, PublicSite.PublicReport);
         await Json(admin, Reports + "/" + block + "/schema");
         // The same browser signs in to the site as a Member: the backoffice route still takes the administrator alone.
-        await site.SignInAsync(admin, "member", Guid.NewGuid().ToString(), "Administrator's member account");
+        var owner = await site.CreateMemberAsync("administrator-member");
+        await site.SignInAsync(admin, "member", owner.Id.ToString(), owner.Username);
         await Json(admin, Reports + "/" + block + "/schema");
         using var query = await admin.PostAsJsonAsync(Reports + "/" + block + "/query", new { page = new { index = 1, size = 10 } });
         Assert.True(query.IsSuccessStatusCode, await query.Content.ReadAsStringAsync());

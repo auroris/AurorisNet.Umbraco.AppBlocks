@@ -525,6 +525,19 @@ internal sealed class PublicSite : IAsyncDisposable
     public T Service<T>() where T : notnull => app.Services.GetRequiredService<T>();
 
     /// <summary>Runs something against the site's services, in a scope of its own.</summary>
+    public async Task<IMember> CreateMemberAsync(string name)
+    {
+        IMember? created = null;
+        await WithServices(services => {
+            var members = services.GetRequiredService<IMemberService>();
+            var username = name + "-" + Guid.NewGuid().ToString("N")[..8];
+            created = members.CreateMemberWithIdentity(username, username + "@example.invalid", username, "Member", isApproved: true);
+            members.Save(created);
+            return Task.CompletedTask;
+        });
+        return created!;
+    }
+
     public async Task WithServices(Func<IServiceProvider, Task> work)
     {
         using var scope = app.Services.CreateScope();

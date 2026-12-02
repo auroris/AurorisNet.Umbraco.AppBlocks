@@ -33,7 +33,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     ICoreScopeProvider scopes, ILogger<SchemaInstaller> logger, IEnumerable<PackageDefinitions> schemas,
     SchemaProperties properties, IOptions<PackageMigrationSettings> migrationSettings, AppCaches caches, IIdKeyMap keys, IKeyValueService keyValues,
     IMediaTypeService mediaTypes, IMemberTypeService memberTypes,
-    SchemaUsage usage, ContentStepRunner contentSteps, IConfiguration configuration, AurorisNet.AppBlocks.AppBlocksBuilder registrations)
+    SchemaUsage usage, IConfiguration configuration, AurorisNet.AppBlocks.AppBlocksBuilder registrations)
 {
     /// <summary>The setting that has a start reset each definition whose record differs from this build's. It is false unless the site sets it.</summary>
     public const string UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup";
@@ -77,10 +77,6 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         var mode = configuration.GetValue<bool>(UpdateSetting) ? Reset.Changed : Reset.None;
         await RunAsync(() => InstallAsync(mode, ct), ct);
     }
-
-    /// <summary>Runs the package's release patches once its definitions and Block Grid allowances are ready.</summary>
-    internal Task UpgradeContentAsync(CancellationToken ct) => migrationSettings.Value.RunSchemaAndContentMigrations && !Uninstalled
-        ? contentSteps.RunAsync("AppBlocks", _ => Task.CompletedTask, ContentUpgrades, ct) : Task.CompletedTask;
 
     /// <summary>
     /// Installs what is missing and resets each installed definition whose record differs from this build's: one the build changed

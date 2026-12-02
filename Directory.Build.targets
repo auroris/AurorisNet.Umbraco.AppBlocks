@@ -15,6 +15,7 @@
     <WriteLinesToFile File="$(_DefinitionManifest)" Lines="@(_DefinitionFile->Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <EmbeddedResource Include="$(_DefinitionManifest)" LogicalName="AppBlocks.DefinitionFiles" WithCulture="false" />
+      <EmbeddedResource Include="$(InstallRoot)$(MSBuildProjectName)/usync-ledger.jsonl" LogicalName="$(MSBuildProjectName).usync-ledger.jsonl" WithCulture="false" />
     </ItemGroup>
   </Target>
 </Project>

@@ -30,6 +30,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check component uSync ledgers stay append-only
+        if: github.event_name == 'pull_request'
+        run: |
+          $old = @(git ls-tree -r --name-only HEAD^1 -- Migrations | Where-Object { $_ -match '^Migrations/[^/]+-Current/[^/]+/usync-ledger\.jsonl$' })
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $snapshot = @(Get-ChildItem Migrations -Directory -Filter '*-Current')
+          if ($snapshot.Count -ne 1) { throw 'Expected one Current install snapshot.' }
+          foreach ($path in $old) {
+            $before = @(git show "HEAD^1:$path")
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $current = Join-Path $snapshot[0].FullName ($path.Split('/', 3)[2])
+            $after = @(Get-Content -LiteralPath $current)
+            for ($i = 0; $i -lt $before.Count; $i++) {
+              if ($after[$i] -cne $before[$i]) { throw "Keep the existing entries in $path. Line $($i + 1) changed." }
+            }
+          }
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

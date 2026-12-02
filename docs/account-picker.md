@@ -6,7 +6,7 @@ Add an **Umbraco Account Picker** inside a form. A signed-in website account wit
 2. Optionally add a second writable **Text** block for the display name. The picker fills this from Umbraco. With only a key binding, it looks up the name again when the form opens.
 3. Add the picker, choose the fields, and select **Members**, **Backoffice Users**, or **Both**. The default is **Members**. To require a selection, mark the key field required.
 
-Member keys use the decimal Member ID. Backoffice keys use `backoffice:` followed by the User GUID. These are the same keys AppBlocks uses for the signed-in account. Choosing an account supplies a form value. The form class or data-source policy decides what that value means for access.
+Member keys use the Member GUID. Backoffice keys use `backoffice:` followed by the User GUID. These are the same keys AppBlocks uses for the signed-in account. Choosing an account supplies a form value. The form class or data-source policy decides what that value means for access.
 
 AppBlocks checks each new or changed selection against the published picker and the current account when the form is saved. Locked or unapproved accounts are ineligible. An unchanged link keeps its stored key and name on unrelated edits. Clearing an optional selection clears both fields. Each picker owns its bindings within the form.
 

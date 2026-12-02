@@ -1,4 +1,3 @@
-using System.Globalization;
 using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core;
@@ -73,8 +72,8 @@ internal sealed class UmbracoAccountPicker(IMemberService members, IUserService 
     {
         ct.ThrowIfCancellationRequested();
         var type = ((UmbracoAccountPickerSettings)picker.Settings).AccountType;
-        if (type != UmbracoAccountType.BackofficeUsers && int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
-            && id.ToString(CultureInfo.InvariantCulture) == key && members.GetById(id) is { IsApproved: true, IsLockedOut: false } member)
+        if (type != UmbracoAccountType.BackofficeUsers && Guid.TryParseExact(key, "D", out var id)
+            && id.ToString("D") == key && members.GetById(id) is { IsApproved: true, IsLockedOut: false } member)
             return new(Member(member));
         if (type != UmbracoAccountType.Members && key.StartsWith(UserPrefix, StringComparison.Ordinal)
             && Guid.TryParseExact(key.AsSpan(UserPrefix.Length), "D", out var guid) && key == UserPrefix + guid.ToString("D")
@@ -83,7 +82,7 @@ internal sealed class UmbracoAccountPicker(IMemberService members, IUserService 
         return null;
     }
 
-    private AccountPickerItem Member(IMember person) => new(person.Id.ToString(CultureInfo.InvariantCulture),
+    private AccountPickerItem Member(IMember person) => new(person.Key.ToString("D"),
         person.Name ?? person.Username, $"{text["pickerMember", "Member"]} · {person.Username}");
     private AccountPickerItem Backoffice(IUser user) => new(UserPrefix + user.Key.ToString("D"),
         user.Name ?? user.Username, $"{text["pickerUser", "Backoffice User"]} · {user.Username}");

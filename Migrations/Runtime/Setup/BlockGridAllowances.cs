@@ -29,7 +29,7 @@ public sealed record BlockGridAllowance(
 
 /// <summary>
 /// Published once at startup after AppBlocks has ensured its schema definitions, applied Block Grid/List allowances,
-/// and run any pending content upgrades: from AppBlocks' <see cref="UmbracoApplicationStartedNotification"/> pass, which on a
+/// from the installed definitions: from AppBlocks' <see cref="UmbracoApplicationStartedNotification"/> pass, which on a
 /// boot that installs or upgrades comes after Umbraco's migrations. Downstream startup handlers can subscribe to this
 /// notification instead of racing <see cref="UmbracoApplicationStartedNotification"/>.
 /// </summary>
@@ -52,26 +52,25 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
         => registeredAllowances is null ? builder.BlockGridAllowances : [.. builder.BlockGridAllowances, .. registeredAllowances];
 
     public Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken ct)
-        => runtime.Level == RuntimeLevel.Run ? InstallAndApplyAsync(ct, upgradeContent: true, publishReady: true) : Task.CompletedTask;
+        => runtime.Level == RuntimeLevel.Run ? InstallAndApplyAsync(ct, publishReady: true) : Task.CompletedTask;
 
-    // Not ready yet: the content upgrades have not run. Umbraco starts the application after its migrations, and that pass publishes.
+    // Umbraco starts the application after its migrations. That pass publishes readiness.
     public Task HandleAsync(MigrationPlansExecutedNotification notification, CancellationToken ct)
-        => InstallAndApplyAsync(ct, upgradeContent: false, publishReady: false);
+        => InstallAndApplyAsync(ct, publishReady: false);
 
     /// <summary>
     /// Installs the definitions that are missing and applies every registration now. For a host that changes Block Grid/List data types at a
     /// point of its own, such as an import of its saved definitions, and uses the grids before the site has started.
     /// </summary>
-    public Task ApplyAsync(CancellationToken ct) => InstallAndApplyAsync(ct, upgradeContent: true, publishReady: false);
+    public Task ApplyAsync(CancellationToken ct) => InstallAndApplyAsync(ct, publishReady: false);
 
-    private async Task InstallAndApplyAsync(CancellationToken ct, bool upgradeContent = false, bool publishReady = false)
+    private async Task InstallAndApplyAsync(CancellationToken ct, bool publishReady = false)
     {
         using var scope = services.CreateScope();
         var installer = scope.ServiceProvider.GetRequiredService<SchemaInstaller>();
         await installer.EnsureAsync(ct);
         await ApplyAsync(AllAllowances(), ct, reportMissing: publishReady);
-        if (upgradeContent) await installer.UpgradeContentAsync(ct);
-        if (publishReady && upgradeContent && events is not null && Interlocked.Exchange(ref builder.ReadyPublished, 1) == 0)
+        if (publishReady && events is not null && Interlocked.Exchange(ref builder.ReadyPublished, 1) == 0)
             await events.PublishAsync(new AppBlocksReadyNotification(), ct);
     }
 

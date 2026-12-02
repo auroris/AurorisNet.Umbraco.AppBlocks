@@ -92,6 +92,7 @@ public sealed class ReportAccessPolicyTests
     }
 
     private const string MemberId = "42";
+    private static readonly string MemberKey = Guid.NewGuid().ToString("D");
     private static readonly string BackOfficeKey = Guid.NewGuid().ToString();
 
     [Theory]
@@ -115,13 +116,14 @@ public sealed class ReportAccessPolicyTests
         });
         var users = Stub<IUserService>((method, _) => method.Name == "GetAsync" ? Task.FromResult<IUser?>(user) : throw new NotImplementedException());
         var policy = new DefaultReportAccessPolicy(new AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy(users), Options.Create(new AppBlocksOptions()), null!, Monitor());
-        var member = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, MemberId)], IdentityConstants.ApplicationScheme);
+        var member = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, MemberId),
+            new(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.AccountKeyClaim, MemberKey)], IdentityConstants.ApplicationScheme);
         var backOffice = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, BackOfficeKey)], Constants.Security.BackOfficeAuthenticationType);
         var principal = new ClaimsPrincipal(signedIn switch {
             "both" => new[] { member, backOffice }, "both, backoffice first" => new[] { backOffice, member }, "member" => new[] { member }, _ => new[] { backOffice },
         });
         var saved = new InteractiveReport.Core.SavedReports.SavedReportMetadata(7, "__views", null, "Mine", savedBy switch {
-            "member" => MemberId, "backoffice" => BackOfficeKey, "other member" => "43", _ => Guid.NewGuid().ToString(),
+            "member" => MemberKey, "backoffice" => BackOfficeKey, "other member" => MemberId, _ => Guid.NewGuid().ToString(),
         }, IsGlobal: false, IsDefault: false, DateTime.UtcNow, InteractiveReport.Core.SavedReports.SavedReportOrigin.User);
         // Ownership is the policy's own comparison; what the owner may then do also needs the report, which SavedViewAccessSiteTests reads.
         Assert.Equal(owner, DefaultReportAccessPolicy.OwnerKey(principal) == saved.Owner);
