@@ -14,7 +14,6 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <InternalsVisibleTo Include="AppBlocks.Documents" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
     <InternalsVisibleTo Include="AppBlocks.InteractiveReports.Tests" />
   </ItemGroup>

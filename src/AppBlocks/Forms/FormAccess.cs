@@ -33,7 +33,7 @@ public static class FormAccess
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ApplicationForms").LogWarning(error, "Form resource {Resource} failed while the page rendered for a visitor.", form.Resource.Alias);
+            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ApplicationForms").LogWarning(error, "Form resource {Resource} failed while the page rendered for a visitor.", form.Resource.Alias);
             return null;
         }
     }

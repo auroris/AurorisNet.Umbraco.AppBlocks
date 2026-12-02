@@ -17,9 +17,10 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function mount({ available = true, failure = false, fallback = false } = {}) {
+async function mount({ available = true, failure = false, fallback = false, culture = 'en' } = {}) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const requests = [], errors = [];
+    const strings = culture === 'fr-CA' ? JSON.parse(await readFile(resolve(root, 'src/AppBlocks/Localisation/fr.json'), 'utf8')) : {};
     page.on("pageerror", error => errors.push(error.message));
     const destinations = available ? [
         { id: "11111111-1111-1111-1111-111111111111", name: "Office", output: "printer", printer: "Office printer" },
@@ -29,10 +30,11 @@ async function mount({ available = true, failure = false, fallback = false } = {
         const url = new URL(route.request().url());
         const path = url.pathname;
         const json = (value, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
-        if (path === "/sub/orders") return route.fulfill({ contentType: "text/html", headers: {
+        if (path === "/sub/orders") return route.fulfill({ contentType: "text/html; charset=utf-8", headers: {
             "Content-Security-Policy": "default-src 'self'; script-src 'self' 'nonce-print-test'; style-src 'self' 'nonce-print-test'; frame-src 'self';",
         }, body: `<!doctype html><html><head><link rel="stylesheet" href="/sub/App_Plugins/ApplicationBlocks/report-print.css"></head><body>
-            <template data-app-report data-state-key="test"><interactive-report report="orders" report-title="Orders" api-base="/sub/api/reports?appCulture=en" download-base="/sub/api/download?appCulture=en"></interactive-report></template>
+            <script type="application/json" data-appblocks-strings>${JSON.stringify(strings)}</script>
+            <template data-app-report data-state-key="test"><interactive-report report="orders" report-title="Orders" api-base="/sub/api/reports?appCulture=${culture}" download-base="/sub/api/download?appCulture=${culture}"></interactive-report></template>
             <script type="module" nonce="print-test" src="/sub/App_Plugins/ApplicationBlocks/reports.js"></script></body></html>` });
         if (path.endsWith("/runtime-text.js")) return route.fulfill(await runtimeAsset(path));
         if (path.includes("/App_Plugins/ApplicationBlocks/")) {
@@ -70,6 +72,17 @@ test("no configured destinations means no Print menu item", async () => {
     const { page, errors } = await mount({ available: false });
     assert.equal(await page.getByText("Print…", { exact: true }).count(), 0);
     assert.deepEqual(errors, []); await page.close();
+});
+
+test("the print dialog uses the French page texts and sends its culture with the preview", async () => {
+    const { page, requests, errors } = await mount({ culture: "fr-CA" });
+    await page.getByText("Print…", { exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Imprimer le rapport" });
+    await dialog.getByText("2 rangées sur 2 sont prêtes.", { exact: true }).waitFor();
+    assert.ok(await dialog.getByRole("button", { name: "Imprimer", exact: true }).isEnabled());
+    assert.equal(new URL(requests.find(r => r.action === "preview").url).searchParams.get("appCulture"), "fr-CA");
+    assert.deepEqual(errors, []);
+    await page.close();
 });
 
 test("Download HTML works without print destinations and preserves the current report and page context", async () => {

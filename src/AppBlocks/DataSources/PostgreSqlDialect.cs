@@ -59,7 +59,7 @@ public sealed class PostgreSqlDialect : SqlDialect
             return value switch {
                 null => null,
                 bool flag when column is not null && KindOf(type) == FieldKinds.Number => ToDatabase(flag ? 1m : 0m, FieldKinds.Number, column),
-                string text when type == "uuid" => Guid.TryParse(text, out var id) ? id : throw new DataSourceException("Enter a valid identifier."),
+                string text when type == "uuid" => Guid.TryParse(text, out var id) ? id : throw new DataSourceException(VisitorText.Text["fieldIdentifier", "Enter a valid identifier."]),
                 // Sent as text would be refused: PostgreSQL has no assignment cast from text to jsonb, inet, an enum and so on.
                 string text when column is not null && Unlisted(type) => new UntypedText(text),
                 decimal number => type switch {
@@ -81,7 +81,7 @@ public sealed class PostgreSqlDialect : SqlDialect
             };
         }
         catch (OverflowException) { throw new DataSourceException(VisitorText.Text["fieldRange", "The number is outside the allowed range."]); }
-        static decimal Whole(decimal number) => number == decimal.Truncate(number) ? number : throw new DataSourceException("Enter a whole number.");
+        static decimal Whole(decimal number) => number == decimal.Truncate(number) ? number : throw new DataSourceException(VisitorText.Text["fieldWholeNumber", "Enter a whole number."]);
     }
 
     public override object Now(DateTime now) => new TypedValue(DateTime.SpecifyKind(now, DateTimeKind.Unspecified), DbType.DateTime2);

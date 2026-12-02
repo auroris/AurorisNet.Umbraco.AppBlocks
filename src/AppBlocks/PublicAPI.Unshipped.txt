@@ -4232,3 +4232,6 @@ virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Select(string! from, System.
 virtual AurorisNet.AppBlocks.DataSources.SqlDialect.WriteIsolation.get -> System.Data.IsolationLevel
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.ContractVersion.get -> string!
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.RequireMember.get -> bool
+AurorisNet.AppBlocks.Blocks.VisitorText
+static AurorisNet.AppBlocks.Blocks.VisitorText.Text.get -> AurorisNet.AppBlocks.Blocks.AppBlocksText!
+static AurorisNet.AppBlocks.Blocks.VisitorText.ForRequest(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext! invocation, Microsoft.AspNetCore.Http.EndpointFilterDelegate! next) -> System.Threading.Tasks.ValueTask<object?>

@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Data;
 using System.Data.Common;
 using System.Text;
@@ -57,7 +58,7 @@ public sealed class OracleDialect : SqlDialect
             null => null,
             bool flag when type != "BOOLEAN" => flag ? 1m : 0m,
             decimal number when type is "VARCHAR2" or "NVARCHAR2" or "CHAR" or "NCHAR" or "CLOB" or "NCLOB" => number.ToString(Invariant),
-            decimal number when column is not null && IsInteger(column) && number != decimal.Truncate(number) => throw new DataSourceException("Enter a whole number."),
+            decimal number when column is not null && IsInteger(column) && number != decimal.Truncate(number) => throw new DataSourceException(VisitorText.Text["fieldWholeNumber", "Enter a whole number."]),
             decimal number when type == "BINARY_FLOAT" => (float)number,
             decimal number when type == "BINARY_DOUBLE" => (double)number,
             DateOnly date => new TypedValue(date.ToDateTime(TimeOnly.MinValue), DbType.Date),

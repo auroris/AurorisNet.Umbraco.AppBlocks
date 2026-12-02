@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
+using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DocumentOutput;
 using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using InteractiveReport.AspNetCore;
@@ -21,6 +22,17 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
 public sealed class ReportPrintTests
 {
+    [Fact]
+    public async Task Print_refusals_use_the_visitors_language()
+    {
+        await using var site = await Site.Start();
+        site.Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr-CA");
+        await site.Options();
+        using var response = await site.Client.PostAsJsonAsync("/api/reports/orders/print/submit", new { token = "expired" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("L’aperçu avant impression a expiré. Générez un nouvel aperçu.", (await Read(response)).GetProperty("title").GetString());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -275,6 +287,10 @@ public sealed class ReportPrintTests
             config["InteractiveReport:Reports:locked:Features:0"] = "search";
             foreach (var (key, value) in settings) config[key] = value;
             builder.Configuration.AddInMemoryCollection(config);
+            builder.Services.AddAppBlocksTranslations(typeof(AppBlocksText).Assembly);
+            builder.Services.AddSingleton<AppBlocksTranslations>();
+            builder.Services.AddSingleton<IAppBlocksTextSource, ShippedTextSource>();
+            builder.Services.AddScoped<AppBlocksText>();
             builder.Services.AddInteractiveReports(builder.Configuration).AddConnection("data", _ => new SqliteConnection(cs))
                 .UseAuthorization((_, _) => ValueTask.FromResult(site.Allow))
                 .UseRowRestrictions((request, _) => ValueTask.FromResult(RowRestriction.Where("OWNER = ?", request.UserId)));
@@ -283,6 +299,7 @@ public sealed class ReportPrintTests
             builder.Services.AddInteractiveReportFileDownload();
             if (install) builder.Services.AddSingleton<IDocumentOutputService>(site.Gateway);
             site.app = builder.Build();
+            site.app.UseRequestLocalization("en", "fr-CA");
             site.app.Use(async (http, next) => {
                 if (http.Request.Headers.TryGetValue("X-User", out var user))
                     http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], "Test"));
