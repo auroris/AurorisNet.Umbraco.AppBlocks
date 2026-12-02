@@ -16,11 +16,16 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.1
   - `FormsClient` (`/api/forms/{page}/{form}`) — `LoadAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`. Writes accept `formData` for Anti-spam fields.
   - `AttachmentsClient` (`/api/attachments/{page}/{block}`) — `ListAsync`, `UploadAsync`, `RenameAsync`, `DownloadAsync`, `RemoveAsync`, the five corresponding pending-file methods, and `AdoptAsync`
   - `TabularClient` (`/api/tabular/{page}/{block}`) — `ListAsync`, `ListNewAsync`, `SaveAsync`
-  - `ReportsClient` (`/api/reports`, `/api/download`) — `SchemaAsync`, `RowsAsync`, `DownloadAsync`
+  - `ReportsClient` (`/api/reports`, `/api/download`) — `SchemaAsync`, `RowsAsync`, `DownloadAsync`. `PreviewAsync(dataSource)` creates a preview through the backoffice Management API using an authenticated client.
   - `PaperReportsClient` (`/api/paper-reports/{node}`) — `DownloadAsync`
-- **`UmbracoTestSupport`**: `UseSingleServer(services)`, `WaitForInstallAsync(services)`, `ResetBackOfficePath()`, and `ResetPublishedContentServices()` for running Umbraco inside a test process. For an unattended SQLite install, set `ConnectionStrings:umbracoDbDSN` to `UmbracoTestSupport.SqliteConnectionString(databasePath)` before booting Umbraco. It creates a missing file and preserves an existing database across restarts. Exclude your test runner assemblies via `Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries` (e.g. `xunit.`).
+- `FormResponse`, `AttachmentsResponse` and `TabularResponse` expose `Problem` for the server's problem detail or title. Call `EnsureSuccess()` to throw `TestSiteException` with the HTTP status and response body on failure.
+- **`UmbracoTestSupport`**: `UseSingleServer(services)`, `WaitForInstallAsync(services)`, `ResetBackOfficePath()`, and `ResetPublishedContentServices()` for running Umbraco inside a test process. For an unattended SQLite install, set `ConnectionStrings:umbracoDbDSN` to `UmbracoTestSupport.SqliteConnectionString(databasePath)` and `ConnectionStrings:umbracoDbDSN_ProviderName` to `Microsoft.Data.Sqlite` before booting Umbraco. It creates a missing file and preserves an existing database across restarts. Exclude your test runner assemblies via `Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries` (e.g. `xunit.`).
+
+- `using var database = new TemporarySqlServerDatabase(serverConnectionString)` creates a uniquely named database on a test SQL Server. Connect with `database.ConnectionString`. Disposal drops it. The test account needs permission to create and drop databases.
 
 ### Schema checks
+
+`ReleaseCheck.FindMigrations()` finds the nearest `Migrations` directory above the calling source file. Pass a source file or directory explicitly to search from another location.
 
 `SchemaCheck` (`Sqlite`, `SqlServer`, `Shipped`, `SameScriptsInEveryDialect`) validates application database scripts against committed snapshot/hash files (`APPBLOCKS_SCHEMA_LISTING=write`, `APPBLOCKS_SCHEMA_SHIPPED=write`).
 
@@ -32,8 +37,9 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.1
 using AurorisNet.AppBlocks.Testing;
 
 var forms = new FormsClient(client, pathBase: "", pageKey, formKey);
-await forms.LoadAsync();
+(await forms.LoadAsync()).EnsureSuccess();
 var created = await forms.CreateAsync(new { customer = "Ada", quantity = 2 });
+created.EnsureSuccess();
 var updated = await forms.UpdateAsync(created.RecordKey!, created.RecordChecksum, new { quantity = 3 });
 ```
 

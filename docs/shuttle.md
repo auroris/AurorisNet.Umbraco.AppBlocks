@@ -21,7 +21,7 @@ The form class receives the whole right-hand list as one CSV string of item valu
 - Item values must be unique, non-empty and free of line breaks, so the output stays on one line. Labels can differ from values.
 - The field's maximum length applies to the whole CSV string.
 
-`ShuttleValue.TryParse(csv, out var items)` and `ShuttleValue.Serialize(items)`, in `AppBlocks.Forms`, read and write ordered selections in a class.
+`ShuttleValue.TryParse(csv, out var items)` and `ShuttleValue.Serialize(items)`, in `AurorisNet.AppBlocks.Forms`, read and write ordered selections in a class.
 
 The server rejects malformed CSV, duplicate values and values that are not among the choices before it calls the class. A published list applies the same access checks as it does for Select.
 

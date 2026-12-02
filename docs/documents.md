@@ -86,7 +86,7 @@ A template that embeds images from a server on the site's own network names it i
 
 ## Linking to a document from another package
 
-`IAppDocumentLinks` is in the base AppBlocks assembly, in the `AppBlocks.DocumentOutput` namespace, so a package can link to documents with no reference to this package.
+`IAppDocumentLinks` is in the base AppBlocks assembly, in the `AurorisNet.AppBlocks.DocumentOutput` namespace, so a package can link to documents with no reference to this package.
 
 1. Resolve it with `GetService<IAppDocumentLinks>()`. When it is absent, leave the document actions out.
 2. Call `Url(documentKey, request.PathBase)` for the endpoint and append the record's parameters.
@@ -96,7 +96,7 @@ The endpoint checks authorization on every request.
 
 ## The output service
 
-`IDocumentOutputService` is also in the base AppBlocks assembly, namespace `AppBlocks.DocumentOutput`. A consumer needs no reference to Pressroom or to this package. Resolve it with `GetService<IDocumentOutputService>()`, and leave the output or Print controls out when it is absent or `GetDestinations()` returns nothing.
+`IDocumentOutputService` is also in the base AppBlocks assembly, namespace `AurorisNet.AppBlocks.DocumentOutput`. A consumer needs no reference to Pressroom or to this package. Resolve it with `GetService<IDocumentOutputService>()`, and leave the output or Print controls out when it is absent or `GetDestinations()` returns nothing.
 
 | Member | What it does |
 |---|---|

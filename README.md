@@ -24,7 +24,7 @@ Blocks inherit page Public Access, with optional data source groups, row filters
 
 ![Order form with responsive fields, attachments, and editable order lines](https://raw.githubusercontent.com/auroris/AurorisNet.Umbraco.AppBlocks/main/docs/images/form.png)
 
-[Start with AppBlocks](docs/README.md) for installation, a first data source, form fields and HTTP testing.
+[Start with AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/README.md) for installation, a first data source, form fields and HTTP testing.
 
 ## Packages and install
 
