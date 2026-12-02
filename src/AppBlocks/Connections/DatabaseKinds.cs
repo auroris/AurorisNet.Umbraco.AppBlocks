@@ -61,7 +61,7 @@ public static class DatabaseKinds
     /// <inheritdoc cref="TryFromProvider"/>
     /// <exception cref="InvalidOperationException">No kind has that provider name.</exception>
     public static DatabaseDialect FromProvider(string provider)
-        => TryFromProvider(provider, out var dialect) ? dialect : throw new InvalidOperationException("Unsupported database provider.");
+        => TryFromProvider(provider, out var dialect) ? dialect : throw new InvalidOperationException($"Unsupported database provider '{provider}'.");
 
     /// <summary>
     /// The provider name for any spelling a site may write in configuration or send from the screen: a provider name in any case, or a

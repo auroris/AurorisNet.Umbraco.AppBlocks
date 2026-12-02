@@ -32,6 +32,11 @@ internal sealed class AttachmentDatabaseSetup(ConnectionCatalog connections, IAp
                 return new(Alias, Title, shown, kind.ProviderName(), DatabaseFeatureState.Unsupported, OtherDatabases, Lost, noTables, null, null, false);
             inspection = await DatabaseInspector.InspectAsync(connection, AttachmentStore.Tables, false, ct);
         }
+        catch (DatabaseDrivers.MissingDriverException error)
+        {
+            return new(Alias, Title, shown, label?.Provider ?? ConnectionCatalog.UnknownProvider, DatabaseFeatureState.Unreachable,
+                error.Message, Lost, noTables, null, null, false);
+        }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
         {
             return new(Alias, Title, shown, label?.Provider ?? ConnectionCatalog.UnknownProvider, DatabaseFeatureState.Unreachable,

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 
@@ -24,6 +25,7 @@ public sealed class DataSourceHandlerTests : IDisposable
     private readonly string file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("data-source-handler-").FullName, "orders.db");
     private readonly ServiceProvider services;
     private readonly DataSourceRuntime runtime;
+    private readonly CapturedLog log = new();
 
     public DataSourceHandlerTests()
     {
@@ -47,7 +49,7 @@ public sealed class DataSourceHandlerTests : IDisposable
             INSERT INTO ORDER_LINES (ORDER_ID, PRODUCT, QUANTITY) VALUES (1, 'Paint', 3);
             """);
         var collection = new ServiceCollection();
-        collection.AddLogging();
+        collection.AddLogging(builder => builder.AddProvider(log));
         collection.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         collection.AddTestConnections(connections => connections.AddConnection("OrdersDb", _ => new SqliteConnection($"Data Source={file};Pooling=False")));
         collection.AddSingleton<DataSourceRuntime>();
@@ -56,6 +58,21 @@ public sealed class DataSourceHandlerTests : IDisposable
     }
 
     public void Dispose() => services.Dispose();
+
+    [Fact]
+    public async Task A_statement_error_names_the_class_and_data_source_in_the_error_log()
+    {
+        var handler = new Handler { Initialize = async operation => {
+            await operation.Sql.ScalarAsync("SELECT :ARG.missing");
+            return DataSourceOutcome.Continue;
+        } };
+        var result = await Orders(handler).InitializeAsync(Context(Owner), default);
+        Assert.Equal(422, result.Status);
+        var error = Assert.Single(log.Entries, entry => entry.Level == LogLevel.Error);
+        Assert.Contains(typeof(Handler).FullName!, error.Message);
+        Assert.Contains("data source orders", error.Message);
+        Assert.Contains(":ARG.missing", error.Message);
+    }
 
     [Fact]
     public async Task A_class_that_continues_rewrites_what_is_written_and_shown_and_the_engine_writes_it()

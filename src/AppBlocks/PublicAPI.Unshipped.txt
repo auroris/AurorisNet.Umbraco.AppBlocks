@@ -3763,7 +3763,6 @@ static AurorisNet.AppBlocks.AppBlocksRoutes.Root(Microsoft.Extensions.Configurat
 static AurorisNet.AppBlocks.AppBlocksRoutes.Under(Microsoft.Extensions.Configuration.IConfiguration? configuration, string! path) -> string!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddBindVariableProvider<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddDataSourceHandler<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddDataSourcePolicy<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddFormResource<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddFormResourceProvider<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.Attachments.AttachmentAccess.Actor(System.Security.Claims.ClaimsPrincipal! user) -> string!
