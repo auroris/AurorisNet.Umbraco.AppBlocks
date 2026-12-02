@@ -140,6 +140,11 @@ internal sealed class RoslynCompiler
         if (severity is not ("Error" or "Warning" or "Info") || type.GetProperty("IsSuppressed")?.GetValue(diagnostic) is true) return null;
         var id = (string)type.GetProperty("Id")!.GetValue(diagnostic)!;
         var message = (string)type.GetMethod("GetMessage", [typeof(IFormatProvider)])!.Invoke(diagnostic, [CultureInfo.InvariantCulture])!;
+        // A site can still have an AppBlocks namespace of its own. Roslyn then reports its missing child.
+        if (id == "CS0246" && message.Contains("'AppBlocks'", StringComparison.Ordinal)
+            || id == "CS0234" && (message.Contains("namespace 'AppBlocks'", StringComparison.Ordinal)
+                || message.Contains("namespace 'AppBlocks.", StringComparison.Ordinal)))
+            message += " AppBlocks namespaces now start with AurorisNet.AppBlocks. Update the using directive or qualified type name.";
         var span = Span(type.GetProperty("Location")!.GetValue(diagnostic)!, relative);
         return new(severity.ToLowerInvariant(), id, message, span?.File, span?.Line ?? 0, span?.Column ?? 0);
     }

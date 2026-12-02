@@ -187,6 +187,24 @@ public sealed class CodeCompilationTests : IDisposable
     }
 
     [Fact]
+    public async Task A_missing_AppBlocks_namespace_names_the_new_prefix()
+    {
+        await Write("Legacy.cs", """
+            using AppBlocks.DataSources;
+            namespace Site.Code;
+            public sealed class Orders : IDataSourceHandler { public string Alias => "orders"; }
+            """);
+        await Write("Unrelated.cs", "using SomeOtherNamespace; class Unrelated { }");
+        var result = await Site().GetRequiredService<CodeCompilation>().CompileAsync("test", default);
+        Assert.False(result.Succeeded);
+        var hint = Assert.Single(result.Diagnostics, error => error.File == "Legacy.cs" && error.Message.Contains("AurorisNet.AppBlocks"));
+        Assert.Equal(1, hint.Line);
+        Assert.Contains(hint.Id, new[] { "CS0234", "CS0246" });
+        var unrelated = Assert.Single(result.Diagnostics, error => error.IsError && error.File == "Unrelated.cs");
+        Assert.DoesNotContain("AurorisNet.AppBlocks", unrelated.Message);
+    }
+
+    [Fact]
     public async Task A_save_that_does_not_compile_keeps_the_last_good_classes_serving()
     {
         await Write("Rules.cs", """

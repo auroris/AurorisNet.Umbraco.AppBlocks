@@ -182,8 +182,14 @@ public sealed class DataSourceAuthoringHttpTests
             Assert.True((await client.GetFromJsonAsync<JsonElement>(administratorPath)).GetProperty("allowed").GetBoolean());
             var codeState = await client.GetFromJsonAsync<JsonElement>(codePath);
             var canCompile = codeState.GetProperty("canEdit").GetBoolean();
-            Assert.Equal(canCompile ? HttpStatusCode.OK : HttpStatusCode.Conflict,
-                (await client.PostAsJsonAsync(codePath + "/file/new", codeFile)).StatusCode);
+            using var createCode = await client.PostAsJsonAsync(codePath + "/file/new", codeFile);
+            Assert.Equal(canCompile ? HttpStatusCode.OK : HttpStatusCode.Conflict, createCode.StatusCode);
+            if (!canCompile)
+            {
+                var readOnly = (await createCode.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
+                Assert.Contains("AppBlocks:EnableRuntimeCompilation", readOnly);
+                Assert.Contains("compiler package", readOnly);
+            }
 
             // Umbraco's own Administrators continue to pass the same rule without additional configuration.
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");

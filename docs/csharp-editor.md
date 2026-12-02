@@ -13,6 +13,8 @@ A class in the folder that implements one of AppBlocks' extension points is used
 
 The [business rules guide](business-rules.md) describes each of them. A class in the folder can do what a class compiled into the site can. Only the place it is compiled differs.
 
+When upgrading a site that compiles this folder, update its `using` directives and fully qualified names before the first start. See the [namespace migration table](site-integration.md#migrating-c-namespaces). Check compilation in **Settings → AppBlocks → C# code** before admitting traffic. If compilation fails on startup, the folder's policies are unavailable and data sources use their configured Access rules.
+
 ## The development-mode package
 
 AppBlocks uses the C# compiler the site brings. `Umbraco.Cms.DevelopmentMode.Backoffice`, the package Umbraco uses for runtime Razor compilation and the InMemoryAuto models builder, depends on `Microsoft.CodeAnalysis.CSharp`. AppBlocks finds the compiler by type name at run time, as it finds the Npgsql and Oracle drivers.
