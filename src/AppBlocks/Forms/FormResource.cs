@@ -64,7 +64,7 @@ public sealed record FormResult(int Status, FormRecord? Record = null, IReadOnly
 }
 
 /// <summary>
-/// A C# resource owns persistence, current-state authorization and business validation.
+/// A form class owns persistence, current-state authorization and business validation.
 /// Every operation must enforce permission independently of the capabilities displayed by the UI, including whether an
 /// anonymous visitor may perform it: on a page with no Public Access, they reach this class. Initialize and Load also run
 /// when a page renders for an anonymous visitor, to learn whether to show a sign-in notice, so they must be safe to repeat.
@@ -191,9 +191,14 @@ public interface IFormResourceProvider
 /// Classes compiled into the site come before classes compiled from the C# folder (<see cref="Code.CompiledTypes"/>), which keep only an alias still free.
 /// Provider resources are read on first use, so a request that only needs a C# resource never reads content.
 /// </summary>
-public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, IEnumerable<IFormResourceProvider> providers, Code.CompiledTypes? compiled = null, ILogger<FormResourceRegistry>? logger = null)
+public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, IEnumerable<IFormResourceProvider> providers, Code.CompiledTypes? compiled = null, ILogger<FormResourceRegistry>? logger = null,
+    DataSources.PublishedDefinitionWarnings? warnings = null)
 {
-    internal void LogResolution(Guid page, Guid block, string reason) => logger?.LogWarning("Form {Block} on page {Page} could not be resolved: {Reason}", block, page, reason);
+    internal void LogResolution(Guid page, Guid block, DateTime updated, string reason)
+    {
+        if (warnings?.FirstFormFailure(page, block, updated) != false)
+            logger?.LogWarning("Form {Block} on page {Page} could not be resolved: {Reason}", block, page, reason);
+    }
 
     private Dictionary<string, IFormResource>? indexed;
     // Compiled classes are made on first use, not in the constructor, so one that takes this registry is given this instance.
@@ -239,7 +244,9 @@ public sealed class FormResourceRegistry(IEnumerable<IFormResource> resources, I
     private async Task LoadCoreAsync()
     {
         var merged = new Dictionary<string, IFormResource>(Indexed, StringComparer.Ordinal);
-        var keys = Indexed.Values.Where(resource => resource.ResourceKey.HasValue).ToDictionary(resource => resource.ResourceKey!.Value);
+        var keys = new Dictionary<Guid, IFormResource>();
+        foreach (var resource in Indexed.Values)
+            if (resource.ResourceKey is { } key) keys.TryAdd(key, resource);
         foreach (var provider in providers)
             foreach (var resource in await provider.GetResourcesAsync())
             {

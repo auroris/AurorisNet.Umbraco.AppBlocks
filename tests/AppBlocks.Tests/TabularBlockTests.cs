@@ -78,7 +78,7 @@ public sealed class TabularBlockTests
 
         Assert.Contains(validator.Validate(Form(("dataSource", ""))), e => e == "Select a published data source for the tabular form.");
         Assert.Contains(validator.Validate(Form(("dataSource", "sample.orders"))),
-            e => e == "Select a published data source for the tabular form; the rows of a C# resource cannot be edited as a table.");
+            e => e == "Select a published data source for the tabular form. Rows provided by a form class cannot be edited as a table.");
         Assert.Contains(validator.Validate(Form(("dataSource", "orders.broken"))), e => e.StartsWith("The data source orders.broken is not available:"));
         // Without a catalogue, as here, a data source the registry does not know is not judged; a site's publishing refuses it.
         Assert.Empty(validator.Validate(Form(("dataSource", "nowhere"))));
@@ -123,7 +123,7 @@ public sealed class TabularBlockTests
         Assert.Contains(validator.Validate(Form(("ownerKey", "4"))),
             e => e == "Leave the Tabular form block's owner key empty when the rows belong to the form's record, or select the owner resource.");
         Assert.Contains(validator.Validate(Form(("ownerResource", "nowhere"), ("ownerKey", "4"))),
-            e => e == "'nowhere' is not a registered form resource or a published data source, so it cannot own rows.");
+            e => e == "'nowhere' is not a registered form class or a published data source, so it cannot own rows.");
         Assert.Contains(validator.Validate(Form(("ownerResource", "orders"))), e => e == "Give the Tabular form block an owner key: :PARAM.name, :FIELD.alias or a literal key.");
         Assert.Contains(validator.Validate(Form(("ownerResource", "orders"), ("ownerKey", ":FIELD.colour"))),
             e => e == "'colour' is not a field of sample.orders, so the Tabular form block cannot take its owner key from it.");

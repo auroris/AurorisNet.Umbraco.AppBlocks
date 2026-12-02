@@ -21,7 +21,8 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
         return Read(pageKey);
     }
 
-    /// <summary>The saved forms. A form on a published data source shows its fields only once the registry is loaded, as <see cref="ReadAsync"/> does.</summary>
+    /// <summary>Reads saved forms. Call <see cref="ReadAsync"/> to load the registry before resolving a published data source.</summary>
+    /// <exception cref="NotLoadedException">A form needs a provider and the registry has not been loaded.</exception>
     public FormInventoryResult Read(Guid? pageKey = null)
     {
         var forms = new List<DiscoveredForm>(); var problems = new List<string>();

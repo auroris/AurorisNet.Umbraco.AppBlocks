@@ -121,7 +121,7 @@ public sealed class DataSourcePublishValidator(DataSourceRuntime runtime, IMembe
         await catalog.LoadAsync();
         if (definition is null) return errors;
         if (code.Concat(compiled?.Create<IFormResource>() ?? []).Any(resource => resource.Alias == definition.Alias))
-            errors.Add($"The alias {definition.Alias} belongs to a form resource registered in code; choose another.");
+            errors.Add($"The alias {definition.Alias} belongs to a registered form class. Choose another alias.");
         if (catalog.DataSources.FirstOrDefault(source => source.Alias == definition.Alias && source.Definition.Key != key) is { } other)
             errors.Add($"The alias {definition.Alias} is already used by the data source {other.Definition.Name}.");
         if (definition.Handler is { } handler && handlers?.Find(handler) is null)
