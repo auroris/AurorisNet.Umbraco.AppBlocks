@@ -92,7 +92,7 @@ public static class TabularEndpoints
 
     private static IResult Audited(HttpContext http, string operation, TabularScope scope, IResult result, int status)
     {
-        TabularOperations.Audit(http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ApplicationTabular"), operation, scope.Source?.Alias, scope.OwnerAlias, scope.Scope?.Value, scope.User, status);
+        TabularOperations.Audit(http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ApplicationTabular"), operation, scope.Source?.Alias, scope.OwnerAlias, scope.Scope?.Value, scope.User, status);
         return result;
     }
 

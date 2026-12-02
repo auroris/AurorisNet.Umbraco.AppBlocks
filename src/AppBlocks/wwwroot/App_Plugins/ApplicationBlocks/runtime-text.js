@@ -1,8 +1,35 @@
-// LocalisationTests reads this fallback table and compares it with the shipped translations.
+// Keep each entry on one line with four spaces of indentation, a double-quoted default and a trailing comma.
+// LocalisationTests reads this layout to check the shipped translations.
 // Every text the runtime shows, by id, in English. A site that translates or rewords them writes a JSON object of the ids
 // it changes into <script type="application/json" data-appblocks-strings>, read once here; an id it leaves out, or a value
 // that is not text, keeps the English. {name} stands for a value filled in when the text is shown.
 const strings = {
+    printRequestFailed: "Print request failed ({status}).",
+    printDialog: "Print report",
+    printSettings: "Print settings",
+    printDestination: "Destination",
+    printRows: "Rows",
+    printMatchingRows: "All matching rows",
+    printCurrentPage: "Current page",
+    printPaper: "Paper size",
+    printOrientation: "Orientation",
+    printPortrait: "Portrait",
+    printLandscape: "Landscape",
+    printLoading: "Loading print destinations…",
+    printPreviewTitle: "Print document preview",
+    printPreviewNote: "Preview is a snapshot, valid for five minutes. Printer receipts confirm submission to the printer service.",
+    printRefreshPreview: "Refresh preview",
+    printClose: "Close",
+    print: "Print",
+    printPreparing: "Preparing preview…",
+    printDownload: "Download PDF",
+    printRowsReady: "{rows} of {total} rows ready.",
+    printSubmitting: "Submitting document…",
+    printFallback: "PDF generation was unavailable. Downloaded printable HTML instead.",
+    printDownloaded: "PDF downloaded.",
+    printReceipt: "Submitted to {printer}. Job {job} · {pages} pages.",
+    printCheckQueue: "Check the printer or queue before submitting again.",
+    printNoDestinations: "No print destinations are available.",
     reportSetupNote: "Saving report views is off because its database tables aren't set up.",
     reportOpenSetup: "Open database setup",
     reportSignInNotice: "Sign in to use this report.",

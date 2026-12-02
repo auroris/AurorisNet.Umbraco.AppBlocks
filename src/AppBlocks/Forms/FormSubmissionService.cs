@@ -15,8 +15,8 @@ internal sealed record FormSubmissionResult(int Status, object? Body = null);
 internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesService lists, FormResourceRegistry resources,
     IOptions<TabularOptions> limits, ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null)
 {
-    private readonly ILogger logger = logs.CreateLogger("AppBlocks.ApplicationForms");
-    private readonly ILogger tabularLogger = logs.CreateLogger("AppBlocks.ApplicationTabular");
+    private readonly ILogger logger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationForms");
+    private readonly ILogger tabularLogger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationTabular");
     private static FormSubmissionResult Result(FormResult result) => new(result.Status, result.Status == 204 ? null : result);
 
     public async Task<FormSubmissionResult> SubmitAsync(FormDefinition form, string? key, FormSubmission submission, FormOperation operation,

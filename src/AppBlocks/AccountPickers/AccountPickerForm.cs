@@ -62,7 +62,7 @@ public sealed class AccountPickerForm(IEnumerable<AccountPickerBlock> blocks, ID
         var key = Text(result.GetValueOrDefault(settings.IdentityField))?.Trim();
         if (string.IsNullOrEmpty(key))
         {
-            if (!settings.AllowsEmpty) return FormResult.Invalid(settings.IdentityField, "Choose an account.");
+            if (!settings.AllowsEmpty) return FormResult.Invalid(settings.IdentityField, VisitorText.Text["pickerAccountRequired", "Choose an account."]);
             result[settings.IdentityField] = null;
             if (!settings.AllowManualEntry)
             {
@@ -85,7 +85,7 @@ public sealed class AccountPickerForm(IEnumerable<AccountPickerBlock> blocks, ID
             try { selected = await provider.ResolveAsync(picker, key, context, ct); }
             catch (AccountPickerException error) { return FormResult.Invalid(settings.IdentityField, error.Message); }
             if (selected is null || selected.Person.Key != key)
-                return FormResult.Invalid(settings.IdentityField, "This selection is no longer available in this picker.");
+                return FormResult.Invalid(settings.IdentityField, VisitorText.Text["pickerSelectionGone", "This selection is no longer available in this picker."]);
             result[settings.IdentityField] = selected.Person.Key;
             if (settings.NameField.Length > 0) result[settings.NameField] = selected.Person.DisplayName;
             foreach (var (attribute, field) in settings.FieldMappings)

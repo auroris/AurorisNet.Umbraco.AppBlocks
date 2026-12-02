@@ -181,12 +181,18 @@ public sealed class AntiSpamSiteTests
             Assert.Equal(409, body.GetProperty("status").GetInt32());
             Assert.Equal("This form has changed. Reload the page before saving.", body.GetProperty("errors").GetProperty("").EnumerateArray().Single().GetString());
         }
-        // This site publishes in English. A French request gets the localized refusal for an unresolved form.
+        // French is a site language, although this page is only published in English.
         using (var french = await visitor.GetAsync(Standin + "?appCulture=fr-CA"))
         {
             Assert.Equal(HttpStatusCode.UnprocessableEntity, french.StatusCode);
             var body = await french.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("La définition du formulaire est invalide.", body.GetProperty("detail").GetString());
+        }
+        using (var unconfigured = await visitor.GetAsync(Standin + "?appCulture=fr-BE"))
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, unconfigured.StatusCode);
+            var body = await unconfigured.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("The form definition is not valid.", body.GetProperty("detail").GetString());
         }
         using (var missing = await Json(visitor, HttpMethod.Put, Standin + "/1", form, Body()))
         {

@@ -174,7 +174,7 @@ public sealed partial class SqlDataSource
         if (await DataSourceQueries.ResolveReaderAsync(users, batch.Context, ct) is not { } user || !plan.Writable || !CanWrite(user)) return Refused(new(403));
         if (plan.Field(batch.LinkField) is null)
             return Refused(DataSourceRowsResult.From(FormResult.Invalid("", VisitorText.Format("sourceUnknownField", "'{0}' is not a field of the data source.", batch.LinkField))));
-        if (batch.Changes.Count > MaxChanges) return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = [$"Save at most {MaxChanges} rows at a time."] }));
+        if (batch.Changes.Count > MaxChanges) return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Format("rowsSaveLimit", "Save at most {0} rows at a time.", MaxChanges)] }));
         if (!Guid.TryParse(batch.Context.SubmissionKey, out var submission))
             return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionIdRequired", "A submission identifier is required."]] }));
         if (Unaccepted(batch.Changes) is { } unaccepted) return Refused(unaccepted);
@@ -195,7 +195,7 @@ public sealed partial class SqlDataSource
         // The master's class may have applied changes itself, changed others or added more; what is left gets the same checks.
         var changes = batch.Detail.Changes.ToArray();
         int? Sent(int i) => batch.Original.Select((change, index) => (change, index)).FirstOrDefault(p => ReferenceEquals(p.change, changes[i])) is { change: not null } found ? found.index : null;
-        if (changes.Length > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [$"Save at most {MaxChanges} rows at a time."] });
+        if (changes.Length > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Format("rowsSaveLimit", "Save at most {0} rows at a time.", MaxChanges)] });
         if (Unaccepted(changes) is { } unaccepted) return unaccepted with { Index = Sent(unaccepted.Index!.Value) };
         return await ApplyAllAsync(plan, batch.User, batch.Context, link, value, changes, Sent, now, connection, transaction, batch.App, ct);
     }

@@ -374,7 +374,7 @@ public static class AttachmentEndpoints
 
     private static IResult Audited(HttpContext http, string operation, AttachmentScope scope, long? id, IResult result, int status)
     {
-        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ApplicationAttachments").LogInformation(
+        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ApplicationAttachments").LogInformation(
             "Attachment operation {Operation} on {Owner}/{Key} file {File} by {Member} returned {Status}", operation, scope.Owner?.Alias, scope.Owner?.Key, id,
             scope.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor, status);
         return result;

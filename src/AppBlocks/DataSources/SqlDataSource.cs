@@ -586,7 +586,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             var value = FieldValues.FromDatabase(reader.GetValue(i), plan.Columns[i].Kind, plan.Definition.DateTimes);
             // A form shows a record; a cell larger than any field may hold is refused rather than sent or cut short.
             if (value is string { Length: > FieldKinds.MaxTextLength })
-                throw new DataSourceException($"The value of {plan.Columns[i].Label} is larger than a form can hold.");
+                throw new DataSourceException(VisitorText.Format("fieldOversized", "The value of {0} is larger than a form can hold.", plan.Columns[i].Label));
             values[plan.Columns[i]] = value;
         }
         if (await reader.ReadAsync(ct)) throw new DataSourceException("The record key matches more than one row; the data source's key columns must identify one row.");

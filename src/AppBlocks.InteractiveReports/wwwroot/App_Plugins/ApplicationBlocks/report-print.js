@@ -1,3 +1,5 @@
+import { t } from "./runtime-text.js";
+
 // The host supplies this optional capability; the report widget knows nothing about Documents.
 export function enableReportPrinting(report) {
     const configure = async () => {
@@ -19,7 +21,7 @@ async function request(url, options) {
     const response = await fetch(url, { credentials: "same-origin", ...options });
     if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
-        throw new Error(problem.title || problem.description || `Print request failed (${response.status}).`);
+        throw new Error(problem.title || problem.description || t("printRequestFailed", { status: response.status }));
     }
     return response.headers.get("content-type")?.includes("json") ? response.json() : response;
 }
@@ -33,27 +35,27 @@ function element(tag, text, attributes = {}) {
 
 export async function openPrintDialog(report) {
     if (document.querySelector("dialog.app-report-print")) return;
-    const dialog = element("dialog", null, { class: "app-report-print", "aria-label": "Print report" });
-    const heading = element("h2", "Print report");
+    const dialog = element("dialog", null, { class: "app-report-print", "aria-label": t("printDialog") });
+    const heading = element("h2", t("printDialog"));
     const settings = element("fieldset");
-    settings.append(element("legend", "Print settings"));
+    settings.append(element("legend", t("printSettings")));
     function select(label, choices) {
         const wrapper = element("label", label);
         const control = element("select", null, { "aria-label": label });
         for (const [value, text] of choices) control.append(element("option", text, { value }));
         wrapper.append(control); settings.append(wrapper); return control;
     }
-    const destination = select("Destination", []);
-    const scope = select("Rows", [["all", "All matching rows"], ["page", "Current page"]]);
-    const paper = select("Paper size", []);
-    const orientation = select("Orientation", [["portrait", "Portrait"], ["landscape", "Landscape"]]);
-    const status = element("p", "Loading print destinations…", { role: "status", "aria-live": "polite" });
-    const frame = element("iframe", null, { title: "Print document preview", sandbox: "" });
-    const note = element("p", "Preview is a snapshot, valid for five minutes. Printer receipts confirm submission to the printer service.", { class: "app-report-print-note" });
+    const destination = select(t("printDestination"), []);
+    const scope = select(t("printRows"), [["all", t("printMatchingRows")], ["page", t("printCurrentPage")]]);
+    const paper = select(t("printPaper"), []);
+    const orientation = select(t("printOrientation"), [["portrait", t("printPortrait")], ["landscape", t("printLandscape")]]);
+    const status = element("p", t("printLoading"), { role: "status", "aria-live": "polite" });
+    const frame = element("iframe", null, { title: t("printPreviewTitle"), sandbox: "" });
+    const note = element("p", t("printPreviewNote"), { class: "app-report-print-note" });
     const footer = element("footer");
-    const refresh = element("button", "Refresh preview", { type: "button" });
-    const close = element("button", "Close", { type: "button" });
-    const submit = element("button", "Print", { type: "button" });
+    const refresh = element("button", t("printRefreshPreview"), { type: "button" });
+    const close = element("button", t("printClose"), { type: "button" });
+    const submit = element("button", t("print"), { type: "button" });
     footer.append(refresh, close, submit);
     dialog.append(heading, settings, status, frame, note, footer);
     document.body.append(dialog);
@@ -73,8 +75,8 @@ export async function openPrintDialog(report) {
         const current = ++generation;
         previewAbort?.abort(); previewAbort = new AbortController();
         token = null; submit.disabled = true; frame.removeAttribute("srcdoc");
-        status.textContent = "Preparing preview…";
-        submit.textContent = destination.selectedOptions[0]?.dataset.output === "printer" ? "Print" : "Download PDF";
+        status.textContent = t("printPreparing");
+        submit.textContent = destination.selectedOptions[0]?.dataset.output === "printer" ? t("print") : t("printDownload");
         try {
             const result = await post("preview", { document: documentState, destinationId: destination.value,
                 scope: scope.value, pageSize: paper.value, landscape: orientation.value === "landscape" }, previewAbort.signal);
@@ -85,7 +87,7 @@ export async function openPrintDialog(report) {
             const previewDocument = new DOMParser().parseFromString(result.html, "text/html");
             if (nonce) for (const style of previewDocument.querySelectorAll("style")) style.setAttribute("nonce", nonce);
             frame.srcdoc = "<!doctype html>" + previewDocument.documentElement.outerHTML;
-            status.textContent = `${result.rows} of ${result.totalRows} rows ready.`;
+            status.textContent = t("printRowsReady", { rows: result.rows, total: result.totalRows });
             submit.disabled = false;
         } catch (error) {
             if (current === generation && error.name !== "AbortError") status.textContent = error.message;
@@ -97,7 +99,7 @@ export async function openPrintDialog(report) {
         if (!token || busy) return;
         const submitted = token; token = null; busy = true;
         submit.disabled = settings.disabled = close.disabled = refresh.disabled = true;
-        status.textContent = "Submitting document…";
+        status.textContent = t("printSubmitting");
         try {
             const result = await post("submit", { token: submitted });
             if (result instanceof Response) {
@@ -107,11 +109,11 @@ export async function openPrintDialog(report) {
                 const link = element("a", null, { href: url, download: `report.${fallback ? "html" : "pdf"}` });
                 document.body.append(link); link.click(); link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
-                status.textContent = fallback ? "PDF generation was unavailable. Downloaded printable HTML instead." : "PDF downloaded.";
-            } else status.textContent = `Submitted to ${result.printer}. Job ${result.jobId} · ${result.pageCount} pages.`;
+                status.textContent = fallback ? t("printFallback") : t("printDownloaded");
+            } else status.textContent = t("printReceipt", { printer: result.printer, job: result.jobId, pages: result.pageCount });
         } catch (error) {
             status.textContent = destination.selectedOptions[0]?.dataset.output === "printer"
-                ? `${error.message} Check the printer or queue before submitting again.` : error.message;
+                ? `${error.message} ${t("printCheckQueue")}` : error.message;
         } finally {
             busy = false; close.disabled = false;
             // A new explicit preview is required even after failure; never replay a printer token.
@@ -122,7 +124,7 @@ export async function openPrintDialog(report) {
         const options = await request(endpoint(report, "options"));
         if (!dialog.isConnected) return;
         if (!options.destinations?.length) {
-            report.printHandler = null; status.textContent = "No print destinations are available."; return;
+            report.printHandler = null; status.textContent = t("printNoDestinations"); return;
         }
         csrf = options.antiforgeryToken;
         // The site chooses the papers on offer (AppBlocks:InteractiveReports:PaperSizes); the first is chosen to start with.

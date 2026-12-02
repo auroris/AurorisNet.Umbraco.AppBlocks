@@ -440,7 +440,7 @@ public sealed class SqlServerDialect : SqlDialect
         {
             return value switch {
                 null => null,
-                string text when type == "uniqueidentifier" => Guid.TryParse(text, out var guid) ? guid : throw new DataSourceException("Enter a valid identifier."),
+                string text when type == "uniqueidentifier" => Guid.TryParse(text, out var guid) ? guid : throw new DataSourceException(VisitorText.Text["fieldIdentifier", "Enter a valid identifier."]),
                 string text when type is "char" or "varchar" or "text" => new TypedValue(text, DbType.AnsiString),
                 string text => text,
                 bool flag => flag,
@@ -472,12 +472,12 @@ public sealed class SqlServerDialect : SqlDialect
         }
         catch (OverflowException) { throw new DataSourceException(VisitorText.Text["fieldRange", "The number is outside the allowed range."]); }
 
-        static decimal Whole(decimal number) => number == decimal.Truncate(number) ? number : throw new DataSourceException("Enter a whole number.");
+        static decimal Whole(decimal number) => number == decimal.Truncate(number) ? number : throw new DataSourceException(VisitorText.Text["fieldWholeNumber", "Enter a whole number."]);
 
         // The legacy types cover less than DateTime does, and SqlClient reports a date outside them as a type error.
         static DateTime Stored(DateTime moment, string type) => type switch {
-            "datetime" when moment < new DateTime(1753, 1, 1) => throw new DataSourceException("The date is before 1753, the earliest this column stores."),
-            "smalldatetime" when moment < new DateTime(1900, 1, 1) || moment > new DateTime(2079, 6, 6) => throw new DataSourceException("The date is outside 1900 to 2079, the range this column stores."),
+            "datetime" when moment < new DateTime(1753, 1, 1) => throw new DataSourceException(VisitorText.Text["fieldDateBefore1753", "The date is before 1753, the earliest this column stores."]),
+            "smalldatetime" when moment < new DateTime(1900, 1, 1) || moment > new DateTime(2079, 6, 6) => throw new DataSourceException(VisitorText.Text["fieldSmallDateRange", "The date is outside 1900 to 2079, the range this column stores."]),
             _ => moment,
         };
     }

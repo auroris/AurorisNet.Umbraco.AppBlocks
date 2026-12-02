@@ -114,7 +114,7 @@ public sealed partial class SqlDataSource
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !plan.Writable || !CanWrite(user)) return new(403);
         if (Link(plan, scope, out var link, out var value) is { } problem) return DataSourceRowsResult.From(problem);
         if (changes.Count == 0) return await ListRowsAsync(scope, context, maximumRows, ct);
-        if (changes.Count > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [$"Save at most {MaxChanges} rows at a time."] });
+        if (changes.Count > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Format("rowsSaveLimit", "Save at most {0} rows at a time.", MaxChanges)] });
         if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionIdRequired", "A submission identifier is required."]] });
         if (Unaccepted(changes) is { } unaccepted) return unaccepted;
         // One receipt for the whole batch, so a retried request neither writes twice nor fails on checksums its first attempt already changed.
@@ -144,9 +144,9 @@ public sealed partial class SqlDataSource
         for (var i = 0; i < changes.Count; i++)
         {
             var refused = changes[i].Operation switch {
-                RowOperation.Create => definition.AllowInsert ? null : "New rows are not accepted here.",
-                RowOperation.Update => definition.AllowUpdate ? null : "Rows cannot be changed here.",
-                RowOperation.Delete => definition.AllowDelete ? null : "Rows cannot be deleted here.",
+                RowOperation.Create => definition.AllowInsert ? null : VisitorText.Text["rowCreateRefused", "New rows are not accepted here."],
+                RowOperation.Update => definition.AllowUpdate ? null : VisitorText.Text["rowUpdateRefused", "Rows cannot be changed here."],
+                RowOperation.Delete => definition.AllowDelete ? null : VisitorText.Text["rowDeleteRefused", "Rows cannot be deleted here."],
                 _ => VisitorText.Text["rowOperation", "Each change is a create, an update or a delete."],
             };
             if (refused is not null)
@@ -241,12 +241,12 @@ public sealed partial class SqlDataSource
         var rows = new List<Row>();
         while (await reader.ReadAsync(ct))
         {
-            if (rows.Count == maximumRows) throw new DataSourceException($"The record has more than {maximumRows} rows here. Fewer rows are needed to display or save this record.");
+            if (rows.Count == maximumRows) throw new DataSourceException(VisitorText.Format("rowsDisplayLimit", "The record has more than {0} rows here. Fewer rows are needed to display or save this record.", maximumRows));
             var values = new Dictionary<PlanColumn, object?>();
             for (var i = 0; i < plan.Columns.Count; i++)
             {
                 var cell = FieldValues.FromDatabase(reader.GetValue(i), plan.Columns[i].Kind, plan.Definition.DateTimes);
-                if (cell is string { Length: > FieldKinds.MaxTextLength }) throw new DataSourceException($"The value of {plan.Columns[i].Label} is larger than a form can hold.");
+                if (cell is string { Length: > FieldKinds.MaxTextLength }) throw new DataSourceException(VisitorText.Format("fieldOversized", "The value of {0} is larger than a form can hold.", plan.Columns[i].Label));
                 values[plan.Columns[i]] = cell;
             }
             rows.Add(new Row(values));

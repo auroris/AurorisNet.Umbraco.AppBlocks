@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Blocks;
 using System.Security.Claims;
 using System.Text.Json;
 using AurorisNet.AppBlocks.DocumentOutput;
@@ -27,6 +28,7 @@ internal static class ReportPrintEndpoints
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
         var limit = configuration?.GetValue<long?>("AppBlocks:Forms:MaxBodySize") ?? AurorisNet.AppBlocks.Forms.FormEndpoints.DefaultMaxBodySize;
         var group = endpoints.MapGroup(prefix + "/{name}/print").WithMetadata(new RequestSizeLimitAttribute(limit));
+        group.AddEndpointFilter(VisitorText.ForRequest);
         group.AddEndpointFilter(async (context, next) => {
             var http = context.HttpContext;
             http.Response.Headers.CacheControl = "no-store";
@@ -34,7 +36,7 @@ internal static class ReportPrintEndpoints
             if (HttpMethods.IsPost(http.Request.Method))
             {
                 try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
-                catch (AntiforgeryValidationException) { return Problem("Refresh the page before printing.", 400); }
+                catch (AntiforgeryValidationException) { return Problem(VisitorText.Text["printRefresh", "Refresh the page before printing."], 400); }
             }
             return await next(context);
         });
@@ -77,13 +79,13 @@ internal static class ReportPrintEndpoints
     {
         PrepareRequest? request;
         try { request = await JsonSerializer.DeserializeAsync<PrepareRequest>(http.Request.Body, IrJson.Options, ct); }
-        catch (JsonException) { return Problem("Invalid print settings.", 400); }
+        catch (JsonException) { return Problem(VisitorText.Text["printInvalidSettings", "Invalid print settings."], 400); }
         if (request?.Document is null || request.Scope is not ("all" or "page") || Paper(request.PageSize) is not { } paper)
-            return Problem("Choose a report, row scope, and supported paper size.", 400);
+            return Problem(VisitorText.Text["printChooseSettings", "Choose a report, row scope, and supported paper size."], 400);
         if (request.Scope == "page" && request.Document.Page is not { Index: > 0, Size: > 0 })
-            return Problem("This report is not paged. Choose all matching rows.", 400);
+            return Problem(VisitorText.Text["printNotPaged", "This report is not paged. Choose all matching rows."], 400);
         var destination = Destinations(http).FirstOrDefault(d => d.Id == request.DestinationId);
-        if (destination is null) return Problem("This print destination is no longer available.", 409);
+        if (destination is null) return Problem(VisitorText.Text["printDestinationUnavailable", "This print destination is no longer available."], 409);
         var (rendered, error) = await Render(name, request.Document, request.Scope, paper, request.Landscape, http, server, ct);
         if (error is not null) return error;
         // The document is submitted by a later request, so the culture it formats in is this one's.
@@ -101,14 +103,14 @@ internal static class ReportPrintEndpoints
         if (scope == "all") state.Page = new PageRequest { Index = 1, Size = 0 };
         var query = await server.QueryForDownload(name, state, InteractiveReportHttpRequest.Context(http), ct);
         if (query.Failure is not null) return (null, InteractiveReportHttpResult.Failure(query.Failure, http));
-        if (query.Truncated) return (null, Problem("This report exceeds the export limit. Narrow the filters and try again.", 422));
+        if (query.Truncated) return (null, Problem(VisitorText.Text["printExportLimit", "This report exceeds the export limit. Narrow the filters and try again."], 422));
         var schema = await server.GetSchema(name, InteractiveReportHttpRequest.Context(http), ct);
         if (schema.Failure is not null) return (null, InteractiveReportHttpResult.Failure(schema.Failure, http));
         string html;
         // The report library lays out A4, Letter and Legal; another paper takes its A4 layout with that paper's page size after it.
         var laidOut = pageSize is "A4" or "Letter" or "Legal";
         try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, laidOut ? pageSize : "A4", landscape); }
-        catch (HtmlReportSizeLimitException ex) { return (null, Problem(ex.Message, 422)); }
+        catch (HtmlReportSizeLimitException) { return (null, Problem(VisitorText.Text["printHtmlLimit", "This HTML document is too large. Narrow the filters and try again."], 422)); }
         if (!laidOut && html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase) is >= 0 and var head)
             html = html.Insert(head, "<style>@page{size:" + CssPageSize(pageSize, landscape) + "}</style>");
         return (new(query.Value!, schema.Value.Title, html), null);
@@ -119,16 +121,16 @@ internal static class ReportPrintEndpoints
     {
         SubmitRequest? request;
         try { request = await http.Request.ReadFromJsonAsync<SubmitRequest>(ct); }
-        catch (JsonException) { return Problem("Invalid print request.", 400); }
+        catch (JsonException) { return Problem(VisitorText.Text["printInvalidRequest", "Invalid print request."], 400); }
         var preview = request?.Token is { Length: 32 } token ? previews.Find(token, Owner(http, name)!) : null;
-        if (preview is null) return Problem("The print preview has expired. Generate a new preview.", 409);
+        if (preview is null) return Problem(VisitorText.Text["printExpired", "The print preview has expired. Generate a new preview."], 409);
         // Re-check page, source, and report access before releasing the stored document.
         var query = await server.QueryForDownload(name, preview.State, InteractiveReportHttpRequest.Context(http), ct);
         if (query.Failure is not null) return InteractiveReportHttpResult.Failure(query.Failure, http);
         if (query.Truncated || ReportPrintPreviews.DataFingerprint(query.Value!) != preview.Fingerprint)
-            return Problem("The report data changed. Generate a new preview before printing.", 409);
-        if (!Destinations(http).Contains(preview.Destination)) return Problem("The print destination changed. Generate a new preview.", 409);
-        if (!preview.Consume()) return Problem("This preview has already been submitted. Check the printer before creating another print job.", 409);
+            return Problem(VisitorText.Text["printDataChanged", "The report data changed. Generate a new preview before printing."], 409);
+        if (!Destinations(http).Contains(preview.Destination)) return Problem(VisitorText.Text["printDestinationChanged", "The print destination changed. Generate a new preview."], 409);
+        if (!preview.Consume()) return Problem(VisitorText.Text["printAlreadySubmitted", "This preview has already been submitted. Check the printer before creating another print job."], 409);
         try
         {
             var result = await http.RequestServices.GetRequiredService<IDocumentOutputService>()
@@ -139,21 +141,21 @@ internal static class ReportPrintEndpoints
             }
             if (result is DocumentFileResult file) return new OwnedFile(file);
             result.Dispose();
-            return Problem("Documents returned an unsupported result.", 502);
+            return Problem(VisitorText.Text["printResultUnsupported", "Documents returned an unsupported result."], 502);
         }
         catch (DocumentPrintException ex)
         {
-            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ReportPrinting").LogWarning(ex, "Report print submission failed");
+            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ReportPrinting").LogWarning(ex, "Report print submission failed");
             return Results.Json(new { title = ex.MayHavePrinted
-                ? "The printer may have received this job. Check the printer or queue before submitting again."
-                : "The print job could not be submitted. Check the destination before trying again.", mayHavePrinted = ex.MayHavePrinted }, statusCode: 502);
+                ? VisitorText.Text["printMayHavePrinted", "The printer may have received this job. Check the printer or queue before submitting again."]
+                : VisitorText.Text["printSubmissionFailed", "The print job could not be submitted. Check the destination before trying again."], mayHavePrinted = ex.MayHavePrinted }, statusCode: 502);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.ReportPrinting").LogWarning(ex, "Report document delivery failed");
+            http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ReportPrinting").LogWarning(ex, "Report document delivery failed");
             return Problem(preview.Destination.Output == DocumentOutputKind.Printer
-                ? "The printer outcome is unknown. Check the printer or queue before submitting again."
-                : "The document could not be delivered. Generate a new preview to try again.", 502);
+                ? VisitorText.Text["printOutcomeUnknown", "The printer outcome is unknown. Check the printer or queue before submitting again."]
+                : VisitorText.Text["printDeliveryFailed", "The document could not be delivered. Generate a new preview to try again."], 502);
         }
     }
 

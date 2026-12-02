@@ -1,10 +1,8 @@
 # Localisation
 
-AppBlocks ships English and French for Canadian sites. The same translation resources and site dictionary support additional languages. Visitor validation messages use the published page culture sent as `appCulture`. Backoffice diagnostics and provider errors can appear in English or in the provider’s own language.
+AppBlocks ships English and French visitor messages for Canadian sites. To add a language or change a translation, use the text IDs below in your Umbraco dictionary, site translation files or a custom text source. The rendered blocks and browser controls use the same translations. Form requests send the published page culture as `appCulture`. The API matches it against the site's configured Umbraco languages, ignoring case. An unconfigured value keeps the request's negotiated culture.
 
-How to translate or reword the texts the blocks show a visitor, and the list of every text id.
-
-Each text, from a button's label to a refusal, has an id and an English default, and AppBlocks ships a French translation of each. A site replaces any text, per language, from its Umbraco dictionary, from a source of its own or from translation files of its own. The server-rendered markup and the browser runtime both show the replacement.
+Backoffice diagnostics and provider errors can appear in English or the provider's language.
 
 Texts that an editor types on a block, such as a heading, a field's label or an Actions block's button labels, are content. Umbraco's language variants translate them.
 
@@ -100,6 +98,31 @@ The browser runtime formats dates, times and file sizes for the page's language,
 
 | Id | English |
 | --- | --- |
+| `printRequestFailed` | Print request failed ({status}). |
+| `printDialog` | Print report |
+| `printSettings` | Print settings |
+| `printDestination` | Destination |
+| `printRows` | Rows |
+| `printMatchingRows` | All matching rows |
+| `printCurrentPage` | Current page |
+| `printPaper` | Paper size |
+| `printOrientation` | Orientation |
+| `printPortrait` | Portrait |
+| `printLandscape` | Landscape |
+| `printLoading` | Loading print destinations… |
+| `printPreviewTitle` | Print document preview |
+| `printPreviewNote` | Preview is a snapshot, valid for five minutes. Printer receipts confirm submission to the printer service. |
+| `printRefreshPreview` | Refresh preview |
+| `printClose` | Close |
+| `printPreparing` | Preparing preview… |
+| `printDownload` | Download PDF |
+| `printRowsReady` | {rows} of {total} rows ready. |
+| `printSubmitting` | Submitting document… |
+| `printFallback` | PDF generation was unavailable. Downloaded printable HTML instead. |
+| `printDownloaded` | PDF downloaded. |
+| `printReceipt` | Submitted to {printer}. Job {job} · {pages} pages. |
+| `printCheckQueue` | Check the printer or queue before submitting again. |
+| `printNoDestinations` | No print destinations are available. |
 | `pickerFind` | Find account |
 | `pickerSelectedAccount` | Selected account |
 | `pickerClear` | Clear selection |
@@ -420,3 +443,33 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `fileKilobytes` | {0} KB |
 | `fileOneByte` | 1 byte |
 | `fileBytes` | {0} bytes |
+| `rowsSaveLimit` | Save at most {0} rows at a time. |
+| `rowCreateRefused` | New rows are not accepted here. |
+| `rowUpdateRefused` | Rows cannot be changed here. |
+| `rowDeleteRefused` | Rows cannot be deleted here. |
+| `rowsDisplayLimit` | The record has more than {0} rows here. Fewer rows are needed to display or save this record. |
+| `fieldOversized` | The value of {0} is larger than a form can hold. |
+| `fieldWholeNumber` | Enter a whole number. |
+| `fieldIdentifier` | Enter a valid identifier. |
+| `fieldDateBefore1753` | The date is before 1753, the earliest this column stores. |
+| `fieldSmallDateRange` | The date is outside 1900 to 2079, the range this column stores. |
+| `pickerAccountRequired` | Choose an account. |
+| `pickerSelectionGone` | This selection is no longer available in this picker. |
+| `reportTitle` | Report |
+| `printRefresh` | Refresh the page before printing. |
+| `printInvalidSettings` | Invalid print settings. |
+| `printChooseSettings` | Choose a report, row scope, and supported paper size. |
+| `printNotPaged` | This report is not paged. Choose all matching rows. |
+| `printDestinationUnavailable` | This print destination is no longer available. |
+| `printExportLimit` | This report exceeds the export limit. Narrow the filters and try again. |
+| `printHtmlLimit` | This HTML document is too large. Narrow the filters and try again. |
+| `printInvalidRequest` | Invalid print request. |
+| `printExpired` | The print preview has expired. Generate a new preview. |
+| `printDataChanged` | The report data changed. Generate a new preview before printing. |
+| `printDestinationChanged` | The print destination changed. Generate a new preview. |
+| `printAlreadySubmitted` | This preview has already been submitted. Check the printer before creating another print job. |
+| `printResultUnsupported` | Documents returned an unsupported result. |
+| `printMayHavePrinted` | The printer may have received this job. Check the printer or queue before submitting again. |
+| `printSubmissionFailed` | The print job could not be submitted. Check the destination before trying again. |
+| `printOutcomeUnknown` | The printer outcome is unknown. Check the printer or queue before submitting again. |
+| `printDeliveryFailed` | The document could not be delivered. Generate a new preview to try again. |
