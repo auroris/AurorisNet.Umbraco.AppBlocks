@@ -1,4 +1,5 @@
-// Element identities from AppBlocks' owned schema; also used to preview nested forms. BlockPreviewTests keeps it in step with the schema.
+// Element identities used by nested form previews. BlockPreviewTests checks the schema keys.
+// tests/js/manifests.test.mjs checks preview registrations against this table.
 export const appBlockTypes = [
   {
     "alias": "appUmbracoAccountPicker",

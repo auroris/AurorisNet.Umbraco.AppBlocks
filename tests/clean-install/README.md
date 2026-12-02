@@ -7,19 +7,19 @@ This test builds the AppBlocks packages, installs them into new Umbraco sites fr
 Run it from the repository root on Windows, with PowerShell 7, the .NET 10 SDK and Node.js installed:
 
 ```powershell
+npm ci
 pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 ```
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `-InteractiveReportsRoot` | `../AurorisNet.InteractiveReports` | The checkout that supplies Playwright. Run `npm ci` there first |
 | `-Port` | `5189` | The port the test sites listen on |
 
 The browser is Playwright's Chromium, or Microsoft Edge. The test sites run only while the checks run.
 
 ## What it sets up
 
-The script packs AppBlocks and its two companions into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `Directory.Build.props`.
+The script packs AppBlocks and its two companions into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
 
 1. **core**: AppBlocks alone.
 2. **companions**: AppBlocks with the Interactive Reports and Documents packages.

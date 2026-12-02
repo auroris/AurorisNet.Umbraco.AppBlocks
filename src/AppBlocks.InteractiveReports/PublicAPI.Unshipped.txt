@@ -152,7 +152,7 @@ AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorRequirement
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportAdministratorRequirement.ReportAdministratorRequirement() -> void
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController.Create(AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest! request) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
-AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController.ReportSourcePreviewController(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews! previews, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> void
+AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewController.ReportSourcePreviewController(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviews! previews) -> void
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest!
 AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewRequest.DataSource.get -> string!

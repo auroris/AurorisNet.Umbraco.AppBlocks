@@ -19,9 +19,9 @@ export default class ReportStateEditor extends AppEditor {
         this.loading = true;
         const selection = this.dataSource;
         try {
-            const { name, widgetUrl } = await appBlocksRequest("report-preview", { dataSource: selection });
+            const { name } = await appBlocksRequest("report-preview", { dataSource: selection });
             if (selection !== this.dataSource) return;
-            await import(widgetUrl);
+            await import(`${pathBase}/umbraco/reports/ui/ir.js`);
             const element = document.createElement("interactive-report");
             if (selection !== this.dataSource) return;
             element.setAttribute("report", name);

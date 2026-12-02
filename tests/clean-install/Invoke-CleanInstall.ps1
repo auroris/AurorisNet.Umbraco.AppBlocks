@@ -1,8 +1,6 @@
 [CmdletBinding()]
 param(
-    [int] $Port = 5189,
-    # Accepted for callers of earlier versions. Playwright now resolves from the AppBlocks checkout.
-    [string] $InteractiveReportsRoot
+    [int] $Port = 5189
 )
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -92,6 +90,7 @@ try {
         $file = Join-Path $site 'appsettings.Development.json'
         $settings = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
         $settings.Umbraco.CMS.Global = @{ UseHttps = $false }
+        $settings.Umbraco.CMS.Plugins = @{ Cachebuster = 'clean-install' }
         $settings.Umbraco.CMS.Security = @{ AllowConcurrentLogins = $true }
         $settings.Umbraco.CMS.WebRouting = @{ UmbracoApplicationUrl = $address }
         $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file

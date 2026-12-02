@@ -26,7 +26,7 @@
       "type": "propertyEditorUi",
       "alias": "AppBlocks.ParentFormPicker",
       "name": "ParentFormPicker",
-      "element": "/App_Plugins/ApplicationBlocks/parent-form-picker.js",
+      "element": "/App_Plugins/ApplicationBlocks/parent-form-picker-element.js",
       "meta": {
         "label": "Parent form",
         "icon": "icon-list",
@@ -98,7 +98,7 @@
       "type": "propertyEditorUi",
       "alias": "AppBlocks.FieldPicker",
       "name": "Application field binding",
-      "element": "/App_Plugins/ApplicationBlocks/field-picker.js",
+      "element": "/App_Plugins/ApplicationBlocks/field-picker-element.js",
       "meta": {
         "label": "Field binding",
         "icon": "icon-edit",
@@ -119,7 +119,7 @@
       "name": "Application list of values"
     },
     {
-      "element": "/App_Plugins/ApplicationBlocks/data-source-picker.js",
+      "element": "/App_Plugins/ApplicationBlocks/data-source-picker-element.js",
       "alias": "AppBlocks.DataSourcePicker",
       "type": "propertyEditorUi",
       "meta": {
@@ -429,38 +429,6 @@
       "meta": {
         "defaultPropertyEditorUiAlias": "AppBlocks.DataSourcePicker"
       }
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFullWidth",
-      "name": "Full width preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFullWidth",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFormFullWidth",
-      "name": "Form full width preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFormFullWidth",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appThreeColumns",
-      "name": "Three columns preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appThreeColumns",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFormThreeColumns",
-      "name": "Form three columns preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFormThreeColumns",
-      "forBlockEditor": "block-grid"
     }
   ]
 }
