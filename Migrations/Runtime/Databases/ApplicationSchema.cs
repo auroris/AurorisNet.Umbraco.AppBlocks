@@ -91,8 +91,8 @@ public sealed class ApplicationSchema
     }
 
     /// <summary>
-    /// Scripts in <c>&lt;root&gt;/&lt;dialect&gt;/*.sql</c>, and run-once scripts in <c>&lt;root&gt;/&lt;dialect&gt;/migrations/*.sql</c>;
-    /// a missing folder means no scripts.
+    /// Loads scripts from <c>&lt;root&gt;/&lt;dialect&gt;/*.sql</c> and run-once scripts from <c>&lt;root&gt;/&lt;dialect&gt;/migrations/*.sql</c>.
+    /// Opening a connection fails if the schema supplies SQL only for other dialects. A schema with only C# steps supports every dialect.
     /// </summary>
     /// <param name="name">The <see cref="Name"/>; by default the root folder's own name, such as <c>Schema</c>.</param>
     public static ApplicationSchema FromDirectory(string root, string? name = null)
