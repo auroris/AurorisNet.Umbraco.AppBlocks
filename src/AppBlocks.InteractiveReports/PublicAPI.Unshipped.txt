@@ -49,6 +49,30 @@ AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Or
 AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Resolver.get -> InteractiveReport.Core.Execution.IContextParameterResolver!
 AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Resolver.init -> void
 AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess.SignedInAccounts = 0 -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess.SpecificGroups = 1 -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Access.get -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Access.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.AccessGroups.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.AccessGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Alias.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Alias.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Controls.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Controls.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Deconstruct(out string! Alias, out string! Title, out AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess Access) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.DefaultPageSize.get -> int?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.DefaultPageSize.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Equals(AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.MaxPageSize.get -> int?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.MaxPageSize.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.MaxRows.get -> int?
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.MaxRows.init -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.ReportDefinitionSpec(string! Alias, string! Title, AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess Access) -> void
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Title.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Title.init -> void
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport!
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Alias.get -> string!
@@ -211,6 +235,9 @@ override AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextPara
 override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.GetHashCode() -> int
 override AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.ToString() -> string!
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.ToString() -> string!
 override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.GetHashCode() -> int
 override AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.ToString() -> string!
@@ -232,8 +259,11 @@ static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator !=
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator ==(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.operator !=(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.operator ==(AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters? right) -> bool
-static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromDataSource(System.Guid key, string! name, System.Guid parent, string! alias, System.Guid source) -> AurorisNet.AppBlocks.Setup.OwnedNode!
-static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromSql(System.Guid key, string! name, System.Guid parent, string! alias, string! connection, string! sql) -> AurorisNet.AppBlocks.Setup.OwnedNode!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromDataSource(System.Guid key, string! name, System.Guid parent, AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec! report, System.Guid source) -> AurorisNet.AppBlocks.Setup.OwnedNode!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.FromSql(System.Guid key, string! name, System.Guid parent, AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec! report, string! connection, string! sql) -> AurorisNet.AppBlocks.Setup.OwnedNode!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports.StartingView(System.Collections.Generic.IReadOnlyList<string!>? columns = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? labels = null, System.Collections.Generic.IReadOnlyList<InteractiveReport.Core.Model.SortRule!>? sorts = null, System.Collections.Generic.IReadOnlyList<InteractiveReport.Core.Model.FilterRule!>? filters = null) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.operator !=(AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec.operator ==(AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.operator !=(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport.operator ==(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? left, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(InteractiveReport.Core.Model.ReportDefinition! report, string! keyColumn) -> void
