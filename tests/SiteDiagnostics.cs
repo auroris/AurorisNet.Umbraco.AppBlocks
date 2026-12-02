@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Extensions.Logging;
 
 namespace AurorisNet.AppBlocks.Testing;
 
@@ -29,9 +32,6 @@ internal static class SiteDiagnostics
                 var oldLease = old.FullName + ".lock";
                 using (new FileStream(oldLease, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
                 {
-                    // Older runs kept their lease inside the tree and could lose it during a partial cleanup.
-                    var previousLease = Path.Combine(old.FullName, "run.lock");
-                    if (File.Exists(previousLease)) File.Open(previousLease, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose();
                     old.Delete(recursive: true);
                 }
             }
@@ -42,17 +42,80 @@ internal static class SiteDiagnostics
             try { Delete(current.FullName); }
             finally { lease.Dispose(); }
         };
+        if (LocalDbInstalled()) CleanOldLocalDbObjects();
         return current.FullName;
     }
 
-    public static void Configure(WebApplicationBuilder builder)
+    public static bool LocalDbInstalled()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        using var versions = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Microsoft SQL Server Local DB\Installed Versions");
+        return versions?.GetSubKeyNames().Length > 0;
+    }
+
+    // A killed test process cannot dispose its LocalDB fixtures. Only reclaim exact generated names on this user's instance.
+    private static void CleanOldLocalDbObjects()
+    {
+        try
+        {
+            using var connection = new SqlConnection(@"Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;Connect Timeout=5;TrustServerCertificate=true;Pooling=false");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT 'DATABASE', name FROM sys.databases AS db
+                WHERE create_date < DATEADD(day, -1, GETDATE())
+                  AND owner_sid = SUSER_SID()
+                  AND (name LIKE 'setup[_]test[_]%' OR name LIKE 'AppBlocksTest[_]%')
+                  AND NOT EXISTS (SELECT 1 FROM sys.dm_exec_sessions WHERE database_id = db.database_id)
+                UNION ALL
+                SELECT 'LOGIN', name FROM sys.sql_logins AS login
+                WHERE create_date < DATEADD(day, -1, GETDATE()) AND name LIKE 'setup[_]low[_]%'
+                  AND NOT EXISTS (SELECT 1 FROM sys.dm_exec_sessions WHERE security_id = login.sid)
+                ORDER BY 1, 2
+                """;
+            var drops = new List<string>();
+            using (var reader = command.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    var kind = reader.GetString(0);
+                    var name = reader.GetString(1);
+                    if (kind == "DATABASE" && (GeneratedName(name, "setup_test_", 12) || GeneratedName(name, "AppBlocksTest_", 32)))
+                        drops.Add($"DROP DATABASE IF EXISTS [{name}]");
+                    if (kind == "LOGIN" && GeneratedName(name, "setup_low_", 12))
+                    {
+                        var database = "setup_test_" + name["setup_low_".Length..];
+                        drops.Add($"IF DB_ID('{database}') IS NULL AND SUSER_ID('{name}') IS NOT NULL DROP LOGIN [{name}]");
+                    }
+                }
+            }
+            foreach (var drop in drops)
+            {
+                command.CommandText = drop;
+                try { command.ExecuteNonQuery(); }
+                catch (SqlException error) { Console.Error.WriteLine($"LocalDB cleanup deferred for {drop}: {error.Message}"); }
+            }
+        }
+        catch (SqlException error) { Console.Error.WriteLine($"LocalDB cleanup deferred: {error.Message}"); }
+
+        static bool GeneratedName(string name, string prefix, int digits) => name.Length == prefix.Length + digits
+            && name.StartsWith(prefix, StringComparison.Ordinal) && name.AsSpan(prefix.Length).IndexOfAnyExcept("0123456789abcdef") < 0;
+    }
+
+    public static void Configure(WebApplicationBuilder builder, ILoggerProvider? recording = null)
     {
         var root = builder.Environment.ContentRootPath;
         var output = TestContext.Current.TestOutputHelper;
         output?.WriteLine($"Umbraco test site: {root}");
-        builder.Services.AddSerilog((_, log) => log.MinimumLevel.Information()
-            .WriteTo.File(Path.Combine(root, "umbraco", "Logs", "test-site.log"), shared: true)
-            .WriteTo.Sink(new ErrorSink(output), LogEventLevel.Error), preserveStaticLogger: true);
+        builder.Services.AddSerilog((_, log) => {
+            log.MinimumLevel.Is(recording is null ? LogEventLevel.Information : LogEventLevel.Verbose)
+                .WriteTo.File(Path.Combine(root, "umbraco", "Logs", "test-site.log"), restrictedToMinimumLevel: LogEventLevel.Information, shared: true)
+                .WriteTo.Sink(new ErrorSink(output), LogEventLevel.Error);
+            if (recording is null) return;
+            var providers = new LoggerProviderCollection();
+            providers.AddProvider(recording);
+            log.WriteTo.Providers(providers);
+        }, preserveStaticLogger: true);
     }
 
     private sealed class ErrorSink(ITestOutputHelper? output) : ILogEventSink

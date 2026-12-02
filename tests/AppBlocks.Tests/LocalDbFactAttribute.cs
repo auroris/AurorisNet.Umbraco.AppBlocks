@@ -9,13 +9,6 @@ public sealed class LocalDbFactAttribute : FactAttribute
         [CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
         : base(sourceFilePath, sourceLineNumber)
     {
-        if (!Installed()) Skip = "SQL Server Express LocalDB is not installed, so the SQL Server data source test cannot run here.";
-    }
-
-    private static bool Installed()
-    {
-        if (!OperatingSystem.IsWindows()) return false;
-        using var versions = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Microsoft SQL Server Local DB\Installed Versions");
-        return versions?.GetSubKeyNames().Length > 0;
+        if (!AurorisNet.AppBlocks.Testing.SiteDiagnostics.LocalDbInstalled()) Skip = "SQL Server Express LocalDB is not installed, so the SQL Server data source test cannot run here.";
     }
 }
