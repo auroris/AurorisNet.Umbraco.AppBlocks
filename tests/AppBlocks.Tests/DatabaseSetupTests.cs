@@ -365,6 +365,16 @@ public sealed class DatabaseSetupTests
     }
 
     [Fact]
+    public async Task A_missing_upload_driver_names_the_package_to_install()
+    {
+        const string detail = "No PostgreSQL driver is installed. Add the Npgsql package to the site to connect to PostgreSQL.";
+        var site = Site("Host=unused", _ => throw new DatabaseDrivers.MissingDriverException(detail));
+        var status = await site.Setup().StatusAsync(default);
+        Assert.Equal(DatabaseFeatureState.Unreachable, status.State);
+        Assert.Equal(detail, status.Summary);
+    }
+
+    [Fact]
     public async Task An_oracle_upload_store_is_tried_like_any_other_where_its_driver_is_present()
     {
         DbConnection oracle;

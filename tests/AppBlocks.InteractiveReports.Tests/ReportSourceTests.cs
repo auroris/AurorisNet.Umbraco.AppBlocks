@@ -122,6 +122,9 @@ public sealed class ReportSourceTests
         var name = previews.Add(report, site.User);
         var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = site.User } };
         var bindings = new DataSourceReportBindings(site.Runtime, new Users(), http);
+        var unavailable = report.DataSource! with { Alias = "closed.orders", Source = "missing_orders" };
+        var problem = await Assert.ThrowsAsync<DataSourceException>(() => bindings.BindAsync(report.Definition, unavailable, default));
+        Assert.Contains(unavailable.Alias, problem.Message);
         var store = new AppReportDefinitionStore(null!, null!, site.Compiler, site.Catalog, bindings, site.Connections, previews: previews, http: http);
         var authorization = await store.FindAuthorization(name);
         Assert.NotNull(authorization);

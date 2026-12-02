@@ -14,9 +14,6 @@ public static class AppBlocksServiceExtensions
     public static IServiceCollection AddDataSourceHandler<T>(this IServiceCollection services) where T : class, DataSources.IDataSourceHandler
         => AddScopedExtension<DataSources.IDataSourceHandler, T>(services);
 
-    public static IServiceCollection AddDataSourcePolicy<T>(this IServiceCollection services) where T : class, DataSources.IDataSourcePolicy
-        => AddScopedExtension<DataSources.IDataSourcePolicy, T>(services);
-
     public static IServiceCollection AddBindVariableProvider<T>(this IServiceCollection services) where T : class, DataSources.IBindVariableProvider
         => AddScopedExtension<DataSources.IBindVariableProvider, T>(services);
 

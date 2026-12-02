@@ -58,6 +58,8 @@ public sealed class ContractRegressionTests
     [Fact]
     public void Database_diagnostics_preserve_provider_context_and_remove_connection_credentials()
     {
+        var unknown = Assert.Throws<InvalidOperationException>(() => Connections.DatabaseKinds.FromProvider("old-provider"));
+        Assert.Contains("old-provider", unknown.Message);
         const string connection = "Server=example;User ID=editor;Password=\"part;two\"";
         var error = new InvalidOperationException($"Login failed for editor using {connection} (part;two).");
         var detail = DatabaseProviderError.Describe(error, connection);
