@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <UmbracoVersion>18.3.2</UmbracoVersion>
+    <EmbeddedFileProviderVersion>10.0.15</EmbeddedFileProviderVersion>
+  </PropertyGroup>
+</Project>

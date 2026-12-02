@@ -5,6 +5,8 @@
     <AppBlocksCodeDirectory Condition="'$(AppBlocksCodeDirectory)' == ''">AppBlocks/Code</AppBlocksCodeDirectory>
   </PropertyGroup>
   <ItemGroup>
+    <UmbracoJsonSchemaFiles Include="$(MSBuildThisFileDirectory)../schemas/appsettings-schema.AppBlocks.json" Weight="-80" Condition="Exists('$(MSBuildThisFileDirectory)../schemas/appsettings-schema.AppBlocks.json')" />
+    <UmbracoJsonSchemaFiles Include="$(MSBuildThisFileDirectory)../SettingsSchema/appsettings-schema.AppBlocks.json" Weight="-80" Condition="Exists('$(MSBuildThisFileDirectory)../SettingsSchema/appsettings-schema.AppBlocks.json')" />
     <Compile Remove="$(AppBlocksCodeDirectory)/**" />
   </ItemGroup>
   <Import Project="$(MSBuildThisFileDirectory)Migrations.props" Condition="'$(MigrationsDirectory)' != '' and '$(InstallRoot)' == ''" />

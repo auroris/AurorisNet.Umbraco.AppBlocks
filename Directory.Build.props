@@ -1,8 +1,10 @@
 <Project>
+  <Import Project="AppBlocks.Versions.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
     <Version>0.1.0-alpha.1</Version>
     <Authors>auroris</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -12,9 +14,6 @@
     <RepositoryType>git</RepositoryType>
     <!-- The Umbraco releases the tests have run on. The New Umbraco releases workflow adds each new release that passes. -->
     <UmbracoReleases>18.3.1;18.3.2</UmbracoReleases>
-    <!-- The Umbraco release the packages reference and the tests run on. UmbracoAppHost pins the same version in its
-         Directory.Packages.props, and its build fails if the two differ. -->
-    <UmbracoVersion>18.3.2</UmbracoVersion>
   </PropertyGroup>
   <!-- One icon for the whole package family; the SVG beside it is the editable source. -->
   <ItemGroup>
