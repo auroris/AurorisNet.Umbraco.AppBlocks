@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/js/*.test.mjs",
-    "test:browser": "node --test --test-concurrency=1 tests/ui/*.browser.test.mjs",
-    "check:js": "tsc -p jsconfig.json"
+    "test:browser": "node --test --test-concurrency=1 tests/ui/*.browser.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

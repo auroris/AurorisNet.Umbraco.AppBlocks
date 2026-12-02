@@ -175,9 +175,7 @@ public sealed class ReportAdministrationSiteTests
         Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
         var result = JsonSerializer.Deserialize<JsonElement>(await created.Content.ReadAsStringAsync());
         var name = result.GetProperty("name").GetString();
-        var widgetUrl = result.GetProperty("widgetUrl").GetString();
-        Assert.Equal("/services/reports/ui/ir.js", widgetUrl);
-        using var widget = await administrator.GetAsync(widgetUrl);
+        using var widget = await administrator.GetAsync(Reports + "/ui/ir.js");
         Assert.True(widget.IsSuccessStatusCode);
         await Json(administrator, Reports + "/" + name + "/schema");
         Assert.False((await reportAdmin.GetAsync(Reports + "/" + name + "/schema")).IsSuccessStatusCode);

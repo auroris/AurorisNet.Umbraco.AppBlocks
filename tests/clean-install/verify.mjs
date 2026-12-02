@@ -271,8 +271,12 @@ page.setDefaultTimeout(15000);
 page.setDefaultNavigationTimeout(20000);
 try {
   const errors = [];
+  const stampedEntries = new Set();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', async response => {
+    const resource = new URL(response.url());
+    if (response.ok() && resource.searchParams.get('umb__rnd')?.includes('clean-install'))
+      stampedEntries.add(resource.pathname);
     // The reports library deliberately probes this opt-in diagnostic endpoint, which is disabled by default.
     if (response.status() >= 400 && new URL(response.url()).pathname.startsWith('/api/') && !new URL(response.url()).pathname.endsWith('/whoami'))
       console.log(`HTTP ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}: ${(await response.text()).slice(0, 1000)}`);
@@ -290,8 +294,20 @@ try {
   const catalogueRequests = [];
   const trackCatalogue = request => { if (request.url().includes('/application-blocks/catalogue')) catalogueRequests.push(request); };
   page.on('request', trackCatalogue);
-  await page.locator('appblocks-dashboard').evaluate(async dashboard => {
-    await import('/App_Plugins/ApplicationBlocks/form-class-picker.js');
+  await page.evaluate(async withReports => {
+    const { umbExtensionsRegistry } = await import('@umbraco-cms/backoffice/extension-registry');
+    const { createExtensionElement } = await import('@umbraco-cms/backoffice/extension-api');
+    const names = ['FormClassPicker', 'FieldPicker', 'WritableTextFieldPicker', 'ApiRoute', 'ApiEndpointTest',
+      'ParentFormPicker', 'DataSourcePicker', ...(withReports ? ['OpenForm', 'CreateForm', 'ReportSource'] : [])];
+    for (const name of names) {
+      const manifest = umbExtensionsRegistry.getByAlias('AppBlocks.' + name);
+      if (!manifest || !await createExtensionElement(manifest)) throw new Error('Could not load ' + name);
+    }
+  }, companions);
+  for (const entry of ['ApplicationBlocks/field-picker-element.js', 'ApplicationBlocks/parent-form-picker-element.js',
+      'ApplicationBlocks/data-source-picker-element.js', 'DataSourceAuthoring/api-route-element.js'])
+    assert.ok(stampedEntries.has('/App_Plugins/' + entry), 'Umbraco loads the stamped ' + entry);
+  await page.locator('appblocks-dashboard').evaluate(dashboard => {
     const probe = document.createElement('div'); probe.id = 'catalogue-probe';
     for (let i = 0; i < 3; i++) probe.append(document.createElement('appblocks-form-class-picker'));
     dashboard.shadowRoot.append(probe);

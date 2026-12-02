@@ -48,6 +48,7 @@ async function mount({ guide = markdown, failOnce = false } = {}) {
             if (failOnce && guideRequests.length === 1) return route.fulfill({status:503, contentType:'application/json', body:JSON.stringify({detail:'Please try again.'})});
             return route.fulfill({contentType:'text/markdown', body:guide});
         }
+        if (path.endsWith('/sample')) return route.fulfill({contentType:'text/plain', body:'public class ExampleForm { }'});
         const data = path.endsWith('/forms') ? {forms:[{name:'Example', pageName:'Page', resource:'example', fields:[], pageKey:'page', formKey:'form'}], problems:[]} : [];
         return route.fulfill({contentType:'application/json', body:JSON.stringify(data)});
     });
@@ -97,6 +98,11 @@ test('getting started and form samples link to the inline help', async () => {
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
     await page.getByRole('tab', {name:'Forms', exact:true}).click();
     await page.getByRole('button', {name:'View sample C#', exact:true}).click();
+    const downloaded = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Download sample C#', exact:true}).click();
+    const sample = await downloaded;
+    assert.equal(sample.suggestedFilename(), 'SampleFormRepository.cs');
+    assert.equal(await readFile(await sample.path(), 'utf8'), 'public class ExampleForm { }');
     await page.getByRole('link', {name:'Read business rules', exact:true}).click();
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
     assert.deepEqual(errors, []);

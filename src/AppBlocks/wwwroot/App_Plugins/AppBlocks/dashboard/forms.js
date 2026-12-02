@@ -1,5 +1,5 @@
 import { html } from "@umbraco-cms/backoffice/external/lit";
-import { backofficePath } from "../api.js";
+import { backofficePath, download } from "../api.js";
 
 export function renderForms(dashboard) {
         if (dashboard.sample) return html`<uui-box class="panel" aria-label="Sample C#"><div class="toolbar"><div><p class="eyebrow">Sample code</p><h2>${dashboard.selectedForm?.name}</h2></div><button @click=${() => dashboard.sample = undefined}>Back to forms</button></div>

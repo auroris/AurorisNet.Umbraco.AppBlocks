@@ -18,7 +18,7 @@ public sealed record ReportSourcePreviewRequest(string DataSource);
 [ApiVersion("1.0")]
 [VersionedApiBackOfficeRoute("appblocks")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
-public sealed class ReportSourcePreviewController(PublishedReportCatalog definitions, ReportSourcePreviews previews, IConfiguration configuration) : ManagementApiControllerBase
+public sealed class ReportSourcePreviewController(PublishedReportCatalog definitions, ReportSourcePreviews previews) : ManagementApiControllerBase
 {
     [HttpPost("report-preview")]
     [Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
@@ -27,6 +27,6 @@ public sealed class ReportSourcePreviewController(PublishedReportCatalog definit
         Response.Headers.CacheControl = "no-store";
         var errors = new List<string>();
         var report = await definitions.ReadBlockReportAsync(Guid.NewGuid(), property => property == "dataSource" ? request.DataSource : null, errors);
-        return report is null ? Problem(string.Join(" ", errors), statusCode: 422) : Ok(new { name = previews.Add(report, User), widgetUrl = $"{Request.PathBase}{InteractiveReportsSite.ReportsRouteFor(configuration)}/ui/ir.js" });
+        return report is null ? Problem(string.Join(" ", errors), statusCode: 422) : Ok(new { name = previews.Add(report, User) });
     }
 }
