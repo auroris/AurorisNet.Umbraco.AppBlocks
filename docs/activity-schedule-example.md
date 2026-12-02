@@ -94,7 +94,7 @@ FROM EVENT_CATEGORY
 WHERE TENANT_ID = :APP.tenant
 ```
 
-Rows keep the order the query returns them, and a SELECT source takes no `ORDER BY`. When the order matters, point the block at a published report definition over this source with its sort set to `ORDERING`; the block accepts either.
+Rows keep the order the query returns them, and a SELECT source takes no `ORDER BY`. The schedule reads the underlying data source even when you select a report definition. SQL row order can vary.
 
 **`events.schedule.bars`**, the activities of the window shown:
 
@@ -139,9 +139,9 @@ using System.Data.Common;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using AppBlocks.Connections;
-using AppBlocks.DataSources;
-using AppBlocks.Forms;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;

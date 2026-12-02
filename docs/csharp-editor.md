@@ -1,6 +1,6 @@
-# Backing Classes
+# C# code
 
-**Settings → AppBlocks → Backing Classes** edits a folder of C# that a development site compiles while it runs, as Umbraco's development mode compiles Razor views. This page covers the folder, how it compiles, who may use the section and the wizard that writes a class for a table.
+**Settings → AppBlocks → C# code** edits a folder of C# that a development site compiles while it runs, as Umbraco's development mode compiles Razor views. This page covers the folder, how it compiles, who may use the section and the wizard that writes a class for a table.
 
 A class in the folder that implements one of AppBlocks' extension points is used beside the classes compiled into the site, with no build and no restart:
 
@@ -21,11 +21,11 @@ AppBlocks uses the C# compiler the site brings. `Umbraco.Cms.DevelopmentMode.Bac
 dotnet add package Umbraco.Cms.DevelopmentMode.Backoffice
 ```
 
-Umbraco's runtime-mode validation refuses that package in Production mode, so the folder compiles on development sites only.
+With a compiler present, AppBlocks enables compilation in the ASP.NET Core `Development` environment or when `AppBlocks:EnableRuntimeCompilation` is `true`. This gate keeps compilation off by default outside development even when another dependency brings Roslyn into the running site. Umbraco also applies its own runtime-mode validation to the development-mode package.
 
 ### Read-only without it
 
-Without the package, the section is read-only. It lists the folder and shows each file, and a notice names the package to install. Creating, saving, renaming and deleting are turned off.
+When runtime compilation is unavailable, the section is read-only. It lists the folder and shows each file, and a notice identifies the ASP.NET Core environment, the explicit opt-in setting and the compiler package. Creating, saving, renaming and deleting are turned off.
 
 The folder is then left uncompiled. A form or data source that names one of its classes is unavailable, as it is when a class compiled into the site is removed.
 
@@ -41,7 +41,7 @@ The folder is `AppBlocks/Code` under the site's content root. It may contain sub
 <PropertyGroup><AppBlocksCodeDirectory>App_Code/AppBlocks</AppBlocksCodeDirectory></PropertyGroup>
 ```
 
-The MSBuild property is read by a build file in the AppBlocks package, which removes the folder from the site project's `Compile` items. The files are therefore never compiled into the site as well, and each class is only one type. A site that references AppBlocks as a project, as the demo does, imports `src/AppBlocks/buildTransitive/AppBlocks.targets` itself.
+The MSBuild property is read by a build file in the AppBlocks package, which removes the folder from the site project's `Compile` items. The files are therefore never compiled into the site as well, and each class is only one type. A site that references AppBlocks as a project, as the demo does, imports `src/AppBlocks/buildTransitive/AurorisNet.Umbraco.AppBlocks.targets` itself.
 
 The first file or folder saved in the section creates the folder. The section accepts paths inside the folder only:
 
@@ -58,7 +58,7 @@ The whole folder compiles into one assembly, loaded into a collectible `Assembly
 
 The folder compiles on startup, when a file is saved, created, renamed or deleted in the section, and when a file watcher sees a change made outside the backoffice, such as by an IDE, after a short pause. The first request waits for the startup compilation, so a data source that names a compiled backing class works from the first request.
 
-A compilation with errors changes nothing that is running. The classes from the last compilation that succeeded stay in use until the folder compiles again, so a mistake saved halfway through an edit never takes a working class away. The compiler's errors and warnings are listed with their file, line and column, and are marked in the open file. Each compilation is written to the log.
+After a failed edit, the running site keeps the last generation that compiled successfully. A restart compiles the folder from disk and needs a successful build before its classes are available. The editor lists compiler errors and warnings and marks them in the open file. Each compiler error also gets its own server log entry, for example `Orders.cs(12,8): error CS1002: ; expected`.
 
 ### Which classes are used
 
@@ -138,3 +138,16 @@ The data source checks its own Access, groups and allow flags before it asks a b
 - Only the four extension points above are read from the folder. Other services, such as an `IProtectedPageAdmission`, still belong in the site's project.
 - The wizard writes a class once. It never changes a file again, and a table that changes needs its class changed by hand.
 - The downloadable sample on **Settings → AppBlocks → Forms** is an example to copy into your own code. AppBlocks itself never compiles or runs the sample.
+
+## Form field kinds
+
+Use the values in `AurorisNet.AppBlocks.DataSources.FieldKinds` when declaring `FormField.Kind`.
+
+| Kind | Form value |
+| --- | --- |
+| `text` | Text, including a stored choice key |
+| `number` | An invariant decimal |
+| `date` | A calendar date |
+| `time` | A time of day |
+| `datetime` | A date and time with an offset |
+| `checkbox` | A boolean |

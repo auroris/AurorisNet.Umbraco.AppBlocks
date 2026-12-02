@@ -32,7 +32,7 @@ The first edit on the screen saves that configuration with the rest of the colle
 
 1. Create a **Document** (`paperReport`) content node. It can sit at the content root. To nest it under one of the site's pages, allow Document beneath that page's document type.
 2. Choose a published **SQL data source**.
-3. Select a Razor template whose model is `AppBlocks.Documents.PaperReports.PaperReportModel`.
+3. Select a Razor template whose model is `AurorisNet.AppBlocks.Documents.PaperReports.PaperReportModel`.
 
 The site's own templates supply the content and layout. The model gives a template the rows and columns, the bound parameters, the signed-in person, the culture, the generation time and the presentation theme.
 
@@ -168,8 +168,8 @@ The request types are in `PressroomConfigurations.cs`. A configuration's stored 
 
 ```powershell
 dotnet build src/AppBlocks.Documents
-dotnet run --project tests/AppBlocks.Documents.Tests -- -noLogo
+dotnet test --project tests/AppBlocks.Documents.Tests
 dotnet pack src/AppBlocks.Documents -c Release -o artifacts/packages
 ```
 
-The build restores `AurorisNet.Pressroom.Client` from NuGet. Its C# namespaces are `Pressroom.Client` and `Pressroom.Contracts`. [Developing AppBlocks](developing.md#dependencies-from-sibling-checkouts) describes building against a Pressroom checkout. Rendering runs on the Pressroom server, so the Umbraco process needs no browser and no PDF engine.
+The build restores `AurorisNet.Pressroom.Client` from NuGet. Its C# namespaces are `Pressroom.Client` and `Pressroom.Contracts`. Rendering runs on the Pressroom server, so the Umbraco process needs no browser and no PDF engine.
