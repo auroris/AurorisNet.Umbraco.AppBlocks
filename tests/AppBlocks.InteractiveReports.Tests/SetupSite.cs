@@ -106,15 +106,13 @@ internal sealed class SetupSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
-        SiteDiagnostics.Configure(builder);
+        SiteDiagnostics.Configure(builder, logs);
         // This project is not a Web SDK one, so nothing generates the application parts Umbraco's API controllers rely on.
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute).Assembly);
         builder.Services.AddScoped<IFormResource, SetupTasks>();
         builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
-        // Umbraco routes logging through Serilog, past any provider added to the builder.
-        builder.Services.Replace(ServiceDescriptor.Singleton<ILoggerFactory>(new LoggerFactory([logs])));
         var app = builder.Build();
         await app.BootUmbracoAsync();
         app.UseUmbraco().WithMiddleware(u => { u.UseBackOffice(); u.UseWebsite(); })

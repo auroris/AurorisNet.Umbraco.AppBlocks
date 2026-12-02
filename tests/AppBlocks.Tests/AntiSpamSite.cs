@@ -114,19 +114,16 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         if (realKeys) settings["AppBlocks:AntiSpam:VerifyHostname"] = "false";
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
-            options => { options.InstallData = InstallDefaultDataOption.Values; options.Values = new HashSet<string> { "en" }; });
+            options => { options.InstallData = InstallDefaultDataOption.Values; options.Values = new HashSet<string> { "en", "fr-CA" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
-        SiteDiagnostics.Configure(builder);
+        var log = new CapturedLog();
+        builder.Services.AddSingleton(log);
+        SiteDiagnostics.Configure(builder, log);
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute).Assembly)
             .AddApplicationPart(typeof(RenderController).Assembly)
             .AddApplicationPart(typeof(AntiSpamSite).Assembly);
-        var log = new CapturedLog();
-        builder.Services.AddSingleton(log);
-        // Umbraco's own logger factory ignores added providers, so this one replaces it, and sees every level of every category.
-        builder.Services.RemoveAll<ILoggerFactory>();
-        builder.Services.AddSingleton(LoggerFactory.Create(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(log)));
         builder.Services.AddSingleton<ContactCalls>();
         builder.Services.AddScoped<IFormResource, RecordingContact>();
         builder.Services.AddSingleton<IAntiSpamService, StandInService>();
