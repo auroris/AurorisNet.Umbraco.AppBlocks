@@ -1,18 +1,19 @@
 [CmdletBinding()]
 param(
     [int] $Port = 5189,
-    [string] $InteractiveReportsRoot = (Join-Path $PSScriptRoot '../../../AurorisNet.InteractiveReports')
+    # Accepted for callers of earlier versions. Playwright now resolves from the AppBlocks checkout.
+    [string] $InteractiveReportsRoot
 )
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-# Keep the isolated package cache short enough for MSBuild to publish Umbraco's longest static asset paths on Windows.
-$run = Join-Path $repository ('artifacts/clean-install-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+# A consumer site must not inherit the source checkout's Directory.Build.props and targets.
+$run = Join-Path ([IO.Path]::GetTempPath()) ('appblocks-install-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $feed = New-Item -ItemType Directory -Path (Join-Path $run 'feed')
 $address = "http://localhost:$Port"
 $password = 'Clean!AppBlocks-' + [guid]::NewGuid().ToString('N')
 $packageProperties = ([xml](Get-Content (Join-Path $repository 'Directory.Build.props') -Raw)).Project.PropertyGroup
 $version = $packageProperties.Version
-$umbracoVersion = $packageProperties.UmbracoVersion
+$umbracoVersion = ([xml](Get-Content (Join-Path $repository 'AppBlocks.Versions.props') -Raw)).Project.PropertyGroup.UmbracoVersion
 function Invoke-Checked([string] $Log, [scriptblock] $Command) {
     & $Command *> (Join-Path $run $Log)
     if ($LASTEXITCODE -ne 0) {
@@ -40,7 +41,6 @@ function Verify-Site([string] $Site, [string] $Stage) {
         $env:APPBLOCKS_CLEAN_SITE = $Site
         $env:APPBLOCKS_CLEAN_URL = $address
         $env:APPBLOCKS_CLEAN_STAGE = $Stage
-        $env:INTERACTIVE_REPORTS_ROOT = (Resolve-Path $InteractiveReportsRoot).Path
         if ($Stage -eq 'core') {
             Invoke-Checked 'wizard-tests.log' { node (Join-Path $PSScriptRoot 'wizard.mjs') }
             Get-Content (Join-Path $run 'wizard-tests.log')
@@ -59,7 +59,7 @@ function Verify-Site([string] $Site, [string] $Stage) {
 Write-Host "Clean install artifacts: $run"
 Push-Location $repository
 $previous = @{}
-foreach ($name in @('APPBLOCKS_CLEAN_SITE', 'APPBLOCKS_CLEAN_URL', 'APPBLOCKS_CLEAN_STAGE', 'INTERACTIVE_REPORTS_ROOT')) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }
+foreach ($name in @('APPBLOCKS_CLEAN_SITE', 'APPBLOCKS_CLEAN_URL', 'APPBLOCKS_CLEAN_STAGE')) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
     Invoke-Checked 'template.log' { dotnet new install "Umbraco.Templates@$umbracoVersion" --force }
     foreach ($project in 'src/AppBlocks', 'src/AppBlocks.InteractiveReports', 'src/AppBlocks.Documents') {
@@ -97,6 +97,11 @@ try {
         $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file
         Invoke-Checked "restore-$mode.log" { dotnet restore "$site/CleanAppBlocks.csproj" --configfile "$run/NuGet.Config" --nologo }
         Invoke-Checked "build-$mode.log" { dotnet build "$site/CleanAppBlocks.csproj" --no-restore --nologo -v minimal }
+        $schema = Get-Content (Join-Path $site 'appsettings-schema.json') -Raw | ConvertFrom-Json
+        $schemaFile = 'appsettings-schema.AppBlocks.json'
+        if ("$schemaFile#" -notin $schema.allOf.'$ref' -or !(Test-Path (Join-Path $site $schemaFile))) {
+            throw "The $mode package installation did not register the AppBlocks settings schema."
+        }
         Verify-Site $site $mode
         if ($mode -eq 'companions') {
             # The empty site above must work without optional drivers. Now install them as a site would.
@@ -111,6 +116,8 @@ try {
             Copy-Item (Join-Path $PSScriptRoot 'SeedComposer.cs') -Destination $site
             Copy-Item samples/AppBlocks.Demo/Views/* -Destination "$site/Views" -Recurse -Force
             Copy-Item (Join-Path $PSScriptRoot 'Views/CleanDocument.cshtml') -Destination "$site/Views"
+            # The seeded scenarios use the signed-in backoffice account on the public form and attachment endpoints.
+            $settings.AppBlocks = @{ WebsiteIdentity = @{ IncludeBackOfficeUsers = $true } }
             $settings.AppBlocksDemo = @{ SeedContent = $true }
             $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file
             Invoke-Checked 'restore-drivers.log' { dotnet restore "$site/CleanAppBlocks.csproj" --configfile "$run/NuGet.Config" --nologo }

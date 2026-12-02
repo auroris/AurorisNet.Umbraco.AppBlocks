@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
-import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +9,7 @@ import { runtimeAsset } from './runtime-assets.mjs';
 // inside a panel that scrolls, and mounts it; the other carries the markup Schedule.cshtml renders and lets runtime.js
 // mount it. ScheduleBlockTests verifies the real Razor output.
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { chromium } = require('playwright');
+import { chromium } from "@playwright/test";
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
 after(async () => browser?.close());

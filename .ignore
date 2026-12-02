@@ -1,0 +1,4 @@
+# Built from tools/ and committed for packaging.
+/src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/uppy.*
+/src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/tom-select.*
+tools/*/package-lock.json

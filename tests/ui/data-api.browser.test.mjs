@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
-import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +7,7 @@ import { runtimeAsset } from './runtime-assets.mjs';
 
 // data-api.js on a page of a site served under the path base /site, against answers routed here as the endpoints give them.
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { chromium } = require('playwright');
+import { chromium } from "@playwright/test";
 let browser, context, page;
 const requests = [];
 before(async () => {

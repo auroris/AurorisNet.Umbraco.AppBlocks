@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -8,8 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runtimeAsset } from "./runtime-assets.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, "../AurorisNet.InteractiveReports"), "package.json"));
-const { chromium, expect } = require("@playwright/test");
+import { chromium, expect } from "@playwright/test";
 
 test("a key-only picker in a side panel resolves a saved name, replaces it and clears it", async t => {
     const browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} :

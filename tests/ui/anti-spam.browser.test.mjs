@@ -1,7 +1,7 @@
+import { umbracoAssets } from "./umbraco-assets.mjs";
 import { backofficeRoute } from "./backoffice-harness.mjs";
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
-import { createRequire } from 'node:module';
 import { readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -13,11 +13,10 @@ import { fileURLToPath } from 'node:url';
 // verification services. Only the third-party scripts are faked here, so nothing reaches the network. Set APPBLOCKS_ANTISPAM_REAL=1
 // to also load the real widgets with the test site keys each service publishes, and verify them for real.
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { chromium } = require('playwright');
+import { chromium } from "@playwright/test";
 const pluginRoot = resolve(root, 'src/AppBlocks/wwwroot');
-const assets = resolve(process.env.UMBRACO_ASSETS || resolve(process.env.USERPROFILE || process.env.HOME, '.nuget/packages/umbraco.cms.staticassets/18.3.0/staticwebassets'), 'umbraco/backoffice');
-const host = resolve(root, 'tests/AppBlocks.Tests/bin/Debug/net10.0', process.platform === 'win32' ? 'AppBlocks.Tests.exe' : 'AppBlocks.Tests');
+const assets = resolve(umbracoAssets, 'umbraco/backoffice');
+const host = resolve(root, "tests/AppBlocks.Tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net10.0", process.platform === 'win32' ? 'AppBlocks.Tests.exe' : 'AppBlocks.Tests');
 const real = process.env.APPBLOCKS_ANTISPAM_REAL === '1';
 const skipSite = existsSync(host) ? false : `build tests/AppBlocks.Tests first (${host} is missing)`;
 
@@ -38,7 +37,7 @@ async function startSite() {
     if (address) return address;
     control = resolve(process.env.ANTISPAM_TEMP || tmpdir(), `appblocks-antispam-${process.pid}.address`);
     await rm(control, { force: true });
-    site = spawn(host, ['-class', 'AppBlocks.Tests.AntiSpamBrowserHost', '-explicit', 'only', '-noLogo'], { cwd: resolve(host, '..'), stdio: 'ignore', env: { ...process.env, APPBLOCKS_ANTISPAM_HOST: control } });
+    site = spawn(host, ['--filter-class', 'AurorisNet.AppBlocks.Tests.AntiSpamBrowserHost', '--explicit', 'only'], { cwd: resolve(host, '..'), stdio: 'ignore', env: { ...process.env, APPBLOCKS_ANTISPAM_HOST: control } });
     for (let waited = 0; waited < 180; waited++) {
         if (site.exitCode !== null) throw new Error(`The site host stopped with exit code ${site.exitCode}.`);
         if (existsSync(control) && (await stat(control)).size > 0) { address = (await readFile(control, 'utf8')).trim(); return address; }

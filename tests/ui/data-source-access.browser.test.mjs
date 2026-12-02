@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
-import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(resolve(process.env.INTERACTIVE_REPORTS_ROOT || resolve(root, '../AurorisNet.InteractiveReports'), 'package.json'));
-const { chromium } = require('playwright');
+import { chromium } from "@playwright/test";
 const plugin = resolve(root, 'src/AppBlocks/wwwroot/App_Plugins/DataSourceAuthoring');
 const sqlDataSource = '6a79805a-4170-811d-64a8-83ee1422bade';
 let browser, page;
