@@ -1,3 +1,4 @@
+import { t } from "./runtime-text.js";
 import { enableReportPrinting } from "./report-print.js";
 
 const pathBase = new URL(import.meta.url).pathname.split("/App_Plugins/")[0];
@@ -16,7 +17,7 @@ async function refusedAnonymously(template) {
 
 function signInNotice() {
     const notice = document.createElement("p");
-    notice.className = "app-block-signin"; notice.setAttribute("role", "status"); notice.textContent = "Sign in to use this report.";
+    notice.className = "app-block-signin"; notice.setAttribute("role", "status"); notice.textContent = t("reportSignInNotice");
     return notice;
 }
 
@@ -28,10 +29,10 @@ async function showSetupNote(template) {
         const answer = await fetch(template.dataset.setupNote);
         if (answer.status !== 200) return;
         const link = document.createElement("a");
-        link.href = (await answer.json()).setupUrl; link.textContent = "Open database setup";
+        link.href = (await answer.json()).setupUrl; link.textContent = t("reportOpenSetup");
         const note = document.createElement("p");
         note.className = "app-report-setup-note"; note.setAttribute("role", "status");
-        note.append("Saving report views is off because its database tables aren't set up. ", link);
+        note.append(t("reportSetupNote"), " ", link);
         place.prepend(note);
     } catch { /* Only ever a pointer for an administrator; the report works without it. */ }
 }

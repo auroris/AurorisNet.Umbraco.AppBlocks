@@ -60,7 +60,7 @@ public sealed record FormResult(int Status, FormRecord? Record = null, IReadOnly
     public static FormResult Invalid(string field, string error) => new(422, Errors: new Dictionary<string, string[]> { [field] = [error] });
     public static FormResult Denied() => new(403);
     public static FormResult Missing() => new(404);
-    public static FormResult Conflict() => new(409, Errors: new Dictionary<string, string[]> { [""] = ["This record has changed. Reload it before saving."] });
+    public static FormResult Conflict() => new(409, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["recordChanged", "This record has changed. Reload it before saving."]] });
 }
 
 /// <summary>
@@ -132,11 +132,11 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
         } catch (JsonException error) {
             return Task.FromResult(BindingError<T>(error.Path));
         }
-        if (value is null) return Task.FromResult(FormResult.Invalid("", "Enter a form record."));
+        if (value is null) return Task.FromResult(FormResult.Invalid("", VisitorText.Text["formRecord", "Enter a form record."]));
         var errors = new List<ValidationResult>();
         if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, true))
             return Task.FromResult(new FormResult(422, Errors: errors.SelectMany(e => e.MemberNames.DefaultIfEmpty("").Select(name => (name, e.ErrorMessage)))
-                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.name)).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage ?? "Invalid value.").ToArray())));
+                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.name)).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage ?? VisitorText.Text["fieldInvalidValue", "Invalid value."]).ToArray())));
         return execute(value);
     }
 
@@ -145,7 +145,7 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
 
     private static FormResult BindingError<T>(string? path)
     {
-        if (path is null or "$" || !path.StartsWith('$')) return FormResult.Invalid("", "The value must match the form's input record.");
+        if (path is null or "$" || !path.StartsWith('$')) return FormResult.Invalid("", VisitorText.Text["formRecordType", "The value must match the form's input record."]);
         string? field = null;
         var type = typeof(T);
         foreach (Match part in PathSegment.Matches(path, 1))
@@ -164,13 +164,13 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
             if (property is null)
             {
                 if (contract.PolymorphismOptions is null && !contract.Properties.Any(p => p.IsExtensionData))
-                    return FormResult.Invalid(field ?? "", $"The form does not accept the property '{member.Value}' at {path}.");
+                    return FormResult.Invalid(field ?? "", VisitorText.Format("formUnknownProperty", "The form does not accept the property '{0}' at {1}.", member.Value, path));
                 break;
             }
             if (property.CustomConverter is not null) break;
             type = property.PropertyType;
         }
-        return FormResult.Invalid(field ?? "", $"The value at {path} has an invalid type or format.");
+        return FormResult.Invalid(field ?? "", VisitorText.Format("formInvalidProperty", "The value at {0} has an invalid type or format.", path));
     }
 }
 

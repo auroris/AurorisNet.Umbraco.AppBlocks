@@ -134,7 +134,7 @@ public static class AttachmentEndpoints
         if (scope.Status != 200) return Refusal(scope);
         var file = await Run(() => store.ReadAsync(scope.Owner!, id, ct));
         if (file.Problem is not null) return file.Problem;
-        if (file.Value is null) return Results.Problem("This file does not belong to the record.", statusCode: 404);
+        if (file.Value is null) return Results.Problem(VisitorText.Text["fileWrongRecord", "This file does not belong to the record."], statusCode: 404);
         http.Response.Headers.CacheControl = "no-store";
         http.Response.Headers.XContentTypeOptions = "nosniff";
         // The stored name and type come from the uploader; the disposition keeps the browser from showing the file in place.
@@ -155,29 +155,29 @@ public static class AttachmentEndpoints
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return Results.BadRequest(); }
         var limits = scope.Block!.Limits;
-        if (!http.Request.HasFormContentType) return Results.Problem("Send the file as multipart form data.", statusCode: 415);
+        if (!http.Request.HasFormContentType) return Results.Problem(VisitorText.Text["fileMultipart", "Send the file as multipart form data."], statusCode: 415);
         var cap = limits.MaxFileSize + MultipartOverhead;
         if (http.Request.ContentLength is > 0 and var declared && declared > cap) return Results.Problem(TooLarge(limits), statusCode: 413);
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } body) body.MaxRequestBodySize = cap;
         IFormCollection form;
         try { form = await http.Request.ReadFormAsync(new FormOptions { MultipartBodyLengthLimit = cap, ValueLengthLimit = 4000 }, ct); }
         catch (Exception error) when (error is InvalidDataException or BadHttpRequestException or IOException) { return Results.Problem(TooLarge(limits), statusCode: 413); }
-        if (form.Files.GetFile("file") is not { } part) return Results.Problem("Choose a file to upload.", statusCode: 422);
+        if (form.Files.GetFile("file") is not { } part) return Results.Problem(VisitorText.Text["fileChoose", "Choose a file to upload."], statusCode: 422);
         if (part.Length > limits.MaxFileSize) return Results.Problem(TooLarge(limits), statusCode: 413);
         var fileName = ExtractFileName(part.FileName);
-        if (!IsValidFileName(fileName)) return Results.Problem("Use a filename of at most 260 characters, without path separators or special characters.", statusCode: 422);
+        if (!IsValidFileName(fileName)) return Results.Problem(VisitorText.Text["fileNameInvalid", "Use a filename of at most 260 characters, without path separators or special characters."], statusCode: 422);
         if (!limits.Accepts(fileName)) return Results.Problem(limits.Accept is { } accepted
-            ? $"Files of this type are not accepted here. Accepted: {accepted}."
-            : "The site's and this block's allowed file types do not overlap. No file types are accepted here.", statusCode: 415);
+            ? VisitorText.Format("fileTypeRestricted", "Files of this type are not accepted here. Accepted: {0}.", accepted)
+            : VisitorText.Text["fileTypesDisjoint", "The site's and this block's allowed file types do not overlap. No file types are accepted here."], statusCode: 415);
         var contentType = SafeStoredContentType(part.ContentType);
         var attachmentSettings = http.RequestServices.GetService<IOptions<AttachmentSettings>>()?.Value ?? new AttachmentSettings();
         var existing = await Run(() => store.ListAsync(scope.Owner!, ct));
         if (existing.Problem is not null) return existing.Problem;
         if (attachmentSettings.MaxFilesPerOwner > 0 && existing.Value!.Count >= attachmentSettings.MaxFilesPerOwner)
-            return Results.Problem($"This record already has the maximum of {attachmentSettings.MaxFilesPerOwner} files.", statusCode: 422);
+            return Results.Problem(VisitorText.Format("fileCountReached", "This record already has the maximum of {0} files.", attachmentSettings.MaxFilesPerOwner), statusCode: 422);
         var existingBytes = existing.Value!.Sum(item => item.Size);
         if (attachmentSettings.MaxTotalBytesPerOwner > 0 && existingBytes + part.Length > attachmentSettings.MaxTotalBytesPerOwner)
-            return Results.Problem("Uploading this file would exceed the total file size allowed for this record.", statusCode: 413);
+            return Results.Problem(VisitorText.Text["fileUploadTotal", "Uploading this file would exceed the total file size allowed for this record."], statusCode: 413);
         AttachmentUpload upload;
         await using (var stream = part.OpenReadStream())
         using (var buffer = new MemoryStream((int)Math.Min(part.Length, int.MaxValue)))
@@ -185,7 +185,7 @@ public static class AttachmentEndpoints
             await stream.CopyToAsync(buffer, ct);
             if (buffer.Length > limits.MaxFileSize) return Results.Problem(TooLarge(limits), statusCode: 413);
             if (attachmentSettings.MaxTotalBytesPerOwner > 0 && existingBytes + buffer.Length > attachmentSettings.MaxTotalBytesPerOwner)
-                return Results.Problem("Uploading this file would exceed the total file size allowed for this record.", statusCode: 413);
+                return Results.Problem(VisitorText.Text["fileUploadTotal", "Uploading this file would exceed the total file size allowed for this record."], statusCode: 413);
             var bytes = buffer.TryGetBuffer(out var segment) && segment.Offset == 0 && segment.Array!.Length == buffer.Length
                 ? segment.Array : buffer.ToArray();
             upload = new(fileName, contentType, bytes);
@@ -193,9 +193,9 @@ public static class AttachmentEndpoints
         string? Field(string name) => form.TryGetValue(name, out var values) && values.Count == 1 ? values[0] : null;
         var purpose = Field("purpose"); var label = Field("label"); var notes = Field("notes");
         if (purpose is { Length: > 0 } chosen && scope.Block.Purposes.Count > 0 && !scope.Block.Purposes.Contains(chosen, StringComparer.Ordinal))
-            return Results.Problem("Choose one of the purposes the block offers.", statusCode: 422);
-        if (purpose?.Length > 200 || label?.Length > 200) return Results.Problem("Use at most 200 characters for the purpose and the label.", statusCode: 422);
-        if (notes?.Length > 1000) return Results.Problem("Use at most 1000 characters for the notes.", statusCode: 422);
+            return Results.Problem(VisitorText.Text["filePurposeChoice", "Choose one of the purposes the block offers."], statusCode: 422);
+        if (purpose?.Length > 200 || label?.Length > 200) return Results.Problem(VisitorText.Text["fileLabelLength", "Use at most 200 characters for the purpose and the label."], statusCode: 422);
+        if (notes?.Length > 1000) return Results.Problem(VisitorText.Text["fileNotesLength", "Use at most 1000 characters for the notes."], statusCode: 422);
         var by = AttachmentAccess.Actor(scope.User!);
         http.Response.Headers.CacheControl = "no-store";
         var result = await Run(() => store.AddAsync(scope.Owner!, upload, purpose, label, notes, by, ct));
@@ -210,19 +210,19 @@ public static class AttachmentEndpoints
         if (!scope.CanWrite) return Audited(http, "rename", scope, id, Results.Problem(NoChange(scope), statusCode: 403), 403);
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return Results.BadRequest(); }
-        if (!http.Request.HasJsonContentType()) return Results.Problem("Send the filename as JSON.", statusCode: 415);
+        if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["fileNameJson", "Send the filename as JSON."], statusCode: 415);
         AttachmentRename? rename;
         try { rename = await http.Request.ReadFromJsonAsync<AttachmentRename>(ct); }
         catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }
         var name = rename?.FileName?.Trim();
         if (!IsValidFileName(name))
-            return Results.Problem("Use a filename of at most 260 characters, without path separators or special characters.", statusCode: 422);
-        if (!scope.Block!.Limits.Accepts(name)) return Results.Problem("The filename must use a file type this block accepts.", statusCode: 415);
+            return Results.Problem(VisitorText.Text["fileNameInvalid", "Use a filename of at most 260 characters, without path separators or special characters."], statusCode: 422);
+        if (!scope.Block!.Limits.Accepts(name)) return Results.Problem(VisitorText.Text["fileNameType", "The filename must use a file type this block accepts."], statusCode: 415);
         var result = await Run(() => store.RenameAsync(scope.Owner!, id, name, AttachmentAccess.Actor(scope.User!), ct));
         if (result.Problem is not null) return result.Problem;
         http.Response.Headers.CacheControl = "no-store";
         return result.Value is null
-            ? Audited(http, "rename", scope, id, Results.Problem("This file does not belong to the record.", statusCode: 404), 404)
+            ? Audited(http, "rename", scope, id, Results.Problem(VisitorText.Text["fileWrongRecord", "This file does not belong to the record."], statusCode: 404), 404)
             : Audited(http, "rename", scope, id, Results.Json(Item(result.Value, scope.User!)), 200);
     }
 
@@ -237,7 +237,7 @@ public static class AttachmentEndpoints
         if (removed.Problem is not null) return removed.Problem;
         http.Response.Headers.CacheControl = "no-store";
         return removed.Value ? Audited(http, "remove", scope, id, Results.NoContent(), 204)
-            : Audited(http, "remove", scope, id, Results.Problem("This file does not belong to the record.", statusCode: 404), 404);
+            : Audited(http, "remove", scope, id, Results.Problem(VisitorText.Text["fileWrongRecord", "This file does not belong to the record."], statusCode: 404), 404);
     }
 
     /// <summary>
@@ -254,11 +254,11 @@ public static class AttachmentEndpoints
     private static async Task<IResult> Adopt(Guid pageKey, Guid blockKey, Guid submissionKey, HttpContext http, AttachmentAccess access, AttachmentStore store, CancellationToken ct)
     {
         // ReadFromJsonAsync throws for any other content type, which would otherwise be a 500.
-        if (!http.Request.HasJsonContentType()) return Results.Problem("Send the record's key as JSON.", statusCode: 415);
+        if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["fileKeyJson", "Send the record's key as JSON."], statusCode: 415);
         AttachmentAdoption? adoption;
         try { adoption = await http.Request.ReadFromJsonAsync<AttachmentAdoption>(ct); }
         catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }
-        if (adoption?.Key?.Trim() is not { Length: > 0 and <= 200 } key) return Results.Problem("Name the record the files now belong to.", statusCode: 422);
+        if (adoption?.Key?.Trim() is not { Length: > 0 and <= 200 } key) return Results.Problem(VisitorText.Text["fileAdoptKey", "Name the record the files now belong to."], statusCode: 422);
         var scope = await Pending(access.ResolveSavedAsync(pageKey, blockKey, key, ct), store, ct);
         if (scope.Status != 200) return Refusal(scope);
         // A resource that adopted the files in its own create transaction only confirms the submission here; nothing moves.
@@ -268,7 +268,7 @@ public static class AttachmentEndpoints
             catch (AntiforgeryValidationException) { return Results.BadRequest(); }
             var context = new FormExecutionContext(scope.User!, pageKey, blockKey, AttachmentAccess.Definition, Parameters: scope.Parameters);
             if (!await submitted.ConfirmSubmissionAsync(key, submissionKey, context, ct))
-                return Audited(http, "adopt", scope, null, Results.Problem("This submission does not belong to the record.", statusCode: 403), 403);
+                return Audited(http, "adopt", scope, null, Results.Problem(VisitorText.Text["fileWrongSubmission", "This submission does not belong to the record."], statusCode: 403), 403);
             Audited(http, "adopt", scope, null, Results.Empty, 200);
             return await List(Task.FromResult(scope), http, store, ct);
         }
@@ -288,10 +288,10 @@ public static class AttachmentEndpoints
                 var existing = await Run(() => store.ListAsync(scope.Owner, ct));
                 if (existing.Problem is not null) return existing.Problem;
                 if (attachmentSettings.MaxFilesPerOwner > 0 && existing.Value!.Count + incoming.Value.Count > attachmentSettings.MaxFilesPerOwner)
-                    return Results.Problem($"Adding these files would take this record past the maximum of {attachmentSettings.MaxFilesPerOwner} files.", statusCode: 422);
+                    return Results.Problem(VisitorText.Format("fileCountExceeded", "Adding these files would take this record past the maximum of {0} files.", attachmentSettings.MaxFilesPerOwner), statusCode: 422);
                 if (attachmentSettings.MaxTotalBytesPerOwner > 0
                     && existing.Value!.Sum(item => item.Size) + incoming.Value.Sum(item => item.Size) > attachmentSettings.MaxTotalBytesPerOwner)
-                    return Results.Problem("Adding these files would exceed the total file size allowed for this record.", statusCode: 413);
+                    return Results.Problem(VisitorText.Text["fileTotalExceeded", "Adding these files would exceed the total file size allowed for this record."], statusCode: 413);
             }
         }
         var adopted = await Run(() => store.AdoptAsync(pending, scope.Owner, AttachmentAccess.Actor(scope.User!), ct));
@@ -300,7 +300,7 @@ public static class AttachmentEndpoints
         {
             var others = await Run(() => store.PendingForOthersAsync(pending, submissionKey, ct));
             if (others.Problem is not null) return others.Problem;
-            if (others.Value) return Audited(http, "adopt", scope, null, Results.Problem("These files were uploaded by someone else.", statusCode: 403), 403);
+            if (others.Value) return Audited(http, "adopt", scope, null, Results.Problem(VisitorText.Text["fileOtherUploader", "These files were uploaded by someone else."], statusCode: 403), 403);
         }
         Audited(http, "adopt", scope, null, Results.Empty, 200);
         return await List(Task.FromResult(scope), http, store, ct);
@@ -338,17 +338,17 @@ public static class AttachmentEndpoints
 
     private static IResult Refusal(AttachmentScope scope) => Results.Problem(scope.Problem, statusCode: scope.Status);
 
-    private static string TooLarge(AttachmentLimits limits) => $"The file is larger than the {Size(limits.MaxFileSize)} this block accepts.";
+    private static string TooLarge(AttachmentLimits limits) => VisitorText.Format("fileExceedsBlockLimit", "The file is larger than the {0} this block accepts.", Size(limits.MaxFileSize));
 
     /// <summary>A limit in the largest unit it is at least one of, rounded down to a tenth so it never reads as more than it is.</summary>
     internal static string Size(long bytes) => bytes switch {
-        >= 1024 * 1024 => Tenths(bytes / (1024d * 1024)) + " MB",
-        >= 1024 => Tenths(bytes / 1024d) + " KB",
-        1 => "1 byte",
-        _ => bytes.ToString(CultureInfo.InvariantCulture) + " bytes",
+        >= 1024 * 1024 => VisitorText.Format("fileMegabytes", "{0} MB", Tenths(bytes / (1024d * 1024))),
+        >= 1024 => VisitorText.Format("fileKilobytes", "{0} KB", Tenths(bytes / 1024d)),
+        1 => VisitorText.Text["fileOneByte", "1 byte"],
+        _ => VisitorText.Format("fileBytes", "{0} bytes", bytes),
     };
 
-    private static string Tenths(double value) => (Math.Floor(value * 10) / 10).ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Tenths(double value) => (Math.Floor(value * 10) / 10).ToString("0.#", CultureInfo.CurrentUICulture);
 
     /// <summary>What a caller is told who may not make a change: someone who may add hears that the files already there stay as they are.</summary>
     private static string NoChange(AttachmentScope scope) => scope.CanAdd

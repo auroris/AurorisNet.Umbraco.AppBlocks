@@ -47,7 +47,7 @@ public sealed partial class SqlDataSource
         var creating = key is null;
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !plan.Writable || !CanWrite(user) || !(creating ? definition.AllowInsert : definition.AllowUpdate))
             return new(FormResult.Denied());
-        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(FormResult.Invalid("", "A submission identifier is required."));
+        if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(FormResult.Invalid("", VisitorText.Text["submissionIdRequired", "A submission identifier is required."]));
         if (details.FirstOrDefault(d => !SharesConnectionWith(d.Source)) is { } other)
             throw new ArgumentException($"The detail data source {other.Source.Alias} does not share {Alias}'s connection.", nameof(details));
         object?[] keys = [];
@@ -58,7 +58,7 @@ public sealed partial class SqlDataSource
             values = parsed;
         }
         else if (!TryParseKey(plan, key!, out keys)) return new(FormResult.Missing());
-        else if (input.ValueKind != JsonValueKind.Object) return new(FormResult.Invalid("", "Form values must be an object."));
+        else if (input.ValueKind != JsonValueKind.Object) return new(FormResult.Invalid("", VisitorText.Text["formObject", "Form values must be an object."]));
 
         var batches = new List<PreparedBatch>(details.Count);
         for (var i = 0; i < details.Count; i++)
@@ -76,13 +76,13 @@ public sealed partial class SqlDataSource
         await using var gate = await runtime.Receipts.EnterAsync(batches.Select(b => b.Receipt).Concat(receipt is null ? [] : [receipt]).ToArray(), ct);
         if (receipt is not null && await runtime.Receipts.FindAsync(receipt, ct) is { } earlier)
             return earlier.Hash == hash ? await AnswerAsync(await LoadAsync(earlier.Key, context with { SubmissionKey = null }, ct), batches, ct)
-                : new(FormResult.Invalid("", "This submission was already used with different values. Reload the form."));
+                : new(FormResult.Invalid("", VisitorText.Text["submissionValueConflict", "This submission was already used with different values. Reload the form."]));
         for (var i = 0; i < batches.Count; i++)
         {
             if (await runtime.Receipts.FindAsync(batches[i].Receipt, ct) is not { } applied) continue;
             // This batch was saved by an earlier attempt that lost its answer; it is not applied twice.
             if (applied.Hash == batches[i].Hash) { batches[i].Done = true; continue; }
-            var reused = new DataSourceRowsResult(422, Errors: new Dictionary<string, string[]> { [""] = ["This submission was already used with different rows. Reload the page."] });
+            var reused = new DataSourceRowsResult(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionRowConflict", "This submission was already used with different rows. Reload the page."]] });
             return new(new(422, Errors: reused.Errors), Detail: i, Refusal: reused);
         }
 
@@ -173,10 +173,10 @@ public sealed partial class SqlDataSource
         if (Ready is not { } plan) return Refused(DataSourceRowsResult.From(Unavailable()));
         if (await DataSourceQueries.ResolveReaderAsync(users, batch.Context, ct) is not { } user || !plan.Writable || !CanWrite(user)) return Refused(new(403));
         if (plan.Field(batch.LinkField) is null)
-            return Refused(DataSourceRowsResult.From(FormResult.Invalid("", $"'{batch.LinkField}' is not a field of the data source.")));
+            return Refused(DataSourceRowsResult.From(FormResult.Invalid("", VisitorText.Format("sourceUnknownField", "'{0}' is not a field of the data source.", batch.LinkField))));
         if (batch.Changes.Count > MaxChanges) return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = [$"Save at most {MaxChanges} rows at a time."] }));
         if (!Guid.TryParse(batch.Context.SubmissionKey, out var submission))
-            return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = ["A submission identifier is required."] }));
+            return Refused(new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["submissionIdRequired", "A submission identifier is required."]] }));
         if (Unaccepted(batch.Changes) is { } unaccepted) return Refused(unaccepted);
         var (receipt, hash) = BatchReceipt(user, batch.Context, submission, batch.Changes);
         return new(this, plan, user, batch, receipt, hash, await AppAsync(batch.Context, ct));

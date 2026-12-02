@@ -105,7 +105,7 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
         return new(null, remaining);
     }
 
-    private static FormResult Refused() => FormResult.Invalid("", RefusedMessage);
+    private static FormResult Refused() => FormResult.Invalid("", VisitorText.Text["spamRefused", "We could not confirm this came from a person, so it was not sent. Please try again."]);
 
     /// <summary>A person's browser sends the control empty, so one that is filled in or missing is not a person's browser.</summary>
     private static FormResult? Honeypot(AntiSpamBlock block, IReadOnlyDictionary<string, string> formData)
@@ -131,7 +131,7 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
     private FormResult Unavailable(string service, string problem)
     {
         health.Report(service, problem);
-        return FormResult.Invalid("", UnavailableMessage);
+        return FormResult.Invalid("", VisitorText.Text["spamUnavailable", "We cannot check submissions just now, so this was not sent. Please try again in a few minutes."]);
     }
 
     private static async Task<AntiSpamAnswer> AskAsync(IAntiSpamService service, AntiSpamVerification request, CancellationToken ct)

@@ -81,7 +81,7 @@ internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesS
         }
         if (context.ParentScope is { } scope) {
             if (submission.Values.TryGetProperty(scope.Field, out var supplied) && supplied.ToString() != scope.Value)
-                return Result(FormResult.Invalid(scope.Field, "The parent record cannot be changed through this form."));
+                return Result(FormResult.Invalid(scope.Field, VisitorText.Text["parentLocked", "The parent record cannot be changed through this form."]));
             var linked = values.Deserialize<Dictionary<string, JsonElement>>()!;
             linked[scope.Field] = JsonSerializer.SerializeToElement(scope.Value);
             values = JsonSerializer.SerializeToElement(linked);
@@ -92,7 +92,7 @@ internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesS
             values = processed.Values;
         }
         if (context.ParentScope is { } verified && (!values.TryGetProperty(verified.Field, out var parent) || parent.ToString() != verified.Value))
-            return Result(FormResult.Invalid(verified.Field, "The parent record cannot be changed through this form."));
+            return Result(FormResult.Invalid(verified.Field, VisitorText.Text["parentLocked", "The parent record cannot be changed through this form."]));
         if (form.Rules.Count > 0) {
             var ruleRecord = stored;
             if (ruleRecord is null) {
@@ -154,15 +154,15 @@ internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesS
         foreach (var detail in sent)
         {
             if (detail is null) return (null, new FormSubmissionResult(400));
-            if (details.Any(d => d.Key == detail.Block)) return (null, DetailRefusal(detail.Block, 422, "The rows of a block are sent once."));
-            if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item) return (null, DetailRefusal(detail.Block, 422, "This form has no such Tabular form block."));
+            if (details.Any(d => d.Key == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "The rows of a block are sent once."]));
+            if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no such Tabular form block."]));
             var block = TabularBlock.Read(item.Content, limits.Value.MaxRows);
-            if (!block.OwnedByForm) return (null, DetailRefusal(detail.Block, 422, "This Tabular form block names its own owner, so its rows save on their own."));
+            if (!block.OwnedByForm) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOwnOwner", "This Tabular form block names its own owner, so its rows save on their own."]));
             if (await resources.FindAsync(block.DataSource) is not SqlDataSource source || block.LinkField.Length == 0)
-                return (null, DetailRefusal(detail.Block, 422, $"The data source {block.DataSource} is not a published data source."));
-            if (source.Problem is { } problem) return (null, DetailRefusal(detail.Block, 503, $"The data source {block.DataSource} is not available: {problem}"));
-            if (block.ReadOnly || form.IsReadOnly(item) || !await source.MayWriteAsync(member, ct)) return (null, DetailRefusal(detail.Block, 403, "This tabular form is read only."));
-            if (detail.Revision != TabularOperations.Revision(source)) return (null, DetailRefusal(detail.Block, 409, "These rows have changed. Reload the page before saving."));
+                return (null, DetailRefusal(detail.Block, 422, VisitorText.Format("rowsSourceUnpublished", "The data source {0} is not a published data source.", block.DataSource)));
+            if (source.Problem is { } problem) return (null, DetailRefusal(detail.Block, 503, VisitorText.Format("rowsSourceUnavailable", "The data source {0} is not available: {1}", block.DataSource, problem)));
+            if (block.ReadOnly || form.IsReadOnly(item) || !await source.MayWriteAsync(member, ct)) return (null, DetailRefusal(detail.Block, 403, VisitorText.Text["rowsReadOnly", "This tabular form is read only."]));
+            if (detail.Revision != TabularOperations.Revision(source)) return (null, DetailRefusal(detail.Block, 409, VisitorText.Text["rowsChanged", "These rows have changed. Reload the page before saving."]));
             if (detail.Changes is null) return (null, new FormSubmissionResult(400));
             if (TabularOperations.Changes(block, source, detail.Changes, out var changes) is { } refused)
                 return (null, DetailRefusal(detail.Block, refused.Status, refused.Index, new Dictionary<string, string[]> { [refused.Field] = [refused.Message] }));
@@ -213,7 +213,7 @@ internal sealed class FormSubmissionService(AntiSpamGate antiSpam, ListOfValuesS
         if (result.Status != 200) return Result(result with { Record = form.Project(result.Record) });
         var record = form.Project(result.Record);
         if (result.Record.Key is not { } owner)
-            return DetailRefusal(details[0].Key, 422, null, new Dictionary<string, string[]> { [""] = ["This record keeps no key, so its rows cannot be saved with it."] }, record);
+            return DetailRefusal(details[0].Key, 422, null, new Dictionary<string, string[]> { [""] = [VisitorText.Text["rowsNoKey", "This record keeps no key, so its rows cannot be saved with it."]] }, record);
         foreach (var detail in details)
         {
             if (form.IsReadOnly(detail.Key)) return DetailRefusal(detail.Key, 403, null, null, record, answers);

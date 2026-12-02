@@ -167,7 +167,7 @@ internal static class FieldValues
         if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
             || value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString()))
         {
-            error = column.Required || updating && column.NeedsValue ? "A value is required." : null;
+            error = column.Required || updating && column.NeedsValue ? VisitorText.Text["fieldRequired", "A value is required."] : null;
             return null;
         }
         object? result = column.Kind switch {
@@ -182,7 +182,7 @@ internal static class FieldValues
             FieldKinds.DateTime => value.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(value.GetString(), Invariant, DateTimeStyles.None, out var moment) ? moment : null,
             _ => value.ValueKind == JsonValueKind.String ? value.GetString() : null,
         };
-        if (result is null) { error = "Enter a valid value."; return null; }
+        if (result is null) { error = VisitorText.Text["fieldInvalid", "Enter a valid value."]; return null; }
         return Check(result, column, out error) ? result : null;
     }
 
@@ -190,9 +190,9 @@ internal static class FieldValues
     public static bool Check(object value, PlanColumn column, out string? error)
     {
         error = value switch {
-            string text when column.MaxLength is { } max && text.Length > max => $"Use at most {max} characters.",
-            decimal number when number < (column.Minimum ?? decimal.MinValue) || number > (column.Maximum ?? decimal.MaxValue) => "The number is outside the allowed range.",
-            _ when column.Choices is { Count: > 0 } choices && !choices.Any(c => c.Value == System.Convert.ToString(ToJson(value), Invariant)) => "Select an available choice.",
+            string text when column.MaxLength is { } max && text.Length > max => VisitorText.Format("fieldLength", "Use at most {0} characters.", max),
+            decimal number when number < (column.Minimum ?? decimal.MinValue) || number > (column.Maximum ?? decimal.MaxValue) => VisitorText.Text["fieldRange", "The number is outside the allowed range."],
+            _ when column.Choices is { Count: > 0 } choices && !choices.Any(c => c.Value == System.Convert.ToString(ToJson(value), Invariant)) => VisitorText.Text["fieldChoice", "Select an available choice."],
             _ => null,
         };
         return error is null;
