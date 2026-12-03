@@ -239,7 +239,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:Schedule:WeekendDays` | Saturday and Sunday | The days a schedule shades as the weekend, such as `["Friday", "Saturday"]`. |
 | `AppBlocks:AntiSpam:<service>:SiteKey`, `SecretKey` | none | [Anti-spam](anti-spam.md) keys. The settings screen cannot change a key set here. |
 | `AppBlocks:AntiSpam:VerifyHostname` | `true` | Refuses a token that the service says was solved on another host. Set it to `false` behind a proxy that hides the request's host from the site, or with a service's published test keys. |
-| `AppBlocks:EnableRuntimeCompilation` | `false` | Allow backing classes to compile outside Development when the site has a compiler. |
+| `AppBlocks:EnableRuntimeCompilation` | `false` | Allow the C# code folder to compile outside Development when the site has a compiler. |
 | `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` | `false` | Include signed-in backoffice users when resolving a website identity. |
 | `AppBlocks:AllowSystemConnectionsInReportBlocks` | `false` | Allow report blocks to query system connections. |
 | `Attachments:MaxFilesPerOwner` | `50` | Maximum active files per record or pending submission. Zero disables the count limit. |
@@ -318,7 +318,7 @@ using Microsoft.AspNetCore.Mvc;
 public sealed class NoticesController(NoticeStore notices) : ControllerBase
 {
     [HttpGet]
-    public IActionResult List() => Ok(notices.ForMember(User.FindFirstValue(ClaimTypes.NameIdentifier)));
+    public IActionResult List() => Ok(notices.ForMember(ApplicationAccessPolicy.UserKey(User)));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -383,7 +383,7 @@ API endpoints, lists of values and data sources are content nodes that editors p
 
 The Reports companion's `OwnedReports.FromDataSource` and `FromSql` take a `ReportDefinitionSpec` with the report alias, title and access. Choose `ReportAccess.SignedInAccounts` for any signed-in account or `ReportAccess.SpecificGroups` with the allowed Umbraco member group keys in `AccessGroups`. Set `Controls`, `MaxRows`, `DefaultPageSize` and `MaxPageSize` to override the report defaults. For an `appReport` block, `OwnedReports.StartingView` builds its `initialState` JSON from columns, labels, sort rules and filters.
 
-AppBlocks publishes `AurorisNet.AppBlocks.Setup.AppBlocksReadyNotification` once during startup at `RuntimeLevel.Run`, after ensuring the package definitions, applying grid and list allowances, and running pending content upgrades. Subscribe to it when installing content that uses those types. Register this handler with `builder.AddNotificationAsyncHandler<AppBlocksReadyNotification, NoticeDefinitions>()` in your Umbraco composer.
+AppBlocks publishes `AurorisNet.AppBlocks.Setup.AppBlocksReadyNotification` once during startup at `RuntimeLevel.Run`, after ensuring the package definitions and applying grid and list allowances. Subscribe to it when installing content that uses those types. Register this handler with `builder.AddNotificationAsyncHandler<AppBlocksReadyNotification, NoticeDefinitions>()` in your Umbraco composer.
 
 ```csharp
 using AurorisNet.AppBlocks.Setup;

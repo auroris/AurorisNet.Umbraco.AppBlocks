@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Claims;
+using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.InteractiveReports.Reports;
 using AurorisNet.AppBlocks.InteractiveReports.Setup;
 using InteractiveReport.AspNetCore;
@@ -96,6 +97,18 @@ public sealed class ReportAccessPolicyTests
     private static readonly string BackOfficeKey = Guid.NewGuid().ToString();
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(ApplicationAccessPolicy.AccountKeyClaim)]
+    public void A_legacy_backoffice_ticket_owns_reports_by_the_resolved_user_guid(string? identityClaim)
+    {
+        var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "42")], Constants.Security.BackOfficeAuthenticationType);
+        var principal = new ClaimsPrincipal(identity);
+        Assert.Null(DefaultReportAccessPolicy.OwnerKey(principal, identityClaim));
+        identity.AddClaim(new Claim(ApplicationAccessPolicy.AccountKeyClaim, BackOfficeKey));
+        Assert.Equal(BackOfficeKey, DefaultReportAccessPolicy.OwnerKey(principal, identityClaim));
+    }
+
+    [Theory]
     // Signed in to both: the view belongs to the Member, whichever order the principal lists the identities in.
     [InlineData("both", "member", true)]
     [InlineData("both", "backoffice", false)]
@@ -123,7 +136,7 @@ public sealed class ReportAccessPolicyTests
             "both" => new[] { member, backOffice }, "both, backoffice first" => new[] { backOffice, member }, "member" => new[] { member }, _ => new[] { backOffice },
         });
         var saved = new InteractiveReport.Core.SavedReports.SavedReportMetadata(7, "__views", null, "Mine", savedBy switch {
-            "member" => MemberKey, "backoffice" => BackOfficeKey, "other member" => MemberId, _ => Guid.NewGuid().ToString(),
+            "member" => MemberKey, "backoffice" => BackOfficeKey, "other member" => Guid.NewGuid().ToString("D"), _ => Guid.NewGuid().ToString(),
         }, IsGlobal: false, IsDefault: false, DateTime.UtcNow, InteractiveReport.Core.SavedReports.SavedReportOrigin.User);
         // Ownership is the policy's own comparison; what the owner may then do also needs the report, which SavedViewAccessSiteTests reads.
         Assert.Equal(owner, DefaultReportAccessPolicy.OwnerKey(principal) == saved.Owner);

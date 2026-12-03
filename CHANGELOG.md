@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Member account keys now use the member’s GUID key in `:USER_KEY`, account pickers, saved-view owners and report administrators. Convert stored numeric member keys before upgrading.
+- `InteractiveReport:IdentityClaim` now defaults to `urn:appblocks:account-key`.
+- `SchemaInstaller.ContentUpgrades` and the content-upgrade steps are retired.
+
 - The package namespaces now start with `AurorisNet.AppBlocks`. See the [namespace migration guide](docs/site-integration.md#migrating-c-namespaces).
 - Register form classes, policies and bind variables explicitly. The assembly-scanning helpers have been removed. Plugins that install Umbraco definitions register `PackageDefinitions` for their assembly. This replaces `AppBlocksPackagePlan` and `InstallPackageDefinitions`.
 - Form classes may expose a stable `IFormResource.ResourceKey`. The default is null. The default provider now resolves every form class that supplies a key. Form results accept successful and error HTTP statuses.

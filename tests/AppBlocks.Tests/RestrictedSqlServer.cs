@@ -33,6 +33,7 @@ internal sealed class RestrictedSqlServer : IAsyncDisposable
     /// <param name="createSchema">Whether that schema exists: SQL Server accepts a default schema that does not.</param>
     public static async Task<RestrictedSqlServer> CreateAsync(string? defaultSchema = null, bool createSchema = true)
     {
+        AurorisNet.AppBlocks.Testing.SiteDiagnostics.SweepLocalDb();
         var suffix = Guid.NewGuid().ToString("N")[..12];
         // Generated for this run and dropped with the database.
         var server = new RestrictedSqlServer("setup_test_" + suffix, "setup_low_" + suffix, "Low-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) + "!a");

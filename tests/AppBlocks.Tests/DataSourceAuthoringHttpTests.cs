@@ -37,47 +37,10 @@ public sealed class DataSourceAuthoringHttpTests
     [Fact]
     public async Task Previews_and_code_editing_require_AppBlocks_administration_and_Umbraco_permissions()
     {
-        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-authoring-").FullName;
-        Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
-            ApplicationName = typeof(DataSourceAuthoringHttpTests).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
-        });
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Logging.ClearProviders();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
-            ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
-            ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
-            ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
-            ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
-            // As a site with the Oracle driver installed sets it, so that Umbraco's startup scan does not load the driver's optional cloud assemblies; see docs/connections.md.
-            ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:1"] = "Oracle.ManagedDataAccess",
-            ["Umbraco:CMS:Unattended:InstallUnattended"] = "true", ["Umbraco:CMS:Unattended:UpgradeUnattended"] = "true",
-            ["Umbraco:CMS:Unattended:UnattendedUserName"] = "Authoring test",
-            ["Umbraco:CMS:Unattended:UnattendedUserEmail"] = "authoring@example.test",
-            ["Umbraco:CMS:Unattended:UnattendedUserPassword"] = "Authoring!Test5278",
-            ["AppBlocks:AdministratorGroups:0"] = "appBlocksAdministrators",
-            // The removed setting must not grant code editing or preview access.
-            ["AppBlocks:CodeEditorGroups:0"] = "legacyCodeEditors",
-        });
-        builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
-            settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
-        builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
-        SiteDiagnostics.Configure(builder);
-        builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
-        await using var app = builder.Build();
+        await using var app = BuildSite("Development");
         try
         {
-            await app.BootUmbracoAsync();
-            app.UseUmbraco().WithMiddleware(u => { u.UseBackOffice(); u.UseWebsite(); })
-                .WithEndpoints(u => { u.UseBackOfficeEndpoints(); u.UseWebsiteEndpoints(); });
-            await app.StartAsync();
-            var upgrade = app.Services.GetServices<IHostedService>().OfType<BackgroundService>()
-                .Single(service => service.GetType().Name == "UnattendedUpgradeBackgroundService");
-            if (upgrade.ExecuteTask is { } task) await task.WaitAsync(TimeSpan.FromSeconds(90));
-            var runtime = app.Services.GetRequiredService<IRuntimeState>();
-            Assert.True(runtime.Level == RuntimeLevel.Run, runtime.BootFailedException?.ToString() ?? runtime.Level.ToString());
-            var address = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+            var address = await StartAsync(app);
 
             using var scope = app.Services.CreateScope();
             var types = scope.ServiceProvider.GetRequiredService<IContentTypeService>();
@@ -184,12 +147,6 @@ public sealed class DataSourceAuthoringHttpTests
             var canCompile = codeState.GetProperty("canEdit").GetBoolean();
             using var createCode = await client.PostAsJsonAsync(codePath + "/file/new", codeFile);
             Assert.Equal(canCompile ? HttpStatusCode.OK : HttpStatusCode.Conflict, createCode.StatusCode);
-            if (!canCompile)
-            {
-                var readOnly = (await createCode.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
-                Assert.Contains("AppBlocks:EnableRuntimeCompilation", readOnly);
-                Assert.Contains("compiler package", readOnly);
-            }
 
             // Umbraco's own Administrators continue to pass the same rule without additional configuration.
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
@@ -252,6 +209,71 @@ public sealed class DataSourceAuthoringHttpTests
     /// A fresh install keeps Access mandatory, with Public one of its stored choices, and the backoffice registers the value
     /// preset that starts a new SQL data source at Public. The server never fills the value in: a source created in code starts empty.
     /// </summary>
+    [Fact]
+    public async Task Code_editing_is_read_only_without_runtime_compilation()
+    {
+        await using var app = BuildSite("Production");
+        try
+        {
+            var address = await StartAsync(app);
+            using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
+            using var result = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/appblocks/code/file/new",
+                new { path = "ReadOnlyProbe.cs", content = "public sealed class ReadOnlyProbe { }" });
+            Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
+            var detail = (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
+            Assert.Contains("AppBlocks:EnableRuntimeCompilation", detail);
+            Assert.Contains("compiler package", detail);
+        }
+        finally { await app.StopAsync(); }
+    }
+
+    private static WebApplication BuildSite(string environment)
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-authoring-").FullName;
+        Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+            ApplicationName = typeof(DataSourceAuthoringHttpTests).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = environment,
+        });
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
+            ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
+            ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
+            ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
+            ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
+            // As a site with the Oracle driver installed sets it, so that Umbraco's startup scan does not load the driver's optional cloud assemblies; see docs/connections.md.
+            ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:1"] = "Oracle.ManagedDataAccess",
+            ["Umbraco:CMS:Unattended:InstallUnattended"] = "true", ["Umbraco:CMS:Unattended:UpgradeUnattended"] = "true",
+            ["Umbraco:CMS:Unattended:UnattendedUserName"] = "Authoring test",
+            ["Umbraco:CMS:Unattended:UnattendedUserEmail"] = "authoring@example.test",
+            ["Umbraco:CMS:Unattended:UnattendedUserPassword"] = "Authoring!Test5278",
+            ["AppBlocks:AdministratorGroups:0"] = "appBlocksAdministrators",
+            // The removed setting must not grant code editing or preview access.
+            ["AppBlocks:CodeEditorGroups:0"] = "legacyCodeEditors",
+        });
+        builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
+            settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
+        builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
+        SiteDiagnostics.Configure(builder);
+        builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
+        return builder.Build();
+    }
+
+    private static async Task<Uri> StartAsync(WebApplication app)
+    {
+        await app.BootUmbracoAsync();
+        app.UseUmbraco().WithMiddleware(u => { u.UseBackOffice(); u.UseWebsite(); })
+            .WithEndpoints(u => { u.UseBackOfficeEndpoints(); u.UseWebsiteEndpoints(); });
+        await app.StartAsync();
+        var upgrade = app.Services.GetServices<IHostedService>().OfType<BackgroundService>()
+            .Single(service => service.GetType().Name == "UnattendedUpgradeBackgroundService");
+        if (upgrade.ExecuteTask is { } task) await task.WaitAsync(TimeSpan.FromSeconds(90));
+        var runtime = app.Services.GetRequiredService<IRuntimeState>();
+        Assert.True(runtime.Level == RuntimeLevel.Run, runtime.BootFailedException?.ToString() ?? runtime.Level.ToString());
+        return new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+    }
+
     private static async Task AssertNewSourcesStartPublic(IServiceProvider services, HttpClient client, IContent sources)
     {
         var type = services.GetRequiredService<IContentTypeService>().Get(DataSourceSchema.SqlAlias)!;

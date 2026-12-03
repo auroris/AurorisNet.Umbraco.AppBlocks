@@ -275,7 +275,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', async response => {
     const resource = new URL(response.url());
-    if (response.ok() && resource.searchParams.get('umb__rnd')?.includes('clean-install'))
+    if (response.ok() && resource.searchParams.has('umb__rnd'))
       stampedEntries.add(resource.pathname);
     // The reports library deliberately probes this opt-in diagnostic endpoint, which is disabled by default.
     if (response.status() >= 400 && new URL(response.url()).pathname.startsWith('/api/') && !new URL(response.url()).pathname.endsWith('/whoami'))

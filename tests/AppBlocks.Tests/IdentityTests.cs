@@ -22,6 +22,39 @@ public sealed class IdentityTests
 {
     private static ClaimsPrincipal Principal(string scheme, string id = "42") => new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id)], scheme));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Backoffice_tickets_use_the_users_guid_as_the_application_account_key(bool legacyId)
+    {
+        var key = Guid.NewGuid();
+        var subject = legacyId ? "42" : key.ToString("B").ToUpperInvariant();
+        var principal = Principal(Constants.Security.BackOfficeExposedAuthenticationType, subject);
+        var identity = (ClaimsIdentity)principal.Identity!;
+        identity.AddClaim(new Claim(ApplicationAccessPolicy.AccountKeyClaim, subject));
+        if (legacyId) Assert.Empty(ApplicationAccessPolicy.UserKey(principal));
+
+        IUser? user = Stub<IUser>((method, _) => method.Name == "get_Key" ? key : throw new NotImplementedException(method.Name));
+        var users = Stub<IUserService>((method, args) => legacyId && method.Name == "GetUserById" && Equals(args![0], 42)
+            ? user : throw new NotImplementedException(method.Name));
+        var authentication = Stub<IAuthenticationService>((method, args) => method.Name == "AuthenticateAsync"
+            && Equals(args![1], identity.AuthenticationType) ? Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, identity.AuthenticationType!)))
+            : throw new NotImplementedException(method.Name));
+        using var services = new ServiceCollection().AddSingleton(users).AddSingleton(authentication).BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = services };
+
+        Assert.Same(principal, await ApplicationAccessPolicy.BackOfficeTicketAsync(context));
+        Assert.Equal(subject, identity.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        Assert.Equal(key.ToString("D"), Assert.Single(identity.FindAll(ApplicationAccessPolicy.AccountKeyClaim)).Value);
+        Assert.Equal($"backoffice:{key:D}", ApplicationAccessPolicy.UserKey(principal));
+        if (legacyId)
+        {
+            user = null;
+            Assert.Null(await ApplicationAccessPolicy.BackOfficeTicketAsync(context));
+            Assert.True(await new ApplicationAccessPolicy(users).HasBackOfficeTicketAsync(context));
+        }
+    }
+
     [Fact]
     public async Task Resolver_returns_ordinary_backoffice_users_and_refreshes_their_groups()
     {
@@ -59,7 +92,7 @@ public sealed class IdentityTests
     [InlineData("ea833980-fb13-4c09-97db-e26739d6c9d2")]
     public async Task Member_groups_do_not_become_backoffice_user_groups(string id)
     {
-        var member = new MemberIdentityUser { Key = Guid.Empty, IsApproved = true, UserName = "member", Email = "member@example.test" };
+        var member = new MemberIdentityUser { Key = Guid.NewGuid(), IsApproved = true, UserName = "member", Email = "member@example.test" };
         var members = Stub<IMemberManager>((method, args) => method.Name switch {
             "FindByIdAsync" when Equals(args![0], id) => Task.FromResult<MemberIdentityUser?>(member),
             "GetRolesAsync" when ReferenceEquals(args![0], member) => Task.FromResult<IList<string>>(["Administrators", "Order editors"]),
@@ -72,7 +105,7 @@ public sealed class IdentityTests
         Assert.True(account.IsMember); Assert.False(account.IsBackOfficeUser);
         Assert.True(account.IsInMemberGroup("order EDITORS"));
         Assert.False(account.IsInUserGroup("admin")); Assert.False(account.IsInUserGroup("Administrators"));
-        Assert.Equal(id, account.Key); Assert.Empty(account.UserGroupAliases);
+        Assert.Equal(member.Key.ToString("D"), account.Key); Assert.Empty(account.UserGroupAliases);
         member.LockoutEnd = DateTimeOffset.MaxValue; Assert.Null(await Request().ResolveAsync(principal, default));
         member.LockoutEnd = null; member.IsApproved = false; Assert.Null(await Request().ResolveAsync(principal, default));
         Assert.Null(await Request().ResolveAsync(new ClaimsPrincipal(), default));
@@ -255,6 +288,7 @@ public sealed class IdentityTests
     {
         var userApproved = true;
         var memberKey = Guid.NewGuid(); var userKey = Guid.NewGuid(); var pageKey = Guid.NewGuid();
+        var backOfficeAccountKey = $"backoffice:{userKey:D}";
         var member = new MemberIdentityUser { Key = memberKey, IsApproved = true, UserName = "website-member", Email = "member@example.test" };
         var user = Stub<IUser>((method, _) => method.Name switch {
             "get_Key" => userKey, "get_IsApproved" => userApproved, "get_IsLockedOut" => false,
@@ -284,9 +318,9 @@ public sealed class IdentityTests
         var context = new FormExecutionContext(principal, pageKey, Guid.NewGuid(), "1");
         var account = (await Request().ResolveAsync(context, default))!;
         Assert.True(account.IsMember && account.IsBackOfficeUser); Assert.False(account.IsAnonymous);
-        Assert.Equal("42", account.Key); Assert.Equal("website-member", account.Name);
-        Assert.Equal(new DataSourceMemberAccount("42", null, "website-member", "member@example.test", account.Groups), account.Member);
-        Assert.Equal("backoffice:42", account.BackOfficeUser!.Key);
+        Assert.Equal(memberKey.ToString("D"), account.Key); Assert.Equal("website-member", account.Name);
+        Assert.Equal(new DataSourceMemberAccount(memberKey.ToString("D"), null, "website-member", "member@example.test", account.Groups), account.Member);
+        Assert.Equal(backOfficeAccountKey, account.BackOfficeUser!.Key);
         Assert.Equal("backoffice-editor", account.BackOfficeUser.Name); Assert.Equal("editor@example.test", account.BackOfficeUser.Email);
         Assert.Equal(["Customers"], account.MemberGroupNames); Assert.Equal(["Editors"], account.UserGroupNames);
         Assert.Equal(["editor"], account.BackOfficeUser.GroupAliases);
@@ -306,7 +340,7 @@ public sealed class IdentityTests
         userApproved = true; member.LockoutEnd = DateTimeOffset.MaxValue;
         account = (await Request().ResolveAsync(context, default))!;
         Assert.False(account.IsMember); Assert.True(account.IsBackOfficeUser);
-        Assert.Null(account.Member); Assert.Equal("backoffice:42", account.Key); Assert.Empty(account.MemberGroupNames);
+        Assert.Null(account.Member); Assert.Equal(backOfficeAccountKey, account.Key); Assert.Empty(account.MemberGroupNames);
         userApproved = false;
         Assert.Null(await Request().ResolveAsync(context, default));
     }

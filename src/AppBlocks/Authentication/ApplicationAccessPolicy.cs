@@ -67,25 +67,37 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
 
     /// <summary>Whether the request carries a valid backoffice ticket at all, whatever the account's current standing.</summary>
     public async Task<bool> HasBackOfficeTicketAsync(HttpContext context)
-        => await BackOfficeTicketAsync(context) is not null;
+        => await ReadBackOfficeTicketAsync(context) is not null;
 
     /// <summary>Probes Umbraco's website-facing and classic backoffice cookies, without deciding the account's current standing.</summary>
     public static async Task<ClaimsPrincipal?> BackOfficeTicketAsync(HttpContext context)
+    {
+        var principal = await ReadBackOfficeTicketAsync(context);
+        if (principal is null) return null;
+        var identity = BackOfficeIdentity(principal)!;
+        var subject = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(subject, out var key))
+        {
+            if (!int.TryParse(subject, out var id)
+                || context.RequestServices.GetRequiredService<IUserService>().GetUserById(id) is not { } user) return null;
+            key = user.Key;
+        }
+        var accountKey = key.ToString("D");
+        if (identity.FindFirst(AccountKeyClaim)?.Value != accountKey)
+        {
+            foreach (var old in identity.FindAll(AccountKeyClaim).ToArray()) identity.RemoveClaim(old);
+            identity.AddClaim(new Claim(AccountKeyClaim, accountKey));
+        }
+        return principal;
+    }
+
+    private static async Task<ClaimsPrincipal?> ReadBackOfficeTicketAsync(HttpContext context)
     {
         foreach (var scheme in new[] { Constants.Security.BackOfficeExposedAuthenticationType, Constants.Security.BackOfficeAuthenticationType })
         {
             var result = await context.AuthenticateAsync(scheme);
             if (result.Succeeded && result.Principal is { Identity.IsAuthenticated: true } principal && IsBackOfficeIdentity(principal))
-            {
-                var identity = BackOfficeIdentity(principal)!;
-                if (identity.FindFirst(ClaimTypes.NameIdentifier) is { } account &&
-                    identity.FindFirst(AccountKeyClaim)?.Value != account.Value)
-                {
-                    foreach (var old in identity.FindAll(AccountKeyClaim).ToArray()) identity.RemoveClaim(old);
-                    identity.AddClaim(new Claim(AccountKeyClaim, account.Value));
-                }
                 return principal;
-            }
         }
         return null;
     }
@@ -98,7 +110,12 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
     public static string UserKey(ClaimsPrincipal user)
     {
         if (MemberIdentity(user) is { } member) return member.FindFirst(AccountKeyClaim)?.Value ?? "";
-        if (BackOfficeIdentity(user)?.FindFirst(ClaimTypes.NameIdentifier)?.Value is { } id) return BackOfficeKeyPrefix + id;
+        if (BackOfficeIdentity(user) is { } backOffice)
+        {
+            if (Guid.TryParse(backOffice.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var key)
+                || Guid.TryParse(backOffice.FindFirst(AccountKeyClaim)?.Value, out key)) return BackOfficeKeyPrefix + key.ToString("D");
+            return "";
+        }
         return user.Identities.FirstOrDefault(identity => identity.IsAuthenticated)?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
     }
 

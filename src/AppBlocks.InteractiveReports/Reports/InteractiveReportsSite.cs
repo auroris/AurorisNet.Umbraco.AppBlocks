@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using InteractiveReport.AspNetCore;
 using InteractiveReport.Client.FileDownload;
 using InteractiveReport.Client.Json;
@@ -65,6 +66,11 @@ public static class InteractiveReportsSite
         {
             if (string.IsNullOrWhiteSpace(options.IdentityClaim)) options.IdentityClaim = ApplicationAccessPolicy.AccountKeyClaim;
         });
+
+        services.AddOptions<InteractiveReportOptions>()
+            .Validate(options => options.IdentityClaim != ClaimTypes.NameIdentifier,
+                "InteractiveReport:IdentityClaim must not be the name identifier claim, which holds a member's numeric id. Leave it empty to use urn:appblocks:account-key.")
+            .ValidateOnStart();
 
         services.AddOptions<AppBlocksOptions>().Bind(configuration.GetSection(AppBlocksOptions.Section)).ValidateOnStart();
         services.AddBuiltInReports(configuration);

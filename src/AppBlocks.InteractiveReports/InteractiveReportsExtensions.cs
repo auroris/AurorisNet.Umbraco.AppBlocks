@@ -44,7 +44,6 @@ public static class InteractiveReportsExtensions
             return builder;
         }
 
-        services.TryAddScoped<AppBlocksMemberTransition>();
         services.TryAddScoped<IReportAccessPolicy, DefaultReportAccessPolicy>();
         services.AddControllersWithViews().AddApplicationPart(typeof(InteractiveReportsExtensions).Assembly);
         services.AddSingleton(new PackageDefinitions(typeof(InteractiveReportsExtensions).Assembly));

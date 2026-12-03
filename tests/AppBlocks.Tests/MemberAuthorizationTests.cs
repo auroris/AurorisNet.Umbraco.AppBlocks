@@ -1,3 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -38,6 +43,26 @@ public sealed class MemberPageTestController : Controller
 [Collection("Standalone Umbraco")]
 public sealed class MemberAuthorizationTests
 {
+    [Fact]
+    public async Task Member_cookie_validation_rejects_missing_and_mismatched_account_keys()
+    {
+        await using var site = await BlockSite.BootAsync();
+        var current = site.CreateMember("current.member", "current@example.invalid", "Current member");
+        var previous = site.CreateMember("previous.member", "previous@example.invalid", "Previous member");
+        using var scope = site.CreateScope();
+        var scheme = new AuthenticationScheme(IdentityConstants.ApplicationScheme, null, typeof(CookieAuthenticationHandler));
+        var options = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(scheme.Name);
+        foreach (var key in new string?[] { null, previous.Key.ToString("D"), current.Key.ToString("D") })
+        {
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, current.Id.ToString())], scheme.Name);
+            if (key is not null) identity.AddClaim(new Claim(ApplicationAccessPolicy.AccountKeyClaim, key));
+            var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), new AuthenticationProperties { IssuedUtc = DateTimeOffset.UtcNow }, scheme.Name);
+            var context = new CookieValidatePrincipalContext(new DefaultHttpContext { RequestServices = scope.ServiceProvider }, scheme, options, ticket);
+            await options.Events.ValidatePrincipal(context);
+            Assert.Equal(key == current.Key.ToString("D"), context.Principal?.Identity?.IsAuthenticated == true);
+        }
+    }
+
     [Fact]
     public async Task The_member_policy_answers_401_and_403_to_API_requests_and_hands_out_a_member_antiforgery_token()
     {

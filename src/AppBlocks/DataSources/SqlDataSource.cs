@@ -411,14 +411,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         Func<IDataSourceHandler, DataSourceOperation, CancellationToken, ValueTask<DataSourceOutcome>> hook, CancellationToken ct)
     {
         if (Handler is not { } handler) return DataSourceOutcome.Continue;
-        await using var sql = new DataSourceSql(plan, operation, binder.Value, token => runtime.OpenAsync(definition.Connection, token));
+        await using var sql = new DataSourceSql(plan, operation, binder.Value, token => runtime.OpenAsync(definition.Connection, token), error => HandlerError(error));
         operation.Sql = sql;
-        try { return await hook(handler, operation, ct) ?? DataSourceOutcome.Continue; }
-        catch (Exception error) when (error is DataSourceException or DataSourceFieldException)
-        {
-            HandlerError(error);
-            throw;
-        }
+        return await hook(handler, operation, ct) ?? DataSourceOutcome.Continue;
     }
 
     /// <summary>What a form shows of the values a class left: each in its field's JSON shape. A name that is not a field is an error.</summary>

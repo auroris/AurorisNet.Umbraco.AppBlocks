@@ -230,7 +230,7 @@ The package creates no User Groups and grants no section access. Manage groups, 
 | `AppBlocks:InteractiveReports:PaperSizes` | `A4`, `Letter`, `Legal` | The paper sizes the Print dialog offers, in order |
 | `InteractiveReport:SavedReports:Connection`, `DataSource` | `AppBlocksDb` | Where saved views are stored |
 | `InteractiveReport:SavedReports:AutoCreate` | `true` | Whether the store creates its tables |
-| `InteractiveReport:IdentityClaim` | none | The claim the owner key of a saved view is read through |
+| `InteractiveReport:IdentityClaim` | `urn:appblocks:account-key` | The claim the owner key of a saved view is read through |
 
 Configured report definitions stay in the `InteractiveReport` configuration section. The report definition APIs are in `PublishedReportCatalog`. The base package's `PublishedDataCatalog` supplies sources and lists of values.
 

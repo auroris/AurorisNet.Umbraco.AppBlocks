@@ -11,6 +11,11 @@ namespace AurorisNet.AppBlocks.Testing;
 internal static class SiteDiagnostics
 {
     private static readonly Lazy<string> Run = new(CreateRun);
+    private static readonly Lazy<bool> Sweep = new(() => {
+        if (LocalDbInstalled()) CleanOldLocalDbObjects();
+        return true;
+    });
+    internal static void SweepLocalDb() => _ = Sweep.Value;
     private static FileStream? lease;
 
     public static DirectoryInfo CreateTempSubdirectory(string prefix)
@@ -42,7 +47,6 @@ internal static class SiteDiagnostics
             try { Delete(current.FullName); }
             finally { lease.Dispose(); }
         };
-        if (LocalDbInstalled()) CleanOldLocalDbObjects();
         return current.FullName;
     }
 
@@ -65,7 +69,8 @@ internal static class SiteDiagnostics
                 SELECT 'DATABASE', name FROM sys.databases AS db
                 WHERE create_date < DATEADD(day, -1, GETDATE())
                   AND owner_sid = SUSER_SID()
-                  AND (name LIKE 'setup[_]test[_]%' OR name LIKE 'AppBlocksTest[_]%')
+                  AND (name LIKE 'setup[_]test[_]%' OR name LIKE 'AppBlocksTest[_]%'
+                       OR name LIKE 'att[_]test[_]%' OR name LIKE 'ds[_]test[_]%' OR name LIKE 'ds[_]regression[_]%')
                   AND NOT EXISTS (SELECT 1 FROM sys.dm_exec_sessions WHERE database_id = db.database_id)
                 UNION ALL
                 SELECT 'LOGIN', name FROM sys.sql_logins AS login
@@ -80,7 +85,8 @@ internal static class SiteDiagnostics
                 {
                     var kind = reader.GetString(0);
                     var name = reader.GetString(1);
-                    if (kind == "DATABASE" && (GeneratedName(name, "setup_test_", 12) || GeneratedName(name, "AppBlocksTest_", 32)))
+                    if (kind == "DATABASE" && (GeneratedName(name, "setup_test_", 12) || GeneratedName(name, "AppBlocksTest_", 32)
+                        || GeneratedName(name, "att_test_", 12) || GeneratedName(name, "ds_test_", 12) || GeneratedName(name, "ds_regression_", 12)))
                         drops.Add($"DROP DATABASE IF EXISTS [{name}]");
                     if (kind == "LOGIN" && GeneratedName(name, "setup_low_", 12))
                     {
