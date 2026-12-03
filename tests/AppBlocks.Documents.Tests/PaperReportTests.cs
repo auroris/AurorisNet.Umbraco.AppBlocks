@@ -226,16 +226,21 @@ public sealed class PaperReportTests
     [Fact]
     public void Installed_templates_are_added_to_the_paper_report_type_unless_the_site_turns_it_off()
     {
-        static Umbraco.Cms.Core.Models.ITemplate Template(int id)
+        static Umbraco.Cms.Core.Models.ITemplate Template(int id, string markup = "")
         {
             var template = System.Reflection.DispatchProxy.Create<Umbraco.Cms.Core.Models.ITemplate, TemplateStub>();
-            ((TemplateStub)(object)template).Id = id;
+            var stub = (TemplateStub)(object)template;
+            stub.Id = id;
+            stub.Markup = markup;
             return template;
         }
         var (one, two, three) = (Template(1), Template(2), Template(3));
         Assert.Null(PaperReportTemplates.WithAllInstalled([one, two], [one, two]));
         // Only adds: the type's own order and choices stay, and a template no longer installed drops out.
         Assert.Equal([2, 1, 3], PaperReportTemplates.WithAllInstalled([two, one, Template(9)], [one, two, three])!.Select(t => t.Id));
+        // Discovering a typed template preserves a site's explicitly allowed template and skips unrelated layouts.
+        var typed = Template(4, "@model PaperReportModel");
+        Assert.Equal([2, 4], PaperReportTemplates.WithAllInstalled([two], [one, two, three, typed])!.Select(t => t.Id));
         Assert.True(PaperReportTemplates.AllowsAllTemplates(Configuration()));
         Assert.False(PaperReportTemplates.AllowsAllTemplates(Configuration((PaperReportTemplates.AllowAllTemplatesSetting, "false"))));
     }
@@ -457,7 +462,13 @@ public sealed class PaperReportTests
     public class TemplateStub : System.Reflection.DispatchProxy
     {
         public int Id { get; set; }
-        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) => method!.Name == "get_Id" ? Id : throw new NotImplementedException(method.Name);
+        public string Markup { get; set; } = "";
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) => method!.Name switch
+        {
+            "get_Id" => Id,
+            "get_Content" => Markup,
+            _ => throw new NotImplementedException(method.Name),
+        };
     }
     private sealed class HttpFactory(Func<HttpRequestMessage, HttpResponseMessage> respond) : IHttpClientFactory
     {

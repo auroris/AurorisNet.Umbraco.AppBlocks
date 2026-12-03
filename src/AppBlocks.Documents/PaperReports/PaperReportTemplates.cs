@@ -32,13 +32,13 @@ public sealed class PaperReportTemplates(IRuntimeState runtime, IContentTypeServ
     internal static bool AllowsAllTemplates(IConfiguration configuration) => configuration.GetValue(AllowAllTemplatesSetting, true);
 
     /// <summary>
-    /// The type's allowed templates with the installed ones it lacks added after them, or null when it lacks none. A template the
-    /// type allows that is no longer installed is left out.
+    /// Keeps installed templates already allowed by the type and appends newly discovered candidates in their installed order.
+    /// Returns null when discovery finds nothing to add.
     /// </summary>
     internal static IReadOnlyList<ITemplate>? WithAllInstalled(IEnumerable<ITemplate> allowed, IReadOnlyCollection<ITemplate> installed)
     {
         var current = allowed.Where(template => installed.Any(i => i.Id == template.Id)).ToList();
-        var missing = installed.Where(template => current.All(c => c.Id != template.Id)).ToList();
+        var missing = PaperReportCandidates(installed).Where(template => current.All(c => c.Id != template.Id)).ToList();
         return missing.Count == 0 ? null : [.. current, .. missing];
     }
 
@@ -59,11 +59,11 @@ public sealed class PaperReportTemplates(IRuntimeState runtime, IContentTypeServ
         {
             // Before the first boot's schema installation has created the type there is nothing to keep.
             if (contentTypes.Get(PaperReportDefinition.Alias) is not { } type) return;
-            var installed = PaperReportCandidates((await templates.GetAllAsync(Array.Empty<string>())).ToList());
+            var installed = (await templates.GetAllAsync(Array.Empty<string>())).ToList();
             if (WithAllInstalled(type.AllowedTemplates ?? [], installed) is not { } allowed) return;
             type.AllowedTemplates = allowed;
             var result = await contentTypes.UpdateAsync(type, Constants.Security.SuperUserKey);
-            if (result.Success) logger.LogInformation("The paper report type now allows the {Count} installed templates.", installed.Count);
+            if (result.Success) logger.LogInformation("The paper report type now allows {Count} templates.", allowed.Count);
             else logger.LogWarning("The paper report type's allowed templates could not be updated: {Status}.", result.Result);
         }
         // A failure here must neither stop the site nor fail the template save that raised it.

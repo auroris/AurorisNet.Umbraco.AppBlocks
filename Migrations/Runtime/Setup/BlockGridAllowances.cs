@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using AurorisNet.AppBlocks.Connections;
 using Umbraco.Cms.Core;
@@ -25,6 +26,10 @@ public sealed record BlockGridAllowance(
     int[]? ColumnSpanOptions = null)
 {
     public Guid? DataTypeKey { get; init; }
+
+    /// <summary>Optional native block editor configuration used when adding this element to a grid.
+    /// The allowance supplies the element identity, group and placement. Existing block settings are preserved.</summary>
+    public JsonElement? GridConfiguration { get; init => field = value?.Clone(); }
 }
 
 /// <summary>
@@ -142,20 +147,15 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
                 JsonObject block;
                 if (isGrid)
                 {
-                    var spans = allowance.ColumnSpanOptions is { Length: > 0 } configuredSpans
-                        ? configuredSpans.Where(s => s > 0).Distinct().ToArray()
-                        : [];
-                    if (spans.Length == 0) spans = [Math.Max(1, allowance.ColumnSpan)];
-                    block = new JsonObject {
-                        ["contentElementTypeKey"] = key,
-                        ["allowAtRoot"] = allowance.Area is null && !allowance.RestrictToGroupAreas,
-                        ["allowInAreas"] = !allowance.RestrictToGroupAreas,
-                        ["columnSpanOptions"] = new JsonArray(spans.Select(span => (JsonNode)new JsonObject { ["columnSpan"] = span }).ToArray()),
-                        ["rowMinSpan"] = Math.Max(1, allowance.RowSpan),
-                        ["rowMaxSpan"] = Math.Max(1, allowance.RowSpan),
-                        ["areas"] = new JsonArray(),
-                    };
+                    block = allowance.GridConfiguration is { } configurationDefaults
+                        ? JsonObject.Create(configurationDefaults) ?? throw new InvalidDataException("Expected a block grid configuration object.")
+                        : new JsonObject();
+                    block["contentElementTypeKey"] = key;
+                    block["allowAtRoot"] = allowance.Area is null && !allowance.RestrictToGroupAreas;
+                    block["allowInAreas"] = !allowance.RestrictToGroupAreas;
+                    if (!allowance.GridConfiguration.HasValue) AddDefaultDimensions(block, allowance);
                     if (groupKey is not null) block["groupKey"] = groupKey.DeepClone();
+                    else block.Remove("groupKey");
                 }
                 else
                 {
@@ -190,6 +190,18 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
             string.Join(", ", allowances.Select(a => a.ElementType)), isGrid ? "Block Grid" : "Block List", name);
     }
 
-    private static bool Same(JsonNode? node, string value) => node?.GetValueKind() == System.Text.Json.JsonValueKind.String
+    private static void AddDefaultDimensions(JsonObject block, BlockGridAllowance allowance)
+    {
+        var spans = allowance.ColumnSpanOptions is { Length: > 0 } configuredSpans
+            ? configuredSpans.Where(s => s > 0).Distinct().ToArray()
+            : [];
+        if (spans.Length == 0) spans = [Math.Max(1, allowance.ColumnSpan)];
+        block["columnSpanOptions"] = new JsonArray(spans.Select(span => (JsonNode)new JsonObject { ["columnSpan"] = span }).ToArray());
+        block["rowMinSpan"] = Math.Max(1, allowance.RowSpan);
+        block["rowMaxSpan"] = Math.Max(1, allowance.RowSpan);
+        block["areas"] = new JsonArray();
+    }
+
+    private static bool Same(JsonNode? node, string value) => node?.GetValueKind() == JsonValueKind.String
         && node.GetValue<string>().Equals(value, StringComparison.OrdinalIgnoreCase);
 }
