@@ -2697,6 +2697,8 @@ AurorisNet.AppBlocks.Setup.BlockGridAllowance.Deconstruct(out string! DataType, 
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.ElementType.get -> string!
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.ElementType.init -> void
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.Equals(AurorisNet.AppBlocks.Setup.BlockGridAllowance? other) -> bool
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.GridConfiguration.get -> System.Text.Json.JsonElement?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.GridConfiguration.init -> void
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.Group.get -> string?
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.Group.init -> void
 AurorisNet.AppBlocks.Setup.BlockGridAllowance.RestrictToGroupAreas.get -> bool

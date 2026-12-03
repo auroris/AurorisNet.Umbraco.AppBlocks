@@ -404,8 +404,12 @@ public sealed class DefinitionsTests
     {
         await using var site = await BlockSite.BootAsync(configure: builder => {
             var appBlocks = (AurorisNet.AppBlocks.AppBlocksBuilder)builder.Services.Single(d => d.ServiceType == typeof(AurorisNet.AppBlocks.AppBlocksBuilder)).ImplementationInstance!;
-            appBlocks.AllowInBlockGrid("Site grid", "siteNotice", columnSpan: 6).AllowInBlockGrid("Site grid", "siteBanner", areaKey: "main")
-                .AllowInBlockGrid("No such grid", "siteNotice");
+            appBlocks.AllowInBlockGrid("Site grid", "siteNotice", columnSpan: 6).AllowInBlockGrid("No such grid", "siteNotice");
+            using var banner = JsonDocument.Parse("""{"label":"Banner","areaGridColumns":8}""");
+            builder.Services.AddSingleton(new BlockGridAllowance("Site grid", "siteBanner", Area: "main")
+            {
+                GridConfiguration = banner.RootElement,
+            });
         });
         using var scope = site.CreateScope();
         var services = scope.ServiceProvider;
@@ -441,7 +445,11 @@ public sealed class DefinitionsTests
         Assert.Equal(6, allowed["columnSpanOptions"]![0]!["columnSpan"]!.GetValue<int>());
         // One for an area goes into the area's list, and not at the root.
         var banner = await Element("siteBanner");
-        Assert.False(Assert.Single(Blocks(banner.Key))["allowAtRoot"]!.GetValue<bool>());
+        var bannerConfig = Assert.Single(Blocks(banner.Key));
+        Assert.False(bannerConfig["allowAtRoot"]!.GetValue<bool>());
+        Assert.Equal("Banner", bannerConfig["label"]!.GetValue<string>());
+        Assert.Equal(8, bannerConfig["areaGridColumns"]!.GetValue<int>());
+        Assert.Null(bannerConfig["rowMaxSpan"]);
         var listed = Configuration()["blocks"]![0]!["areas"]![0]!["specifiedAllowance"]!.AsArray();
         Assert.Single(listed, entry => string.Equals(entry!["elementTypeKey"]!.GetValue<string>(), banner.Key.ToString(), StringComparison.OrdinalIgnoreCase));
 

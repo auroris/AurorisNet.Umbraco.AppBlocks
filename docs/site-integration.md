@@ -452,6 +452,8 @@ builder.AddAppBlocks(appBlocks => appBlocks.AllowInBlockGrid("Main content", Blo
 
 `AllowInBlockGrid(blockGridDataTypeName, elementTypeAlias, columnSpan, rowSpan, areaKey)` adds the element to the named Block Grid data type once both exist: at startup, after Umbraco finishes installation, and when the element type is saved. Without `areaKey` the block may sit at the grid's root and in any area. With one, named by key or alias, it may sit in that area only. An element the grid already lists keeps the settings the site gave it. A host that puts a Block Grid data type back at a point of its own, such as an import of its saved definitions, applies the registrations again with `BlockGridAllowances.ApplyAsync`.
 
+For native block editor settings such as a label or a custom area layout, register a `BlockGridAllowance` in DI with a `GridConfiguration` JSON object. AppBlocks uses that configuration only when creating a new grid entry and resolves the element identity, group and placement from the allowance.
+
 **Page-wide CSS and JavaScript.** A site whose document types carry page-wide CSS and JavaScript in properties hands them to the blocks' asset writer from its layout, with `AppPageAssets.RegisterPage(page, navigation, published, httpContext, cssAlias, scriptAlias)`. The code of the page and of each ancestor, root first, comes before the CSS and JavaScript blocks' own. The aliases default to `css` and `javascript`.
 
 ### Pages that change between releases
