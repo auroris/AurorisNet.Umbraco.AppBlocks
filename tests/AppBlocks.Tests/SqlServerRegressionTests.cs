@@ -51,6 +51,7 @@ public sealed class SqlServerRegressionTests
     /// <summary>A database of its own with the tasks table, dropped afterwards, and the engine over it as the <c>LocalDb</c> connection.</summary>
     private static async Task WithDatabaseAsync(Func<string, DataSourceRuntime, Task> body)
     {
+        SiteDiagnostics.SweepLocalDb();
         var database = "ds_regression_" + Guid.NewGuid().ToString("N")[..12];
         Execute(Master, $"CREATE DATABASE [{database}]");
         var connection = Master + $";Initial Catalog={database};Pooling=false";

@@ -126,7 +126,9 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           CUSTOM_NOTES: ${{ inputs.notes }}
         run: |
-          $notes = ./tools/Get-ReleaseNotes.ps1 -Version $env:RELEASE_VERSION -AdditionalNotes $env:CUSTOM_NOTES
+          $options = @{}
+          if ('${{ github.triggering_actor }}' -ne 'github-actions[bot]') { $options.IncludeUnreleased = $true }
+          $notes = ./tools/Get-ReleaseNotes.ps1 @options -Version $env:RELEASE_VERSION -AdditionalNotes $env:CUSTOM_NOTES
           $delimiter = [guid]::NewGuid().ToString()
           "notes<<$delimiter", $notes, $delimiter >> $env:GITHUB_OUTPUT
 

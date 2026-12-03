@@ -94,8 +94,12 @@ public sealed class DefaultReportAccessPolicy(ApplicationAccessPolicy access, IO
         var backoffice = ApplicationAccessPolicy.BackOfficeIdentity(principal);
         if (member is not null && string.IsNullOrWhiteSpace(identityClaim))
             return ReportIdentity.Resolve(member, ApplicationAccessPolicy.AccountKeyClaim);
-        if (member is null && backoffice is not null && identityClaim == ApplicationAccessPolicy.AccountKeyClaim)
-            return backoffice.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (member is null && backoffice is not null && (string.IsNullOrWhiteSpace(identityClaim) || identityClaim == ApplicationAccessPolicy.AccountKeyClaim))
+        {
+            if (Guid.TryParse(backoffice.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var key)
+                || Guid.TryParse(backoffice.FindFirst(ApplicationAccessPolicy.AccountKeyClaim)?.Value, out key)) return key.ToString("D");
+            return null;
+        }
         return ReportIdentity.Resolve(member ?? backoffice ?? principal.Identities.FirstOrDefault(identity => identity.IsAuthenticated), identityClaim);
     }
 }

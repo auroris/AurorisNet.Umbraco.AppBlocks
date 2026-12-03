@@ -458,7 +458,7 @@ Store something stable to identify an account in your own tables:
 
 | Value | Use it for | Watch out for |
 | --- | --- | --- |
-| `account.Key` | Owners and roles within one site | It holds a Member ID, or `backoffice:` and a User ID, so it won't match across separate databases. Store it as text |
+| `account.Key` | Owners and roles within one site | It holds the member's GUID key, or `backoffice:` and the user's GUID key, so it won't match across separate databases. Store it as text |
 | `account.Sid` | People who sign in through a provider | Null without an external login. With several logins, it is the first one found |
 | `account.Name` or `account.Email` | Display | Both can change, and may be reused by a later account, so don't use them to grant access |
 

@@ -2769,7 +2769,6 @@ AurorisNet.AppBlocks.Setup.DefinitionsStatus.Packages.get -> System.Collections.
 AurorisNet.AppBlocks.Setup.DefinitionsStatus.Packages.init -> void
 AurorisNet.AppBlocks.Setup.DefinitionsStatus.Uninstalled.get -> bool
 AurorisNet.AppBlocks.Setup.DefinitionsStatus.Uninstalled.init -> void
-AurorisNet.AppBlocks.Setup.MemberAccountKeyConversion
 AurorisNet.AppBlocks.Setup.OwnedNode
 AurorisNet.AppBlocks.Setup.OwnedNode.<Clone>$() -> AurorisNet.AppBlocks.Setup.OwnedNode!
 AurorisNet.AppBlocks.Setup.OwnedNode.ContentType.get -> string!
@@ -4154,7 +4153,6 @@ static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator !=(AurorisNet.AppB
 static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator ==(AurorisNet.AppBlocks.Setup.DefinitionsPackage? left, AurorisNet.AppBlocks.Setup.DefinitionsPackage? right) -> bool
 static AurorisNet.AppBlocks.Setup.DefinitionsStatus.operator !=(AurorisNet.AppBlocks.Setup.DefinitionsStatus? left, AurorisNet.AppBlocks.Setup.DefinitionsStatus? right) -> bool
 static AurorisNet.AppBlocks.Setup.DefinitionsStatus.operator ==(AurorisNet.AppBlocks.Setup.DefinitionsStatus? left, AurorisNet.AppBlocks.Setup.DefinitionsStatus? right) -> bool
-static AurorisNet.AppBlocks.Setup.MemberAccountKeyConversion.ConvertAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, System.Collections.Generic.IReadOnlyDictionary<int, System.Guid>! memberKeys, System.Collections.Generic.IReadOnlyList<(string! Table, string! Column)>! columns, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static AurorisNet.AppBlocks.Setup.OwnedNode.operator !=(AurorisNet.AppBlocks.Setup.OwnedNode? left, AurorisNet.AppBlocks.Setup.OwnedNode? right) -> bool
 static AurorisNet.AppBlocks.Setup.OwnedNode.operator ==(AurorisNet.AppBlocks.Setup.OwnedNode? left, AurorisNet.AppBlocks.Setup.OwnedNode? right) -> bool
 static AurorisNet.AppBlocks.Setup.OwnedNodeCulture.operator !=(AurorisNet.AppBlocks.Setup.OwnedNodeCulture? left, AurorisNet.AppBlocks.Setup.OwnedNodeCulture? right) -> bool
@@ -4239,4 +4237,3 @@ static AurorisNet.AppBlocks.Blocks.VisitorText.Text.get -> AurorisNet.AppBlocks.
 static AurorisNet.AppBlocks.Blocks.VisitorText.ForRequest(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext! invocation, Microsoft.AspNetCore.Http.EndpointFilterDelegate! next) -> System.Threading.Tasks.ValueTask<object?>
 const AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.AccountKeyClaim = "urn:appblocks:account-key" -> string!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.ClearPendingAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
-static AurorisNet.AppBlocks.Setup.MemberAccountKeyConversion.DatabaseIdentityAsync(System.Data.Common.DbConnection! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!

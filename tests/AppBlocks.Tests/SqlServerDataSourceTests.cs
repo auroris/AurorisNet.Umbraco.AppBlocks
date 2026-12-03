@@ -100,6 +100,7 @@ public sealed class SqlServerDataSourceTests
     public async Task The_engine_reads_and_writes_sql_server_through_localdb()
     {
         const string master = @"Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Connect Timeout=90;TrustServerCertificate=true";
+        SiteDiagnostics.SweepLocalDb();
         var database = "ds_test_" + Guid.NewGuid().ToString("N")[..12];
         Execute(master, $"CREATE DATABASE [{database}]");
         var connection = master + $";Initial Catalog={database};Pooling=false";

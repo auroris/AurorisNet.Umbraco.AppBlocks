@@ -177,10 +177,12 @@ public sealed class DataSourceSql : IAsyncDisposable
     private readonly Func<BindVariable, object?> bind;
     private readonly DataSourceOperation operation;
     private readonly Func<CancellationToken, Task<DbConnection>> open;
+    private readonly Action<DataSourceException>? contractError;
     private DbConnection? opened;
 
-    internal DataSourceSql(DataSourcePlan plan, DataSourceOperation operation, Func<BindVariable, object?> bind, Func<CancellationToken, Task<DbConnection>> open)
-        => (this.plan, this.operation, this.bind, this.open) = (plan, operation, bind, open);
+    internal DataSourceSql(DataSourcePlan plan, DataSourceOperation operation, Func<BindVariable, object?> bind, Func<CancellationToken, Task<DbConnection>> open,
+        Action<DataSourceException>? contractError = null)
+        => (this.plan, this.operation, this.bind, this.open, this.contractError) = (plan, operation, bind, open, contractError);
 
     /// <summary>The most rows <see cref="QueryAsync"/> returns unless told otherwise.</summary>
     public const int DefaultMaximumRows = 1000;
@@ -229,7 +231,13 @@ public sealed class DataSourceSql : IAsyncDisposable
     internal SqlParameters Render(string sql, object? args, out string text)
     {
         var errors = new List<string>();
-        var template = SqlTemplate.Parse(sql, SqlUse.Handler, "The backing class's statement", errors) ?? throw new DataSourceException(string.Join(" ", errors));
+        DataSourceException ContractError(string message)
+        {
+            var error = new DataSourceException(message);
+            contractError?.Invoke(error);
+            return error;
+        }
+        var template = SqlTemplate.Parse(sql, SqlUse.Handler, "The backing class's statement", errors) ?? throw ContractError(string.Join(" ", errors));
         var arguments = Arguments(args);
         foreach (var variable in template.Variables)
         {
@@ -237,9 +245,9 @@ public sealed class DataSourceSql : IAsyncDisposable
                 && operation.User.IsAnonymous)
                 throw new DataSourceException($"The backing class's statement uses {variable}, which needs a signed-in account.");
             if (variable.Kind == BindVariableKind.Arg && !arguments.ContainsKey(variable.Name!))
-                throw new DataSourceException($"The backing class's statement uses {variable}, which the class did not pass.");
+                throw ContractError($"The backing class's statement uses {variable}, which the class did not pass.");
             if (variable.Kind == BindVariableKind.Field && plan.Field(variable.Name!) is null)
-                throw new DataSourceException($"The backing class's statement uses {variable}, which is not a field.");
+                throw ContractError($"The backing class's statement uses {variable}, which is not a field.");
         }
         var parameters = plan.Parameters();
         text = template.Render(parameters, variable => variable.Kind switch {

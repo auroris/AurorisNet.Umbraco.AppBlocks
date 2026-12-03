@@ -78,6 +78,7 @@ public sealed class AttachmentStoreTests
     public async Task Files_are_filed_renamed_removed_and_purged_per_owner_on_sql_server()
     {
         const string master = @"Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Connect Timeout=90;TrustServerCertificate=true";
+        SiteDiagnostics.SweepLocalDb();
         var database = "att_test_" + Guid.NewGuid().ToString("N")[..12];
         await using (var connection = new SqlConnection(master)) { await connection.OpenAsync(); await using var create = connection.CreateCommand(); create.CommandText = $"CREATE DATABASE [{database}]"; await create.ExecuteNonQueryAsync(); }
         try { await Exercise(master + $";Initial Catalog={database};Pooling=false", text => new SqlConnection(text)); }

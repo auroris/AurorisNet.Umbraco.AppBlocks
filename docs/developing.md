@@ -200,7 +200,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 1. Map the route beside the feature's other endpoints. For a form write, follow `FormEndpoints` for admission, antiforgery, definition version and master/detail checks. Send the operation through `FormSubmissionService` for validation, processors and persistence.
 2. Add the corresponding method to the feature client in `src/AppBlocks.Testing/`. Reuse its URL and request helpers so the path base, API root, cookies and tokens follow the same protocol. Document the method in the Testing README.
-3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. Add the new client call to `ClientEndpointCoverage` and run `AttachmentsHttpTests` to compare client verbs and paths with the mapped endpoints.
+3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. For forms, tabular and attachments endpoints only, add the new client call to `ClientEndpointCoverage` and run `AttachmentsHttpTests` to compare client verbs and paths with the mapped endpoints.
 4. If the browser calls the endpoint, update the corresponding module under `ApplicationBlocks/` and its browser fixture under `tests/ui/`. Check the rendered action and its backoffice preview. For new action labels, follow the definition and localisation steps above.
 
 ## Who owns the definitions
