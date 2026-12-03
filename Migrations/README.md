@@ -18,6 +18,6 @@ When a DBA manages the attachment tables by hand, apply the attachment SQL from 
 
 Each schema package embeds its own `usync-ledger.jsonl` from the selected installer. When adding a definition, append a JSON line with its uSync `Kind`, `Key`, `Alias` and `FirstRelease`. Keep entries for renamed or retired definitions. The ledger starts with the current release candidate.
 
-Run the AppBlocks database, definition-installation and content-step tests against both snapshots at 1.0.0. Set the MSBuild property `InstallSnapshot=1.0.0-Base` to build the baseline. Ordinary builds select Current.
+Run the AppBlocks database, definition-installation and content patcher tests against both snapshots at 1.0.0. Set the MSBuild property `InstallSnapshot=1.0.0-Base` to build the baseline. Ordinary builds select Current.
 
 Ship CMS content changes in the release’s uSync export and append new keys to the participant ledger. AppHost composes the exports for a fresh installation. Application database upgrades continue to use their transition folders.

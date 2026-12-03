@@ -2716,33 +2716,8 @@ AurorisNet.AppBlocks.Setup.BlockGridAllowances.HandleAsync(Umbraco.Cms.Infrastru
 AurorisNet.AppBlocks.Setup.ContentPatcher
 AurorisNet.AppBlocks.Setup.ContentPatcher.ContentPatcher(Umbraco.Cms.Core.Services.IContentService! contents) -> void
 AurorisNet.AppBlocks.Setup.ContentPatcher.Patch(Umbraco.Cms.Core.Models.IContent! content, string! property, System.Func<string?, string?>! change, string? culture = null, string? name = null) -> bool
-AurorisNet.AppBlocks.Setup.ContentStep
-AurorisNet.AppBlocks.Setup.ContentStep.<Clone>$() -> AurorisNet.AppBlocks.Setup.ContentStep!
-AurorisNet.AppBlocks.Setup.ContentStep.ContentStep(string! Name, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! Run) -> void
-AurorisNet.AppBlocks.Setup.ContentStep.Deconstruct(out string! Name, out System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! Run) -> void
-AurorisNet.AppBlocks.Setup.ContentStep.Equals(AurorisNet.AppBlocks.Setup.ContentStep? other) -> bool
-AurorisNet.AppBlocks.Setup.ContentStep.Name.get -> string!
-AurorisNet.AppBlocks.Setup.ContentStep.Name.init -> void
-AurorisNet.AppBlocks.Setup.ContentStep.Run.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>!
-AurorisNet.AppBlocks.Setup.ContentStep.Run.init -> void
 AurorisNet.AppBlocks.Setup.ContentStepException
 AurorisNet.AppBlocks.Setup.ContentStepException.ContentStepException(string! message, System.Exception? inner = null) -> void
-AurorisNet.AppBlocks.Setup.ContentStepException.SiteFromAnotherBuild.get -> bool
-AurorisNet.AppBlocks.Setup.ContentStepException.SiteFromAnotherBuild.init -> void
-AurorisNet.AppBlocks.Setup.ContentStepRunner
-AurorisNet.AppBlocks.Setup.ContentStepRunner.ContentStepRunner(Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.ContentStepRunner!>! logger) -> void
-AurorisNet.AppBlocks.Setup.ContentStepRunner.Position(string! plan) -> string?
-AurorisNet.AppBlocks.Setup.ContentStepRunner.Record(string! plan, string! position) -> void
-AurorisNet.AppBlocks.Setup.ContentStepRunner.RunAsync(string! plan, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! install, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.ContentStep!>! steps, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.ContentStepsResult!>!
-AurorisNet.AppBlocks.Setup.ContentStepsResult
-AurorisNet.AppBlocks.Setup.ContentStepsResult.<Clone>$() -> AurorisNet.AppBlocks.Setup.ContentStepsResult!
-AurorisNet.AppBlocks.Setup.ContentStepsResult.ContentStepsResult(bool Installed, System.Collections.Generic.IReadOnlyList<string!>! Ran) -> void
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Deconstruct(out bool Installed, out System.Collections.Generic.IReadOnlyList<string!>! Ran) -> void
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Equals(AurorisNet.AppBlocks.Setup.ContentStepsResult? other) -> bool
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Installed.get -> bool
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Installed.init -> void
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Ran.get -> System.Collections.Generic.IReadOnlyList<string!>!
-AurorisNet.AppBlocks.Setup.ContentStepsResult.Ran.init -> void
 AurorisNet.AppBlocks.Setup.DefinitionsPackage
 AurorisNet.AppBlocks.Setup.DefinitionsPackage.<Clone>$() -> AurorisNet.AppBlocks.Setup.DefinitionsPackage!
 AurorisNet.AppBlocks.Setup.DefinitionsPackage.Changed.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -3200,7 +3175,6 @@ const AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowsSourceAlias = "rowsSou
 const AurorisNet.AppBlocks.Schedules.ScheduleSettings.TextColorColumn = "textColor" -> string!
 const AurorisNet.AppBlocks.Schedules.ScheduleWindow.FromParameter = "from" -> string!
 const AurorisNet.AppBlocks.Schedules.ScheduleWindow.ToParameter = "to" -> string!
-const AurorisNet.AppBlocks.Setup.ContentStepRunner.KeyPrefix = "AppBlocks:ContentSteps:" -> string!
 const AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.KeyPrefix = "AppBlocks:OwnedNode:" -> string!
 const AurorisNet.AppBlocks.Setup.SchemaInstaller.RecordPrefix = "AppBlocks:Definition:" -> string!
 const AurorisNet.AppBlocks.Setup.SchemaInstaller.UninstalledKey = "AppBlocks.Definitions.Uninstalled" -> string!
@@ -3669,12 +3643,6 @@ override AurorisNet.AppBlocks.Schedules.ScheduleWindow.ToString() -> string!
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.GetHashCode() -> int
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.ToString() -> string!
-override AurorisNet.AppBlocks.Setup.ContentStep.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Setup.ContentStep.GetHashCode() -> int
-override AurorisNet.AppBlocks.Setup.ContentStep.ToString() -> string!
-override AurorisNet.AppBlocks.Setup.ContentStepsResult.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Setup.ContentStepsResult.GetHashCode() -> int
-override AurorisNet.AppBlocks.Setup.ContentStepsResult.ToString() -> string!
 override AurorisNet.AppBlocks.Setup.DefinitionsPackage.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Setup.DefinitionsPackage.GetHashCode() -> int
 override AurorisNet.AppBlocks.Setup.DefinitionsPackage.ToString() -> string!
@@ -4146,11 +4114,6 @@ static AurorisNet.AppBlocks.ServiceDecoration.Create(System.IServiceProvider! pr
 static AurorisNet.AppBlocks.ServiceDecoration.Decorate<T>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, T!, T!>! factory) -> void
 static AurorisNet.AppBlocks.Setup.BlockGridAllowance.operator !=(AurorisNet.AppBlocks.Setup.BlockGridAllowance? left, AurorisNet.AppBlocks.Setup.BlockGridAllowance? right) -> bool
 static AurorisNet.AppBlocks.Setup.BlockGridAllowance.operator ==(AurorisNet.AppBlocks.Setup.BlockGridAllowance? left, AurorisNet.AppBlocks.Setup.BlockGridAllowance? right) -> bool
-static AurorisNet.AppBlocks.Setup.ContentStep.operator !=(AurorisNet.AppBlocks.Setup.ContentStep? left, AurorisNet.AppBlocks.Setup.ContentStep? right) -> bool
-static AurorisNet.AppBlocks.Setup.ContentStep.operator ==(AurorisNet.AppBlocks.Setup.ContentStep? left, AurorisNet.AppBlocks.Setup.ContentStep? right) -> bool
-static AurorisNet.AppBlocks.Setup.ContentStepRunner.StoreKey(string! plan) -> string!
-static AurorisNet.AppBlocks.Setup.ContentStepsResult.operator !=(AurorisNet.AppBlocks.Setup.ContentStepsResult? left, AurorisNet.AppBlocks.Setup.ContentStepsResult? right) -> bool
-static AurorisNet.AppBlocks.Setup.ContentStepsResult.operator ==(AurorisNet.AppBlocks.Setup.ContentStepsResult? left, AurorisNet.AppBlocks.Setup.ContentStepsResult? right) -> bool
 static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator !=(AurorisNet.AppBlocks.Setup.DefinitionsPackage? left, AurorisNet.AppBlocks.Setup.DefinitionsPackage? right) -> bool
 static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator ==(AurorisNet.AppBlocks.Setup.DefinitionsPackage? left, AurorisNet.AppBlocks.Setup.DefinitionsPackage? right) -> bool
 static AurorisNet.AppBlocks.Setup.DefinitionsStatus.operator !=(AurorisNet.AppBlocks.Setup.DefinitionsStatus? left, AurorisNet.AppBlocks.Setup.DefinitionsStatus? right) -> bool
