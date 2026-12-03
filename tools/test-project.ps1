@@ -1,7 +1,10 @@
 param(
-    [Parameter(Mandatory)][ValidateSet("AppBlocks.Tests","AppBlocks.InteractiveReports.Tests","AppBlocks.Documents.Tests")] [string] $Project
+    [Parameter(Mandatory)][string] $Project,
+    [string] $FilterClass
 )
 
-$module = "tests/$Project/bin/Release/net10.0/$Project.dll"
-dotnet test --test-modules $module --minimum-expected-tests 1 --fail-skips on --report-xunit-junit --results-directory "artifacts/test-results/$Project"
+$file = Get-Item -LiteralPath $Project -ErrorAction Stop
+$bin = Join-Path $file.DirectoryName "bin/Release/net10.0"
+$options = if ($FilterClass) { '--filter-class', $FilterClass } else { @() }
+dotnet test --root-directory $bin --test-modules "$($file.BaseName).dll" --minimum-expected-tests 1 --fail-skips on --report-xunit-junit --results-directory "artifacts/test-results/$($file.BaseName)" @options
 exit $LASTEXITCODE

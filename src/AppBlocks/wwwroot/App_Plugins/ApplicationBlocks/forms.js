@@ -2,9 +2,8 @@ import { ApiError, errorText, request } from "./data-api.js";
 import { t } from "./runtime-text.js";
 import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, plain, recordAddress, buildMailto, retiredOption, otherControls } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
-import { mountAntiSpam } from "./anti-spam.js";
 import { mountShuttle, mountColor } from "./field-controls.js";
-import { detailsFor, attachmentsFor, setSubmissionKey } from "./form-coordination.js";
+import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
 
 export function mountForm(form, panel) {
     const fields = [...form.querySelectorAll("[data-field]")];
@@ -42,7 +41,7 @@ export function mountForm(form, panel) {
             if (href) link.setAttribute("href", href); else link.removeAttribute("href");
         }
     }
-    const antiSpam = [...form.querySelectorAll("[data-app-antispam]")].map(root => mountAntiSpam(root, form));
+    const parts = formPartsFor(form);
     // A hidden field has no message element of its own.
     const errorOf = field => form.querySelector(`#${CSS.escape(field.id)}-error`);
     const requestUrl = (key = null) => endpointUrl(form.dataset.api, key ? [key] : [], {}, form.dataset.panelQuery);
@@ -168,8 +167,8 @@ export function mountForm(form, panel) {
         if (panel) form.setAttribute("aria-busy", "true");
         for (const block of attachments) block.saving(true);
         // Deleting needs no check. A service that shows no widget hands over its token only now.
-        if (!remove) for (const widget of antiSpam) {
-            const problem = await widget.prepare();
+        if (!remove) {
+            const problem = await parts.prepare();
             if (problem) { showErrors({ "": [problem] }); busy = false; form.removeAttribute("aria-busy"); for (const block of attachments) block.saving(false); return; }
         }
         // Read before the form is disabled below, which would take every control with it.
@@ -216,7 +215,7 @@ export function mountForm(form, panel) {
             busy = false; form.removeAttribute("aria-busy"); body.disabled = false;
             for (const block of attachments) block.saving(false);
             // Whatever the answer was, the server has seen this token and it will not work again.
-            if (!remove) for (const widget of antiSpam) widget.reset();
+            if (!remove) parts.reset();
         }
     }
     // A refused save. Some refusals have no body, such as an expired antiforgery token.
@@ -262,7 +261,7 @@ export function mountForm(form, panel) {
     form.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => submit(true)));
     load();
     return () => {
-        for (const widget of antiSpam) widget.dispose();
+        parts.dispose();
         for (const widget of choiceControls.values()) widget.dispose?.();
     };
 }

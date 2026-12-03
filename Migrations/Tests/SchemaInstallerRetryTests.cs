@@ -172,13 +172,11 @@ public sealed class SchemaInstallerRetryTests
         Assert.Contains(types.Get(DataSourceSchema.RootAlias)!.AllowedContentTypes!, child => child.Alias == DataSourceSchema.SqlAlias);
     }
 
-    /// <summary>What was installed takes real use: a member lists a form's files and lines through their endpoints.</summary>
+    /// <summary>A member can use the installed form's Tabular endpoint after installation recovers.</summary>
     private static async Task AssertBlocksWorkAsync(BlockSite site)
     {
         var member = site.CreateMember("retry-" + Guid.NewGuid().ToString("N")[..8], Guid.NewGuid().ToString("N") + "@example.invalid", "Retry member");
         using var client = await site.SignInMemberAsync(member);
-        var files = await site.Attachments(client, BlockSite.FormPageKey, site.AttachmentsBlock).ListAsync("id=4");
-        Assert.True(files.IsSuccess, files.Problem);
         var lines = await site.Tabular(client, BlockSite.FormPageKey, BlockPages.LinesBlock).ListAsync("id=4");
         Assert.True(lines.IsSuccess, lines.Problem);
         Assert.Equal(2, lines.Rows.Count);

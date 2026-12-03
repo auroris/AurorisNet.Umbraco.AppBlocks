@@ -1,0 +1,23 @@
+{
+  "scheduleSignIn": "Ouvrez une session pour voir l’horaire.",
+  "scheduleCaption": "Horaire",
+  "scheduleNavigation": "Période de l’horaire",
+  "scheduleEarlier": "Plus tôt",
+  "scheduleToday": "Aujourd’hui",
+  "scheduleLater": "Plus tard",
+  "scheduleJumpTo": "Aller à",
+  "scheduleMonths": "Mois",
+  "scheduleQuarters": "Trimestres",
+  "scheduleQuarter": "T{0} {1}",
+  "scheduleWindow": "Du {0} au {1}",
+  "scheduleBarRange": "Du {0} au {1}",
+  "scheduleBarOnward": "À partir du {0}",
+  "scheduleOpenLink": "Ouvrir le lien",
+  "scheduleClose": "Fermer",
+  "scheduleLegend": "Légende",
+  "scheduleNoRows": "L’horaire n’a aucune rangée à afficher.",
+  "scheduleNoRowsWithBars": "Aucune rangée n’a de barre entre le {0} et le {1}.",
+  "scheduleNoBars": "Aucune barre entre le {0} et le {1}.",
+  "scheduleOneRowHidden": "Une rangée sans barre dans cette période n’est pas affichée.",
+  "scheduleRowsHidden": "{0} rangées sans barre dans cette période ne sont pas affichées."
+}

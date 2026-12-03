@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.DataSources</PackageId>
+    <Title>AppBlocks Data Sources</Title>
+    <Description>Data-source reads, writes and runtime policies. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
+    <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
+    <ProjectReference Include="../AppBlocks.Databases/AppBlocks.Databases.csproj" />
+    <ProjectReference Include="../AppBlocks.Identity/AppBlocks.Identity.csproj" />
+    <ProjectReference Include="../AppBlocks.Sql/AppBlocks.Sql.csproj" />
+    <InternalsVisibleTo Include="AppBlocks.DataSources.Tests" />
+    <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+  </ItemGroup>
+</Project>

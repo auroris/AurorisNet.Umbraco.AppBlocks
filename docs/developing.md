@@ -7,42 +7,39 @@ How to build and test the packages in this repository, run the demo site, and ch
 Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
 
 ```powershell
-dotnet build AppBlocks.slnx
-dotnet test --no-build --project tests/AppBlocks.Tests
-dotnet test --no-build --project tests/AppBlocks.InteractiveReports.Tests
-dotnet test --no-build --project tests/AppBlocks.Documents.Tests
-dotnet pack src/AppBlocks -c Release -o artifacts/packages
-dotnet pack src/AppBlocks.InteractiveReports -c Release -o artifacts/packages
-dotnet pack src/AppBlocks.Documents -c Release -o artifacts/packages
-dotnet pack src/AppBlocks.Testing -c Release -o artifacts/packages
+$dotnet = "../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1"
+& $dotnet build AppBlocks.slnx
+./tests/test-changed.ps1 -Base origin/main -List
+./tests/test-changed.ps1 -Base origin/main -Site
+Get-ChildItem src/*/*.csproj, plugins/*/src/*.csproj | ForEach-Object { & $dotnet pack $_.FullName -c Release -o artifacts/packages }
 ```
 
-The three test projects and the [clean-install test](#clean-install-test) are the full test run. The workflows on GitHub run the three test projects on one Umbraco release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
+Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. Releases exercise every suite. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
 
 ## Run part of a suite
 
 Build the solution once after editing, then use Microsoft.Testing.Platform from the repository root. Building just `tests/AppBlocks.Tests` also builds its dependencies for core-only work.
 
 ```powershell
-dotnet test --no-build --project tests/AppBlocks.Tests --list-tests
-dotnet test --no-build --project tests/AppBlocks.Tests --filter-class AurorisNet.AppBlocks.Tests.SchemaCheckTests
-dotnet test --no-build --project tests/AppBlocks.Tests --filter-method AurorisNet.AppBlocks.Tests.SchemaCheckTests.Base_and_current_match_for_the_first_release
-dotnet test --no-build --project tests/AppBlocks.Tests --filter-not-trait Category=Site
-dotnet test --no-build --project tests/AppBlocks.Tests --filter-trait Category=Site
+& $dotnet test --no-build --project tests/AppBlocks.Tests --list-tests
+& $dotnet test --no-build --project tests/AppBlocks.Tests --filter-class AurorisNet.AppBlocks.Tests.SchemaCheckTests
+& $dotnet test --no-build --project tests/AppBlocks.Release.Tests --filter-method AurorisNet.AppBlocks.Tests.ReleaseSchemaTests.Base_and_current_match_for_the_first_release
+& $dotnet test --no-build --project tests/AppBlocks.Tests --filter-not-trait Category=Site
+& $dotnet test --no-build --project tests/AppBlocks.Tests --filter-trait Category=Site
 ```
 
 Pass fully qualified names after `--filter-class` or `--filter-method`. Use `--list-tests` to see the available names. An empty selection returns a failure.
 
-Each of the three test projects accepts the same switches. Use `--explicit only --filter-class <full-class-name>` for an explicit scenario with its prerequisites in place. The [live database tests](#live-database-tests) give examples. LocalDB tests skip when SQL Server Express LocalDB is unavailable.
+Each .NET test project accepts the same switches. Use `--explicit only --filter-class <full-class-name>` for an explicit scenario with its prerequisites in place. The [live database tests](#live-database-tests) give examples. LocalDB tests skip when SQL Server Express LocalDB is unavailable.
 
 ### Test sites
 
 | Fixture | Project | Use it for |
 | --- | --- | --- |
-| `BlockSite` | AppBlocks.Tests | Core blocks, forms, real page rendering and HTTP writes. `BootAsync` accepts service overrides or an existing site directory for restart tests. |
-| `AntiSpamSite` | AppBlocks.Tests | Forms with Anti-spam blocks, recorded submissions and stand-in verification services. |
-| `PublicSite` | AppBlocks.InteractiveReports.Tests | Report blocks and forms on public or protected pages, including sites mounted under a virtual path. |
-| `SetupSite` | AppBlocks.InteractiveReports.Tests | Database setup, grants and feature behavior with a restricted SQL Server account. |
+| `BlockSite` | AppBlocks.TestSupport | Core blocks, forms, real page rendering and HTTP writes. `BootAsync` accepts service overrides or an existing site directory for restart tests. |
+| `AntiSpamSite` | AppBlocks.AntiSpam.Tests | Forms with Anti-spam blocks, recorded submissions and stand-in verification services. |
+| `PublicSite` | AppBlocks.Site.Tests | Report blocks and forms on public or protected pages, including sites mounted under a virtual path. |
+| `SetupSite` | AppBlocks.Site.Tests | Database setup, grants and feature behavior with a restricted SQL Server account. |
 
 The authoring HTTP, standalone Documents and installer wizard tests also boot sites inline. Put a new in-process site class in `[Collection("Standalone Umbraco")]` so xUnit serializes it and supplies the `Category=Site` trait. The wizard specifically exercises a site without a database. For an unattended SQLite install, obtain the connection string from `UmbracoTestSupport.SqliteConnectionString` before boot.
 
@@ -62,7 +59,7 @@ The ordinary test run uses SQLite and SQL Server LocalDB and contacts no remote 
 
 ```powershell
 $env:APPBLOCKS_SQLSERVER_CONNECTION = "Server=HOST,1433;Database=TEST_DATABASE;User ID=TEST_USER;Password=TEST_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
-dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.SqlServerLiveTests
+& $dotnet test --project tests/AppBlocks.DataSources.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.SqlServerLiveTests
 ```
 
 `TrustServerCertificate=True` suits a test server with a self-signed certificate. The tests refuse to run when one of their object names already exists, and they drop their own objects afterwards.
@@ -71,7 +68,7 @@ dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class Auror
 
 ```powershell
 $env:APPBLOCKS_ORACLE_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Data Source=HOST:1521/SERVICE_NAME;"
-dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleLiveTests
+& $dotnet test --project tests/AppBlocks.DataSources.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleLiveTests
 ```
 
 The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Oracle.ManagedDataAccess.Core` driver the test project references. They create uniquely named tables, views and sequences and drop them afterwards.
@@ -80,12 +77,19 @@ The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Orac
 
 ```powershell
 $env:APPBLOCKS_ORACLE_ATTACHMENTS_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Data Source=HOST:1521/SERVICE_NAME;"
-dotnet test --project tests/AppBlocks.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleAttachmentLiveTests
+& $dotnet test --project plugins/Attachments/tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleAttachmentLiveTests
+```
+
+**PostgreSQL attachment storage.** Supply a disposable database and an account with permission to create a schema. The test creates its own schema, exercises storage and concurrent quota checks, and drops the schema afterwards.
+
+```powershell
+$env:APPBLOCKS_POSTGRES_ATTACHMENTS_CONNECTION = "Host=HOST;Database=TEST_DATABASE;Username=TEST_USER;Password=TEST_PASSWORD"
+& $dotnet test --project plugins/Attachments/tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.PostgresAttachmentLiveTests
 ```
 
 ## Browser tests
 
-The tests in `tests/ui` drive the backoffice screens and browser runtime with Playwright. Build `tests/AppBlocks.Tests` first. Restore supplies Umbraco's static assets, and the build supplies the executable for host-backed tests. `UMBRACO_ASSETS` can point to another Umbraco static web assets directory containing `umbraco/backoffice`. `APPBLOCKS_BUILD_CONFIGURATION` selects the host's build configuration and defaults to `Debug`.
+The tests in `tests/ui` and `plugins/*/tests/ui` drive the backoffice screens and browser runtime with Playwright. Build the solution first. Restore supplies Umbraco's static assets, and the build supplies the executable for host-backed tests. `UMBRACO_ASSETS` can point to another Umbraco static web assets directory containing `umbraco/backoffice`. `APPBLOCKS_BUILD_CONFIGURATION` selects the host's build configuration and defaults to `Debug`.
 
 ```powershell
 npm ci
@@ -104,7 +108,7 @@ npm ci
 pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 ```
 
-The script packs the three AppBlocks runtime packages. Interactive Reports and the Pressroom client restore from NuGet.
+The script packs all core layers and plugins. Interactive Reports and the Pressroom client restore from NuGet.
 
 ## The demo site
 
@@ -112,7 +116,7 @@ The script packs the three AppBlocks runtime packages. Interactive Reports and t
 dotnet run --project samples/AppBlocks.Demo --urls http://localhost:5079
 ```
 
-The demo references the reports companion, which brings in AppBlocks. It also references `Umbraco.Cms.DevelopmentMode.Backoffice`, so in the ASP.NET Core `Development` environment **Settings → AppBlocks → C# code** edits and compiles its `AppBlocks/Code` folder, which git ignores. Remove that package reference to see [C# code](csharp-editor.md) read-only.
+The demo references InteractiveReports and Code. Both bring in AppBlocks. It also references `Umbraco.Cms.DevelopmentMode.Backoffice`, so in the ASP.NET Core `Development` environment **Settings → AppBlocks → C# code** edits and compiles its `AppBlocks/Code` folder, which git ignores. Remove that package reference to see [C# code](../plugins/Code/src/README.md) read-only.
 
 The demo can seed sample content: a task table, and an article page with a Block List and a Block Grid. The seed is website code in the demo, outside the packages. Turn it on with `AppBlocksDemo:SeedContent` in the demo's `appsettings.Development.local.json`, which git ignores and publishing leaves out. Use it on a local SQLite installation only.
 
@@ -120,7 +124,7 @@ The demo can seed sample content: a task table, and an article page with a Block
 
 ```powershell
 $env:APPBLOCKS_DEMO_SETTINGS = "$PWD/samples/AppBlocks.Demo/appsettings.Development.local.json"
-dotnet test --project tests/AppBlocks.InteractiveReports.Tests --explicit only --filter-class AurorisNet.AppBlocks.InteractiveReports.Tests.DemoHttpTests
+& $dotnet test --project plugins/InteractiveReports/tests --explicit only --filter-class AurorisNet.AppBlocks.InteractiveReports.Tests.DemoHttpTests
 ```
 
 ## The Testing package
@@ -142,13 +146,13 @@ The searchable select uses Tom Select's browser module and stylesheet. To refres
 
 ## Uppy assets
 
-The attachment uploader is a bundle of Uppy's Core, Dashboard and XHR Upload. Its pinned dependencies and bundler are in `tools/uppy`. After updating them, run `npm ci` and `npm run build` there. Commit the lockfile and the generated `uppy.js`, `uppy.css` and `uppy-LICENSE.txt` under `src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks`.
+The attachment uploader is a bundle of Uppy's Core, Dashboard and XHR Upload. Its pinned dependencies and bundler are in `plugins/Attachments/tools/uppy`. After updating them, run `npm ci` and `npm run build` there. Commit the lockfile and the generated `uppy.js`, `uppy.css` and `uppy-LICENSE.txt` under `plugins/Attachments/src/wwwroot/App_Plugins/ApplicationBlocks`.
 
 .NET builds and sites use the committed files, so they need neither Node.js nor a CDN. The browser loads the bundle when someone opens **Upload**.
 
 ## Code organization
 
-The core package and each companion own their code and assets. The Interactive Reports engine is a dependency, and its AppBlocks integration is in `src/AppBlocks.InteractiveReports`.
+The core composes ten supporting assemblies. Each layer references the lower layers it uses. Each plugin references the core and registers its own Umbraco composer, controllers, definitions and assets.
 
 - C# is grouped by feature, controllers included. `Management` holds the settings controller that spans features. Form inventory and sample generation are in `Forms/Authoring`, and backing-class generation is in `Code/Generation`.
 - `FormEndpoints` handles HTTP admission, antiforgery and serialization. `FormSubmissionService` validates and saves a record and its detail rows, and uses `TabularOperations` for row validation. `FormRequestValues` parses the bounded request values.
@@ -160,11 +164,16 @@ The core package and each companion own their code and assets. The Interactive R
 
 | Source | Built into | Contents |
 | --- | --- | --- |
-| `Migrations/Runtime/` | AppBlocks | Definition and owned-node installers, content steps, release SQL and the Definitions controller |
-| `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, installer SQL and snapshot-specific C# |
-| `Migrations/Testing/` | AppBlocks.Testing | Schema, content and release checks and listings |
-| `Migrations/Tests/` | AppBlocks.Tests | Installer, release and schema-check tests |
-| `tests/AppBlocks.Tests/` | Core and reports tests | The reports project links `BlockPages.cs`, `LocalDbFactAttribute.cs` and `RestrictedSqlServer.cs` |
+| `src/AppBlocks.Abstractions` | Abstractions | Shared block, form resource, document and localisation contracts |
+| `src/AppBlocks.Databases`, `src/AppBlocks.Identity`, `src/AppBlocks.Definitions` | Infrastructure | Connection registration, Umbraco accounts and installation services |
+| `src/AppBlocks.Sql`, `src/AppBlocks.DataSources`, `src/AppBlocks.DataSources.Published` | Data access | SQL planning, execution and published data source discovery |
+| `src/AppBlocks.Blocks`, `src/AppBlocks.Forms`, `src/AppBlocks.Api` | Page features | Block conditions, form binding and tabular editing, HTTP endpoints |
+| `src/AppBlocks` | AppBlocks | Composition, shared views, runtime and settings schema |
+| `plugins/<Name>/src` and `plugins/<Name>/tests` | Feature package and tests | Plugin composer, feature implementation, public assets and browser tests |
+| `Migrations/Runtime/` | Databases, Definitions and Published | Release SQL, definition installers and owned-node factories |
+| `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, SQL and installation ledgers |
+| `tests/AppBlocks.TestSupport` | Test fixtures | Shared Umbraco site and connection helpers |
+| `tests/AppBlocks.Site.Tests` and `tests/AppBlocks.Release.Tests` | Integration checks | Composed-site behavior and migration history |
 | `docs/business-rules.md` | AppBlocks | Embedded guide for the backoffice Business rules tab. `AntiSpamTests` also reads its examples. |
 
 The backoffice Settings views and common management API client live in `wwwroot/App_Plugins/AppBlocks/`. Editors for data source and API nodes live in `DataSourceAuthoring/`. `ApplicationBlocks/` holds public runtime scripts, block pickers, previews and vendored assets. The reports project contributes modules to that same URL.
@@ -222,7 +231,7 @@ Set `AppBlocks:Definitions:UpdateAtStartup` on a site where the application owns
 
 A site installed before the installer kept records has none. Startup counts those definitions and logs the count. Reinstall records them, and so does the first start with `UpdateAtStartup`, which resets each of them once.
 
-`SchemaInstaller.UpdateAsync` does the same from code, for a host that installs definitions at a point of its own choosing.
+`SchemaInstaller.UpdateAsync` does the same from code, for a host that installs definitions at a point of its own choosing. When the installer creates or resets a Block Grid or Block List, it reapplies that data type’s registered blocks in the same transaction.
 
 **A definition the site keeps its own version of.** A host that imports its own version of a package's definition, such as the Forms container grid with the site's allowed blocks, registers the definition's key:
 
@@ -251,17 +260,30 @@ A site that imports definitions before AppBlocks starts can call `SchemaInstalle
 
 ## Browser code
 
-The editor uses the three project web roots in `jsconfig.json` to resolve imports across packages. Umbraco supplies the backoffice modules at runtime.
+The editor uses the core and plugin web roots in `jsconfig.json` to resolve imports across packages. Umbraco supplies the backoffice modules at runtime.
 
 | App_Plugins folder | Where the modules run |
 | --- | --- |
 | `AppBlocks` | Core backoffice settings and Management API helpers. |
-| `ApplicationBlocks` | Public block runtime and shared backoffice editors. The reports companion contributes modules under the same folder. Public entry points import browser-safe modules. |
-| `DataSourceAuthoring`, `AppBlocks.InteractiveReports`, `AppBlocks.Documents` | Feature-specific backoffice editors and previews. These may import the shared backoffice modules. |
+| `ApplicationBlocks` | Public block runtime and shared backoffice editors. The plugins contribute modules under the same folder. Public entry points import browser-safe modules. |
+| `DataSourceAuthoring`, `AppBlocks.<Name>` | Feature-specific backoffice editors and previews. These may import the shared backoffice modules. |
 
 From the AppBlocks root, run `dotnet build AppBlocks.slnx` to generate the Umbraco manifest schema, then `npm ci` and `npm test` to run the Node tests.
 
 ## Public contracts
+
+The SQL layer owns the plan and parameter types shared by the runtime, published data sources and the API. The runtime exposes its inspected plan, expiry and schema revision so these consumers execute the same plan they validated. Published data sources expose the version and plan used by API reads, and the first form-definition failure used by Forms. `DataSourceQueries.QueryOrderedAsync` applies the endpoint’s ordering and row limit while preserving data-source access checks. The unordered `QueryAsync` keeps its existing signature.
+
+Forms uses the Blocks layer’s tree traversal, condition classification and read-only checks for both rendering and validation. AccountPickers uses path authorization and form access before doing an account lookup. Schedules reuses the block link-template parser. Attachments uses the database layer’s script and schema-history services. Its pending upload check reads `FormDefinition.IsSubmissionGuarded`, which asks the installed submission gates about the caller’s visible form. Code uses the data-source runtime’s connection, dialect and policy interfaces. The reports plugin uses `BlockValueSets` to compare the drafted and published values of report blocks.
+
+| Providing layer | Members used across the boundary | Consumer |
+| --- | --- | --- |
+| Databases | `ConnectionRegistry.AddApplicationConnectionFactory`, `DatabaseProviderError.Describe`, `ApplicationDatabase.SchemaRevision` | Core service registration, health diagnostics and data-source plan invalidation |
+| Identity | `MemberAccountTicket.Configure`, `AppBlocksAuthorization.Add`, `MapAntiforgeryToken` | Core cookie, authorization and endpoint setup |
+| Sql | `ReadAccess`, `ValidateAccess`, `Unquote`, Oracle’s `WithReturning` | Definition validation and data-source execution |
+| DataSources and Published | `Plan`, `PlanEntry`, `Inspect`, `Now`, `ChoiceValue`, `PlanOf`, `SourceVersion`, `FirstFormFailure` | Published-source preview, list lookups, API reads and form diagnostics |
+| Blocks | `Children`, `PathTo`, `ConditionAlias`, `ConstantResult`, `VariesByRequest`, `ReadOnlyOnPathAsync`, `IsComparison`, `Compare`, `BlockTypeAliasesManifest` | Form visibility, validation, page rendering and backoffice composition |
+| Forms and Api | `ReadOnlyFields`, `AddApplicationForms`, `AddTabular`, `MapApplicationForms`, `MapTabular`, `AddApiEndpoints`, `MapApiEndpoints` | Core Razor views and startup |
 
 Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note under `Unreleased` in [the changelog](../CHANGELOG.md).
 

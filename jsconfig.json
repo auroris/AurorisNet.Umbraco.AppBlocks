@@ -13,13 +13,20 @@
     ],
     "rootDirs": [
       "src/AppBlocks/wwwroot",
-      "src/AppBlocks.InteractiveReports/wwwroot",
-      "src/AppBlocks.Documents/wwwroot"
+      "plugins/AccountPickers/src/wwwroot",
+      "plugins/AntiSpam/src/wwwroot",
+      "plugins/Attachments/src/wwwroot",
+      "plugins/Code/src/wwwroot",
+      "plugins/Documents/src/wwwroot",
+      "plugins/InteractiveReports/src/wwwroot",
+      "plugins/Schedules/src/wwwroot"
     ]
   },
   "include": [
     "src/*/wwwroot/App_Plugins/**/*.js",
-    "tests/**/*.mjs"
+    "tests/**/*.mjs",
+    "plugins/*/src/wwwroot/App_Plugins/**/*.js",
+    "plugins/*/tests/**/*.mjs"
   ],
   "exclude": [
     "**/uppy.js",

@@ -1,9 +1,10 @@
 import { html } from "@umbraco-cms/backoffice/external/lit";
+import { umbExtensionsRegistry } from "@umbraco-cms/backoffice/extension-registry";
 import { backofficePath, download } from "../api.js";
 
 export function renderForms(dashboard) {
         if (dashboard.sample) return html`<uui-box class="panel" aria-label="Sample C#"><div class="toolbar"><div><p class="eyebrow">Sample code</p><h2>${dashboard.selectedForm?.name}</h2></div><button @click=${() => dashboard.sample = undefined}>Back to forms</button></div>
-            <p>A SQLite example using this form’s writable fields. It includes a sample table, a parameterized read and a save that compares a checksum of the row's values to refuse a stale change. AppBlocks does not execute this code. To have a working form class written for one of your own tables, use the wizard in <a href=${`${backofficePath}/section/settings/workspace/appblocks-code`}>Settings → AppBlocks → C# code</a>, on a development site.</p>
+            <p>A SQLite example using this form’s writable fields. It includes a sample table, a parameterized read and a save that compares a checksum of the row's values to refuse a stale change. AppBlocks does not execute this code.${umbExtensionsRegistry.isRegistered("AppBlocks.Code.Workspace") ? html` To have a working form class written for one of your own tables, use the wizard in <a href=${`${backofficePath}/section/settings/workspace/appblocks-code`}>Settings → AppBlocks → C# code</a>, on a development site.` : ""}</p>
             <div class="actions"><button class="primary" @click=${() => download(dashboard.sample, "SampleFormRepository.cs")}>Download sample C#</button><a href=${dashboard.viewUrl("business-rules")}>Read business rules</a></div><pre tabindex="0"><code>${dashboard.sample}</code></pre></uui-box>`;
         const found = dashboard.forms.filter(f => `${f.name} ${f.pageName} ${f.resource}`.toLowerCase().includes(dashboard.search.toLowerCase()));
         return html`<uui-box class="panel"><div class="toolbar"><div><h2>Forms on this site</h2><p>Saved forms, including drafts and language variants.</p></div><input class="search" type="search" aria-label="Find a form" placeholder="Find a form…" .value=${dashboard.search} @input=${event => dashboard.search = event.target.value}></div>

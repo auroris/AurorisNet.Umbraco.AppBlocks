@@ -68,21 +68,6 @@ public sealed class DefinitionsTests
     }
 
     [Fact]
-    public async Task Umbraco_discovers_the_AppBlocks_health_check_and_inspects_the_installed_site()
-    {
-        await using var site = await BlockSite.StartAsync();
-        using var scope = site.CreateScope();
-        var checks = scope.ServiceProvider.GetRequiredService<HealthCheckCollection>();
-        var check = Assert.Single(checks.OfType<AppBlocksHealthCheck>());
-        var statuses = (await check.GetStatusAsync()).ToArray();
-        foreach (var section in new[] { "Connections", "Definitions", "Published data sources", "Anti-spam", "C# code" })
-        {
-            var status = Assert.Single(statuses, item => item.Message?.StartsWith(section + ":") == true);
-            Assert.NotEqual(StatusResultType.Error, status.ResultType);
-        }
-    }
-
-    [Fact]
     public async Task DI_BlockGridAllowance_wires_settings_columnSpans_BlockList_and_publishes_AppBlocksReadyNotification_once()
     {
         var readyCount = 0;
@@ -459,8 +444,7 @@ public sealed class DefinitionsTests
         var changed = (await dataTypes.GetAsync(grid.Key))!;
         changed.ConfigurationData = editor.GetConfigurationEditor().FromDatabase(configuration.ToJsonString(), serializer);
         Assert.True((await dataTypes.UpdateAsync(changed, Constants.Security.SuperUserKey)).Success);
-        await ActivatorUtilities.CreateInstance<BlockGridAllowances>(services).ApplyAsync(
-            services.GetRequiredService<AurorisNet.AppBlocks.AppBlocksBuilder>().BlockGridAllowances, default);
+        await ActivatorUtilities.CreateInstance<BlockGridAllowances>(services).ApplyAsync(default);
         Assert.Equal("Site's own label", Assert.Single(Blocks(notice.Key))["label"]!.GetValue<string>());
         Assert.Single(Blocks(banner.Key));
         Assert.Equal(3, Configuration()["blocks"]!.AsArray().Count);
@@ -474,7 +458,6 @@ public sealed class DefinitionsTests
         var ungrouped = await Element("siteUngrouped");
         var missingGrid = Guid.NewGuid();
         var builder = services.GetRequiredService<AppBlocksBuilder>();
-        var start = builder.BlockGridAllowances.Count;
         builder.AllowInBlockGrid(grid.Key, ungrouped.Alias, "Absent group", settingsElementTypeAlias: settings.Alias)
             .AllowInBlockGrid(grid.Key, notice.Alias, "Absent group", settingsElementTypeAlias: settings.Alias)
             .AllowInBlockGrid(grid.Key, banner.Alias)
@@ -482,15 +465,17 @@ public sealed class DefinitionsTests
             .AllowInBlockGrid(grid.Key, section.Alias, settingsElementTypeAlias: "missingSettings")
             .AllowInBlockGrid(missingGrid, notice.Alias).AllowInBlockGrid(missingGrid, banner.Alias)
             .AllowInBlockGrid("Missing by name", notice.Alias);
-        var registrations = builder.BlockGridAllowances.Skip(start).ToArray();
         var log = new CapturedLog();
         using var loggers = LoggerFactory.Create(logging => logging.AddProvider(log));
         var allowances = ActivatorUtilities.CreateInstance<BlockGridAllowances>(services, loggers.CreateLogger<BlockGridAllowances>());
-        await allowances.ApplyAsync(registrations, default);
+        await allowances.ApplyAsync(default);
         Assert.DoesNotContain(log.Entries, entry => entry.Level == LogLevel.Warning);
-        await allowances.ApplyAsync(registrations, default, reportMissing: true);
+        await allowances.HandleAsync((Umbraco.Cms.Core.Notifications.UmbracoApplicationStartedNotification)null!, default);
         var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message).ToArray();
-        Assert.Equal(7, warnings.Length);
+        Assert.Equal(10, warnings.Length);
+        // The two earlier name-based registrations for Site grid no longer match after its rename.
+        Assert.Equal(2, warnings.Count(message => message.Contains("named Site grid")));
+        Assert.Single(warnings, message => message.Contains("named No such grid"));
         Assert.Equal(2, warnings.Count(message => message.Contains($"with key {missingGrid}")));
         Assert.Single(warnings, message => message.Contains("named Missing by name"));
         Assert.Single(warnings, message => message.Contains("missingElement"));

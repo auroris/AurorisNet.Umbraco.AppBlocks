@@ -52,7 +52,7 @@ The screen shows the script and offers it as a download. Run it as an account th
 
 File uploads run on SQLite, SQL Server, PostgreSQL and Oracle 12c or later. On a connection in Oracle 11.2 mode, the Attachments block shows the same notice and nothing is created: select a separate store with `Attachments:Connection`.
 
-**The PostgreSQL and Oracle scripts have not been run against a live server**, as [Connections](connections.md#the-upload-store) notes.
+The PostgreSQL attachment test installs the upload tables in a private schema. Oracle upload storage still needs live verification. See [Live database tests](developing.md#live-database-tests).
 
 ## The APP_SCHEMA table
 

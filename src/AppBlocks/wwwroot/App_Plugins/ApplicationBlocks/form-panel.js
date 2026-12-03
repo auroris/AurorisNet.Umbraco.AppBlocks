@@ -2,6 +2,64 @@ import { mountForm } from "./forms.js";
 import { attachmentsFor } from "./form-coordination.js";
 import { t } from "./runtime-text.js";
 
+// Panels detach their original forms, including script elements, after deferred scripts have run.
+const initialScripts = new Set([...document.scripts].filter(script => script.src).map(script => script.src));
+const runtimeUrl = new URL("./runtime.js", import.meta.url).href;
+const nonce = [...document.scripts].find(script => script.src.split(/[?#]/, 1)[0] === runtimeUrl)?.nonce;
+const loading = new Map();
+
+function addAsset(element, url, before = null) {
+    if (loading.has(url)) return loading.get(url);
+    if (nonce) element.nonce = nonce;
+    const loaded = new Promise((resolve, reject) => {
+        element.addEventListener("load", resolve, { once: true });
+        element.addEventListener("error", () => {
+            loading.delete(url);
+            element.remove();
+            reject(new Error("Could not load a form panel asset."));
+        }, { once: true });
+    });
+    loading.set(url, loaded);
+    document.head.insertBefore(element, before);
+    return loaded;
+}
+
+async function loadPanelAssets(response) {
+    // The same-origin render declares external URLs in a response header. Never execute scripts found in the fetched HTML.
+    const header = response.headers.get("X-AppBlocks-Panel-Assets");
+    if (!header) return;
+    const { stylesheets, modules, scripts } = JSON.parse(header);
+    const urlOf = value => new URL(value, response.url).href;
+    const sheets = stylesheets.map(urlOf);
+    const existing = [...document.head.querySelectorAll('link[rel~="stylesheet"]')];
+    // Keep the server's order, including vendor sheets before runtime.css and inline site styles after it.
+    let before = existing.filter(link => sheets.includes(link.href)).at(-1)?.nextSibling ?? null;
+    const ready = [];
+    for (const url of sheets.reverse()) {
+        let link = existing.find(link => link.href === url);
+        if (!link) {
+            link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = url;
+            ready.push(addAsset(link, url, before));
+        } else if (loading.has(url)) ready.push(loading.get(url));
+        before = link;
+    }
+    for (const [type, sources] of [["module", modules], ["text/javascript", scripts]]) {
+        for (const url of sources.map(urlOf)) {
+            if (initialScripts.has(url)) continue;
+            const script = document.createElement("script");
+            script.type = type;
+            script.src = url;
+            const loaded = addAsset(script, url);
+            // Provider widgets handle their own asynchronous loading, timeout and visitor feedback.
+            if (type === "module") ready.push(loaded);
+            else loaded.catch(() => {});
+        }
+    }
+    await Promise.all(ready);
+}
+
 export function mountFormPanel(dialog, mountChildren) {
     const original = dialog.querySelector("form");
     original.remove();
@@ -9,6 +67,8 @@ export function mountFormPanel(dialog, mountChildren) {
     let session, form, dispose, refresh;
 
     async function open(url, afterSave) {
+        // close() hides the dialog immediately but queues its close event. Finish that session before reopening.
+        if (session && !dialog.open) endSession();
         if (session) return;
         session = new AbortController();
         const { signal } = session;
@@ -24,7 +84,8 @@ export function mountFormPanel(dialog, mountChildren) {
             status.textContent = t("loading");
             dialog.append(status);
             try {
-                const answer = await fetch(url, { signal, credentials: "same-origin", cache: "no-store" });
+                const answer = await fetch(url, { signal, mode: "same-origin", credentials: "same-origin", cache: "no-store",
+                    headers: { "X-AppBlocks-Panel": dialog.id } });
                 if (!answer.ok) throw new Error();
                 const page = new DOMParser().parseFromString(await answer.text(), "text/html");
                 if (signal.aborted || !dialog.open) return;
@@ -32,6 +93,8 @@ export function mountFormPanel(dialog, mountChildren) {
                 if (target?.matches(".app-block-signin")) { status.textContent = target.textContent; return; }
                 source = target?.querySelector("form");
                 if (!source) throw new Error();
+                await loadPanelAssets(answer);
+                if (signal.aborted || !dialog.open) return;
                 status.remove();
             } catch {
                 if (!signal.aborted) status.textContent = t("formLoadFailed");
@@ -39,7 +102,7 @@ export function mountFormPanel(dialog, mountChildren) {
             }
         }
         form = document.importNode(source, true);
-        // The original page already loaded the scripts contributed by these blocks.
+        // Assets have been handled separately. Imported script elements never run in the parent document.
         form.querySelectorAll("script").forEach(script => script.remove());
         form.dataset.panelQuery = url.search;
         dialog.append(form);
@@ -69,8 +132,7 @@ export function mountFormPanel(dialog, mountChildren) {
         if (canClose()) dialog.close();
     });
     dialog.addEventListener("cancel", event => { if (!canClose()) event.preventDefault(); });
-    dialog.addEventListener("close", event => {
-        if (event.target !== dialog) return;
+    function endSession() {
         session?.abort();
         session = null;
         dispose?.();
@@ -85,6 +147,9 @@ export function mountFormPanel(dialog, mountChildren) {
         dispose = null;
         refresh?.();
         refresh = null;
+    }
+    dialog.addEventListener("close", event => {
+        if (event.target === dialog && !dialog.open && session) endSession();
     });
     dialog.addEventListener("app-form:open", event => {
         event.preventDefault();

@@ -1,0 +1,148 @@
+#nullable enable
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.AccountPickerBlock() -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.FieldsOf(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.Blocks.AppBlockFields!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.ReadSettings(System.Text.Json.JsonElement block) -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.ReadSettings(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! element) -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.RequiresUser.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.Validate(AurorisNet.AppBlocks.Blocks.AppBlockValidation! block) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.ValidateForm(AurorisNet.AppBlocks.Blocks.AppFormValidation! form) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.VariesByData.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.AccountPickerDefinition(string! Alias, System.Guid PageKey, System.Guid BlockKey, AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings! Settings) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Alias.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Alias.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.BlockKey.get -> System.Guid
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.BlockKey.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Deconstruct(out string! Alias, out System.Guid PageKey, out System.Guid BlockKey, out AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings! Settings) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.PageKey.get -> System.Guid
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.PageKey.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Settings.get -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Settings.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerException
+AurorisNet.AppBlocks.AccountPickers.AccountPickerException.AccountPickerException(string! message, bool unavailable = false) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerException.Unavailable.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerForm
+AurorisNet.AppBlocks.AccountPickers.AccountPickerForm.AccountPickerForm(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock!>! blocks, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Func<string!, AurorisNet.AppBlocks.AccountPickers.IAccountPickerProvider!>! providerFor) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerForm.ProcessAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Text.Json.JsonElement values, AurorisNet.AppBlocks.Forms.FormRecord? stored, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormSubmissionValues!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.AccountPickerItem(string! Key, string! DisplayName, string? Detail = null, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? Attributes = null) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>?
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Attributes.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Deconstruct(out string! Key, out string! DisplayName, out string? Detail, out System.Collections.Generic.IReadOnlyDictionary<string!, string?>? Attributes) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Detail.get -> string?
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Detail.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.DisplayName.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.DisplayName.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerItem? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Key.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Key.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerLookup
+AurorisNet.AppBlocks.AccountPickers.AccountPickerLookup.AccountPickerLookup(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, AurorisNet.AppBlocks.Blocks.AppPageAccess! access, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, AurorisNet.AppBlocks.Forms.FormResourceRegistry! resources, AurorisNet.AppBlocks.DataSources.PublishedDataCatalog! catalog, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>! plugins) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerLookup.GetAsync(Microsoft.AspNetCore.Http.HttpContext! http, System.Guid pageKey, System.Guid blockKey, System.Threading.CancellationToken ct, string? expectedAlias = null, string! keyParameter = "key", System.Func<AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!, object!>? project = null) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.AccountPickerSearch(System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!>! Items, bool Cached = false) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Cached.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Cached.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Deconstruct(out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!>! Items, out bool Cached) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Items.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Items.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.AccountPickerSelection(AurorisNet.AppBlocks.AccountPickers.AccountPickerItem! Person, bool Cached = false) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Cached.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Cached.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Deconstruct(out AurorisNet.AppBlocks.AccountPickers.AccountPickerItem! Person, out bool Cached) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Person.get -> AurorisNet.AppBlocks.AccountPickers.AccountPickerItem!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Person.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.AccountPickerSettings() -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.AccountPickerSettings(AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings! original) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.AllowManualEntry.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.AllowManualEntry.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.CompactUpperFields.get -> string![]!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.CompactUpperFields.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.FallbackFields.get -> System.Collections.Generic.Dictionary<string!, string!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.FallbackFields.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.FieldMappings.get -> System.Collections.Generic.Dictionary<string!, string!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.FieldMappings.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.IdentityField.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.IdentityField.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Label.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Label.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.NameField.get -> string!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.NameField.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Normalize(string! field, string? value) -> string?
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.PrefillMappings.get -> System.Collections.Generic.Dictionary<string!, string!>!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.PrefillMappings.init -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickersComposer
+AurorisNet.AppBlocks.AccountPickers.AccountPickersComposer.AccountPickersComposer() -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickersComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.AccountPickers.AccountPickersExtensions
+AurorisNet.AppBlocks.AccountPickers.IAccountPickerProvider
+AurorisNet.AppBlocks.AccountPickers.IAccountPickerProvider.ResolveAsync(AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition! picker, string! key, AurorisNet.AppBlocks.Forms.FormExecutionContext? submission, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection?>!
+AurorisNet.AppBlocks.AccountPickers.IAccountPickerProvider.SearchAsync(AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition! picker, string? query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch!>!
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerBlock
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerBlock.UmbracoAccountPickerBlock() -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.AccountType.get -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.AccountType.init -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.Equals(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.UmbracoAccountPickerSettings() -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType.BackofficeUsers = 1 -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType.Both = 2 -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType.Members = 0 -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
+abstract AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.Alias.get -> string!
+abstract AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.ReadSettings(System.Func<string!, string!>! value) -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings!
+const AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerBlock.AliasName = "appUmbracoAccountPicker" -> string!
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.ToString() -> string!
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.ToString() -> string!
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.ToString() -> string!
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.ToString() -> string!
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.ToString() -> string!
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerBlock.Alias.get -> string!
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerBlock.ReadSettings(System.Func<string!, string!>! value) -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings!
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings!
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.GetHashCode() -> int
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.ToString() -> string!
+override sealed AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? other) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.operator !=(AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition.operator ==(AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerForm.Definitions(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock!>! blocks) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.AccountPickers.AccountPickerDefinition!>!
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.operator !=(AurorisNet.AppBlocks.AccountPickers.AccountPickerItem? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerItem? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerItem.operator ==(AurorisNet.AppBlocks.AccountPickers.AccountPickerItem? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerItem? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.operator !=(AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch.operator ==(AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSearch? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.operator !=(AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection.operator ==(AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSelection? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.operator !=(AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.operator ==(AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? left, AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.AccountPickersExtensions.AddAccountPickers(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.operator !=(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? left, AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? right) -> bool
+static AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.operator ==(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? left, AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? right) -> bool
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerBlock.ViewPath.get -> string!
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.<Clone>$() -> AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings!
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.AllowsEmpty.get -> bool
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.EqualityContract.get -> System.Type!
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Equals(AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings? other) -> bool
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Permits(AurorisNet.AppBlocks.DataSources.DataSourceUser? user) -> bool
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.PrintMembers(System.Text.StringBuilder! builder) -> bool

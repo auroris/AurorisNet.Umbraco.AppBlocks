@@ -51,42 +51,6 @@
       }
     },
     {
-      "type": "condition",
-      "alias": "AppBlocks.CodeEditor",
-      "name": "AppBlocks C# editor access",
-      "api": "/App_Plugins/AppBlocks/code-condition.js"
-    },
-    {
-      "type": "menuItem",
-      "alias": "AppBlocks.Code.MenuItem",
-      "name": "AppBlocks C# code menu item",
-      "weight": 80,
-      "meta": {
-        "label": "C# code",
-        "icon": "icon-code",
-        "entityType": "appblocks-code",
-        "menus": [
-          "AppBlocks.Menu"
-        ]
-      },
-      "conditions": [
-        {
-          "alias": "AppBlocks.CodeEditor"
-        }
-      ]
-    },
-    {
-      "type": "workspace",
-      "kind": "default",
-      "alias": "AppBlocks.Code.Workspace",
-      "name": "AppBlocks C# code workspace",
-      "element": "/App_Plugins/AppBlocks/code.js",
-      "meta": {
-        "entityType": "appblocks-code",
-        "headline": "C# code"
-      }
-    },
-    {
       "type": "propertyEditorUi",
       "alias": "AppBlocks.ConnectionPicker",
       "name": "AppBlocks connection",
@@ -186,24 +150,6 @@
         "label": "Definitions",
         "pathname": "definitions",
         "icon": "icon-layers"
-      },
-      "conditions": [
-        {
-          "alias": "Umb.Condition.WorkspaceAlias",
-          "match": "AppBlocks.Workspace"
-        }
-      ]
-    },
-    {
-      "type": "workspaceView",
-      "alias": "AppBlocks.WorkspaceView.anti-spam",
-      "name": "AppBlocks Anti-spam",
-      "element": "/App_Plugins/AppBlocks/dashboard.js",
-      "weight": 60,
-      "meta": {
-        "label": "Anti-spam",
-        "pathname": "anti-spam",
-        "icon": "icon-shield"
       },
       "conditions": [
         {

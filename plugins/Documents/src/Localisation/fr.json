@@ -1,0 +1,7 @@
+{
+  "paperAccessDenied": "Accès refusé",
+  "paperMemberDenied": "Ce compte membre n’a pas accès au rapport imprimable.",
+  "paperMemberSignIn": "Ouvrez une session avec un compte membre ou un compte utilisateur du backoffice Umbraco autorisé à utiliser ce rapport.",
+  "paperDownloadSignIn": "Ouvrez une session pour télécharger ce rapport imprimable",
+  "paperDataDenied": "Ce compte ne peut pas lire les données du rapport imprimable."
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.Definitions</PackageId>
+    <Title>AppBlocks Definitions</Title>
+    <Description>Installation and reconciliation of package-owned Umbraco definitions. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
+    <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
+    <ProjectReference Include="../AppBlocks.Identity/AppBlocks.Identity.csproj" />
+    <Compile Include="../../Migrations/Runtime/Setup/*.cs" Exclude="../../Migrations/Runtime/Setup/OwnedNodes.Factories.cs" />
+    <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+  </ItemGroup>
+</Project>

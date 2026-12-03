@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Migrations/Install.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.Abstractions</PackageId>
+    <Title>AppBlocks Abstractions</Title>
+    <Description>Shared block, form and data-source contracts and localisation. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
+    <InternalsVisibleTo Include="AppBlocks.Abstractions.Tests" />
+    <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
+    <!-- AppBlockValues can construct a grid without starting Umbraco. The installer owns the definition in AppBlocks. -->
+    <EmbeddedResource Include="$(InstallRoot)AppBlocks/Schema/DataTypes/ApplicationApplicationBlocks.config" LogicalName="AppBlocks.FormsContainerGrid.config" />
+    <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+  </ItemGroup>
+</Project>

@@ -210,16 +210,6 @@ public sealed class SchemaCheckTests
     }
 
     [Fact]
-    public void Base_and_current_match_for_the_first_release()
-    {
-        ReleaseCheck.CheckBaseline(MigrationRoot());
-        ReleaseCheck.CheckSqlDialects(MigrationRoot(), "AppBlocks/Attachments/Schema", "sqlite", "sqlserver", "oracle", "postgresql");
-    }
-
-    private static string MigrationRoot([System.Runtime.CompilerServices.CallerFilePath] string source = "")
-        => ReleaseCheck.FindMigrations(source);
-
-    [Fact]
     public void Baseline_lists_each_difference_and_ignores_text_line_endings()
     {
         var root = Folder(("1.0.0-Base/install.sql", "one\r\ntwo"), ("1.0.0-Current/install.sql", "one\ntwo"),
@@ -237,32 +227,6 @@ public sealed class SchemaCheckTests
             Assert.Contains($"robocopy '{Path.Combine(root, "1.0.0-Current")}' '{Path.Combine(root, "1.0.0-Base")}' /MIR", message);
         }
         finally { Directory.Delete(root, recursive: true); }
-    }
-
-    private const string AttachmentTables = "AppBlocks attachment tables\nThe scripts in the selected installation snapshot under AppBlocks/Attachments/Schema, which the upload store ensures on its connection.";
-
-    private static string AttachmentListing(string dialect)
-        => Path.Combine(ReleaseCheck.Snapshot(MigrationRoot(), typeof(AurorisNet.AppBlocks.Attachments.AttachmentStore).Assembly), "AppBlocks", "Attachments", "Schema", "current", dialect + ".txt");
-
-    [Fact]
-    public void The_attachment_scripts_make_the_listed_tables_on_sqlite()
-        => SchemaCheck.Sqlite(AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema, AttachmentListing("sqlite"), AttachmentTables);
-
-    [LocalDbFact]
-    public void The_attachment_scripts_make_the_listed_tables_on_sql_server()
-        => SchemaCheck.SqlServer(AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema, @"Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Connect Timeout=90;TrustServerCertificate=true",
-            AttachmentListing("sqlserver"), AttachmentTables);
-
-    [Fact]
-    public void Every_dialect_folder_holds_the_same_run_once_scripts()
-    {
-        var root = Folder(("sqlite/migrations/0001-base.sql", "-- a"), ("sqlserver/migrations/0001-base.sql", "-- a"), ("sqlite/010-views.sql", "-- views differ freely"),
-            ("Views/sqlite/010-views.sql", "-- another schema's folder is not a dialect"));
-        SchemaCheck.SameScriptsInEveryDialect(root);
-
-        File.WriteAllText(Path.Combine(root, "sqlite", "migrations", "0002-notes.sql"), "-- b");
-        var error = Assert.Throws<SchemaCheckException>(() => SchemaCheck.SameScriptsInEveryDialect(root));
-        Assert.EndsWith("Missing: sqlserver/migrations/0002-notes.sql", error.Message);
     }
 
     private static string ListSqlite(string root)

@@ -2,7 +2,7 @@
 
 Who may read and change the data behind a form, a report or a file, and where to state each rule: on the page, on a SQL data source, or in C#. The recipes are examples to adapt in your application.
 
-**Settings → AppBlocks → Forms** offers a C# sample for each saved form, with its fields and example database reads and writes. AppBlocks never compiles or runs the sample. The sample stores its rows in a `SampleForm` table in SQLite, with dates and times as ISO strings, so replace the table with your application's storage. On a development site, the [C# code](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/csharp-editor.md) wizard writes a form class or a backing class for a table with the checks of this guide in place.
+**Settings → AppBlocks → Forms** offers a C# sample for each saved form, with its fields and example database reads and writes. AppBlocks never compiles or runs the sample. The sample stores its rows in a `SampleForm` table in SQLite, with dates and times as ISO strings, so replace the table with your application's storage. On a development site, the [C# code](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Code/src/README.md) wizard writes a form class or a backing class for a table with the checks of this guide in place.
 
 Keep application data in the `AppBlocksDb` database, which is separate from Umbraco's. [Connections](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/connections.md) describes it and the upload store. The application owns its business tables and their schema changes.
 
@@ -321,7 +321,7 @@ public sealed class TenantProvider(IPublishedContentCache pages, IDocumentNaviga
 }
 ```
 
-Register it with `services.AddScoped<IBindVariableProvider, TenantProvider>()`. A property on the tenant's page type is the explicit way; matching the ancestor's content type alias instead works the same way. The providers are asked once per request for each signed-in person, page, form and set of request parameters, and every operation and every row of a save in that request binds the same answer. Field defaults are resolved once per page before any form, so there the context carries the page and an empty form key, and a block report's providers see its page and block. The [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/activity-schedule-example.md) builds a whole application on this rule.
+Register it with `services.AddScoped<IBindVariableProvider, TenantProvider>()`. A property on the tenant's page type is the explicit way; matching the ancestor's content type alias instead works the same way. The providers are asked once per request for each signed-in person, page, form and set of request parameters, and every operation and every row of a save in that request binds the same answer. Field defaults are resolved once per page before any form, so there the context carries the page and an empty form key, and a block report's providers see its page and block. The [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Schedules/docs/activity-schedule-example.md) builds a whole application on this rule.
 
 A provider can also declare the names it answers, by implementing `Names`, which `IBindVariableProvider` otherwise answers with an empty list:
 
@@ -398,7 +398,7 @@ Files that nobody adopts are deleted after `Attachments:PendingLifetimeHours`, 2
 For a form whose files become read-only when it is submitted, adopt the pending files inside the resource's create transaction:
 
 1. Open the connection with the injected `AttachmentStore`'s `OpenConnectionAsync`. It opens the `Attachments:Connection` database with the attachment tables ensured. The form's tables must be in that database too.
-2. Call `AttachmentStore.AdoptAsync(connection, transaction, pendingOwner, savedOwner, actor, ct)`. The pending owner is `AttachmentOwner.Pending(alias, submissionKey, context.Member)`, with the submission key from `context.SubmissionKey`. The saved owner is `new AttachmentOwner(alias, key)`. Get the owner identifier from `AttachmentOwner.ResourceId(resource)` for both calls. It returns a document UDI for a SQL data source and the registered alias for a C# resource.
+2. Call `AttachmentStore.AdoptAsync(connection, transaction, pendingOwner, savedOwner, actor, settings.Value, ct)` with the site's `IOptions<AttachmentSettings>`. The pending owner is `AttachmentOwner.Pending(alias, submissionKey, context.Member)`, with the submission key from `context.SubmissionKey`. The saved owner is `new AttachmentOwner(alias, key)`. Get the owner identifier from `AttachmentOwner.ResourceId(resource)` for both calls. It returns a document UDI for a SQL data source and the registered alias for a C# resource. On PostgreSQL and Oracle, use a read committed transaction when checking quotas. Handle `AttachmentQuotaException` by returning its message to the caller and rolling back the record creation.
 3. Commit the record and the adoption together.
 4. Deny later file writes through `IAttachmentOwner`.
 
@@ -442,7 +442,7 @@ These are starting points, and they combine. Check the rule on every operation i
 | Roles assigned on each Member | A custom Member property. See User Group selections on a Member |
 | Each person sees only their own rows | Row restriction, or filter in your resource |
 | Rules that depend on the record | `IDataSourcePolicy` or your resource. See Ownership and record status |
-| Several tenants in one site, each with its own pages and editors | The tenant from the page tree, a bind variable provider, a policy and a form class together. See the [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/activity-schedule-example.md) |
+| Several tenants in one site, each with its own pages and editors | The tenant from the page tree, a bind variable provider, a policy and a form class together. See the [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Schedules/docs/activity-schedule-example.md) |
 
 A person signed in as both a Member and a backoffice User can satisfy either account-type check or a rule requiring both. Use the account-specific properties when a rule depends on one identity's key, email or groups. Reports embedded in the backoffice itself continue to use only the backoffice account, including for saved-view ownership.
 

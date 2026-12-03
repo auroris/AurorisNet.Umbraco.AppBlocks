@@ -1,6 +1,5 @@
 import { umbracoAssets } from "./umbraco-assets.mjs";
 import { backofficeRoute } from "./backoffice-harness.mjs";
-import { runtimeAsset } from './runtime-assets.mjs';
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -39,6 +38,7 @@ async function mountDashboard({ features = [uploads, saved], search = '', forbid
         const js = body => route.fulfill({contentType:'text/javascript', body});
         if (path === '/sub/dashboard') return route.fulfill({contentType:'text/html', body:`<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
             "@umbraco-cms/backoffice/lit-element":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js", "@umbraco-cms/backoffice/components":"/components.js",
+            "@umbraco-cms/backoffice/extension-registry":"/extension-registry.js",
             "@umbraco-cms/backoffice/external/lit":"/vendor/lit/index.js", "@umbraco-cms/backoffice/external/marked":"/vendor/marked/index.js",
             "@umbraco-cms/backoffice/external/dompurify":"/vendor/dompurify/index.js"
         }}</script><script type="module" src="/workspace-harness.js"></script><appblocks-dashboard></appblocks-dashboard>`});
@@ -126,56 +126,6 @@ test('someone who is not an administrator gets the screen\'s refusal, not a brok
     const {page, errors} = await mountDashboard({ forbidden:true });
     await page.getByRole('tab', {name:'Database setup', exact:true}).click();
     await page.getByRole('alert').getByText(/You do not have permission/).waitFor();
-    assert.deepEqual(errors, []);
-    await page.close();
-});
-
-async function mountBlock(answer) {
-    const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "setup-token")) return;
-        const path = new URL(route.request().url()).pathname;
-        if (path === '/page') return route.fulfill({contentType:'text/html', body:`<section data-app-attachments data-api="/api/attachments/p/b" data-owner="page" data-read-only="false" data-max-size="1000">
-            <div class="app-attachments-message" role="status"></div><div class="app-attachments-errors" role="alert" hidden></div><ul class="app-attachments-list" aria-busy="true"></ul>
-            <button type="button" data-attachment-add hidden>Add files</button></section>
-            <script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script>`});
-        const asset = await runtimeAsset(path); if (asset) return route.fulfill(asset);
-        if (path.startsWith('/api/attachments')) return route.fulfill({contentType:'application/json', body:JSON.stringify(answer)});
-        return route.fulfill({status:404, body:''});
-    });
-    await page.goto('http://localhost/page');
-    return {page, errors};
-}
-
-const message = "File storage isn't set up on this site, so files can't be shown or added here yet.";
-
-test('without file storage a visitor gets a plain notice, no controls and no pointer', async () => {
-    const {page, errors} = await mountBlock({ owner:{alias:'a', key:'1'}, canWrite:false, purposes:[], maxFileSize:1000, accept:null, items:[], storage:{ message, setupUrl:null } });
-    await page.getByRole('status').getByText(message, {exact:true}).waitFor();
-    assert.equal(await page.locator('.app-attachments-errors').isVisible(), false, 'It is a notice, not an error');
-    assert.equal(await page.locator('[data-attachment-add]').isVisible(), false);
-    assert.equal(await page.locator('[data-app-attachments] a').count(), 0);
-    assert.deepEqual(errors, []);
-    await page.close();
-});
-
-test('without file storage an administrator also gets the way to the setup screen', async () => {
-    const setupUrl = '/umbraco/section/settings/workspace/appblocks/view/setup';
-    const {page, errors} = await mountBlock({ owner:{alias:'a', key:'1'}, canWrite:false, purposes:[], maxFileSize:1000, accept:null, items:[], storage:{ message, setupUrl } });
-    const link = page.getByRole('status').getByRole('link', {name:'Open database setup', exact:true});
-    await link.waitFor();
-    assert.equal(await link.getAttribute('href'), setupUrl);
-    assert.equal(await page.locator('.app-attachments-errors').isVisible(), false);
-    assert.deepEqual(errors, []);
-    await page.close();
-});
-
-test('with file storage the block is what it always was', async () => {
-    const {page, errors} = await mountBlock({ owner:{alias:'a', key:'1'}, canWrite:true, purposes:[], maxFileSize:1000, accept:null, items:[], antiforgeryToken:'t' });
-    await page.getByRole('status').getByText('No files yet.', {exact:true}).waitFor();
-    assert.equal(await page.locator('[data-attachment-add]').isVisible(), true);
     assert.deepEqual(errors, []);
     await page.close();
 });

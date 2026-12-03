@@ -19,10 +19,10 @@ The browser is Playwright's Chromium, or Microsoft Edge. The test sites run only
 
 ## What it sets up
 
-The script packs AppBlocks and its two companions into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
+The script packs the core layers and all seven plugins into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
 
 1. **core**: AppBlocks alone.
-2. **companions**: AppBlocks with the Interactive Reports and Documents packages.
+2. **companions**: AppBlocks with AccountPickers, AntiSpam, Attachments, Code, Documents, InteractiveReports and Schedules.
 
 Each run has new SQLite databases and its own NuGet cache, in the `appblocks-install-*` system temporary folder printed at startup. The sites use package references and the template's unchanged startup code, with no other CMS packages.
 
@@ -51,7 +51,7 @@ The core site starts with no connection string and no unattended installation. A
 
 The script runs these checks again after restarting the site.
 
-**Database drivers.** The companions site installs `Npgsql` and `Oracle.ManagedDataAccess.Core`, in the versions `tests/AppBlocks.Tests/AppBlocks.Tests.csproj` references, and adds the [Oracle assembly-scan exclusion](../../docs/connections.md#database-drivers). The seeded site and its restart verify that both drivers load and attempt connections, in both Oracle modes. The publish output must hold each driver only when the site installs it.
+**Database drivers.** The companions site installs `Npgsql` and `Oracle.ManagedDataAccess.Core`, in the versions `tests/AppBlocks.Site.Tests/AppBlocks.Site.Tests.csproj` references, and adds the [Oracle assembly-scan exclusion](../../docs/connections.md#database-drivers). The seeded site and its restart verify that both drivers load and attempt connections, in both Oracle modes. The publish output must hold each driver only when the site installs it.
 
 ## What it leaves out
 

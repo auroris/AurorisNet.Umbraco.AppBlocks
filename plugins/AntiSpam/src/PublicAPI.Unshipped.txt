@@ -1,0 +1,263 @@
+#nullable enable
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.AntiSpamAnswer(AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome Outcome, string? Problem = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Deconstruct(out AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome Outcome, out string? Problem) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Outcome.get -> AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Outcome.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Problem.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Problem.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.AntiSpamBlock(System.Guid Key, string! Service, string? SiteKey, decimal ScoreThreshold, string? Theme, string? Size) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Deconstruct(out System.Guid Key, out string! Service, out string? SiteKey, out decimal ScoreThreshold, out string? Theme, out string? Size) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.HoneypotField.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.IsHoneypot.get -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Key.get -> System.Guid
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Key.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.ScoreThreshold.get -> decimal
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.ScoreThreshold.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Service.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Service.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.SiteKey.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.SiteKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Size.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Size.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Theme.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Theme.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamCatalogue
+AurorisNet.AppBlocks.AntiSpam.AntiSpamCatalogue.AntiSpamCatalogue(AurorisNet.AppBlocks.AntiSpam.AntiSpamGate! gate) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamCatalogue.PopulateAsync(System.Collections.Generic.IDictionary<string!, object!>! catalogue, System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamComposer
+AurorisNet.AppBlocks.AntiSpam.AntiSpamComposer.AntiSpamComposer() -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamExtensions
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.AntiSpamGate(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.AntiSpam.IAntiSpamService!>! services, AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings! settings, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth! health, Umbraco.Cms.Core.Services.IPreviewService! previews, Microsoft.AspNetCore.Http.IHttpContextAccessor? requests = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.CheckAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! formData, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AntiSpam.AntiSpamResult!>!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.Find(string! alias) -> AurorisNet.AppBlocks.AntiSpam.IAntiSpamService?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.IsPreview.get -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.IsSecretKey(string! value) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.PreviewNote(AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock! block) -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.SecretState(string! service) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.Services.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.AntiSpam.IAntiSpamService!>!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.SiteKey(AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock! block) -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.WithoutChecks(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! formData) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.AntiSpamHealth(Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth!>! logger) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Clear(string! service) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Current(string! service) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Deconstruct(out string! Message, out System.DateTimeOffset Since) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Message.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Message.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Problem(string! Message, System.DateTimeOffset Since) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Since.get -> System.DateTimeOffset
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Since.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Report(string! service, string! message) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.AntiSpamOptions(string! SiteKey, string? Theme = null, string? Size = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Deconstruct(out string! SiteKey, out string? Theme, out string? Size) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.SiteKey.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.SiteKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Size.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Size.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Theme.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Theme.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome.Failed = 1 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome.Passed = 0 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome
+AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome.Unavailable = 2 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamOutcome
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamResult!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.AntiSpamResult(AurorisNet.AppBlocks.Forms.FormResult? Refusal, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! FormData) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.Deconstruct(out AurorisNet.AppBlocks.Forms.FormResult? Refusal, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! FormData) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamResult? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.FormData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.FormData.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.Refusal.get -> AurorisNet.AppBlocks.Forms.FormResult?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.Refusal.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState.Configuration = 1 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState.None = 0 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState.Saved = 2 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState.Unreadable = 3 -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.AntiSpamSettings(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.AspNetCore.Hosting.IWebHostEnvironment! environment, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.SaveAsync(AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.SecretState(string! service) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamSecretState
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.SiteKey(string! service) -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.VerifyHostname.get -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.AntiSpamVerification(string! Token, string! SecretKey, string! SiteKey, decimal ScoreThreshold, string? Hostname = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Deconstruct(out string! Token, out string! SecretKey, out string! SiteKey, out decimal ScoreThreshold, out string? Hostname) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Hostname.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Hostname.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.ScoreThreshold.get -> decimal
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.ScoreThreshold.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.SecretKey.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.SecretKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.SiteKey.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.SiteKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Token.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Token.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.AntiSpamWidget(string! ScriptUrl, string! BrowserApi, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? RenderOptions = null, string? ExecuteAction = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.BrowserApi.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.BrowserApi.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.Deconstruct(out string! ScriptUrl, out string! BrowserApi, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? RenderOptions, out string? ExecuteAction) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.Equals(AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.ExecuteAction.get -> string?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.ExecuteAction.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.RenderOptions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.RenderOptions.init -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.ScriptUrl.get -> string!
+AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.ScriptUrl.init -> void
+AurorisNet.AppBlocks.AntiSpam.HCaptchaService
+AurorisNet.AppBlocks.AntiSpam.HCaptchaService.HCaptchaService(System.Net.Http.IHttpClientFactory! clients) -> void
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService.Alias.get -> string!
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService.Name.get -> string!
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService.TokenField.get -> string!
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService.VerifyAsync(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!>!
+AurorisNet.AppBlocks.AntiSpam.IAntiSpamService.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service
+AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service.RecaptchaV2Service(System.Net.Http.IHttpClientFactory! clients) -> void
+AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service
+AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.RecaptchaV3Service(System.Net.Http.IHttpClientFactory! clients) -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.<Clone>$() -> AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys!
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.Deconstruct(out string! Service, out string? SiteKey, out string? SecretKey, out bool RemoveSecret) -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.Equals(AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys? other) -> bool
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.RemoveSecret.get -> bool
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.RemoveSecret.init -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.SaveAntiSpamKeys(string! Service, string? SiteKey = null, string? SecretKey = null, bool RemoveSecret = false) -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.SecretKey.get -> string?
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.SecretKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.Service.get -> string!
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.Service.init -> void
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.SiteKey.get -> string?
+AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.SiteKey.init -> void
+AurorisNet.AppBlocks.AntiSpam.SiteVerifyService
+AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.SiteVerifyService(System.Net.Http.IHttpClientFactory! clients) -> void
+AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.VerifyAsync(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!>!
+AurorisNet.AppBlocks.AntiSpam.TurnstileService
+AurorisNet.AppBlocks.AntiSpam.TurnstileService.TurnstileService(System.Net.Http.IHttpClientFactory! clients) -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.<Clone>$() -> AurorisNet.AppBlocks.Management.AntiSpamServiceStatus!
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Alias.get -> string!
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Alias.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.AntiSpamServiceStatus(string! Alias, string! Name, string! Secret, string? SiteKey, bool SiteKeyManaged, string? Problem, System.DateTimeOffset? ProblemSince) -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Deconstruct(out string! Alias, out string! Name, out string! Secret, out string? SiteKey, out bool SiteKeyManaged, out string? Problem, out System.DateTimeOffset? ProblemSince) -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Equals(AurorisNet.AppBlocks.Management.AntiSpamServiceStatus? other) -> bool
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Name.get -> string!
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Name.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Problem.get -> string?
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Problem.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.ProblemSince.get -> System.DateTimeOffset?
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.ProblemSince.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Secret.get -> string!
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Secret.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.SiteKey.get -> string?
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.SiteKey.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.SiteKeyManaged.get -> bool
+AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.SiteKeyManaged.init -> void
+AurorisNet.AppBlocks.Management.AntiSpamSettingsController
+AurorisNet.AppBlocks.Management.AntiSpamSettingsController.AntiSpamSettingsController(AurorisNet.AppBlocks.AntiSpam.AntiSpamGate! gate, AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings! settings, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth! health) -> void
+AurorisNet.AppBlocks.Management.AntiSpamSettingsController.List() -> Microsoft.AspNetCore.Mvc.IActionResult!
+AurorisNet.AppBlocks.Management.AntiSpamSettingsController.Save(AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Alias.get -> string!
+abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Name.get -> string!
+abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.TokenField.get -> string!
+abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.VerifyUrl.get -> System.Uri!
+abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.DefaultScoreThreshold = 0.5 -> decimal
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Honeypot = "honeypot" -> string!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.RefusedMessage = "We could not confirm this came from a person, so it was not sent. Please try again." -> string!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.UnavailableMessage = "We cannot check submissions just now, so this was not sent. Please try again in a few minutes." -> string!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.Section = "AppBlocks:AntiSpam" -> string!
+const AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.Action = "appblocks_form" -> string!
+const AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.ClientName = "AppBlocks.AntiSpam" -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.HCaptchaService.Alias.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.HCaptchaService.Name.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.HCaptchaService.TokenField.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.HCaptchaService.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service.Alias.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service.Name.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service.TokenField.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV2Service.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.Alias.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.Name.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.TokenField.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+override AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.GetHashCode() -> int
+override AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.ToString() -> string!
+override AurorisNet.AppBlocks.AntiSpam.TurnstileService.Alias.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.TurnstileService.Name.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.TurnstileService.TokenField.get -> string!
+override AurorisNet.AppBlocks.AntiSpam.TurnstileService.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
+override AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.ToString() -> string!
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Unavailable(string! problem) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.IsSiteKey(string! value) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Read(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock!
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.ShowsNothing(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Threshold(string? value) -> decimal?
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamExtensions.AddAntiSpam(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth.Problem? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamResult? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamResult? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamResult.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamResult? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamResult? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.operator !=(AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget.operator ==(AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget? left, AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.operator !=(AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys? left, AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys.operator ==(AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys? left, AurorisNet.AppBlocks.AntiSpam.SaveAntiSpamKeys? right) -> bool
+static AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Allowed(string? value, params string![]! allowed) -> string?
+static AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Options(params (string! Name, string? Value)[]! options) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.operator !=(AurorisNet.AppBlocks.Management.AntiSpamServiceStatus? left, AurorisNet.AppBlocks.Management.AntiSpamServiceStatus? right) -> bool
+static AurorisNet.AppBlocks.Management.AntiSpamServiceStatus.operator ==(AurorisNet.AppBlocks.Management.AntiSpamServiceStatus? left, AurorisNet.AppBlocks.Management.AntiSpamServiceStatus? right) -> bool
+static readonly AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Failed -> AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!
+static readonly AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer.Passed -> AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!
+static readonly AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.Timeout -> System.TimeSpan
+virtual AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Fields(AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification! request) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>!
+virtual AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Judge(System.Text.Json.JsonElement reply, AurorisNet.AppBlocks.AntiSpam.AntiSpamVerification! request) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamAnswer!

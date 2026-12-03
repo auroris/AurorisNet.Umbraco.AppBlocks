@@ -2,24 +2,9 @@
 // tests/js/manifests.test.mjs checks preview registrations against this table.
 export const appBlockTypes = [
   {
-    "alias": "appUmbracoAccountPicker",
-    "key": "56d572c9-2339-06cc-1ce8-4276cd9eeb7b",
-    "name": "Umbraco Account Picker"
-  },
-  {
     "alias": "appActions",
     "key": "a6f2bd72-53a0-41ab-3e1d-21fbb2c25edb",
     "name": "Form actions"
-  },
-  {
-    "alias": "appAntiSpam",
-    "key": "bb529b16-87cc-a2f5-2806-165bb5edcd8c",
-    "name": "Anti-spam"
-  },
-  {
-    "alias": "appAttachments",
-    "key": "0ebcb1a4-fee4-67c0-ffeb-000cf35c2be6",
-    "name": "Attachments"
   },
   {
     "alias": "appCheckbox",
@@ -140,11 +125,6 @@ export const appBlockTypes = [
     "alias": "appRichText",
     "key": "bc947ee0-4719-c830-b4a9-e98de1f383b9",
     "name": "Rich text"
-  },
-  {
-    "alias": "appSchedule",
-    "key": "e3f870e7-e565-c78a-a924-8853afc0acac",
-    "name": "Schedule"
   },
   {
     "alias": "appScript",

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../tests/AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <ProjectReference Include="../src/AppBlocks.Documents.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
+    <Using Include="Xunit" />
+    <Content Update="Views/**/*.cshtml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

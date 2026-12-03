@@ -14,8 +14,17 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
+    <ProjectReference Include="../AppBlocks.Databases/AppBlocks.Databases.csproj" />
+    <ProjectReference Include="../AppBlocks.Identity/AppBlocks.Identity.csproj" />
+    <ProjectReference Include="../AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <ProjectReference Include="../AppBlocks.Sql/AppBlocks.Sql.csproj" />
+    <ProjectReference Include="../AppBlocks.DataSources/AppBlocks.DataSources.csproj" />
+    <ProjectReference Include="../AppBlocks.DataSources.Published/AppBlocks.DataSources.Published.csproj" />
+    <ProjectReference Include="../AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
+    <ProjectReference Include="../AppBlocks.Forms/AppBlocks.Forms.csproj" />
+    <ProjectReference Include="../AppBlocks.Api/AppBlocks.Api.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
-    <InternalsVisibleTo Include="AppBlocks.InteractiveReports.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
@@ -32,17 +41,10 @@
     <None Include="buildTransitive/**" Pack="true" PackagePath="buildTransitive/" />
     <EmbeddedResource Include="../../docs/business-rules.md" LogicalName="AppBlocks.BusinessRules.md" />
     <EmbeddedResource Include="Views/**/*.cshtml" />
-    <!-- The shipped languages, one file per culture, read by AppBlocksTranslations; WithCulture keeps fr.json out of a satellite assembly. -->
-    <Content Remove="Localisation/**" />
-    <None Remove="Localisation/**" />
-    <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <!-- Embedded above, so a site's project must not receive them as well. -->
     <Content Update="Schema/**/*.config;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
     <AppBlocksDefinition Include="$(InstallRoot)AppBlocks/Schema/**/*.config" />
     <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../Migrations/Runtime/**/*.cs" />
-    <_AppBlocksMigrationSql Include="../../Migrations/*/AppBlocks/**/*.sql" />
-    <EmbeddedResource Include="@(_AppBlocksMigrationSql)" Link="Migrations\$([MSBuild]::MakeRelative('$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../Migrations'))', '%(FullPath)'))" />
   </ItemGroup>
 </Project>

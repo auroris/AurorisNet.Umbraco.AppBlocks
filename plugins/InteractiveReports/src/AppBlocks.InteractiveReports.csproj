@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.InteractiveReports</PackageId>
+    <Title>AppBlocks Interactive Reports</Title>
+    <Description>Adds an Interactive Report block to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;forms;reports;blocks;database</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <InteractiveReportsRoot Condition="'$(InteractiveReportsRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\AurorisNet.InteractiveReports</InteractiveReportsRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="AppBlocks.InteractiveReports.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseInteractiveReportsSource)' == 'true'">
+    <ProjectReference Include="$(InteractiveReportsRoot)/src/InteractiveReport.AspNetCore/InteractiveReport.AspNetCore.csproj" />
+    <ProjectReference Include="$(InteractiveReportsRoot)/src/InteractiveReport.Client.Json/InteractiveReport.Client.Json.csproj" AdditionalProperties="CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)InteractiveReports.targets" />
+    <ProjectReference Include="$(InteractiveReportsRoot)/src/InteractiveReport.Client.FileDownload/InteractiveReport.Client.FileDownload.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseInteractiveReportsSource)' != 'true'">
+    <PackageReference Include="AurorisNet.InteractiveReports.AspNetCore" Version="1.0.7" />
+    <PackageReference Include="AurorisNet.InteractiveReports" Version="1.0.7" />
+    <PackageReference Include="AurorisNet.InteractiveReports.Client.FileDownload" Version="1.0.7" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <EmbeddedResource Include="Reports/umbraco-reports.json" LogicalName="AppBlocks.InteractiveReports.Reports.umbraco-reports.json" />
+    <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+    <!-- Embedded above, so a site's project must not receive them as well. -->
+    <Content Update="Schema/**/*.config;Reports/umbraco-reports.json;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.InteractiveReports/Schema/**/*.config" />
+    <Content Remove="Localisation/**" />
+    <None Remove="Localisation/**" />
+    <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

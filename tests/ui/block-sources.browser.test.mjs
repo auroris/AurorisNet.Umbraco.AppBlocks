@@ -42,11 +42,6 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
             export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback(auth)); } }
             export const UMB_AUTH_CONTEXT = "auth";
             export class UmbChangeEvent extends Event { constructor() { super("change", { bubbles: true }); } }`);
-        if (path.includes("/App_Plugins/")) {
-            const relative = path.slice("/sub/".length);
-            const companion = resolve(root, "src/AppBlocks.InteractiveReports/wwwroot", relative);
-            return js(await readFile(existsSync(companion) ? companion : resolve(root, "src/AppBlocks/wwwroot", relative), "utf8"));
-        }
         requests.push({ path, headers: route.request().headers() });
         if (path.endsWith("/catalogue")) return json({ formClasses, resources: [{ alias: "content-node", selection: "umb://document/8289c03196e6834ec0df40d38196eb8a", dataSource: { name: "Old source", key: "8289c031-96e6-834e-c0df-40d38196eb8a" } }] });
         if (path.endsWith("/connections")) return json([{ name: "AppBlocksDb" }, { name: "Business" }]);

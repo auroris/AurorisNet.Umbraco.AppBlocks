@@ -24,6 +24,7 @@ public sealed class TabularHttpTests
     public async Task Rows_follow_the_record_and_save_as_one_batch_applied_whole_or_not_at_all()
     {
         await using var site = await BlockSite.StartAsync();
+        await ClientEndpointCoverage.CheckAsync(site.Services);
         await site.WaitForPublishedAsync(BlockSite.FormPageKey);
         await site.WaitForPublishedAsync(BlockSite.WebsitePageKey);
         var member = site.CreateMember("lines", "lines@example.invalid", "Lines member");
@@ -174,7 +175,8 @@ public sealed class TabularHttpTests
             Assert.Contains("<th scope=\"col\" data-column=\"item\">Item *</th>", html);
             Assert.Contains("data-tabular-save", html);
         }
-        Assert.Contains("[data-app-tabular]", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/runtime.js"));
+        Assert.Contains("import \"./tabular.js\"", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/runtime.js"));
+        Assert.Contains("registerBlock(\"[data-app-tabular]\"", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/tabular.js"));
         Assert.Contains(".app-tabular-table", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/runtime.css"));
 
         // Publishing judges the data source against the catalogue: a copy of the page naming one that does not exist is refused.

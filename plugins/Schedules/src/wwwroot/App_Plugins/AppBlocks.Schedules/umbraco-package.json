@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks Schedules",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.Schedules.NestedPreview",
+      "name": "Schedules nested block preview",
+      "js": "/App_Plugins/AppBlocks.Schedules/block-preview-entrypoint.js"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appSchedule",
+      "name": "Schedule preview",
+      "element": "/App_Plugins/AppBlocks.Schedules/block-preview-entrypoint.js",
+      "forContentTypeAlias": "appSchedule",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.ScheduleSource",
+      "name": "Schedule source",
+      "element": "/App_Plugins/ApplicationBlocks/schedule-source-picker.js",
+      "meta": {
+        "label": "Schedule source",
+        "icon": "icon-link",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "AppBlocks.DocumentReference"
+      }
+    }
+  ]
+}

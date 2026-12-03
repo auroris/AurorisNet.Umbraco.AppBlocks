@@ -1,5 +1,5 @@
 # Dependabot opens the pull requests that .github/workflows/ci.yml tests and merges. An update of a package the project
-# under src references, such as the Interactive Reports packages, ships in the next weekly release. The New Umbraco releases
+# ships, including the Interactive Reports dependencies of the reports plugin, goes in the next weekly release. The New Umbraco releases
 # workflow follows Umbraco itself, so Dependabot leaves the Umbraco packages alone. The workflows pin each action to a
 # commit; Dependabot updates the commit and the version in the comment beside it.
 #

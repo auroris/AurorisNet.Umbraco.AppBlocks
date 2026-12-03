@@ -34,12 +34,15 @@ jobs:
       issues: write
     with:
       runs-on: windows-latest
-      # The three test projects, built against the release under test.
+      # Build, test and pack every project against the release under test.
       test-command: >-
         dotnet build AppBlocks.slnx -c Release -p:TreatWarningsAsErrors=false "-p:UmbracoVersion=$env:UMBRACO_RELEASE";
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE };
-        foreach ($project in 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.Documents.Tests') {
-        ./tools/test-project.ps1 -Project $project;
+        foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj) {
+        ./tools/test-project.ps1 -Project $project.FullName;
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } };
+        foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
+        dotnet pack $project.FullName -c Release --no-build "-p:UmbracoVersion=$env:UMBRACO_RELEASE" -o artifacts/packages;
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
       releases: ${{ inputs.releases || '' }}
       dry-run: ${{ inputs.dry-run || false }}

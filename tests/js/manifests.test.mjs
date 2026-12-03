@@ -4,9 +4,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, dirname, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { assetRoots as roots } from '../ui/runtime-assets.mjs';
 
 const src = fileURLToPath(new URL('../../src/', import.meta.url));
-const roots = readdirSync(src).map(name => join(src, name, 'wwwroot')).filter(existsSync);
 
 test('manifest modules exist and layout blocks keep their Umbraco cards', () => {
     const previews = new Set();
@@ -33,7 +33,8 @@ test('manifest modules exist and layout blocks keep their Umbraco cards', () => 
     assert.ok(aliases.length > 0);
     for (const [, alias] of aliases)
         if (!settingsOnly.has(alias)) assert.equal(previews.has(alias), !umbracoCards.has(alias), alias);
-    assert.ok(previews.has('appReport'));
+    for (const alias of ['appReport', 'appSchedule', 'appAttachments', 'appAntiSpam', 'appUmbracoAccountPicker'])
+        assert.ok(previews.has(alias), alias);
 });
 
 test('versioned manifest entries never double as relative module imports', () => {
