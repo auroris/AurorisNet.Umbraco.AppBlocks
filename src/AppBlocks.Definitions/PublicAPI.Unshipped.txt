@@ -1,0 +1,204 @@
+#nullable enable
+AurorisNet.AppBlocks.Management.DefinitionsController
+AurorisNet.AppBlocks.Management.DefinitionsController.DefinitionsController(AurorisNet.AppBlocks.Setup.SchemaInstaller! installer, AurorisNet.AppBlocks.Setup.BlockGridAllowances! allowances) -> void
+AurorisNet.AppBlocks.Management.DefinitionsController.Reinstall(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.DefinitionsController.Status(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.DefinitionsController.Uninstall(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Setup.AppBlocksReadyNotification
+AurorisNet.AppBlocks.Setup.AppBlocksReadyNotification.AppBlocksReadyNotification() -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.<Clone>$() -> AurorisNet.AppBlocks.Setup.BlockGridAllowance!
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Area.get -> string?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Area.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.BlockGridAllowance(string! DataType, string! ElementType, int ColumnSpan = 12, int RowSpan = 1, string? Area = null, string? Group = null, bool RestrictToGroupAreas = false, string? SettingsElementTypeAlias = null, int[]? ColumnSpanOptions = null) -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ColumnSpan.get -> int
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ColumnSpan.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ColumnSpanOptions.get -> int[]?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ColumnSpanOptions.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.DataType.get -> string!
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.DataType.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.DataTypeKey.get -> System.Guid?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.DataTypeKey.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Deconstruct(out string! DataType, out string! ElementType, out int ColumnSpan, out int RowSpan, out string? Area, out string? Group, out bool RestrictToGroupAreas, out string? SettingsElementTypeAlias, out int[]? ColumnSpanOptions) -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ElementType.get -> string!
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.ElementType.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Equals(AurorisNet.AppBlocks.Setup.BlockGridAllowance? other) -> bool
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.GridConfiguration.get -> System.Text.Json.JsonElement?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.GridConfiguration.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Group.get -> string?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.Group.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.RestrictToGroupAreas.get -> bool
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.RestrictToGroupAreas.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.RowSpan.get -> int
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.RowSpan.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.SettingsElementTypeAlias.get -> string?
+AurorisNet.AppBlocks.Setup.BlockGridAllowance.SettingsElementTypeAlias.init -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowances
+AurorisNet.AppBlocks.Setup.BlockGridAllowances.ApplyAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Setup.BlockGridAllowances.BlockGridAllowances(AurorisNet.AppBlocks.Setup.DefinitionRegistry! builder, Umbraco.Cms.Core.Services.IRuntimeState! runtime, Umbraco.Cms.Core.Services.IDataTypeService! dataTypes, Umbraco.Cms.Core.Services.IContentTypeService! contentTypes, Umbraco.Cms.Core.Serialization.IConfigurationEditorJsonSerializer! serializer, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.BlockGridAllowances!>! logger, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! services, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.BlockGridAllowance!>? registeredAllowances = null, Umbraco.Cms.Core.Events.IEventAggregator? events = null) -> void
+AurorisNet.AppBlocks.Setup.BlockGridAllowances.HandleAsync(Umbraco.Cms.Core.Notifications.ContentTypeSavedNotification! notification, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Setup.BlockGridAllowances.HandleAsync(Umbraco.Cms.Core.Notifications.UmbracoApplicationStartedNotification! notification, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Setup.BlockGridAllowances.HandleAsync(Umbraco.Cms.Infrastructure.Migrations.Notifications.MigrationPlansExecutedNotification! notification, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Setup.ContentPatcher
+AurorisNet.AppBlocks.Setup.ContentPatcher.ContentPatcher(Umbraco.Cms.Core.Services.IContentService! contents) -> void
+AurorisNet.AppBlocks.Setup.ContentPatcher.Patch(Umbraco.Cms.Core.Models.IContent! content, string! property, System.Func<string?, string?>! change, string? culture = null, string? name = null) -> bool
+AurorisNet.AppBlocks.Setup.ContentStepException
+AurorisNet.AppBlocks.Setup.ContentStepException.ContentStepException(string! message, System.Exception? inner = null) -> void
+AurorisNet.AppBlocks.Setup.DefinitionRegistry
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockGrid(System.Guid dataTypeKey, string! elementTypeAlias, int columnSpan = 12, int rowSpan = 1, string? areaKey = null, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockGrid(System.Guid dataTypeKey, string! elementTypeAlias, string! blockGroupName, int columnSpan = 12, bool restrictToGroupAreas = false, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockGrid(string! blockGridDataTypeName, string! elementTypeAlias, int columnSpan = 12, int rowSpan = 1, string? areaKey = null, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockGrid(string! blockGridDataTypeName, string! elementTypeAlias, string! blockGroupName) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockGrid(string! blockGridDataTypeName, string! elementTypeAlias, string! blockGroupName, int columnSpan, bool restrictToGroupAreas = false, string? settingsElementTypeAlias = null, int[]? columnSpanOptions = null) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.AllowInBlockList(string! blockListDataTypeName, string! elementTypeAlias, string? settingsElementTypeAlias = null) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.Allowances.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.BlockGridAllowance!>!
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.DefinitionRegistry() -> void
+AurorisNet.AppBlocks.Setup.DefinitionRegistry.SiteOwnsDefinition(params System.Guid[]! keys) -> AurorisNet.AppBlocks.Setup.DefinitionRegistry!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.<Clone>$() -> AurorisNet.AppBlocks.Setup.DefinitionsPackage!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Changed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Changed.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Declared.get -> int
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Declared.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Deconstruct(out string! Id, out string! Name, out string! Version, out int Declared, out int Installed, out System.Collections.Generic.IReadOnlyList<string!>! Changed, out int Unrecorded) -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.DefinitionsPackage(string! Id, string! Name, string! Version, int Declared, int Installed, System.Collections.Generic.IReadOnlyList<string!>! Changed, int Unrecorded) -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Equals(AurorisNet.AppBlocks.Setup.DefinitionsPackage? other) -> bool
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Id.get -> string!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Id.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Installed.get -> int
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Installed.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Name.get -> string!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Name.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Unrecorded.get -> int
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Unrecorded.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Version.get -> string!
+AurorisNet.AppBlocks.Setup.DefinitionsPackage.Version.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsStatus
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.<Clone>$() -> AurorisNet.AppBlocks.Setup.DefinitionsStatus!
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Deconstruct(out bool Uninstalled, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.DefinitionsPackage!>! Packages) -> void
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.DefinitionsStatus(bool Uninstalled, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.DefinitionsPackage!>! Packages) -> void
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Equals(AurorisNet.AppBlocks.Setup.DefinitionsStatus? other) -> bool
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Packages.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.DefinitionsPackage!>!
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Packages.init -> void
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Uninstalled.get -> bool
+AurorisNet.AppBlocks.Setup.DefinitionsStatus.Uninstalled.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode
+AurorisNet.AppBlocks.Setup.OwnedNode.<Clone>$() -> AurorisNet.AppBlocks.Setup.OwnedNode!
+AurorisNet.AppBlocks.Setup.OwnedNode.ContentType.get -> string!
+AurorisNet.AppBlocks.Setup.OwnedNode.ContentType.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Cultures.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.Setup.OwnedNodeCulture!>?
+AurorisNet.AppBlocks.Setup.OwnedNode.Cultures.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Deconstruct(out System.Guid Key, out string! Name, out string! ContentType, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, out System.Guid? Parent) -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Equals(AurorisNet.AppBlocks.Setup.OwnedNode? other) -> bool
+AurorisNet.AppBlocks.Setup.OwnedNode.Key.get -> System.Guid
+AurorisNet.AppBlocks.Setup.OwnedNode.Key.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Name.get -> string!
+AurorisNet.AppBlocks.Setup.OwnedNode.Name.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.OwnedNode(System.Guid Key, string! Name, string! ContentType, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, System.Guid? Parent = null) -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Parent.get -> System.Guid?
+AurorisNet.AppBlocks.Setup.OwnedNode.Parent.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNode.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.Setup.OwnedNode.Values.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeChange.Created = 1 -> AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeChange.LeftDeleted = 3 -> AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeChange.Unchanged = 0 -> AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeChange.Updated = 2 -> AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.<Clone>$() -> AurorisNet.AppBlocks.Setup.OwnedNodeCulture!
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values) -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Equals(AurorisNet.AppBlocks.Setup.OwnedNodeCulture? other) -> bool
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Name.get -> string!
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Name.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.OwnedNodeCulture(string! Name, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values) -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Values.init -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeException
+AurorisNet.AppBlocks.Setup.OwnedNodeException.OwnedNodeException(string! message) -> void
+AurorisNet.AppBlocks.Setup.OwnedNodeInstaller
+AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.EnsureDataSourcesRoot(string! name = "Data sources") -> System.Guid
+AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.Install(AurorisNet.AppBlocks.Setup.OwnedNode! node, bool recreateDeleted = true) -> AurorisNet.AppBlocks.Setup.OwnedNodeChange
+AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.Install(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.OwnedNode!>! nodes, bool recreateDeleted = true) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.OwnedNodeChange>!
+AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.OwnedNodeInstaller(Umbraco.Cms.Core.Services.IContentService! contents, Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.OwnedNodeInstaller!>! logger) -> void
+AurorisNet.AppBlocks.Setup.PackageDefinitions
+AurorisNet.AppBlocks.Setup.PackageDefinitions.<Clone>$() -> AurorisNet.AppBlocks.Setup.PackageDefinitions!
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Assembly.get -> System.Reflection.Assembly!
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Assembly.init -> void
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Deconstruct(out System.Reflection.Assembly! Assembly) -> void
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Definitions(string! kind) -> System.Collections.Generic.IEnumerable<System.Xml.Linq.XElement!>!
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Equals(AurorisNet.AppBlocks.Setup.PackageDefinitions? other) -> bool
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Files() -> System.Collections.Generic.IEnumerable<string!>!
+AurorisNet.AppBlocks.Setup.PackageDefinitions.PackageDefinitions(System.Reflection.Assembly! Assembly) -> void
+AurorisNet.AppBlocks.Setup.SchemaChange
+AurorisNet.AppBlocks.Setup.SchemaChange.<Clone>$() -> AurorisNet.AppBlocks.Setup.SchemaChange!
+AurorisNet.AppBlocks.Setup.SchemaChange.Created.get -> int
+AurorisNet.AppBlocks.Setup.SchemaChange.Created.init -> void
+AurorisNet.AppBlocks.Setup.SchemaChange.Deconstruct(out int Created, out int Updated, out int Deleted, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+AurorisNet.AppBlocks.Setup.SchemaChange.Deleted.get -> int
+AurorisNet.AppBlocks.Setup.SchemaChange.Deleted.init -> void
+AurorisNet.AppBlocks.Setup.SchemaChange.Equals(AurorisNet.AppBlocks.Setup.SchemaChange? other) -> bool
+AurorisNet.AppBlocks.Setup.SchemaChange.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Setup.SchemaChange.Notes.init -> void
+AurorisNet.AppBlocks.Setup.SchemaChange.SchemaChange(int Created, int Updated, int Deleted, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
+AurorisNet.AppBlocks.Setup.SchemaChange.Updated.get -> int
+AurorisNet.AppBlocks.Setup.SchemaChange.Updated.init -> void
+AurorisNet.AppBlocks.Setup.SchemaInUseException
+AurorisNet.AppBlocks.Setup.SchemaInUseException.Problems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Setup.SchemaInUseException.SchemaInUseException(System.Collections.Generic.IReadOnlyList<string!>! problems) -> void
+AurorisNet.AppBlocks.Setup.SchemaInstaller
+AurorisNet.AppBlocks.Setup.SchemaInstaller.EnsureAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Setup.SchemaInstaller.ReinstallAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.SchemaChange!>!
+AurorisNet.AppBlocks.Setup.SchemaInstaller.SchemaInstaller(Umbraco.Cms.Core.Services.IContentTypeService! contentTypes, Umbraco.Cms.Core.Services.IDataTypeService! dataTypes, Umbraco.Cms.Core.Services.IContentTypeContainerService! contentFolders, Umbraco.Cms.Core.Services.IDataTypeContainerService! dataFolders, Umbraco.Cms.Core.PropertyEditors.PropertyEditorCollection! editors, Umbraco.Cms.Core.Serialization.IConfigurationEditorJsonSerializer! serializer, Umbraco.Cms.Core.Services.IPackagingService! packaging, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.SchemaInstaller!>! logger, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.PackageDefinitions!>! schemas, AurorisNet.AppBlocks.Setup.SchemaProperties! properties, Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.PackageMigrationSettings!>! migrationSettings, Umbraco.Cms.Core.Cache.AppCaches! caches, Umbraco.Cms.Core.Services.IIdKeyMap! keys, Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Services.IMediaTypeService! mediaTypes, Umbraco.Cms.Core.Services.IMemberTypeService! memberTypes, AurorisNet.AppBlocks.Setup.SchemaUsage! usage, Microsoft.Extensions.Configuration.IConfiguration! configuration, AurorisNet.AppBlocks.Setup.DefinitionRegistry! registrations, AurorisNet.AppBlocks.Setup.BlockGridAllowances! allowances) -> void
+AurorisNet.AppBlocks.Setup.SchemaInstaller.StatusAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.DefinitionsStatus!>!
+AurorisNet.AppBlocks.Setup.SchemaInstaller.UninstallAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.SchemaChange!>!
+AurorisNet.AppBlocks.Setup.SchemaInstaller.Uninstalled.get -> bool
+AurorisNet.AppBlocks.Setup.SchemaInstaller.UpdateAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.SchemaChange!>!
+AurorisNet.AppBlocks.Setup.SchemaProperties
+AurorisNet.AppBlocks.Setup.SchemaProperties.SchemaProperties(Umbraco.Cms.Core.Services.IDataTypeService! dataTypes, Umbraco.Cms.Core.Strings.IShortStringHelper! strings) -> void
+AurorisNet.AppBlocks.Setup.SchemaUsage
+AurorisNet.AppBlocks.Setup.SchemaUsage.Find(System.Collections.Generic.ISet<System.Guid>! definitions, System.Threading.CancellationToken ct) -> System.Collections.Generic.IEnumerable<string!>!
+AurorisNet.AppBlocks.Setup.SchemaUsage.SchemaUsage(Umbraco.Cms.Core.Services.IEntityService! entities, Umbraco.Cms.Core.Services.IContentService! documents, Umbraco.Cms.Core.Services.IMediaService! media, Umbraco.Cms.Core.Services.IMemberService! members, Umbraco.Cms.Core.Services.IElementService! elements, Umbraco.Cms.Core.Services.IContentTypeService! types) -> void
+const AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.KeyPrefix = "AppBlocks:OwnedNode:" -> string!
+const AurorisNet.AppBlocks.Setup.SchemaInstaller.RecordPrefix = "AppBlocks:Definition:" -> string!
+const AurorisNet.AppBlocks.Setup.SchemaInstaller.UninstalledKey = "AppBlocks.Definitions.Uninstalled" -> string!
+const AurorisNet.AppBlocks.Setup.SchemaInstaller.UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup" -> string!
+override AurorisNet.AppBlocks.Setup.BlockGridAllowance.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.BlockGridAllowance.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.BlockGridAllowance.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.DefinitionsPackage.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.DefinitionsPackage.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.DefinitionsPackage.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.DefinitionsStatus.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.DefinitionsStatus.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.DefinitionsStatus.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.OwnedNode.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.OwnedNode.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.OwnedNode.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.OwnedNodeCulture.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.OwnedNodeCulture.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.OwnedNodeCulture.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.PackageDefinitions.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.PackageDefinitions.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.PackageDefinitions.ToString() -> string!
+override AurorisNet.AppBlocks.Setup.SchemaChange.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Setup.SchemaChange.GetHashCode() -> int
+override AurorisNet.AppBlocks.Setup.SchemaChange.ToString() -> string!
+static AurorisNet.AppBlocks.Setup.BlockGridAllowance.operator !=(AurorisNet.AppBlocks.Setup.BlockGridAllowance? left, AurorisNet.AppBlocks.Setup.BlockGridAllowance? right) -> bool
+static AurorisNet.AppBlocks.Setup.BlockGridAllowance.operator ==(AurorisNet.AppBlocks.Setup.BlockGridAllowance? left, AurorisNet.AppBlocks.Setup.BlockGridAllowance? right) -> bool
+static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator !=(AurorisNet.AppBlocks.Setup.DefinitionsPackage? left, AurorisNet.AppBlocks.Setup.DefinitionsPackage? right) -> bool
+static AurorisNet.AppBlocks.Setup.DefinitionsPackage.operator ==(AurorisNet.AppBlocks.Setup.DefinitionsPackage? left, AurorisNet.AppBlocks.Setup.DefinitionsPackage? right) -> bool
+static AurorisNet.AppBlocks.Setup.DefinitionsStatus.operator !=(AurorisNet.AppBlocks.Setup.DefinitionsStatus? left, AurorisNet.AppBlocks.Setup.DefinitionsStatus? right) -> bool
+static AurorisNet.AppBlocks.Setup.DefinitionsStatus.operator ==(AurorisNet.AppBlocks.Setup.DefinitionsStatus? left, AurorisNet.AppBlocks.Setup.DefinitionsStatus? right) -> bool
+static AurorisNet.AppBlocks.Setup.OwnedNode.operator !=(AurorisNet.AppBlocks.Setup.OwnedNode? left, AurorisNet.AppBlocks.Setup.OwnedNode? right) -> bool
+static AurorisNet.AppBlocks.Setup.OwnedNode.operator ==(AurorisNet.AppBlocks.Setup.OwnedNode? left, AurorisNet.AppBlocks.Setup.OwnedNode? right) -> bool
+static AurorisNet.AppBlocks.Setup.OwnedNodeCulture.operator !=(AurorisNet.AppBlocks.Setup.OwnedNodeCulture? left, AurorisNet.AppBlocks.Setup.OwnedNodeCulture? right) -> bool
+static AurorisNet.AppBlocks.Setup.OwnedNodeCulture.operator ==(AurorisNet.AppBlocks.Setup.OwnedNodeCulture? left, AurorisNet.AppBlocks.Setup.OwnedNodeCulture? right) -> bool
+static AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.Fingerprint(AurorisNet.AppBlocks.Setup.OwnedNode! node) -> string!
+static AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.StoreKey(System.Guid node) -> string!
+static AurorisNet.AppBlocks.Setup.PackageDefinitions.operator !=(AurorisNet.AppBlocks.Setup.PackageDefinitions? left, AurorisNet.AppBlocks.Setup.PackageDefinitions? right) -> bool
+static AurorisNet.AppBlocks.Setup.PackageDefinitions.operator ==(AurorisNet.AppBlocks.Setup.PackageDefinitions? left, AurorisNet.AppBlocks.Setup.PackageDefinitions? right) -> bool
+static AurorisNet.AppBlocks.Setup.SchemaChange.operator !=(AurorisNet.AppBlocks.Setup.SchemaChange? left, AurorisNet.AppBlocks.Setup.SchemaChange? right) -> bool
+static AurorisNet.AppBlocks.Setup.SchemaChange.operator ==(AurorisNet.AppBlocks.Setup.SchemaChange? left, AurorisNet.AppBlocks.Setup.SchemaChange? right) -> bool
+static AurorisNet.AppBlocks.Setup.SchemaInstaller.Fingerprint(System.Xml.Linq.XElement! definition) -> string!
+static AurorisNet.AppBlocks.Setup.SchemaInstaller.RecordKey(System.Guid definition) -> string!
+static readonly AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.DataSourcesRootKey -> System.Guid

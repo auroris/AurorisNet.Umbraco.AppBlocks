@@ -14,7 +14,7 @@ namespace AurorisNet.AppBlocks.Management;
 [VersionedApiBackOfficeRoute("appblocks")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
 [Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
-public sealed class DefinitionsController(SchemaInstaller installer) : ManagementApiControllerBase
+public sealed class DefinitionsController(SchemaInstaller installer, BlockGridAllowances allowances) : ManagementApiControllerBase
 {
     [HttpGet("definitions")]
     public async Task<IActionResult> Status(CancellationToken ct)
@@ -28,7 +28,12 @@ public sealed class DefinitionsController(SchemaInstaller installer) : Managemen
     public async Task<IActionResult> Reinstall(CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        try { return Ok(await installer.ReinstallAsync(ct)); }
+        try
+        {
+            var change = await installer.ReinstallAsync(ct);
+            await allowances.ApplyAsync(ct);
+            return Ok(change);
+        }
         catch (InvalidOperationException error) { return Problem(error.Message, statusCode: 422); }
     }
 

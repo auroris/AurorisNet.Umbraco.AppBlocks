@@ -1,0 +1,3 @@
+.app-antispam { margin: .5rem 0; }
+.app-antispam-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.app-antispam-preview { grid-column: 1 / -1; margin: .5rem 0; padding: .6rem .85rem; border: 1px dashed var(--app-border-strong); border-radius: var(--app-radius-sm); color: var(--app-muted); font-size: .9em; }

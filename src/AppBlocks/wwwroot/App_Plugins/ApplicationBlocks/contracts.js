@@ -15,3 +15,6 @@
 /** @typedef {{field: string, comparison: string, otherField?: string|null, literal?: string|null, kind: string}} FieldCondition */
 /** @typedef {{field: string, action: string, match: string, conditions: FieldCondition[]}} FieldRule */
 export {};
+/** @typedef {(element: HTMLElement) => void | (() => void)} BlockMount */
+/** @typedef {{prepare(): Promise<string|null>, reset(): void, dispose(): void}} FormPart */
+/** @typedef {(element: HTMLElement, form: HTMLFormElement) => FormPart} FormPartMount */

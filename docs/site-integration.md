@@ -4,7 +4,7 @@ How AppBlocks installs into an Umbraco site, how its blocks render and are style
 
 ## Installation
 
-Reference the `AurorisNet.Umbraco.AppBlocks` package, or `src/AppBlocks/AppBlocks.csproj` during development. Its Umbraco composer registers the services, backoffice screens and routes.
+Reference the `AurorisNet.Umbraco.AppBlocks` package, or `src/AppBlocks/AppBlocks.csproj` during development. Its Umbraco composer registers the core services, backoffice screens and routes. Add `AurorisNet.Umbraco.AppBlocks.Attachments`, `.Schedules`, `.AntiSpam`, `.AccountPickers`, `.Code`, `.InteractiveReports` or `.Documents` for the features your site uses. Each plugin registers its own services.
 
 At startup AppBlocks installs its element types and data types through Umbraco's package importer.
 
@@ -30,7 +30,7 @@ A site with another rendering convention invokes the `AppBlocksBlock` view compo
 
 ## Styling
 
-`App_Plugins/ApplicationBlocks/runtime.css` styles forms, attachments, tabular forms and schedules. The blocks inherit the site's font and base size. Colours, radii and shadows are custom properties with an `--app-` prefix.
+`App_Plugins/ApplicationBlocks/runtime.css` styles forms and tabular rows. Plugin blocks load their own stylesheets and use the same custom properties. The blocks inherit the site's font and base size. Colours, radii and shadows are custom properties with an `--app-` prefix.
 
 The defaults are declared on `:where(:root)`, which has no specificity. A site's own rule that sets a token on `:root` or on `.application-blocks` therefore wins wherever its stylesheet loads. Restyle the blocks by setting tokens:
 
@@ -69,7 +69,7 @@ A form whose **Label position** is `left` puts each label beside its input. A fi
 
 ### Schedules and layout classes
 
-A schedule's bar colours are `--ah-schedule-kind-1` to `--ah-schedule-kind-8`, and `--ah-schedule-marker-height` is the height of a marker band. The [Schedule block guide](schedule.md) describes the columns that colour rows and bars from data.
+A schedule's bar colours are `--ah-schedule-kind-1` to `--ah-schedule-kind-8`, and `--ah-schedule-marker-height` is the height of a marker band. The [Schedule block guide](../plugins/Schedules/src/README.md) describes the columns that colour rows and bars from data.
 
 The `ah-*` classes (`ah-grid`, `ah-layout`, `ah-region`, and each block's title and help) are for the site's theme to style. Inside `.appblocks-native` the stylesheet styles them itself, so a site with no theme still gets a grid, column layouts and framed regions.
 
@@ -78,7 +78,7 @@ The `ah-*` classes (`ah-grid`, `ah-layout`, `ah-region`, and each block's title 
 Two runtime modules are public. Importing either one mounts nothing.
 
 - `App_Plugins/ApplicationBlocks/data-api.js` sends requests to AppBlocks' endpoints with the visitor's cookies and the site's path base. The [API endpoints guide](api-endpoints.md#calling-endpoints-from-a-page) lists its exports.
-- `App_Plugins/ApplicationBlocks/schedule.js` builds a schedule's bars and row labels on a table the page lays out. The [Schedule block guide](schedule.md#a-schedule-of-your-own) describes the markup.
+- `App_Plugins/ApplicationBlocks/schedule.js` builds a schedule's bars and row labels on a table the page lays out. The [Schedule block guide](../plugins/Schedules/src/README.md#a-schedule-of-your-own) describes the markup.
 
 `runtime.js` is the module the blocks load. It mounts every block on the page.
 
@@ -223,7 +223,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:ApiBasePath` | `/api/data` | Where [API endpoints](api-endpoints.md#base-path) answer. |
 | `AppBlocks:ApiEndpoints:MaxRouteSegments` | `8` | The most segments an API endpoint's route may have. |
 | `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens, the C# code editor, and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
-| `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](csharp-editor.md) folder. |
+| `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](../plugins/Code/src/README.md) folder. |
 | `AppBlocks:DataRoot` | the content root | The folder whose `App_Data` holds AppBlocks' settings files and its fallback database files. |
 | `AppBlocks:Definitions:UpdateAtStartup` | `false` | Whether a start resets each package definition that the installed version changed. See [Definitions a new version changes](developing.md#definitions-a-new-version-changes). |
 | `AppBlocks:Forms:MaxBodySize` | `1048576` | The largest form submission, in bytes. A larger one is answered with 413. |
@@ -237,7 +237,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:Schedule:MaxRows` | `2000` | The most rows a schedule reads. |
 | `AppBlocks:Schedule:MaxBars` | `5000` | The most bars a schedule reads. |
 | `AppBlocks:Schedule:WeekendDays` | Saturday and Sunday | The days a schedule shades as the weekend, such as `["Friday", "Saturday"]`. |
-| `AppBlocks:AntiSpam:<service>:SiteKey`, `SecretKey` | none | [Anti-spam](anti-spam.md) keys. The settings screen cannot change a key set here. |
+| `AppBlocks:AntiSpam:<service>:SiteKey`, `SecretKey` | none | [Anti-spam](../plugins/AntiSpam/src/README.md) keys. The settings screen cannot change a key set here. |
 | `AppBlocks:AntiSpam:VerifyHostname` | `true` | Refuses a token that the service says was solved on another host. Set it to `false` behind a proxy that hides the request's host from the site, or with a service's published test keys. |
 | `AppBlocks:EnableRuntimeCompilation` | `false` | Allow the C# code folder to compile outside Development when the site has a compiler. |
 | `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` | `false` | Include signed-in backoffice users when resolving a website identity. |
@@ -281,7 +281,17 @@ public sealed class NoticesBlock : IAppBlockPlugin
 }
 ```
 
+Plugin blocks can implement `FieldsOf` to identify the fields they write or mirror, `OccupiesCell` to control grid placement and `RendersQueryValues` to refresh a panel when its query changes. `LoadAsync` prepares data for the synchronous `Validate` and `ValidateForm` callbacks.
+
+For a block that can appear in a form, inject `AppPageAssets Assets` into its Razor view. Register styles with `Assets.AddStylesheet` and declare the URL of a provider's external classic script with `Assets.WidgetScript`. Emit the block's module as shown below. These declarations let a side panel load the assets when a record condition first reveals the block.
+
+```cshtml
+<script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/MyPlugin/block.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+```
+
 ### Form submissions
+
+Register an `IFormSubmissionGate` to check a form before it reads or writes a record. Gates run in registration order. A refusal stops processing. Deletes remove gate-specific controls before passing the data to the resource.
 
 A companion whose blocks sit in a form can check and rewrite the submitted values on the server by registering an `IFormSubmissionProcessor`. `ProcessAsync` receives the form, the submitted values, the stored record and the execution context. It runs after admission, antiforgery and field validation, and before the record is saved. It returns the values to save, or a `FormResult` that refuses the submission. A processor changes only the fields its own blocks bind.
 

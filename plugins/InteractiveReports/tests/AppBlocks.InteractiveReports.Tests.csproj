@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <Import Project="../../../tests/TestProject.props" />
+  <ItemGroup>
+    <Compile Include="../../../tests/AppBlocks.Site.Tests/PublicSite.cs" Link="PublicSite.cs" />
+    <ProjectReference Include="../src/AppBlocks.InteractiveReports.csproj" />
+    <!-- The drivers AppBlocks leaves to a site. SQLite and SQL Server come through Umbraco.Cms. -->
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
+  </ItemGroup>
+</Project>

@@ -105,7 +105,7 @@ else if (alias == "appForm")
                     <h2 id="@(anchor + "-title")">@title</h2>
                     <button type="button" data-panel-close aria-label="@Text["closeForm", "Close form"]">×</button>
                 </header>
-                @{ await RenderForm(); }
+                @{ await Assets.RenderPanelAsync(Context, anchor, RenderForm); }
             </dialog>
         }
         else { await RenderForm(); }
@@ -152,21 +152,9 @@ else if (alias == BlockDefinitionKeys.ScriptAlias)
     @* Collected for the end of the body, after the shell's own scripts. *@
     Assets.AddScript(block.Value<string>("script"));
 }
-else if (alias == BlockDefinitionKeys.AttachmentsAlias)
-{
-    @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Attachments.cshtml", Model)
-}
 else if (alias == BlockDefinitionKeys.TabularAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Tabular.cshtml", Model)
-}
-else if (alias == BlockDefinitionKeys.ScheduleAlias)
-{
-    @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Schedule.cshtml", Model)
-}
-else if (alias == BlockDefinitionKeys.AntiSpamAlias && Model.Form is not null)
-{
-    @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/AntiSpam.cshtml", Model)
 }
 else if (alias == BlockDefinitionKeys.EmailLinkAlias && Model.Form is not null)
 {

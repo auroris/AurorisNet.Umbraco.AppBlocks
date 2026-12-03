@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
+    <ProjectReference Include="../../src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.3" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <Using Include="Xunit" />
+    <Using Include="AurorisNet.AppBlocks.Testing" />
+  </ItemGroup>
+</Project>

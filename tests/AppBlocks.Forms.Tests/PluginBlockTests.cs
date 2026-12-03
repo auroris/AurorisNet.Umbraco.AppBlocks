@@ -1,0 +1,40 @@
+using System.Text.Json;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AurorisNet.AppBlocks.Tests;
+
+/// <summary>What a companion's block plugin declares, and what AppBlocks does with each answer.</summary>
+public sealed class PluginBlockTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Forms_allow_companion_controls_but_refuse_blocks_that_require_the_user(bool requiresUser)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IFormResource, SampleOrdersResource>(); services.AddScoped<FormResourceRegistry>();
+        services.AddSingleton<IAppBlockPlugin>(new Plugin(requiresUser)); services.AddScoped<AppBlocksValidator>();
+        using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
+        var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
+        await validator.LoadAsync();
+        var page = BlockPages.ContentBlocksForm();
+        var block = page["contentData"]!.AsArray().First(item => item!["contentTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.HtmlAlias).ToString())!;
+        block["contentTypeKey"] = BlockDefinitionKeys.Key("testPlugin").ToString();
+        var errors = validator.Validate(page.ToJsonString());
+        if (requiresUser) Assert.Contains(errors, error => error.Contains("cannot be nested"));
+        else Assert.Empty(errors);
+    }
+
+    private sealed class Plugin(bool requiresUser, bool? variesByData = null) : IAppBlockPlugin
+    {
+        public string Alias => "testPlugin";
+        public string ViewPath => "test.cshtml";
+        public bool RequiresUser => requiresUser;
+        public void Validate(JsonElement block, List<string> errors) { }
+        // Only a plugin that answers keeps an answer of its own; the others take the interface's default.
+        public bool VariesByData => variesByData ?? requiresUser;
+    }
+
+}

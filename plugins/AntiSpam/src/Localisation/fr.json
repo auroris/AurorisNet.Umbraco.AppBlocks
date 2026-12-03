@@ -1,0 +1,7 @@
+{
+  "antiSpamUnavailable": "La vérification antipourriel n’a pas pu se charger. Vérifiez votre connexion ou ce qui pourrait la bloquer, puis rechargez la page.",
+  "antiSpamIncomplete": "Terminez la vérification antipourriel, puis réessayez.",
+  "honeypotLabel": "Laissez ce champ vide",
+  "spamRefused": "Nous n’avons pas pu confirmer que l’envoi provenait d’une personne. Veuillez réessayer.",
+  "spamUnavailable": "La vérification des envois est indisponible. Votre envoi n’a pas été transmis. Réessayez dans quelques minutes."
+}

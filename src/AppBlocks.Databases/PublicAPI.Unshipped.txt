@@ -1,0 +1,297 @@
+#nullable enable
+AurorisNet.AppBlocks.Connections.CompilableConnection
+AurorisNet.AppBlocks.Connections.CompilableConnection.<Clone>$() -> AurorisNet.AppBlocks.Connections.CompilableConnection!
+AurorisNet.AppBlocks.Connections.CompilableConnection.CompilableConnection(string! Provider, string! ConnectionString) -> void
+AurorisNet.AppBlocks.Connections.CompilableConnection.ConnectionString.get -> string!
+AurorisNet.AppBlocks.Connections.CompilableConnection.ConnectionString.init -> void
+AurorisNet.AppBlocks.Connections.CompilableConnection.Deconstruct(out string! Provider, out string! ConnectionString) -> void
+AurorisNet.AppBlocks.Connections.CompilableConnection.Equals(AurorisNet.AppBlocks.Connections.CompilableConnection? other) -> bool
+AurorisNet.AppBlocks.Connections.CompilableConnection.Provider.get -> string!
+AurorisNet.AppBlocks.Connections.CompilableConnection.Provider.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionCatalog
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.ConnectionCatalog(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.AspNetCore.Hosting.IWebHostEnvironment! environment, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider! protection, AurorisNet.AppBlocks.Connections.ConnectionRegistry? registered = null, System.IServiceProvider? services = null) -> void
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.Contains(string! name) -> bool
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.ForCompilation(string! name) -> AurorisNet.AppBlocks.Connections.CompilableConnection?
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.Inspectable(string! name) -> System.Data.Common.DbConnection!
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.IsApplicationDatabase(string! name) -> bool
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.List() -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Connections.ConnectionInfo!>!
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.Openable(string! name) -> System.Data.Common.DbConnection!
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.Revision(string! name) -> string!
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.SaveAsync(AurorisNet.AppBlocks.Connections.SaveConnection! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Connections.ConnectionCatalog.TestAsync(AurorisNet.AppBlocks.Connections.SaveConnection! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Connections.ConnectionInfo
+AurorisNet.AppBlocks.Connections.ConnectionInfo.<Clone>$() -> AurorisNet.AppBlocks.Connections.ConnectionInfo!
+AurorisNet.AppBlocks.Connections.ConnectionInfo.ConnectionInfo(string! Name, string! Label, string! Provider, bool IsDefault, bool ReadOnly) -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.DatabaseType.get -> string!
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Deconstruct(out string! Name, out string! Label, out string! Provider, out bool IsDefault, out bool ReadOnly) -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Equals(AurorisNet.AppBlocks.Connections.ConnectionInfo? other) -> bool
+AurorisNet.AppBlocks.Connections.ConnectionInfo.IsDefault.get -> bool
+AurorisNet.AppBlocks.Connections.ConnectionInfo.IsDefault.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Label.get -> string!
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Label.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Name.get -> string!
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Name.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Problem.get -> string?
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Problem.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Provider.get -> string!
+AurorisNet.AppBlocks.Connections.ConnectionInfo.Provider.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionInfo.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Connections.ConnectionInfo.ReadOnly.init -> void
+AurorisNet.AppBlocks.Connections.ConnectionNotRegisteredException
+AurorisNet.AppBlocks.Connections.ConnectionNotRegisteredException.ConnectionNotRegisteredException(string! message) -> void
+AurorisNet.AppBlocks.Connections.ConnectionRegistry
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.AddConnection(string! name, System.Func<System.IServiceProvider!, System.Data.Common.DbConnection!>! factory, AurorisNet.AppBlocks.Connections.DatabaseDialect? dialect = null) -> AurorisNet.AppBlocks.Connections.ConnectionRegistry!
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.ConnectionNames.get -> System.Collections.Generic.IEnumerable<string!>!
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.ConnectionRegistry() -> void
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.RegisterConnections(System.Action<string!, System.Func<System.IServiceProvider!, System.Data.Common.DbConnection!>!, AurorisNet.AppBlocks.Connections.DatabaseDialect?>! register) -> void
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.ReserveConnectionName(string! name) -> AurorisNet.AppBlocks.Connections.ConnectionRegistry!
+AurorisNet.AppBlocks.Connections.ConnectionRegistry.TryAddLocalDatabase(string! name, string! label, string! fileName) -> void
+AurorisNet.AppBlocks.Connections.ConnectionTables
+AurorisNet.AppBlocks.Connections.ConnectionTables.ConnectionTables(AurorisNet.AppBlocks.Connections.ConnectionCatalog! connections) -> void
+AurorisNet.AppBlocks.Connections.ConnectionTables.ListAsync(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Connections.DatabaseTable!>!>!
+AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDialect.Oracle = 3 -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDialect.Oracle11g = 4 -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDialect.Postgres = 2 -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDialect.SqlServer = 1 -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite = 0 -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.DatabaseDrivers
+AurorisNet.AppBlocks.Connections.DatabaseDrivers.MissingDriverException
+AurorisNet.AppBlocks.Connections.DatabaseDrivers.MissingDriverException.MissingDriverException(string! message) -> void
+AurorisNet.AppBlocks.Connections.DatabaseKinds
+AurorisNet.AppBlocks.Connections.DatabaseTable
+AurorisNet.AppBlocks.Connections.DatabaseTable.<Clone>$() -> AurorisNet.AppBlocks.Connections.DatabaseTable!
+AurorisNet.AppBlocks.Connections.DatabaseTable.DatabaseTable(string! Name, string! Value) -> void
+AurorisNet.AppBlocks.Connections.DatabaseTable.Deconstruct(out string! Name, out string! Value) -> void
+AurorisNet.AppBlocks.Connections.DatabaseTable.Equals(AurorisNet.AppBlocks.Connections.DatabaseTable? other) -> bool
+AurorisNet.AppBlocks.Connections.DatabaseTable.Name.get -> string!
+AurorisNet.AppBlocks.Connections.DatabaseTable.Name.init -> void
+AurorisNet.AppBlocks.Connections.DatabaseTable.Value.get -> string!
+AurorisNet.AppBlocks.Connections.DatabaseTable.Value.init -> void
+AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory
+AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory.CreateConnection(string! name) -> System.Data.Common.DbConnection!
+AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory.Dialect(string! name) -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory.SetDetectedDialect(string! name, AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> void
+AurorisNet.AppBlocks.Connections.SaveConnection
+AurorisNet.AppBlocks.Connections.SaveConnection.<Clone>$() -> AurorisNet.AppBlocks.Connections.SaveConnection!
+AurorisNet.AppBlocks.Connections.SaveConnection.ConnectionString.get -> string?
+AurorisNet.AppBlocks.Connections.SaveConnection.ConnectionString.init -> void
+AurorisNet.AppBlocks.Connections.SaveConnection.Deconstruct(out string! Name, out string! Provider, out string? ConnectionString) -> void
+AurorisNet.AppBlocks.Connections.SaveConnection.Equals(AurorisNet.AppBlocks.Connections.SaveConnection? other) -> bool
+AurorisNet.AppBlocks.Connections.SaveConnection.Name.get -> string!
+AurorisNet.AppBlocks.Connections.SaveConnection.Name.init -> void
+AurorisNet.AppBlocks.Connections.SaveConnection.Provider.get -> string!
+AurorisNet.AppBlocks.Connections.SaveConnection.Provider.init -> void
+AurorisNet.AppBlocks.Connections.SaveConnection.SaveConnection(string! Name, string! Provider, string? ConnectionString) -> void
+AurorisNet.AppBlocks.DataSources.TableName
+AurorisNet.AppBlocks.DataSources.TableName.<Clone>$() -> AurorisNet.AppBlocks.DataSources.TableName!
+AurorisNet.AppBlocks.DataSources.TableName.Deconstruct(out string? Schema, out string! Name) -> void
+AurorisNet.AppBlocks.DataSources.TableName.Equals(AurorisNet.AppBlocks.DataSources.TableName? other) -> bool
+AurorisNet.AppBlocks.DataSources.TableName.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.TableName.Name.init -> void
+AurorisNet.AppBlocks.DataSources.TableName.NameIsQuoted.get -> bool
+AurorisNet.AppBlocks.DataSources.TableName.NameIsQuoted.init -> void
+AurorisNet.AppBlocks.DataSources.TableName.Schema.get -> string?
+AurorisNet.AppBlocks.DataSources.TableName.Schema.init -> void
+AurorisNet.AppBlocks.DataSources.TableName.SchemaIsQuoted.get -> bool
+AurorisNet.AppBlocks.DataSources.TableName.SchemaIsQuoted.init -> void
+AurorisNet.AppBlocks.DataSources.TableName.TableName(string? Schema, string! Name) -> void
+AurorisNet.AppBlocks.Databases.ApplicationDatabase
+AurorisNet.AppBlocks.Databases.ApplicationSchema
+AurorisNet.AppBlocks.Databases.ApplicationSchema.DependsOn(AurorisNet.AppBlocks.Databases.ApplicationSchema! dependency) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.Id.get -> string!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.Name.get -> string!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.Once(string! name, System.Action<System.Data.Common.DbConnection!, System.Data.Common.DbTransaction!, string!>! step) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.RecordIn(string! table) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.Table.get -> string!
+AurorisNet.AppBlocks.Databases.ApplicationSchema.Then(System.Action<System.Data.Common.DbConnection!, string!>! step) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+AurorisNet.AppBlocks.Databases.ApplicationSchemaException
+AurorisNet.AppBlocks.Databases.ApplicationSchemaException.ApplicationSchemaException(string! message, System.Exception? inner = null) -> void
+AurorisNet.AppBlocks.Databases.ApplicationSchemaException.DatabaseFromAnotherBuild.get -> bool
+AurorisNet.AppBlocks.Databases.ApplicationSchemaException.DatabaseFromAnotherBuild.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureState
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.<Clone>$() -> AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Alias.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Alias.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Connection.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Connection.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.DatabaseFeatureStatus(string! Alias, string! Title, string! Connection, string! Provider, string! State, string! Summary, string! Lost, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.DatabaseFeatureTable!>! Tables, string? GrantText, string? GrantSql, bool HasScript) -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.DatabaseType.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Deconstruct(out string! Alias, out string! Title, out string! Connection, out string! Provider, out string! State, out string! Summary, out string! Lost, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.DatabaseFeatureTable!>! Tables, out string? GrantText, out string? GrantSql, out bool HasScript) -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Equals(AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus? other) -> bool
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.GrantSql.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.GrantSql.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.GrantText.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.GrantText.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.HasScript.get -> bool
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.HasScript.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Lost.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Lost.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Provider.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Provider.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.State.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.State.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Summary.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Summary.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Tables.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.DatabaseFeatureTable!>!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Tables.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Title.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Title.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.<Clone>$() -> AurorisNet.AppBlocks.Databases.DatabaseFeatureTable!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.DatabaseFeatureTable(string! Name, string! State, bool Required) -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Deconstruct(out string! Name, out string! State, out bool Required) -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Equals(AurorisNet.AppBlocks.Databases.DatabaseFeatureTable? other) -> bool
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Name.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Name.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Required.get -> bool
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Required.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.State.get -> string!
+AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.State.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection
+AurorisNet.AppBlocks.Databases.DatabaseInspection.<Clone>$() -> AurorisNet.AppBlocks.Databases.DatabaseInspection!
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Account.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Account.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.CanCreateTables.get -> bool?
+AurorisNet.AppBlocks.Databases.DatabaseInspection.CanCreateTables.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.DatabaseInspection(bool Reachable, string? Account, bool? CanCreateTables, string? ServerVersion, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.InspectedTable!>! Tables, string? Schema = null) -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Deconstruct(out bool Reachable, out string? Account, out bool? CanCreateTables, out string? ServerVersion, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.InspectedTable!>! Tables, out string? Schema) -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Equals(AurorisNet.AppBlocks.Databases.DatabaseInspection? other) -> bool
+AurorisNet.AppBlocks.Databases.DatabaseInspection.ProviderError.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseInspection.ProviderError.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Reachable.get -> bool
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Reachable.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Schema.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Schema.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.ServerVersion.get -> string?
+AurorisNet.AppBlocks.Databases.DatabaseInspection.ServerVersion.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspection.StateOf(string! table) -> AurorisNet.AppBlocks.Databases.InspectedTableState
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Tables.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.InspectedTable!>!
+AurorisNet.AppBlocks.Databases.DatabaseInspection.Tables.init -> void
+AurorisNet.AppBlocks.Databases.DatabaseInspector
+AurorisNet.AppBlocks.Databases.DatabaseProviderError
+AurorisNet.AppBlocks.Databases.DatabaseRefusal
+AurorisNet.AppBlocks.Databases.DatabaseRefusal.Denied = 2 -> AurorisNet.AppBlocks.Databases.DatabaseRefusal
+AurorisNet.AppBlocks.Databases.DatabaseRefusal.Missing = 1 -> AurorisNet.AppBlocks.Databases.DatabaseRefusal
+AurorisNet.AppBlocks.Databases.DatabaseRefusal.None = 0 -> AurorisNet.AppBlocks.Databases.DatabaseRefusal
+AurorisNet.AppBlocks.Databases.DatabaseSetupGuide
+AurorisNet.AppBlocks.Databases.IDatabaseSetupFeature
+AurorisNet.AppBlocks.Databases.IDatabaseSetupFeature.Alias.get -> string!
+AurorisNet.AppBlocks.Databases.IDatabaseSetupFeature.ScriptAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
+AurorisNet.AppBlocks.Databases.IDatabaseSetupFeature.StatusAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus!>!
+AurorisNet.AppBlocks.Databases.InspectedTable
+AurorisNet.AppBlocks.Databases.InspectedTable.<Clone>$() -> AurorisNet.AppBlocks.Databases.InspectedTable!
+AurorisNet.AppBlocks.Databases.InspectedTable.Deconstruct(out string! Name, out AurorisNet.AppBlocks.Databases.InspectedTableState State) -> void
+AurorisNet.AppBlocks.Databases.InspectedTable.Equals(AurorisNet.AppBlocks.Databases.InspectedTable? other) -> bool
+AurorisNet.AppBlocks.Databases.InspectedTable.InspectedTable(string! Name, AurorisNet.AppBlocks.Databases.InspectedTableState State) -> void
+AurorisNet.AppBlocks.Databases.InspectedTable.Name.get -> string!
+AurorisNet.AppBlocks.Databases.InspectedTable.Name.init -> void
+AurorisNet.AppBlocks.Databases.InspectedTable.State.get -> AurorisNet.AppBlocks.Databases.InspectedTableState
+AurorisNet.AppBlocks.Databases.InspectedTable.State.init -> void
+AurorisNet.AppBlocks.Databases.InspectedTableState
+AurorisNet.AppBlocks.Databases.InspectedTableState.Missing = 1 -> AurorisNet.AppBlocks.Databases.InspectedTableState
+AurorisNet.AppBlocks.Databases.InspectedTableState.NoAccess = 2 -> AurorisNet.AppBlocks.Databases.InspectedTableState
+AurorisNet.AppBlocks.Databases.InspectedTableState.Ready = 0 -> AurorisNet.AppBlocks.Databases.InspectedTableState
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection = "AppBlocksDb" -> string!
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationDatabaseFile = "AppBlocks.sqlite.db" -> string!
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.AttachmentsConnection = "AttachmentsDb" -> string!
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.AttachmentsDatabaseFile = "Attachments.sqlite.db" -> string!
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.UmbracoConnection = "UmbracoDb" -> string!
+const AurorisNet.AppBlocks.Connections.ConnectionCatalog.UnknownProvider = "unknown" -> string!
+const AurorisNet.AppBlocks.Databases.ApplicationSchema.MigrationsFolder = "migrations" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.Action = "action" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.Automatic = "automatic" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.Ready = "ready" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.SiteManaged = "siteManaged" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.Unreachable = "unreachable" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseFeatureState.Unsupported = "unsupported" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.UnknownAccount = "<application account>" -> string!
+const AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.UnknownSchema = "<default schema>" -> string!
+override AurorisNet.AppBlocks.Connections.CompilableConnection.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Connections.CompilableConnection.GetHashCode() -> int
+override AurorisNet.AppBlocks.Connections.CompilableConnection.ToString() -> string!
+override AurorisNet.AppBlocks.Connections.ConnectionInfo.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Connections.ConnectionInfo.GetHashCode() -> int
+override AurorisNet.AppBlocks.Connections.ConnectionInfo.ToString() -> string!
+override AurorisNet.AppBlocks.Connections.DatabaseTable.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Connections.DatabaseTable.GetHashCode() -> int
+override AurorisNet.AppBlocks.Connections.DatabaseTable.ToString() -> string!
+override AurorisNet.AppBlocks.Connections.SaveConnection.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Connections.SaveConnection.GetHashCode() -> int
+override AurorisNet.AppBlocks.Connections.SaveConnection.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.TableName.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.TableName.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.TableName.ToString() -> string!
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.GetHashCode() -> int
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.ToString() -> string!
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.GetHashCode() -> int
+override AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.ToString() -> string!
+override AurorisNet.AppBlocks.Databases.DatabaseInspection.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Databases.DatabaseInspection.GetHashCode() -> int
+override AurorisNet.AppBlocks.Databases.DatabaseInspection.ToString() -> string!
+override AurorisNet.AppBlocks.Databases.InspectedTable.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Databases.InspectedTable.GetHashCode() -> int
+override AurorisNet.AppBlocks.Databases.InspectedTable.ToString() -> string!
+static AurorisNet.AppBlocks.Connections.CompilableConnection.operator !=(AurorisNet.AppBlocks.Connections.CompilableConnection? left, AurorisNet.AppBlocks.Connections.CompilableConnection? right) -> bool
+static AurorisNet.AppBlocks.Connections.CompilableConnection.operator ==(AurorisNet.AppBlocks.Connections.CompilableConnection? left, AurorisNet.AppBlocks.Connections.CompilableConnection? right) -> bool
+static AurorisNet.AppBlocks.Connections.ConnectionCatalog.IsSystemConnection(string! name) -> bool
+static AurorisNet.AppBlocks.Connections.ConnectionCatalog.Provider(string! value) -> string!
+static AurorisNet.AppBlocks.Connections.ConnectionInfo.operator !=(AurorisNet.AppBlocks.Connections.ConnectionInfo? left, AurorisNet.AppBlocks.Connections.ConnectionInfo? right) -> bool
+static AurorisNet.AppBlocks.Connections.ConnectionInfo.operator ==(AurorisNet.AppBlocks.Connections.ConnectionInfo? left, AurorisNet.AppBlocks.Connections.ConnectionInfo? right) -> bool
+static AurorisNet.AppBlocks.Connections.ConnectionRegistry.AddApplicationConnectionFactory(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.All.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Connections.DatabaseDialect>!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.DisplayName(string! provider) -> string!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.DisplayName(this AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> string!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.FromProvider(string! provider) -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.NormalizeProvider(string! value) -> string!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.Of(System.Data.Common.DbConnection! connection) -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.ProviderName(this AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> string!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.SchemaFolder(this AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> string!
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.TryFromProvider(string? provider, out AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> bool
+static AurorisNet.AppBlocks.Connections.DatabaseKinds.TryOf(System.Data.Common.DbConnection! connection, out AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> bool
+static AurorisNet.AppBlocks.Connections.DatabaseTable.operator !=(AurorisNet.AppBlocks.Connections.DatabaseTable? left, AurorisNet.AppBlocks.Connections.DatabaseTable? right) -> bool
+static AurorisNet.AppBlocks.Connections.DatabaseTable.operator ==(AurorisNet.AppBlocks.Connections.DatabaseTable? left, AurorisNet.AppBlocks.Connections.DatabaseTable? right) -> bool
+static AurorisNet.AppBlocks.Connections.SaveConnection.operator !=(AurorisNet.AppBlocks.Connections.SaveConnection? left, AurorisNet.AppBlocks.Connections.SaveConnection? right) -> bool
+static AurorisNet.AppBlocks.Connections.SaveConnection.operator ==(AurorisNet.AppBlocks.Connections.SaveConnection? left, AurorisNet.AppBlocks.Connections.SaveConnection? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TableName.Parse(string! text) -> AurorisNet.AppBlocks.DataSources.TableName?
+static AurorisNet.AppBlocks.DataSources.TableName.operator !=(AurorisNet.AppBlocks.DataSources.TableName? left, AurorisNet.AppBlocks.DataSources.TableName? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TableName.operator ==(AurorisNet.AppBlocks.DataSources.TableName? left, AurorisNet.AppBlocks.DataSources.TableName? right) -> bool
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.AddApplicationDatabase(this AurorisNet.AppBlocks.Connections.ConnectionRegistry! connections, string! name, AurorisNet.AppBlocks.Databases.ApplicationSchema? schema = null, string? defaultFile = null) -> AurorisNet.AppBlocks.Connections.ConnectionRegistry!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.AddParameter(System.Data.Common.DbCommand! command, string! name, object? value) -> System.Data.Common.DbParameter!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.CreateCommand(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, string! sql, params (string! Name, object? Value)[]! parameters) -> System.Data.Common.DbCommand!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.CreateCommand(System.Data.Common.DbConnection! connection, string! sql, params (string! Name, object? Value)[]! parameters) -> System.Data.Common.DbCommand!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.DataFile(System.IServiceProvider! provider, string! fileName) -> string!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.Dialect(System.Data.Common.DbConnection! connection) -> string!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.Ensure(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.Databases.ApplicationSchema! schema) -> void
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.EnsureAsync(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.Databases.ApplicationSchema! schema, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.EnsureOrAcceptAsync(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.Databases.ApplicationSchema! schema, System.Collections.Generic.IReadOnlyList<string!>! tables, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.MigrationHash(byte[]! content) -> string!
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.SchemaRevision.get -> long
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.Script(AurorisNet.AppBlocks.Databases.ApplicationSchema! schema, string! dialect) -> string!
+static AurorisNet.AppBlocks.Databases.ApplicationSchema.FromDirectory(string! root, string? name = null) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+static AurorisNet.AppBlocks.Databases.ApplicationSchema.FromEmbedded(System.Reflection.Assembly! assembly, string! root, string? name = null) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+static AurorisNet.AppBlocks.Databases.ApplicationSchema.FromReleaseAssembly(System.Reflection.Assembly! assembly, string! component, string! name) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+static AurorisNet.AppBlocks.Databases.ApplicationSchema.FromReleaseDirectory(string! root, string! component, string! name, string? snapshot = null) -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
+static AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.operator !=(AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus? left, AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus.operator ==(AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus? left, AurorisNet.AppBlocks.Databases.DatabaseFeatureStatus? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.operator !=(AurorisNet.AppBlocks.Databases.DatabaseFeatureTable? left, AurorisNet.AppBlocks.Databases.DatabaseFeatureTable? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseFeatureTable.operator ==(AurorisNet.AppBlocks.Databases.DatabaseFeatureTable? left, AurorisNet.AppBlocks.Databases.DatabaseFeatureTable? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseInspection.operator !=(AurorisNet.AppBlocks.Databases.DatabaseInspection? left, AurorisNet.AppBlocks.Databases.DatabaseInspection? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseInspection.operator ==(AurorisNet.AppBlocks.Databases.DatabaseInspection? left, AurorisNet.AppBlocks.Databases.DatabaseInspection? right) -> bool
+static AurorisNet.AppBlocks.Databases.DatabaseInspector.InspectAsync(System.Data.Common.DbConnection! connection, System.Collections.Generic.IReadOnlyList<string!>! tables, bool legacyOracle, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Databases.DatabaseInspection!>!
+static AurorisNet.AppBlocks.Databases.DatabaseInspector.Refusal(System.Exception? error) -> AurorisNet.AppBlocks.Databases.DatabaseRefusal
+static AurorisNet.AppBlocks.Databases.DatabaseInspector.TablesReadableAsync(System.Data.Common.DbConnection! connection, System.Collections.Generic.IEnumerable<string!>! tables, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static AurorisNet.AppBlocks.Databases.DatabaseProviderError.Describe(System.Exception! error, string? connectionString = null) -> string!
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.Grant(string! provider, string? account, string? schema = null) -> (string! Text, string? Sql)
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.Header(string! title, string! connection, string! provider, string? account, string? schema = null) -> string!
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.Join(string! provider, System.Collections.Generic.IEnumerable<string!>! statements) -> string!
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPathUnder(string! backOfficePath) -> string!
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.Standing(AurorisNet.AppBlocks.Databases.DatabaseInspection! inspection, System.Collections.Generic.IEnumerable<string!>! required, bool autoCreate = true) -> (string! State, string! Summary)
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.TableGrants(string! provider, string? account, System.Collections.Generic.IEnumerable<string!>! tables) -> string!
+static AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.Tables(AurorisNet.AppBlocks.Databases.DatabaseInspection! inspection, System.Collections.Generic.IEnumerable<string!>! required, System.Collections.Generic.IEnumerable<string!>? optional = null) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.DatabaseFeatureTable!>!
+static AurorisNet.AppBlocks.Databases.InspectedTable.operator !=(AurorisNet.AppBlocks.Databases.InspectedTable? left, AurorisNet.AppBlocks.Databases.InspectedTable? right) -> bool
+static AurorisNet.AppBlocks.Databases.InspectedTable.operator ==(AurorisNet.AppBlocks.Databases.InspectedTable? left, AurorisNet.AppBlocks.Databases.InspectedTable? right) -> bool
+static readonly AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPath -> string!

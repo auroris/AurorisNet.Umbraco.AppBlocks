@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks AntiSpam",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.AntiSpam.NestedPreview",
+      "name": "AntiSpam nested block preview",
+      "js": "/App_Plugins/AppBlocks.AntiSpam/block-preview-entrypoint.js"
+    },
+    {
+      "type": "workspaceView",
+      "alias": "AppBlocks.WorkspaceView.anti-spam",
+      "name": "AppBlocks Anti-spam",
+      "element": "/App_Plugins/AppBlocks/dashboard/anti-spam.js",
+      "weight": 60,
+      "meta": {
+        "label": "Anti-spam",
+        "pathname": "anti-spam",
+        "icon": "icon-shield"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Workspace"
+        }
+      ]
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.AntiSpamServicePicker",
+      "name": "Application anti-spam service",
+      "element": "/App_Plugins/ApplicationBlocks/anti-spam-picker.js",
+      "meta": {
+        "label": "Anti-spam service",
+        "icon": "icon-shield",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appAntiSpam",
+      "name": "Anti-spam preview",
+      "element": "/App_Plugins/AppBlocks.AntiSpam/block-preview-entrypoint.js",
+      "forContentTypeAlias": "appAntiSpam",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

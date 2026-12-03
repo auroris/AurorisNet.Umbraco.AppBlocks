@@ -60,18 +60,6 @@
     },
     {
       "type": "propertyEditorUi",
-      "alias": "AppBlocks.AntiSpamServicePicker",
-      "name": "Application anti-spam service",
-      "element": "/App_Plugins/ApplicationBlocks/anti-spam-picker.js",
-      "meta": {
-        "label": "Anti-spam service",
-        "icon": "icon-shield",
-        "group": "Application",
-        "propertyEditorSchemaAlias": "Umbraco.TextBox"
-      }
-    },
-    {
-      "type": "propertyEditorUi",
       "alias": "AppBlocks.ResourcePicker",
       "name": "Application form resource",
       "element": "/App_Plugins/ApplicationBlocks/resource-picker.js",
@@ -80,18 +68,6 @@
         "icon": "icon-database",
         "group": "Application",
         "propertyEditorSchemaAlias": "AppBlocks.DocumentReference"
-      }
-    },
-    {
-      "type": "propertyEditorUi",
-      "alias": "AppBlocks.WritableTextFieldPicker",
-      "name": "Writable text field on this form",
-      "element": "/App_Plugins/ApplicationBlocks/writable-text-field-picker.js",
-      "meta": {
-        "label": "Writable text field",
-        "icon": "icon-edit",
-        "group": "Application",
-        "propertyEditorSchemaAlias": "Umbraco.TextBox"
       }
     },
     {
@@ -132,34 +108,10 @@
     },
     {
       "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appUmbracoAccountPicker",
-      "name": "Umbraco Account Picker preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appUmbracoAccountPicker",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
       "alias": "AppBlocks.Preview.appActions",
       "name": "Form actions preview",
       "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
       "forContentTypeAlias": "appActions",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appAntiSpam",
-      "name": "Anti-spam preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appAntiSpam",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appAttachments",
-      "name": "Attachments preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appAttachments",
       "forBlockEditor": "block-grid"
     },
     {
@@ -316,14 +268,6 @@
     },
     {
       "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appSchedule",
-      "name": "Schedule preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appSchedule",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
       "alias": "AppBlocks.Preview.appScript",
       "name": "JavaScript preview",
       "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
@@ -385,18 +329,6 @@
       "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
       "forContentTypeAlias": "appTime",
       "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "propertyEditorUi",
-      "alias": "AppBlocks.ScheduleSource",
-      "name": "Schedule source",
-      "element": "/App_Plugins/ApplicationBlocks/schedule-source-picker.js",
-      "meta": {
-        "label": "Schedule source",
-        "icon": "icon-link",
-        "group": "Application",
-        "propertyEditorSchemaAlias": "AppBlocks.DocumentReference"
-      }
     },
     {
       "type": "propertyEditorUi",

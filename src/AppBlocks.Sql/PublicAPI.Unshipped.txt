@@ -1,0 +1,604 @@
+#nullable enable
+AurorisNet.AppBlocks.DataSources.AuditColumns
+AurorisNet.AppBlocks.DataSources.AuditColumns.<Clone>$() -> AurorisNet.AppBlocks.DataSources.AuditColumns!
+AurorisNet.AppBlocks.DataSources.AuditColumns.All.get -> System.Collections.Generic.IEnumerable<string!>!
+AurorisNet.AppBlocks.DataSources.AuditColumns.AuditColumns(string? CreatedBy = null, string? CreatedAt = null, string? UpdatedBy = null, string? UpdatedAt = null, AurorisNet.AppBlocks.DataSources.BindVariableKind CreatedByValue = AurorisNet.AppBlocks.DataSources.BindVariableKind.UserName, AurorisNet.AppBlocks.DataSources.BindVariableKind UpdatedByValue = AurorisNet.AppBlocks.DataSources.BindVariableKind.UserName) -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedAt.get -> string?
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedAt.init -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedBy.get -> string?
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedBy.init -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedByValue.get -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.AuditColumns.CreatedByValue.init -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.Deconstruct(out string? CreatedBy, out string? CreatedAt, out string? UpdatedBy, out string? UpdatedAt, out AurorisNet.AppBlocks.DataSources.BindVariableKind CreatedByValue, out AurorisNet.AppBlocks.DataSources.BindVariableKind UpdatedByValue) -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.Equals(AurorisNet.AppBlocks.DataSources.AuditColumns? other) -> bool
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedAt.get -> string?
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedAt.init -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedBy.get -> string?
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedBy.init -> void
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedByValue.get -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.AuditColumns.UpdatedByValue.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariable
+AurorisNet.AppBlocks.DataSources.BindVariable.<Clone>$() -> AurorisNet.AppBlocks.DataSources.BindVariable!
+AurorisNet.AppBlocks.DataSources.BindVariable.BindVariable(AurorisNet.AppBlocks.DataSources.BindVariableKind Kind, string? Name = null) -> void
+AurorisNet.AppBlocks.DataSources.BindVariable.Deconstruct(out AurorisNet.AppBlocks.DataSources.BindVariableKind Kind, out string? Name) -> void
+AurorisNet.AppBlocks.DataSources.BindVariable.Equals(AurorisNet.AppBlocks.DataSources.BindVariable? other) -> bool
+AurorisNet.AppBlocks.DataSources.BindVariable.Kind.get -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariable.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariable.Name.get -> string?
+AurorisNet.AppBlocks.DataSources.BindVariable.Name.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.App = 9 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.Arg = 10 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.Field = 8 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.Now = 5 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.NowUtc = 6 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.Param = 7 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.UserEmail = 3 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.UserGroups = 4 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.UserKey = 2 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.UserName = 1 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableKind.UserSid = 0 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.BindVariableValues
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Application.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>?
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Application.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Bind(AurorisNet.AppBlocks.DataSources.BindVariable! variable, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect) -> object?
+AurorisNet.AppBlocks.DataSources.BindVariableValues.BindVariableValues() -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.BindVariableValues(AurorisNet.AppBlocks.DataSources.DataSourceUser! User, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters, System.DateTimeOffset Now, System.Collections.Generic.IReadOnlyDictionary<string!, object?>? Application) -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Deconstruct(out AurorisNet.AppBlocks.DataSources.DataSourceUser! User, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters, out System.DateTimeOffset Now, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>? Application) -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Equals(AurorisNet.AppBlocks.DataSources.BindVariableValues other) -> bool
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Now.get -> System.DateTimeOffset
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Now.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Parameter(string! name) -> string?
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Parameters.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.User.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.DataSources.BindVariableValues.User.init -> void
+AurorisNet.AppBlocks.DataSources.BindVariableValues.Value(AurorisNet.AppBlocks.DataSources.BindVariable! variable) -> object?
+AurorisNet.AppBlocks.DataSources.CustomStatements
+AurorisNet.AppBlocks.DataSources.CustomStatements.<Clone>$() -> AurorisNet.AppBlocks.DataSources.CustomStatements!
+AurorisNet.AppBlocks.DataSources.CustomStatements.CustomStatements(string? Insert = null, string? Update = null, string? Delete = null) -> void
+AurorisNet.AppBlocks.DataSources.CustomStatements.Deconstruct(out string? Insert, out string? Update, out string? Delete) -> void
+AurorisNet.AppBlocks.DataSources.CustomStatements.Delete.get -> string?
+AurorisNet.AppBlocks.DataSources.CustomStatements.Delete.init -> void
+AurorisNet.AppBlocks.DataSources.CustomStatements.Equals(AurorisNet.AppBlocks.DataSources.CustomStatements? other) -> bool
+AurorisNet.AppBlocks.DataSources.CustomStatements.Insert.get -> string?
+AurorisNet.AppBlocks.DataSources.CustomStatements.Insert.init -> void
+AurorisNet.AppBlocks.DataSources.CustomStatements.Update.get -> string?
+AurorisNet.AppBlocks.DataSources.CustomStatements.Update.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceAccess
+AurorisNet.AppBlocks.DataSources.DataSourceAccess.NotPublic = 0 -> AurorisNet.AppBlocks.DataSources.DataSourceAccess
+AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public = 1 -> AurorisNet.AppBlocks.DataSources.DataSourceAccess
+AurorisNet.AppBlocks.DataSources.DataSourceAccess.SpecificGroups = 2 -> AurorisNet.AppBlocks.DataSources.DataSourceAccess
+AurorisNet.AppBlocks.DataSources.DataSourceConcurrency
+AurorisNet.AppBlocks.DataSources.DataSourceConcurrency.Checksum = 1 -> AurorisNet.AppBlocks.DataSources.DataSourceConcurrency
+AurorisNet.AppBlocks.DataSources.DataSourceConcurrency.LastSaveWins = 0 -> AurorisNet.AppBlocks.DataSources.DataSourceConcurrency
+AurorisNet.AppBlocks.DataSources.DataSourceDateTimes
+AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal = 0 -> AurorisNet.AppBlocks.DataSources.DataSourceDateTimes
+AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.Utc = 1 -> AurorisNet.AppBlocks.DataSources.DataSourceDateTimes
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Access.get -> AurorisNet.AppBlocks.DataSources.DataSourceAccess?
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Access.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Alias.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Alias.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowAnonymousWrites.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowAnonymousWrites.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowDelete.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowDelete.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowInsert.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowInsert.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowUpdate.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowUpdate.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AllowsWrites.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ApplicationNames() -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AuditColumns.get -> AurorisNet.AppBlocks.DataSources.AuditColumns!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.AuditColumns.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ComputeFingerprint() -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Concurrency.get -> AurorisNet.AppBlocks.DataSources.DataSourceConcurrency
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Concurrency.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Connection.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Connection.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.CustomStatements.get -> AurorisNet.AppBlocks.DataSources.CustomStatements!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.CustomStatements.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.DataSourceDefinition() -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.DateTimes.get -> AurorisNet.AppBlocks.DataSources.DataSourceDateTimes
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.DateTimes.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Equals(AurorisNet.AppBlocks.DataSources.DataSourceDefinition? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Handler.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Handler.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.InsertDefaults.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.InsertDefault!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.InsertDefaults.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Key.get -> System.Guid
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Key.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.KeyColumns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.KeyColumns.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.KeySequences.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.KeySequences.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Mapping.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.FieldMapping!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Mapping.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Name.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ReadGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ReadGroups.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.RowRestriction.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.RowRestriction.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Source.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Source.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ValidateAccess(System.Collections.Generic.ICollection<string!>! errors) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.WriteGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.WriteGroups.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceException
+AurorisNet.AppBlocks.DataSources.DataSourceException.DataSourceException(string! message, System.Exception? inner = null) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn!
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Column.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Column.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.DataSourceFieldColumn(string! Field, string! Column, string! Kind) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Deconstruct(out string! Field, out string! Column, out string! Kind) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Equals(AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Field.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Field.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Kind.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceOptions
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.CommandTimeoutSeconds.get -> int
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.CommandTimeoutSeconds.set -> void
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.DataSourceOptions() -> void
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.MaxChanges.get -> int
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.MaxChanges.set -> void
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.ReceiptCapacity.get -> int
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.ReceiptCapacity.set -> void
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.ReceiptLifetimeMinutes.get -> int
+AurorisNet.AppBlocks.DataSources.DataSourceOptions.ReceiptLifetimeMinutes.set -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.BindsUser.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Columns.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.PlanColumn!>!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Columns.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CommandTimeout.get -> int
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CommandTimeout.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ContractVersion.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ContractVersion.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CreatedAt.get -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CreatedAt.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CreatedBy.get -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CreatedBy.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.DataSourcePlan() -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Defaults.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.InsertValue!>!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Defaults.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Definition.get -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Definition.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.DeleteStatement.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.DeleteStatement.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Dialect.get -> AurorisNet.AppBlocks.DataSources.SqlDialect!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Dialect.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Field(string! alias) -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.From(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value) -> string!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.IsAudit(AurorisNet.AppBlocks.DataSources.PlanColumn! column) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Keys.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.PlanColumn!>!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Keys.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Parameters(AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null) -> AurorisNet.AppBlocks.DataSources.SqlParameters!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Query.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Query.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ReadColumns.get -> System.Collections.Generic.IEnumerable<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Restriction.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Restriction.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Table.get -> AurorisNet.AppBlocks.DataSources.TableName?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Table.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Target.get -> AurorisNet.AppBlocks.DataSources.TableSchema?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Target.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdateStatement.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdateStatement.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdatedAt.get -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdatedAt.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdatedBy.get -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdatedBy.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.Writable.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.WritesBindUser.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlanner
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceReceipt!
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.DataSourceReceipt(string! Key, string! Hash) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Deconstruct(out string! Key, out string! Hash) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Equals(AurorisNet.AppBlocks.DataSources.DataSourceReceipt? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Hash.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Hash.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Key.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Key.init -> void
+AurorisNet.AppBlocks.DataSources.FieldKinds
+AurorisNet.AppBlocks.DataSources.FieldMapping
+AurorisNet.AppBlocks.DataSources.FieldMapping.<Clone>$() -> AurorisNet.AppBlocks.DataSources.FieldMapping!
+AurorisNet.AppBlocks.DataSources.FieldMapping.Alias.get -> string!
+AurorisNet.AppBlocks.DataSources.FieldMapping.Alias.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Choices.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Choices.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Column.get -> string?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Column.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Deconstruct(out string! Alias, out string? Column, out string? Label, out string? Kind, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices, out bool? ReadOnly, out bool? Required, out int? MaxLength, out decimal? Minimum, out decimal? Maximum) -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Equals(AurorisNet.AppBlocks.DataSources.FieldMapping? other) -> bool
+AurorisNet.AppBlocks.DataSources.FieldMapping.FieldMapping(string! Alias, string? Column = null, string? Label = null, string? Kind = null, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices = null, bool? ReadOnly = null, bool? Required = null, int? MaxLength = null, decimal? Minimum = null, decimal? Maximum = null) -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Kind.get -> string?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Label.get -> string?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Label.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.MaxLength.get -> int?
+AurorisNet.AppBlocks.DataSources.FieldMapping.MaxLength.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Maximum.get -> decimal?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Maximum.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Minimum.get -> decimal?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Minimum.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.ReadOnly.get -> bool?
+AurorisNet.AppBlocks.DataSources.FieldMapping.ReadOnly.init -> void
+AurorisNet.AppBlocks.DataSources.FieldMapping.Required.get -> bool?
+AurorisNet.AppBlocks.DataSources.FieldMapping.Required.init -> void
+AurorisNet.AppBlocks.DataSources.FieldValues
+AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore
+AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore.AddAsync(string! submission, AurorisNet.AppBlocks.DataSources.DataSourceReceipt! receipt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore.EnterAsync(System.Collections.Generic.IReadOnlyCollection<string!>! submissions, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.IAsyncDisposable!>!
+AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore.FindAsync(string! submission, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<AurorisNet.AppBlocks.DataSources.DataSourceReceipt?>
+AurorisNet.AppBlocks.DataSources.InsertDefault
+AurorisNet.AppBlocks.DataSources.InsertDefault.<Clone>$() -> AurorisNet.AppBlocks.DataSources.InsertDefault!
+AurorisNet.AppBlocks.DataSources.InsertDefault.Column.get -> string!
+AurorisNet.AppBlocks.DataSources.InsertDefault.Column.init -> void
+AurorisNet.AppBlocks.DataSources.InsertDefault.Deconstruct(out string! Column, out AurorisNet.AppBlocks.DataSources.BindVariable? Variable, out string? Literal) -> void
+AurorisNet.AppBlocks.DataSources.InsertDefault.Equals(AurorisNet.AppBlocks.DataSources.InsertDefault? other) -> bool
+AurorisNet.AppBlocks.DataSources.InsertDefault.InsertDefault(string! Column, AurorisNet.AppBlocks.DataSources.BindVariable? Variable, string? Literal) -> void
+AurorisNet.AppBlocks.DataSources.InsertDefault.Literal.get -> string?
+AurorisNet.AppBlocks.DataSources.InsertDefault.Literal.init -> void
+AurorisNet.AppBlocks.DataSources.InsertDefault.Variable.get -> AurorisNet.AppBlocks.DataSources.BindVariable?
+AurorisNet.AppBlocks.DataSources.InsertDefault.Variable.init -> void
+AurorisNet.AppBlocks.DataSources.InsertValue
+AurorisNet.AppBlocks.DataSources.InsertValue.<Clone>$() -> AurorisNet.AppBlocks.DataSources.InsertValue!
+AurorisNet.AppBlocks.DataSources.InsertValue.Column.get -> AurorisNet.AppBlocks.DataSources.PlanColumn!
+AurorisNet.AppBlocks.DataSources.InsertValue.Column.init -> void
+AurorisNet.AppBlocks.DataSources.InsertValue.Deconstruct(out AurorisNet.AppBlocks.DataSources.PlanColumn! Column, out AurorisNet.AppBlocks.DataSources.BindVariable? Variable, out object? Literal) -> void
+AurorisNet.AppBlocks.DataSources.InsertValue.Equals(AurorisNet.AppBlocks.DataSources.InsertValue? other) -> bool
+AurorisNet.AppBlocks.DataSources.InsertValue.InsertValue(AurorisNet.AppBlocks.DataSources.PlanColumn! Column, AurorisNet.AppBlocks.DataSources.BindVariable? Variable, object? Literal) -> void
+AurorisNet.AppBlocks.DataSources.InsertValue.Literal.get -> object?
+AurorisNet.AppBlocks.DataSources.InsertValue.Literal.init -> void
+AurorisNet.AppBlocks.DataSources.InsertValue.Variable.get -> AurorisNet.AppBlocks.DataSources.BindVariable?
+AurorisNet.AppBlocks.DataSources.InsertValue.Variable.init -> void
+AurorisNet.AppBlocks.DataSources.OracleDialect
+AurorisNet.AppBlocks.DataSources.OracleDialect.WithReturning(string! statement, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning) -> string!
+AurorisNet.AppBlocks.DataSources.PlanColumn
+AurorisNet.AppBlocks.DataSources.PlanColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.PlanColumn!
+AurorisNet.AppBlocks.DataSources.PlanColumn.Choices.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>?
+AurorisNet.AppBlocks.DataSources.PlanColumn.Choices.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Column.get -> string!
+AurorisNet.AppBlocks.DataSources.PlanColumn.Column.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Deconstruct(out string! Field, out string! Column, out string! Label, out string! Kind, out bool ReadOnly, out bool Required, out bool HasServerDefault, out int? MaxLength, out decimal? Minimum, out decimal? Maximum, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices, out AurorisNet.AppBlocks.DataSources.TableColumn? Target) -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Equals(AurorisNet.AppBlocks.DataSources.PlanColumn? other) -> bool
+AurorisNet.AppBlocks.DataSources.PlanColumn.Field.get -> string!
+AurorisNet.AppBlocks.DataSources.PlanColumn.Field.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.HasServerDefault.get -> bool
+AurorisNet.AppBlocks.DataSources.PlanColumn.HasServerDefault.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Kind.get -> string!
+AurorisNet.AppBlocks.DataSources.PlanColumn.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Label.get -> string!
+AurorisNet.AppBlocks.DataSources.PlanColumn.Label.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.MaxLength.get -> int?
+AurorisNet.AppBlocks.DataSources.PlanColumn.MaxLength.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Maximum.get -> decimal?
+AurorisNet.AppBlocks.DataSources.PlanColumn.Maximum.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Minimum.get -> decimal?
+AurorisNet.AppBlocks.DataSources.PlanColumn.Minimum.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.NeedsValue.get -> bool
+AurorisNet.AppBlocks.DataSources.PlanColumn.NeedsValue.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.PlanColumn(string! Field, string! Column, string! Label, string! Kind, bool ReadOnly, bool Required, bool HasServerDefault, int? MaxLength, decimal? Minimum, decimal? Maximum, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices, AurorisNet.AppBlocks.DataSources.TableColumn? Target) -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.ReadOnly.get -> bool
+AurorisNet.AppBlocks.DataSources.PlanColumn.ReadOnly.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Required.get -> bool
+AurorisNet.AppBlocks.DataSources.PlanColumn.Required.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.Target.get -> AurorisNet.AppBlocks.DataSources.TableColumn?
+AurorisNet.AppBlocks.DataSources.PlanColumn.Target.init -> void
+AurorisNet.AppBlocks.DataSources.PlanColumn.ToField() -> AurorisNet.AppBlocks.Forms.FormField!
+AurorisNet.AppBlocks.DataSources.PostgreSqlDialect
+AurorisNet.AppBlocks.DataSources.SourceColumn
+AurorisNet.AppBlocks.DataSources.SourceColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.SourceColumn!
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseCatalog.get -> string?
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseCatalog.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseColumn.get -> string?
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseColumn.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseSchema.get -> string?
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseSchema.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseTable.get -> string?
+AurorisNet.AppBlocks.DataSources.SourceColumn.BaseTable.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.Deconstruct(out string! Name, out string? StoreType, out string? BaseSchema, out string? BaseTable, out string? BaseColumn, out int? Size, out string? BaseCatalog) -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.Equals(AurorisNet.AppBlocks.DataSources.SourceColumn? other) -> bool
+AurorisNet.AppBlocks.DataSources.SourceColumn.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.SourceColumn.Name.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.Size.get -> int?
+AurorisNet.AppBlocks.DataSources.SourceColumn.Size.init -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.SourceColumn(string! Name, string? StoreType, string? BaseSchema, string? BaseTable, string? BaseColumn, int? Size = null, string? BaseCatalog = null) -> void
+AurorisNet.AppBlocks.DataSources.SourceColumn.StoreType.get -> string?
+AurorisNet.AppBlocks.DataSources.SourceColumn.StoreType.init -> void
+AurorisNet.AppBlocks.DataSources.SqlDialect
+AurorisNet.AppBlocks.DataSources.SqlDialect.Delete(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys, string? exists) -> string!
+AurorisNet.AppBlocks.DataSources.SqlDialect.Exists(string! from, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! sourceKeys, string! restriction) -> string!
+AurorisNet.AppBlocks.DataSources.SqlDialect.From(AurorisNet.AppBlocks.DataSources.TableName? table, string? query) -> string!
+AurorisNet.AppBlocks.DataSources.SqlDialect.ProbeText(string! from, string? restriction = null) -> string!
+AurorisNet.AppBlocks.DataSources.SqlDialect.Quote(AurorisNet.AppBlocks.DataSources.TableName! table) -> string!
+AurorisNet.AppBlocks.DataSources.SqlDialect.Update(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Value)>! set, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys, string? exists) -> string!
+AurorisNet.AppBlocks.DataSources.SqlParameters
+AurorisNet.AppBlocks.DataSources.SqlParameters.Add(object? value, AurorisNet.AppBlocks.DataSources.BindVariable? variable = null) -> string!
+AurorisNet.AppBlocks.DataSources.SqlParameters.Bindings.get -> System.Collections.Generic.IReadOnlyList<(string! Name, object? Value)>!
+AurorisNet.AppBlocks.DataSources.SqlParameters.Command(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, string! text) -> System.Data.Common.DbCommand!
+AurorisNet.AppBlocks.DataSources.SqlParameters.SqlParameters(AurorisNet.AppBlocks.DataSources.SqlDialect! dialect, int commandTimeout = 30, AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null) -> void
+AurorisNet.AppBlocks.DataSources.SqlPreviewTrace
+AurorisNet.AppBlocks.DataSources.SqlPreviewTrace.SqlPreviewTrace() -> void
+AurorisNet.AppBlocks.DataSources.SqlPreviewTrace.Statement.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.SqlPreviewTrace.Statement.set -> void
+AurorisNet.AppBlocks.DataSources.SqlServerDialect
+AurorisNet.AppBlocks.DataSources.SqlTemplate
+AurorisNet.AppBlocks.DataSources.SqlTemplate.Render(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value) -> string!
+AurorisNet.AppBlocks.DataSources.SqlTemplate.Statements.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.SqlTemplate.Text.get -> string!
+AurorisNet.AppBlocks.DataSources.SqlTemplate.Variables.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.BindVariable!>!
+AurorisNet.AppBlocks.DataSources.SqlUse
+AurorisNet.AppBlocks.DataSources.SqlUse.Handler = 3 -> AurorisNet.AppBlocks.DataSources.SqlUse
+AurorisNet.AppBlocks.DataSources.SqlUse.RowRestriction = 1 -> AurorisNet.AppBlocks.DataSources.SqlUse
+AurorisNet.AppBlocks.DataSources.SqlUse.RowSource = 0 -> AurorisNet.AppBlocks.DataSources.SqlUse
+AurorisNet.AppBlocks.DataSources.SqlUse.Statement = 2 -> AurorisNet.AppBlocks.DataSources.SqlUse
+AurorisNet.AppBlocks.DataSources.SqliteDialect
+AurorisNet.AppBlocks.DataSources.TableColumn
+AurorisNet.AppBlocks.DataSources.TableColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.TableColumn!
+AurorisNet.AppBlocks.DataSources.TableColumn.AutoValue.get -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.AutoValue.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Computed.get -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.Computed.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Deconstruct(out string! Name, out string! StoreType, out bool Nullable, out bool HasDefault, out bool AutoValue, out bool Computed, out bool RowVersion, out int? Length, out int? Precision, out int? Scale, out AurorisNet.AppBlocks.DataSources.TableName? Sequence) -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Equals(AurorisNet.AppBlocks.DataSources.TableColumn? other) -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.HasDefault.get -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.HasDefault.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Length.get -> int?
+AurorisNet.AppBlocks.DataSources.TableColumn.Length.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.TableColumn.Name.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Nullable.get -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.Nullable.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Precision.get -> int?
+AurorisNet.AppBlocks.DataSources.TableColumn.Precision.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.RowVersion.get -> bool
+AurorisNet.AppBlocks.DataSources.TableColumn.RowVersion.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Scale.get -> int?
+AurorisNet.AppBlocks.DataSources.TableColumn.Scale.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.Sequence.get -> AurorisNet.AppBlocks.DataSources.TableName?
+AurorisNet.AppBlocks.DataSources.TableColumn.Sequence.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.StoreType.get -> string!
+AurorisNet.AppBlocks.DataSources.TableColumn.StoreType.init -> void
+AurorisNet.AppBlocks.DataSources.TableColumn.TableColumn(string! Name, string! StoreType, bool Nullable, bool HasDefault, bool AutoValue, bool Computed, bool RowVersion, int? Length = null, int? Precision = null, int? Scale = null, AurorisNet.AppBlocks.DataSources.TableName? Sequence = null) -> void
+AurorisNet.AppBlocks.DataSources.TableSchema
+AurorisNet.AppBlocks.DataSources.TableSchema.<Clone>$() -> AurorisNet.AppBlocks.DataSources.TableSchema!
+AurorisNet.AppBlocks.DataSources.TableSchema.Column(string! name) -> AurorisNet.AppBlocks.DataSources.TableColumn?
+AurorisNet.AppBlocks.DataSources.TableSchema.Columns.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>!
+AurorisNet.AppBlocks.DataSources.TableSchema.Columns.init -> void
+AurorisNet.AppBlocks.DataSources.TableSchema.Deconstruct(out AurorisNet.AppBlocks.DataSources.TableName! Name, out bool IsView, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! Columns, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! UniqueKeys) -> void
+AurorisNet.AppBlocks.DataSources.TableSchema.Equals(AurorisNet.AppBlocks.DataSources.TableSchema? other) -> bool
+AurorisNet.AppBlocks.DataSources.TableSchema.IsView.get -> bool
+AurorisNet.AppBlocks.DataSources.TableSchema.IsView.init -> void
+AurorisNet.AppBlocks.DataSources.TableSchema.Name.get -> AurorisNet.AppBlocks.DataSources.TableName!
+AurorisNet.AppBlocks.DataSources.TableSchema.Name.init -> void
+AurorisNet.AppBlocks.DataSources.TableSchema.TableSchema(AurorisNet.AppBlocks.DataSources.TableName! Name, bool IsView, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! UniqueKeys) -> void
+AurorisNet.AppBlocks.DataSources.TableSchema.UniqueKeys.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+AurorisNet.AppBlocks.DataSources.TableSchema.UniqueKeys.init -> void
+AurorisNet.AppBlocks.DataSources.TypedValue
+AurorisNet.AppBlocks.DataSources.TypedValue.<Clone>$() -> AurorisNet.AppBlocks.DataSources.TypedValue!
+AurorisNet.AppBlocks.DataSources.TypedValue.Deconstruct(out object? Value, out System.Data.DbType Type) -> void
+AurorisNet.AppBlocks.DataSources.TypedValue.Equals(AurorisNet.AppBlocks.DataSources.TypedValue? other) -> bool
+AurorisNet.AppBlocks.DataSources.TypedValue.Type.get -> System.Data.DbType
+AurorisNet.AppBlocks.DataSources.TypedValue.Type.init -> void
+AurorisNet.AppBlocks.DataSources.TypedValue.TypedValue(object? Value, System.Data.DbType Type) -> void
+AurorisNet.AppBlocks.DataSources.TypedValue.Value.get -> object?
+AurorisNet.AppBlocks.DataSources.TypedValue.Value.init -> void
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.CompileOnly(string! statement) -> string!
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.ExpressionKind(AurorisNet.AppBlocks.DataSources.SourceColumn! column) -> string?
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.IsInteger(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> bool
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.Kind.get -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.KindOf(string! storeType) -> string?
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.Now(System.DateTime now) -> object!
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.Quote(string! identifier) -> string!
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.ReadTable(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableSchema?
+abstract AurorisNet.AppBlocks.DataSources.SqlDialect.ToDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.TableColumn? column, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+const AurorisNet.AppBlocks.DataSources.DataSourceDefinition.MaxMappingLength = 50000 -> int
+const AurorisNet.AppBlocks.DataSources.DataSourceDefinition.MaxRestrictionLength = 4000 -> int
+const AurorisNet.AppBlocks.DataSources.DataSourceDefinition.MaxSourceLength = 20000 -> int
+const AurorisNet.AppBlocks.DataSources.DataSourceDefinition.MaxStatementLength = 20000 -> int
+const AurorisNet.AppBlocks.DataSources.DataSourceOptions.DefaultCommandTimeoutSeconds = 30 -> int
+const AurorisNet.AppBlocks.DataSources.DataSourceOptions.Section = "AppBlocks:DataSources" -> string!
+const AurorisNet.AppBlocks.DataSources.DataSourcePlanner.MaxColumns = 200 -> int
+const AurorisNet.AppBlocks.DataSources.FieldKinds.Checkbox = "checkbox" -> string!
+const AurorisNet.AppBlocks.DataSources.FieldKinds.Date = "date" -> string!
+const AurorisNet.AppBlocks.DataSources.FieldKinds.DateTime = "datetime" -> string!
+const AurorisNet.AppBlocks.DataSources.FieldKinds.DefaultTextLength = 4000 -> int
+const AurorisNet.AppBlocks.DataSources.FieldKinds.MaxTextLength = 1000000 -> int
+const AurorisNet.AppBlocks.DataSources.FieldKinds.Number = "number" -> string!
+const AurorisNet.AppBlocks.DataSources.FieldKinds.Text = "text" -> string!
+const AurorisNet.AppBlocks.DataSources.FieldKinds.Time = "time" -> string!
+const AurorisNet.AppBlocks.DataSources.SqlParameters.Max = 2000 -> int
+override AurorisNet.AppBlocks.DataSources.AuditColumns.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.AuditColumns.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.AuditColumns.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.BindVariable.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.BindVariable.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.BindVariable.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.BindVariableValues.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.CustomStatements.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.CustomStatements.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.CustomStatements.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceDefinition.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceReceipt.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceReceipt.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceReceipt.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.FieldMapping.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.FieldMapping.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.FieldMapping.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.InsertDefault.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.InsertDefault.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.InsertDefault.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.InsertValue.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.InsertValue.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.InsertValue.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.CompileOnly(string! statement) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ConfigureCommand(System.Data.Common.DbCommand! command) -> void
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ConfigureCompilation(System.Data.Common.DbCommand! command) -> void
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ExecuteInsertAsync(System.Data.Common.DbCommand! command, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<object?[]!>!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ExpressionKind(AurorisNet.AppBlocks.DataSources.SourceColumn! column) -> string?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Insert(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Value)>! values, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.IsInteger(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> bool
+override AurorisNet.AppBlocks.DataSources.OracleDialect.IsTimeout(System.Data.Common.DbException! error) -> bool
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Kind.get -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+override AurorisNet.AppBlocks.DataSources.OracleDialect.KindOf(string! storeType) -> string?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Lock(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys) -> string?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Marker(string! name) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Now(System.DateTime now) -> object!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.NowUtc(System.DateTime utc) -> object!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Quote(string! identifier) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ReadSequence(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableName?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ReadTable(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableSchema?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Select(string! from, System.Collections.Generic.IEnumerable<string!>! columns, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys, string? restriction, int? limit = null, System.Collections.Generic.IReadOnlyList<(string! Column, bool Descending)>? order = null) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.Statement(string! text) -> string!
+override AurorisNet.AppBlocks.DataSources.OracleDialect.ToDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.TableColumn? column, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+override AurorisNet.AppBlocks.DataSources.OracleDialect.WriteIsolation.get -> System.Data.IsolationLevel
+override AurorisNet.AppBlocks.DataSources.PlanColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.PlanColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.PlanColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.CompileOnly(string! statement) -> string!
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.ExpressionKind(AurorisNet.AppBlocks.DataSources.SourceColumn! column) -> string?
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.IsInteger(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> bool
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.IsTimeout(System.Data.Common.DbException! error) -> bool
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Kind.get -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.KindOf(string! storeType) -> string?
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Lock(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys) -> string?
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Now(System.DateTime now) -> object!
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.NowUtc(System.DateTime utc) -> object!
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Quote(string! identifier) -> string!
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Range(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> (decimal? Min, decimal? Max)
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.ReadTable(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableSchema?
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.ToDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.TableColumn? column, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.WriteIsolation.get -> System.Data.IsolationLevel
+override AurorisNet.AppBlocks.DataSources.SourceColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.SourceColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.SourceColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CompileOnly(string! statement) -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CountRows(string! statement) -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CountsRowsBySelect.get -> bool
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.ExpressionKind(AurorisNet.AppBlocks.DataSources.SourceColumn! column) -> string?
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Insert(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Value)>! values, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning) -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.IsInteger(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> bool
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.IsTimeout(System.Data.Common.DbException! error) -> bool
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Kind.get -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.KindOf(string! storeType) -> string?
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Lock(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys) -> string?
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Now(System.DateTime now) -> object!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Quote(string! identifier) -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.Range(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> (decimal? Min, decimal? Max)
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.ReadTable(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableSchema?
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.ToDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.TableColumn? column, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.WriteIsolation.get -> System.Data.IsolationLevel
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.CompileOnly(string! statement) -> string!
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.ExpressionKind(AurorisNet.AppBlocks.DataSources.SourceColumn! column) -> string?
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.IsInteger(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> bool
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.IsTimeout(System.Data.Common.DbException! error) -> bool
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.Kind.get -> AurorisNet.AppBlocks.Connections.DatabaseDialect
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.KindOf(string! storeType) -> string?
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.Now(System.DateTime now) -> object!
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.NowUtc(System.DateTime utc) -> object!
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.Quote(string! identifier) -> string!
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.ReadTable(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableSchema?
+override AurorisNet.AppBlocks.DataSources.SqliteDialect.ToDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.TableColumn? column, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+override AurorisNet.AppBlocks.DataSources.TableColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.TableColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.TableColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.TableSchema.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.TableSchema.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.TableSchema.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.TypedValue.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.TypedValue.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.TypedValue.ToString() -> string!
+static AurorisNet.AppBlocks.DataSources.AuditColumns.operator !=(AurorisNet.AppBlocks.DataSources.AuditColumns? left, AurorisNet.AppBlocks.DataSources.AuditColumns? right) -> bool
+static AurorisNet.AppBlocks.DataSources.AuditColumns.operator ==(AurorisNet.AppBlocks.DataSources.AuditColumns? left, AurorisNet.AppBlocks.DataSources.AuditColumns? right) -> bool
+static AurorisNet.AppBlocks.DataSources.BindVariable.Parse(string! text) -> AurorisNet.AppBlocks.DataSources.BindVariable?
+static AurorisNet.AppBlocks.DataSources.BindVariable.operator !=(AurorisNet.AppBlocks.DataSources.BindVariable? left, AurorisNet.AppBlocks.DataSources.BindVariable? right) -> bool
+static AurorisNet.AppBlocks.DataSources.BindVariable.operator ==(AurorisNet.AppBlocks.DataSources.BindVariable? left, AurorisNet.AppBlocks.DataSources.BindVariable? right) -> bool
+static AurorisNet.AppBlocks.DataSources.BindVariableValues.operator !=(AurorisNet.AppBlocks.DataSources.BindVariableValues left, AurorisNet.AppBlocks.DataSources.BindVariableValues right) -> bool
+static AurorisNet.AppBlocks.DataSources.BindVariableValues.operator ==(AurorisNet.AppBlocks.DataSources.BindVariableValues left, AurorisNet.AppBlocks.DataSources.BindVariableValues right) -> bool
+static AurorisNet.AppBlocks.DataSources.CustomStatements.operator !=(AurorisNet.AppBlocks.DataSources.CustomStatements? left, AurorisNet.AppBlocks.DataSources.CustomStatements? right) -> bool
+static AurorisNet.AppBlocks.DataSources.CustomStatements.operator ==(AurorisNet.AppBlocks.DataSources.CustomStatements? left, AurorisNet.AppBlocks.DataSources.CustomStatements? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.IsAlias(string! alias) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.IsFieldAlias(string! alias) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Read(System.Guid key, string! name, System.Func<string!, object?>! value, System.Func<string!, System.Collections.Generic.IReadOnlyList<string!>?>! memberGroups, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.DataSources.DataSourceDefinition?
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ReadAccess(string! text) -> AurorisNet.AppBlocks.DataSources.DataSourceAccess?
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.Unquote(string! name) -> string!
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ValidateQuery(string! sql, string! label, System.Collections.Generic.ICollection<string!>! errors) -> void
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceDefinition? left, AurorisNet.AppBlocks.DataSources.DataSourceDefinition? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceDefinition.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceDefinition? left, AurorisNet.AppBlocks.DataSources.DataSourceDefinition? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn? left, AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn? left, AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourcePlan.Field(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.PlanColumn!>! columns, string! alias) -> AurorisNet.AppBlocks.DataSources.PlanColumn?
+static AurorisNet.AppBlocks.DataSources.DataSourcePlanner.Build(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect, System.Data.Common.DbConnection! connection, System.Collections.Generic.ICollection<string!>! errors, bool compileStatements = false, System.Collections.Generic.ICollection<string!>? warnings = null, int commandTimeout = 30, AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null) -> AurorisNet.AppBlocks.DataSources.DataSourcePlan?
+static AurorisNet.AppBlocks.DataSources.DataSourceReceipt.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceReceipt? left, AurorisNet.AppBlocks.DataSources.DataSourceReceipt? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceReceipt.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceReceipt? left, AurorisNet.AppBlocks.DataSources.DataSourceReceipt? right) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldMapping.operator !=(AurorisNet.AppBlocks.DataSources.FieldMapping? left, AurorisNet.AppBlocks.DataSources.FieldMapping? right) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldMapping.operator ==(AurorisNet.AppBlocks.DataSources.FieldMapping? left, AurorisNet.AppBlocks.DataSources.FieldMapping? right) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldValues.Check(object! value, AurorisNet.AppBlocks.DataSources.PlanColumn! column, out string? error) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldValues.Checksum(System.Collections.Generic.IEnumerable<(string! Column, object? Value)>! values) -> string!
+static AurorisNet.AppBlocks.DataSources.FieldValues.FromDatabase(object? value, string! kind, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+static AurorisNet.AppBlocks.DataSources.FieldValues.FromJson(System.Text.Json.JsonElement value, AurorisNet.AppBlocks.DataSources.PlanColumn! column, bool updating, out string? error) -> object?
+static AurorisNet.AppBlocks.DataSources.FieldValues.FromValue(object? value, string! kind, out bool valid, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes = AurorisNet.AppBlocks.DataSources.DataSourceDateTimes.ServerLocal) -> object?
+static AurorisNet.AppBlocks.DataSources.FieldValues.Moment(System.DateTime moment, AurorisNet.AppBlocks.DataSources.DataSourceDateTimes dateTimes) -> System.DateTimeOffset
+static AurorisNet.AppBlocks.DataSources.FieldValues.Same(object? a, object? b) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldValues.ToIdentity(object? value) -> object?
+static AurorisNet.AppBlocks.DataSources.FieldValues.ToJson(object? value) -> object?
+static AurorisNet.AppBlocks.DataSources.FieldValues.Unchanged(System.Text.Json.JsonElement submitted, object? stored) -> bool
+static AurorisNet.AppBlocks.DataSources.FieldValues.UtcText(System.DateTimeOffset moment) -> string!
+static AurorisNet.AppBlocks.DataSources.InsertDefault.operator !=(AurorisNet.AppBlocks.DataSources.InsertDefault? left, AurorisNet.AppBlocks.DataSources.InsertDefault? right) -> bool
+static AurorisNet.AppBlocks.DataSources.InsertDefault.operator ==(AurorisNet.AppBlocks.DataSources.InsertDefault? left, AurorisNet.AppBlocks.DataSources.InsertDefault? right) -> bool
+static AurorisNet.AppBlocks.DataSources.InsertValue.operator !=(AurorisNet.AppBlocks.DataSources.InsertValue? left, AurorisNet.AppBlocks.DataSources.InsertValue? right) -> bool
+static AurorisNet.AppBlocks.DataSources.InsertValue.operator ==(AurorisNet.AppBlocks.DataSources.InsertValue? left, AurorisNet.AppBlocks.DataSources.InsertValue? right) -> bool
+static AurorisNet.AppBlocks.DataSources.PlanColumn.operator !=(AurorisNet.AppBlocks.DataSources.PlanColumn? left, AurorisNet.AppBlocks.DataSources.PlanColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.PlanColumn.operator ==(AurorisNet.AppBlocks.DataSources.PlanColumn? left, AurorisNet.AppBlocks.DataSources.PlanColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.SourceColumn.operator !=(AurorisNet.AppBlocks.DataSources.SourceColumn? left, AurorisNet.AppBlocks.DataSources.SourceColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.SourceColumn.operator ==(AurorisNet.AppBlocks.DataSources.SourceColumn? left, AurorisNet.AppBlocks.DataSources.SourceColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> AurorisNet.AppBlocks.DataSources.SqlDialect?
+static AurorisNet.AppBlocks.DataSources.SqlServerDialect.Declaration(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> string!
+static AurorisNet.AppBlocks.DataSources.SqlTemplate.FirstWord(string! sql) -> string?
+static AurorisNet.AppBlocks.DataSources.SqlTemplate.IsIdentifier(string! text) -> bool
+static AurorisNet.AppBlocks.DataSources.SqlTemplate.IsQuery(string! source) -> bool
+static AurorisNet.AppBlocks.DataSources.SqlTemplate.Parse(string! sql, AurorisNet.AppBlocks.DataSources.SqlUse use, string! label, System.Collections.Generic.ICollection<string!>! errors, bool bracketIdentifiers = true) -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+static AurorisNet.AppBlocks.DataSources.TableColumn.operator !=(AurorisNet.AppBlocks.DataSources.TableColumn? left, AurorisNet.AppBlocks.DataSources.TableColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TableColumn.operator ==(AurorisNet.AppBlocks.DataSources.TableColumn? left, AurorisNet.AppBlocks.DataSources.TableColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TableSchema.operator !=(AurorisNet.AppBlocks.DataSources.TableSchema? left, AurorisNet.AppBlocks.DataSources.TableSchema? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TableSchema.operator ==(AurorisNet.AppBlocks.DataSources.TableSchema? left, AurorisNet.AppBlocks.DataSources.TableSchema? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TypedValue.operator !=(AurorisNet.AppBlocks.DataSources.TypedValue? left, AurorisNet.AppBlocks.DataSources.TypedValue? right) -> bool
+static AurorisNet.AppBlocks.DataSources.TypedValue.operator ==(AurorisNet.AppBlocks.DataSources.TypedValue? left, AurorisNet.AppBlocks.DataSources.TypedValue? right) -> bool
+static readonly AurorisNet.AppBlocks.DataSources.FieldKinds.All -> string![]!
+static readonly AurorisNet.AppBlocks.DataSources.OracleDialect.Instance -> AurorisNet.AppBlocks.DataSources.OracleDialect!
+static readonly AurorisNet.AppBlocks.DataSources.OracleDialect.Legacy -> AurorisNet.AppBlocks.DataSources.OracleDialect!
+static readonly AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.Instance -> AurorisNet.AppBlocks.DataSources.PostgreSqlDialect!
+static readonly AurorisNet.AppBlocks.DataSources.SqlServerDialect.Instance -> AurorisNet.AppBlocks.DataSources.SqlServerDialect!
+static readonly AurorisNet.AppBlocks.DataSources.SqliteDialect.Instance -> AurorisNet.AppBlocks.DataSources.SqliteDialect!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ConfigureCommand(System.Data.Common.DbCommand! command) -> void
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ConfigureCompilation(System.Data.Common.DbCommand! command) -> void
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.CountRows(string! statement) -> string!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.CountsRowsBySelect.get -> bool
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ExecuteInsertAsync(System.Data.Common.DbCommand! command, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<object?[]!>!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Insert(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Value)>! values, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.TableColumn!>! returning) -> string!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.IsTimeout(System.Data.Common.DbException! error) -> bool
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Lock(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys) -> string?
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Marker(string! name) -> string!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.NowUtc(System.DateTime utc) -> object!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Range(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> (decimal? Min, decimal? Max)
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ReadSequence(System.Data.Common.DbConnection! connection, AurorisNet.AppBlocks.DataSources.TableName! name, int commandTimeout = 30) -> AurorisNet.AppBlocks.DataSources.TableName?
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Select(string! from, System.Collections.Generic.IEnumerable<string!>! columns, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys, string? restriction, int? limit = null, System.Collections.Generic.IReadOnlyList<(string! Column, bool Descending)>? order = null) -> string!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Statement(string! text) -> string!
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.WriteIsolation.get -> System.Data.IsolationLevel
+~override AurorisNet.AppBlocks.DataSources.BindVariableValues.Equals(object obj) -> bool
+~override AurorisNet.AppBlocks.DataSources.BindVariableValues.ToString() -> string

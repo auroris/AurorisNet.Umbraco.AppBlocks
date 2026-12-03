@@ -1,0 +1,18 @@
+/* Buttons: a filled primary action, outlined secondary actions, and a quiet danger action that only fills on hover. */
+.app-report-actions a {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap;
+    padding: .55rem 1.1rem; border: 1px solid var(--app-accent); border-radius: var(--app-radius-sm);
+    background: var(--app-surface); color: var(--app-accent); cursor: pointer;
+    transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), box-shadow var(--app-transition);
+}
+.app-report-actions a:hover { background: var(--app-accent-soft); }
+.app-report-actions a:focus-visible {
+    outline: none; box-shadow: var(--app-focus);
+}
+.app-block-report { min-width: 0; }
+.app-report-actions { display: flex; justify-content: flex-end; margin: 0 0 .5rem; }
+.app-report-actions a { padding: .4rem .9rem; font-size: .875rem; }
+@media print {
+    .app-report-actions { display: none !important; }
+}

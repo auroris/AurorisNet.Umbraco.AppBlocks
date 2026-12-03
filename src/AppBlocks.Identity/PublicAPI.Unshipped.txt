@@ -1,0 +1,50 @@
+#nullable enable
+AurorisNet.AppBlocks.Authentication.AdministratorOptions
+AurorisNet.AppBlocks.Authentication.AdministratorOptions.AdministratorGroups.get -> string![]!
+AurorisNet.AppBlocks.Authentication.AdministratorOptions.AdministratorGroups.set -> void
+AurorisNet.AppBlocks.Authentication.AdministratorOptions.AdministratorOptions() -> void
+AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.ActiveUserAsync(System.Security.Claims.ClaimsPrincipal! principal) -> System.Threading.Tasks.Task<Umbraco.Cms.Core.Models.Membership.IUser?>!
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.ApplicationAccessPolicy(Umbraco.Cms.Core.Services.IUserService! users, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Authentication.AdministratorOptions!>? administrators = null, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Authentication.WebsiteIdentityOptions!>? website = null) -> void
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.BackOfficeAdministratorAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.BackOfficeUserAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.HasBackOfficeTicketAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.IncludeBackOfficeOnWebsite.get -> bool
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.IsBackOfficeAdministrator(Umbraco.Cms.Core.Models.Membership.IUser? user) -> bool
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.IsBackOfficeAdministratorAsync(System.Security.Claims.ClaimsPrincipal! principal) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.WebsitePrincipalAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
+AurorisNet.AppBlocks.Authentication.BackOfficeAdministratorRequirement
+AurorisNet.AppBlocks.Authentication.BackOfficeAdministratorRequirement.BackOfficeAdministratorRequirement() -> void
+AurorisNet.AppBlocks.Authentication.IProtectedPageAdmission
+AurorisNet.AppBlocks.Authentication.IProtectedPageAdmission.AdmitAsync(Microsoft.AspNetCore.Http.HttpContext! context, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
+AurorisNet.AppBlocks.Authentication.MemberAccountTicket
+AurorisNet.AppBlocks.Authentication.MemberGroupNames
+AurorisNet.AppBlocks.Authentication.MemberGroupNames.MemberGroupNames(System.Collections.Generic.IReadOnlyList<Umbraco.Cms.Core.Models.IMemberGroup!>! all) -> void
+AurorisNet.AppBlocks.Authentication.MemberGroupNames.Resolve(string! picked) -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.Authentication.SignedInMemberRequirement
+AurorisNet.AppBlocks.Authentication.SignedInMemberRequirement.SignedInMemberRequirement() -> void
+AurorisNet.AppBlocks.Authentication.SqlPublishing
+AurorisNet.AppBlocks.Authentication.WebsiteIdentityOptions
+AurorisNet.AppBlocks.Authentication.WebsiteIdentityOptions.IncludeBackOfficeUsers.get -> bool
+AurorisNet.AppBlocks.Authentication.WebsiteIdentityOptions.IncludeBackOfficeUsers.set -> void
+AurorisNet.AppBlocks.Authentication.WebsiteIdentityOptions.WebsiteIdentityOptions() -> void
+const AurorisNet.AppBlocks.Authentication.AdministratorOptions.Section = "AppBlocks" -> string!
+const AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy = "AppBlocks.Administrator" -> string!
+const AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.MemberPolicy = "AppBlocks.Member" -> string!
+const AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.MemberScheme = "AppBlocks.Member" -> string!
+const AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.AccountKeyClaim = "urn:appblocks:account-key" -> string!
+const AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.BackOfficeKeyPrefix = "backoffice:" -> string!
+static AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.Add(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AntiforgeryTokenPath(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.IsApiRequest(Microsoft.AspNetCore.Http.HttpContext! context) -> bool
+static AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.MapAntiforgeryToken(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
+static AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.BackOfficeIdentity(System.Security.Claims.ClaimsPrincipal! principal) -> System.Security.Claims.ClaimsIdentity?
+static AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.BackOfficeTicketAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
+static AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.IsBackOfficeIdentity(System.Security.Claims.ClaimsPrincipal! user) -> bool
+static AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.MemberIdentity(System.Security.Claims.ClaimsPrincipal! principal) -> System.Security.Claims.ClaimsIdentity?
+static AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.UserKey(System.Security.Claims.ClaimsPrincipal! user) -> string!
+static AurorisNet.AppBlocks.Authentication.MemberAccountTicket.Configure(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions! options) -> void
+static AurorisNet.AppBlocks.Authentication.MemberGroupNames.Resolve(System.Collections.Generic.IReadOnlyList<Umbraco.Cms.Core.Models.IMemberGroup!>! all, string? picked, bool failOnMissing = false) -> System.Collections.Generic.IReadOnlyList<string!>?
+static AurorisNet.AppBlocks.Authentication.MemberGroupNames.ResolveAsync(Umbraco.Cms.Core.Services.IMemberGroupService! groups, string? picked) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static AurorisNet.AppBlocks.Authentication.SqlPublishing.Refusal(this AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy? access, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security, Umbraco.Cms.Core.Models.IContent! node, string! onlyAdministrators) -> string?

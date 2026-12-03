@@ -1,0 +1,279 @@
+#nullable enable
+AurorisNet.AppBlocks.Code.CodeClass
+AurorisNet.AppBlocks.Code.CodeClass.<Clone>$() -> AurorisNet.AppBlocks.Code.CodeClass!
+AurorisNet.AppBlocks.Code.CodeClass.Alias.get -> string?
+AurorisNet.AppBlocks.Code.CodeClass.Alias.init -> void
+AurorisNet.AppBlocks.Code.CodeClass.CodeClass(string! Type, string! ExtensionPoint, string? Alias, string? File, int Line) -> void
+AurorisNet.AppBlocks.Code.CodeClass.Deconstruct(out string! Type, out string! ExtensionPoint, out string? Alias, out string? File, out int Line) -> void
+AurorisNet.AppBlocks.Code.CodeClass.Equals(AurorisNet.AppBlocks.Code.CodeClass? other) -> bool
+AurorisNet.AppBlocks.Code.CodeClass.ExtensionPoint.get -> string!
+AurorisNet.AppBlocks.Code.CodeClass.ExtensionPoint.init -> void
+AurorisNet.AppBlocks.Code.CodeClass.File.get -> string?
+AurorisNet.AppBlocks.Code.CodeClass.File.init -> void
+AurorisNet.AppBlocks.Code.CodeClass.Line.get -> int
+AurorisNet.AppBlocks.Code.CodeClass.Line.init -> void
+AurorisNet.AppBlocks.Code.CodeClass.Type.get -> string!
+AurorisNet.AppBlocks.Code.CodeClass.Type.init -> void
+AurorisNet.AppBlocks.Code.CodeCompilation
+AurorisNet.AppBlocks.Code.CodeCompilation.CanCompile.get -> bool
+AurorisNet.AppBlocks.Code.CodeCompilation.CodeCompilation(Microsoft.Extensions.Hosting.IHostEnvironment! environment, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Code.CodeOptions!>! options, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Code.CodeCompilation!>! logger) -> void
+AurorisNet.AppBlocks.Code.CodeCompilation.CompileAsync(string! reason, System.Threading.CancellationToken ct, bool force = false) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Code.CodeStatus!>!
+AurorisNet.AppBlocks.Code.CodeCompilation.Dispose() -> void
+AurorisNet.AppBlocks.Code.CodeCompilation.Folder.get -> AurorisNet.AppBlocks.Code.CodeFolder!
+AurorisNet.AppBlocks.Code.CodeCompilation.Serving.get -> AurorisNet.AppBlocks.Code.CodeGeneration!
+AurorisNet.AppBlocks.Code.CodeCompilation.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Code.CodeCompilation.Status.get -> AurorisNet.AppBlocks.Code.CodeStatus!
+AurorisNet.AppBlocks.Code.CodeCompilation.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Code.CodeComposer
+AurorisNet.AppBlocks.Code.CodeComposer.CodeComposer() -> void
+AurorisNet.AppBlocks.Code.CodeComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic
+AurorisNet.AppBlocks.Code.CodeDiagnostic.<Clone>$() -> AurorisNet.AppBlocks.Code.CodeDiagnostic!
+AurorisNet.AppBlocks.Code.CodeDiagnostic.CodeDiagnostic(string! Severity, string! Id, string! Message, string? File = null, int Line = 0, int Column = 0) -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Column.get -> int
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Column.init -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Deconstruct(out string! Severity, out string! Id, out string! Message, out string? File, out int Line, out int Column) -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Equals(AurorisNet.AppBlocks.Code.CodeDiagnostic? other) -> bool
+AurorisNet.AppBlocks.Code.CodeDiagnostic.File.get -> string?
+AurorisNet.AppBlocks.Code.CodeDiagnostic.File.init -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Id.get -> string!
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Id.init -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.IsError.get -> bool
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Line.get -> int
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Line.init -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Message.get -> string!
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Message.init -> void
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Severity.get -> string!
+AurorisNet.AppBlocks.Code.CodeDiagnostic.Severity.init -> void
+AurorisNet.AppBlocks.Code.CodeEntry
+AurorisNet.AppBlocks.Code.CodeEntry.<Clone>$() -> AurorisNet.AppBlocks.Code.CodeEntry!
+AurorisNet.AppBlocks.Code.CodeEntry.CodeEntry(string! Path, bool IsFolder, long Size, System.DateTimeOffset Modified) -> void
+AurorisNet.AppBlocks.Code.CodeEntry.Deconstruct(out string! Path, out bool IsFolder, out long Size, out System.DateTimeOffset Modified) -> void
+AurorisNet.AppBlocks.Code.CodeEntry.Equals(AurorisNet.AppBlocks.Code.CodeEntry? other) -> bool
+AurorisNet.AppBlocks.Code.CodeEntry.IsFolder.get -> bool
+AurorisNet.AppBlocks.Code.CodeEntry.IsFolder.init -> void
+AurorisNet.AppBlocks.Code.CodeEntry.Modified.get -> System.DateTimeOffset
+AurorisNet.AppBlocks.Code.CodeEntry.Modified.init -> void
+AurorisNet.AppBlocks.Code.CodeEntry.Path.get -> string!
+AurorisNet.AppBlocks.Code.CodeEntry.Path.init -> void
+AurorisNet.AppBlocks.Code.CodeEntry.Size.get -> long
+AurorisNet.AppBlocks.Code.CodeEntry.Size.init -> void
+AurorisNet.AppBlocks.Code.CodeExtensionPoints
+AurorisNet.AppBlocks.Code.CodeExtensions
+AurorisNet.AppBlocks.Code.CodeFolder
+AurorisNet.AppBlocks.Code.CodeFolder.CodeFolder(string! root) -> void
+AurorisNet.AppBlocks.Code.CodeFolder.CreateFolder(string! path) -> void
+AurorisNet.AppBlocks.Code.CodeFolder.Delete(string! path) -> void
+AurorisNet.AppBlocks.Code.CodeFolder.Exists.get -> bool
+AurorisNet.AppBlocks.Code.CodeFolder.Files() -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeEntry!>!
+AurorisNet.AppBlocks.Code.CodeFolder.List() -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeEntry!>!
+AurorisNet.AppBlocks.Code.CodeFolder.ReadAsync(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+AurorisNet.AppBlocks.Code.CodeFolder.Relative(string! full) -> string!
+AurorisNet.AppBlocks.Code.CodeFolder.Rename(string! from, string! to) -> void
+AurorisNet.AppBlocks.Code.CodeFolder.Resolve(string! path, bool file) -> string!
+AurorisNet.AppBlocks.Code.CodeFolder.Root.get -> string!
+AurorisNet.AppBlocks.Code.CodeFolder.WriteAsync(string! path, string! content, bool create, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Code.CodeGeneration
+AurorisNet.AppBlocks.Code.CodeGeneration.Assembly.get -> System.Reflection.Assembly?
+AurorisNet.AppBlocks.Code.CodeGeneration.Compiled.get -> System.DateTimeOffset
+AurorisNet.AppBlocks.Code.CodeGeneration.Implementations.get -> System.Collections.Generic.IReadOnlyDictionary<System.Type!, System.Collections.Generic.IReadOnlyList<System.Type!>!>!
+AurorisNet.AppBlocks.Code.CodeGeneration.Number.get -> int
+AurorisNet.AppBlocks.Code.CodeGeneration.Of(System.Type! point) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+AurorisNet.AppBlocks.Code.CodeOptions
+AurorisNet.AppBlocks.Code.CodeOptions.CodeDirectory.get -> string!
+AurorisNet.AppBlocks.Code.CodeOptions.CodeDirectory.set -> void
+AurorisNet.AppBlocks.Code.CodeOptions.CodeOptions() -> void
+AurorisNet.AppBlocks.Code.CodeOptions.EnableRuntimeCompilation.get -> bool
+AurorisNet.AppBlocks.Code.CodeOptions.EnableRuntimeCompilation.set -> void
+AurorisNet.AppBlocks.Code.CodePathException
+AurorisNet.AppBlocks.Code.CodePathException.CodePathException(string! message) -> void
+AurorisNet.AppBlocks.Code.CodeStatus
+AurorisNet.AppBlocks.Code.CodeStatus.<Clone>$() -> AurorisNet.AppBlocks.Code.CodeStatus!
+AurorisNet.AppBlocks.Code.CodeStatus.Attempted.get -> System.DateTimeOffset?
+AurorisNet.AppBlocks.Code.CodeStatus.Attempted.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.CanCompile.get -> bool
+AurorisNet.AppBlocks.Code.CodeStatus.CanCompile.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Classes.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeClass!>!
+AurorisNet.AppBlocks.Code.CodeStatus.Classes.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.CodeStatus(bool CanCompile, string! Root, bool Succeeded, System.DateTimeOffset? Attempted, int Generation, System.DateTimeOffset? Compiled, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeDiagnostic!>! Diagnostics, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeClass!>! Classes) -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Compiled.get -> System.DateTimeOffset?
+AurorisNet.AppBlocks.Code.CodeStatus.Compiled.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Deconstruct(out bool CanCompile, out string! Root, out bool Succeeded, out System.DateTimeOffset? Attempted, out int Generation, out System.DateTimeOffset? Compiled, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeDiagnostic!>! Diagnostics, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeClass!>! Classes) -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Code.CodeDiagnostic!>!
+AurorisNet.AppBlocks.Code.CodeStatus.Diagnostics.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Equals(AurorisNet.AppBlocks.Code.CodeStatus? other) -> bool
+AurorisNet.AppBlocks.Code.CodeStatus.Generation.get -> int
+AurorisNet.AppBlocks.Code.CodeStatus.Generation.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Package.get -> string!
+AurorisNet.AppBlocks.Code.CodeStatus.Root.get -> string!
+AurorisNet.AppBlocks.Code.CodeStatus.Root.init -> void
+AurorisNet.AppBlocks.Code.CodeStatus.Succeeded.get -> bool
+AurorisNet.AppBlocks.Code.CodeStatus.Succeeded.init -> void
+AurorisNet.AppBlocks.Code.CompiledTypes
+AurorisNet.AppBlocks.Code.CompiledTypes.CompiledTypes(AurorisNet.AppBlocks.Code.CodeCompilation! compilation, System.IServiceProvider! services, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Code.CompiledTypes!>! logger) -> void
+AurorisNet.AppBlocks.Code.CompiledTypes.Create<T>() -> System.Collections.Generic.IReadOnlyList<T!>!
+AurorisNet.AppBlocks.Code.CompiledTypes.Dispose() -> void
+AurorisNet.AppBlocks.Code.CompiledTypes.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.<Clone>$() -> AurorisNet.AppBlocks.Code.Generation.CodeRecipe!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Access.get -> AurorisNet.AppBlocks.DataSources.DataSourceAccess
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Access.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Alias.get -> string!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Alias.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.AllowAnonymousWrites.get -> bool
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.AllowAnonymousWrites.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ClassName.get -> string!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ClassName.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.CodeRecipe() -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Connection.get -> string!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Connection.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.DataSource.get -> string?
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.DataSource.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Equals(AurorisNet.AppBlocks.Code.Generation.CodeRecipe? other) -> bool
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Kind.get -> AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Kind.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Namespace.get -> string!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Namespace.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ReadMemberGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ReadMemberGroups.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ReadUserGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ReadUserGroups.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Table.get -> string!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Table.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.WriteMemberGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.WriteMemberGroups.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.WriteUserGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Code.Generation.CodeRecipe.WriteUserGroups.init -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipeException
+AurorisNet.AppBlocks.Code.Generation.CodeRecipeException.CodeRecipeException(string! message) -> void
+AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind
+AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind.BackingClass = 1 -> AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind
+AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind.FormClass = 0 -> AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind
+AurorisNet.AppBlocks.Code.Generation.CodeRecipes
+AurorisNet.AppBlocks.Management.CodeController
+AurorisNet.AppBlocks.Management.CodeController.Access() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.CodeController(AurorisNet.AppBlocks.Code.CodeCompilation! compilation, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, Umbraco.Cms.Core.Services.IAuditService! audit, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor! security, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.DataSourceCatalog! catalog, Umbraco.Cms.Core.Services.IMemberGroupService! memberGroups, Umbraco.Cms.Core.Services.IUserGroupService! userGroups, Microsoft.Extensions.Hosting.IHostEnvironment! environment, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Management.CodeController!>! logger) -> void
+AurorisNet.AppBlocks.Management.CodeController.Compile(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Create(AurorisNet.AppBlocks.Management.CodeFileRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.CreateFolder(AurorisNet.AppBlocks.Management.CodeFileRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.DataSources(string! connection, string! table) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Delete(AurorisNet.AppBlocks.Management.CodeFileRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Groups(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Preview(AurorisNet.AppBlocks.Management.CodeRecipeRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Read(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Rename(AurorisNet.AppBlocks.Management.CodeRenameRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Save(AurorisNet.AppBlocks.Management.CodeFileRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.State() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeController.Suggest(string! table, string! recipe) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.CodeFileRequest
+AurorisNet.AppBlocks.Management.CodeFileRequest.<Clone>$() -> AurorisNet.AppBlocks.Management.CodeFileRequest!
+AurorisNet.AppBlocks.Management.CodeFileRequest.ClassName.get -> string?
+AurorisNet.AppBlocks.Management.CodeFileRequest.ClassName.init -> void
+AurorisNet.AppBlocks.Management.CodeFileRequest.CodeFileRequest(string! Path, string? Content = null, string? Starter = null, string? ClassName = null) -> void
+AurorisNet.AppBlocks.Management.CodeFileRequest.Content.get -> string?
+AurorisNet.AppBlocks.Management.CodeFileRequest.Content.init -> void
+AurorisNet.AppBlocks.Management.CodeFileRequest.Deconstruct(out string! Path, out string? Content, out string? Starter, out string? ClassName) -> void
+AurorisNet.AppBlocks.Management.CodeFileRequest.Equals(AurorisNet.AppBlocks.Management.CodeFileRequest? other) -> bool
+AurorisNet.AppBlocks.Management.CodeFileRequest.Path.get -> string!
+AurorisNet.AppBlocks.Management.CodeFileRequest.Path.init -> void
+AurorisNet.AppBlocks.Management.CodeFileRequest.Starter.get -> string?
+AurorisNet.AppBlocks.Management.CodeFileRequest.Starter.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.<Clone>$() -> AurorisNet.AppBlocks.Management.CodeRecipeRequest!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Access.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Access.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Alias.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Alias.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.AllowAnonymousWrites.get -> bool
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.AllowAnonymousWrites.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ClassName.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ClassName.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.CodeRecipeRequest(string! Connection, string! Table, string! Recipe, string! Access, string! ClassName, string! Alias, string![]? ReadMemberGroups = null, string![]? ReadUserGroups = null, string![]? WriteMemberGroups = null, string![]? WriteUserGroups = null, bool AllowAnonymousWrites = false, string? Folder = null, string? DataSource = null) -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Connection.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Connection.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.DataSource.get -> string?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.DataSource.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Deconstruct(out string! Connection, out string! Table, out string! Recipe, out string! Access, out string! ClassName, out string! Alias, out string![]? ReadMemberGroups, out string![]? ReadUserGroups, out string![]? WriteMemberGroups, out string![]? WriteUserGroups, out bool AllowAnonymousWrites, out string? Folder, out string? DataSource) -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Equals(AurorisNet.AppBlocks.Management.CodeRecipeRequest? other) -> bool
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Folder.get -> string?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Folder.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ReadMemberGroups.get -> string![]?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ReadMemberGroups.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ReadUserGroups.get -> string![]?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.ReadUserGroups.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Recipe.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Recipe.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Table.get -> string!
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.Table.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.WriteMemberGroups.get -> string![]?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.WriteMemberGroups.init -> void
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.WriteUserGroups.get -> string![]?
+AurorisNet.AppBlocks.Management.CodeRecipeRequest.WriteUserGroups.init -> void
+AurorisNet.AppBlocks.Management.CodeRenameRequest
+AurorisNet.AppBlocks.Management.CodeRenameRequest.<Clone>$() -> AurorisNet.AppBlocks.Management.CodeRenameRequest!
+AurorisNet.AppBlocks.Management.CodeRenameRequest.CodeRenameRequest(string! From, string! To) -> void
+AurorisNet.AppBlocks.Management.CodeRenameRequest.Deconstruct(out string! From, out string! To) -> void
+AurorisNet.AppBlocks.Management.CodeRenameRequest.Equals(AurorisNet.AppBlocks.Management.CodeRenameRequest? other) -> bool
+AurorisNet.AppBlocks.Management.CodeRenameRequest.From.get -> string!
+AurorisNet.AppBlocks.Management.CodeRenameRequest.From.init -> void
+AurorisNet.AppBlocks.Management.CodeRenameRequest.To.get -> string!
+AurorisNet.AppBlocks.Management.CodeRenameRequest.To.init -> void
+const AurorisNet.AppBlocks.Code.CodeDiagnostic.Error = "error" -> string!
+const AurorisNet.AppBlocks.Code.CodeDiagnostic.Info = "info" -> string!
+const AurorisNet.AppBlocks.Code.CodeDiagnostic.Warning = "warning" -> string!
+const AurorisNet.AppBlocks.Code.CodeFolder.DefaultDirectory = "AppBlocks/Code" -> string!
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxDepth = 8 -> int
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxFileBytes = 524288 -> int
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxFiles = 500 -> int
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxNameLength = 100 -> int
+const AurorisNet.AppBlocks.Code.CodeOptions.Section = "AppBlocks" -> string!
+override AurorisNet.AppBlocks.Code.CodeClass.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.CodeClass.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.CodeClass.ToString() -> string!
+override AurorisNet.AppBlocks.Code.CodeDiagnostic.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.CodeDiagnostic.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.CodeDiagnostic.ToString() -> string!
+override AurorisNet.AppBlocks.Code.CodeEntry.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.CodeEntry.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.CodeEntry.ToString() -> string!
+override AurorisNet.AppBlocks.Code.CodeStatus.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.CodeStatus.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.CodeStatus.ToString() -> string!
+override AurorisNet.AppBlocks.Code.Generation.CodeRecipe.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.Generation.CodeRecipe.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.Generation.CodeRecipe.ToString() -> string!
+override AurorisNet.AppBlocks.Management.CodeFileRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.CodeFileRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.CodeFileRequest.ToString() -> string!
+override AurorisNet.AppBlocks.Management.CodeRecipeRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.CodeRecipeRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.CodeRecipeRequest.ToString() -> string!
+override AurorisNet.AppBlocks.Management.CodeRenameRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.CodeRenameRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.CodeRenameRequest.ToString() -> string!
+static AurorisNet.AppBlocks.Code.CodeClass.operator !=(AurorisNet.AppBlocks.Code.CodeClass? left, AurorisNet.AppBlocks.Code.CodeClass? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeClass.operator ==(AurorisNet.AppBlocks.Code.CodeClass? left, AurorisNet.AppBlocks.Code.CodeClass? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeDiagnostic.operator !=(AurorisNet.AppBlocks.Code.CodeDiagnostic? left, AurorisNet.AppBlocks.Code.CodeDiagnostic? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeDiagnostic.operator ==(AurorisNet.AppBlocks.Code.CodeDiagnostic? left, AurorisNet.AppBlocks.Code.CodeDiagnostic? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeEntry.operator !=(AurorisNet.AppBlocks.Code.CodeEntry? left, AurorisNet.AppBlocks.Code.CodeEntry? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeEntry.operator ==(AurorisNet.AppBlocks.Code.CodeEntry? left, AurorisNet.AppBlocks.Code.CodeEntry? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeExtensions.AddCode(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.Code.CodeFolder.Normalize(string? path, bool file) -> string!
+static AurorisNet.AppBlocks.Code.CodeFolder.Under(string! contentRoot, string? directory) -> AurorisNet.AppBlocks.Code.CodeFolder!
+static AurorisNet.AppBlocks.Code.CodeStatus.operator !=(AurorisNet.AppBlocks.Code.CodeStatus? left, AurorisNet.AppBlocks.Code.CodeStatus? right) -> bool
+static AurorisNet.AppBlocks.Code.CodeStatus.operator ==(AurorisNet.AppBlocks.Code.CodeStatus? left, AurorisNet.AppBlocks.Code.CodeStatus? right) -> bool
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipe.operator !=(AurorisNet.AppBlocks.Code.Generation.CodeRecipe? left, AurorisNet.AppBlocks.Code.Generation.CodeRecipe? right) -> bool
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipe.operator ==(AurorisNet.AppBlocks.Code.Generation.CodeRecipe? left, AurorisNet.AppBlocks.Code.Generation.CodeRecipe? right) -> bool
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.BackingClass(AurorisNet.AppBlocks.Code.Generation.CodeRecipe! recipe, AurorisNet.AppBlocks.DataSources.TableSchema! table, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceFieldColumn!>? fields = null) -> string!
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.FilePath(AurorisNet.AppBlocks.Code.Generation.CodeRecipe! recipe, string? folder) -> string!
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.FormClass(AurorisNet.AppBlocks.Code.Generation.CodeRecipe! recipe, AurorisNet.AppBlocks.DataSources.TableSchema! table, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect) -> string!
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.Starter(string! kind, string! className) -> string!
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.Suggest(string! table, AurorisNet.AppBlocks.Code.Generation.CodeRecipeKind kind) -> (string! ClassName, string! Alias)
+static AurorisNet.AppBlocks.Code.Generation.CodeRecipes.Validate(AurorisNet.AppBlocks.Code.Generation.CodeRecipe! recipe) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.Management.CodeFileRequest.operator !=(AurorisNet.AppBlocks.Management.CodeFileRequest? left, AurorisNet.AppBlocks.Management.CodeFileRequest? right) -> bool
+static AurorisNet.AppBlocks.Management.CodeFileRequest.operator ==(AurorisNet.AppBlocks.Management.CodeFileRequest? left, AurorisNet.AppBlocks.Management.CodeFileRequest? right) -> bool
+static AurorisNet.AppBlocks.Management.CodeRecipeRequest.operator !=(AurorisNet.AppBlocks.Management.CodeRecipeRequest? left, AurorisNet.AppBlocks.Management.CodeRecipeRequest? right) -> bool
+static AurorisNet.AppBlocks.Management.CodeRecipeRequest.operator ==(AurorisNet.AppBlocks.Management.CodeRecipeRequest? left, AurorisNet.AppBlocks.Management.CodeRecipeRequest? right) -> bool
+static AurorisNet.AppBlocks.Management.CodeRenameRequest.operator !=(AurorisNet.AppBlocks.Management.CodeRenameRequest? left, AurorisNet.AppBlocks.Management.CodeRenameRequest? right) -> bool
+static AurorisNet.AppBlocks.Management.CodeRenameRequest.operator ==(AurorisNet.AppBlocks.Management.CodeRenameRequest? left, AurorisNet.AppBlocks.Management.CodeRenameRequest? right) -> bool
+static readonly AurorisNet.AppBlocks.Code.CodeExtensionPoints.All -> System.Type![]!

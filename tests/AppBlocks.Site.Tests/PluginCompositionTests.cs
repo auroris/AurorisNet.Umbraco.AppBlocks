@@ -1,0 +1,130 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Net.Http.Json;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Setup;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services;
+
+namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+
+[Collection("Standalone Umbraco")]
+[Trait("Category", "Site")]
+public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fixture) : IClassFixture<PluginCompositionTests.SiteFixture>
+{
+    public sealed class SiteFixture : IAsyncLifetime
+    {
+        internal PublicSite Site { get; private set; } = null!;
+        public async ValueTask InitializeAsync() => Site = await PublicSite.StartAsync(includePluginPage: true);
+        public ValueTask DisposeAsync() => Site.DisposeAsync();
+    }
+
+    private static string[] Baseline(string name) =>
+        File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Baseline", name + ".txt"));
+
+    [Fact]
+    public void Every_recorded_definition_belongs_to_one_installed_package_and_its_ledger()
+    {
+        var keys = new HashSet<Guid>();
+        foreach (var package in fixture.Site.Service<IEnumerable<PackageDefinitions>>())
+        {
+            var assembly = package.Assembly;
+            using var ledger = assembly.GetManifestResourceStream(assembly.GetName().Name + ".usync-ledger.jsonl");
+            Assert.NotNull(ledger);
+            using var reader = new StreamReader(ledger);
+            var recorded = new HashSet<Guid>();
+            while (reader.ReadLine() is { } line)
+            {
+                using var document = JsonDocument.Parse(line);
+                recorded.Add(document.RootElement.GetProperty("Key").GetGuid());
+            }
+            foreach (var definition in package.Definitions("DataTypes").Concat(package.Definitions("ContentTypes")))
+            {
+                var key = (Guid)definition.Attribute("Key")!;
+                Assert.True(keys.Add(key), $"Duplicate definition {key} in {assembly.GetName().Name}.");
+                Assert.Contains(key, recorded);
+            }
+        }
+        Assert.Equal(Baseline("definition-keys").Select(Guid.Parse).Order(), keys.Order());
+    }
+
+    [Fact]
+    public async Task The_composed_site_renders_each_block_and_serves_the_recorded_routes_and_assets()
+    {
+        var site = fixture.Site;
+        var endpoints = site.Service<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Select(route => "/" + route.RoutePattern.RawText!.TrimStart('/')).ToHashSet(StringComparer.Ordinal);
+        Assert.Empty(Baseline("routes").Except(endpoints));
+        var identity = await site.CreateMemberAsync("baseline-member");
+        using var client = await site.SignedIn("member", identity.Id.ToString(), identity.Username);
+        var html = await client.GetStringAsync("/baseline/");
+        foreach (var marker in new[] { "data-app-form", "data-app-account-picker", "app-antispam-hp", "data-app-attachments", "data-app-schedule", "data-app-tabular", "data-app-report" })
+            Assert.Contains(marker, html);
+        foreach (var url in Baseline("assets"))
+        {
+            using var asset = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            Assert.True(asset.IsSuccessStatusCode, $"{url} returned {asset.StatusCode}.");
+        }
+    }
+
+    [Fact]
+    public async Task Report_blocks_read_tables_and_data_sources_apply_access_rules_persist_views_and_offer_printing()
+    {
+        var site = fixture.Site;
+        using var admin = await site.Administrator();
+        var tableReport = "/api/reports/" + PublicSite.ReportName(PublicSite.ReportPage, PublicSite.PublicReport);
+        var sourceReport = "/api/reports/" + PublicSite.PublishedRowsReport;
+        foreach (var report in new[] { tableReport, sourceReport })
+        {
+            var loaded = await admin.GetFromJsonAsync<JsonElement>(report + "/default");
+            Assert.Contains("First public row", loaded.GetProperty("result").GetProperty("rows").GetRawText());
+        }
+        using var visitor = site.Anonymous();
+        using var restricted = await visitor.GetAsync(sourceReport + "/default");
+        Assert.False(restricted.IsSuccessStatusCode);
+        using var saved = await admin.PostAsJsonAsync(tableReport + "/saved", new { title = "Composition view", state = new { page = new { index = 1, size = 10 } }, isGlobal = false });
+        saved.EnsureSuccessStatusCode();
+        var id = (await saved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt64();
+        Assert.Contains("Composition view", await admin.GetStringAsync(tableReport + "/" + id));
+        await using var database = site.Service<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection);
+        await database.OpenAsync();
+        await using var command = database.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM IR_SAVED_REPORTS WHERE TITLE = 'Composition view'";
+        Assert.Equal(1L, await command.ExecuteScalarAsync());
+        var print = await admin.GetFromJsonAsync<JsonElement>(tableReport + "/print/options");
+        Assert.True(print.TryGetProperty("paperSizes", out _));
+    }
+
+    [Fact]
+    public async Task The_Forms_container_keeps_each_installed_plugin_block_and_its_placement_after_a_direct_update()
+    {
+        await fixture.Site.WithServices(async services =>
+        {
+            var key = BlockDefinitionKeys.FormsContainerGridKey;
+            var dataTypes = services.GetRequiredService<IDataTypeService>();
+            var grid = await dataTypes.GetAsync(key);
+            Assert.NotNull(grid);
+            var editor = services.GetRequiredService<DataEditorCollection>().Single(editor => editor.Alias == "Umbraco.BlockGrid");
+            var serializer = services.GetRequiredService<IConfigurationEditorJsonSerializer>();
+            Assert.Contains(BlockDefinitionKeys.Key("appSchedule").ToString(), editor.GetConfigurationEditor().ToDatabase(grid.ConfigurationData, serializer));
+            services.GetRequiredService<IKeyValueService>().SetValue(SchemaInstaller.RecordKey(key), "previous-build");
+            var change = await services.GetRequiredService<SchemaInstaller>().UpdateAsync(default);
+            Assert.Equal(1, change.Updated);
+            grid = await dataTypes.GetAsync(key);
+            Assert.NotNull(grid);
+            var configuration = JsonNode.Parse(editor.GetConfigurationEditor().ToDatabase(grid.ConfigurationData, serializer))!;
+            var offered = configuration["blocks"]!.AsArray().Select(block => Guid.Parse(block!["contentElementTypeKey"]!.ToString())).ToHashSet();
+            foreach (var alias in new[] { "appAttachments", "appSchedule", "appUmbracoAccountPicker", "appAntiSpam", "appReport" })
+                Assert.Contains(BlockDefinitionKeys.Key(alias), offered);
+            var honeypot = configuration["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.ToString() == BlockDefinitionKeys.Key("appAntiSpam").ToString())!;
+            Assert.False(honeypot["allowAtRoot"]!.GetValue<bool>());
+            Assert.False(honeypot["allowInAreas"]!.GetValue<bool>());
+            var region = configuration["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.FormRegionAlias).ToString());
+            Assert.Contains(region!["areas"]![0]!["specifiedAllowance"]!.AsArray(), rule => rule!["groupKey"]?.GetValue<string>() == honeypot["groupKey"]!.GetValue<string>());
+        });
+    }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks Code",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "condition",
+      "alias": "AppBlocks.CodeEditor",
+      "name": "AppBlocks C# editor access",
+      "api": "/App_Plugins/AppBlocks/code-condition.js"
+    },
+    {
+      "type": "menuItem",
+      "alias": "AppBlocks.Code.MenuItem",
+      "name": "AppBlocks C# code menu item",
+      "weight": 80,
+      "meta": {
+        "label": "C# code",
+        "icon": "icon-code",
+        "entityType": "appblocks-code",
+        "menus": [
+          "AppBlocks.Menu"
+        ]
+      },
+      "conditions": [
+        {
+          "alias": "AppBlocks.CodeEditor"
+        }
+      ]
+    },
+    {
+      "type": "workspace",
+      "kind": "default",
+      "alias": "AppBlocks.Code.Workspace",
+      "name": "AppBlocks C# code workspace",
+      "element": "/App_Plugins/AppBlocks/code.js",
+      "meta": {
+        "entityType": "appblocks-code",
+        "headline": "C# code"
+      }
+    }
+  ]
+}

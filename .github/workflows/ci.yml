@@ -1,7 +1,7 @@
 name: CI
 
 # Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that passes.
-# An update of a package a project under src references ships in the next weekly release.
+# Updates to dependencies of the core and shipping plugins go in the next weekly release.
 on:
   pull_request:
   workflow_dispatch:
@@ -26,6 +26,9 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 45
+    outputs:
+      projects: ${{ steps.select.outputs.projects }}
+      browser: ${{ steps.select.outputs.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,26 +46,29 @@ jobs:
             **/*.csproj
 
       - run: dotnet build AppBlocks.slnx -c Release
-      - name: Pack the four libraries
+      - name: Select changed tests
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          foreach ($project in Get-ChildItem src/*/*.csproj) {
+          $options = if ($env:BASE) { @{ Base = $env:BASE; Site = $true } } else { @{ All = $true } }
+          $checks = @(./tests/test-changed.ps1 -List @options)
+          $projects = @($checks | Where-Object Kind -eq project)
+          $browser = @($checks | Where-Object Kind -eq browser | ForEach-Object Path)
+          "projects=$(ConvertTo-Json -InputObject $projects -Compress)" >> $env:GITHUB_OUTPUT
+          "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
+      - name: Pack every library
+        run: |
+          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
             dotnet pack $project.FullName -c Release --no-build -o artifacts/packages
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - run: npm ci
       - run: npm test
-      - name: Archive test binaries and generated static assets
-        run: |
-          $outputs = Get-ChildItem src,samples,tests -Directory | ForEach-Object { "$_/obj/Release", "$_/bin/Release" } | Where-Object { Test-Path $_ } | Resolve-Path -Relative
-          tar.exe -cf built-tests.tar @outputs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: built-tests
-          path: built-tests.tar
-          retention-days: 1
 
   browser:
     needs: build
+    if: needs.build.outputs.browser != '[]'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -80,45 +86,55 @@ jobs:
             AppBlocks.Versions.props
             **/*.csproj
 
-      - run: dotnet restore tests/AppBlocks.Tests
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: built-tests
-      - run: tar.exe -xf built-tests.tar
+      - name: Restore the Umbraco browser assets
+        run: dotnet restore tests/AppBlocks.Tests/AppBlocks.Tests.csproj
+      - name: Build the API browser host
+        if: contains(needs.build.outputs.browser, 'api-endpoints.browser.test.mjs')
+        run: dotnet build tests/AppBlocks.Tests/AppBlocks.Tests.csproj -c Release --no-restore
+      - name: Build the AntiSpam browser host
+        if: contains(needs.build.outputs.browser, 'anti-spam.browser.test.mjs')
+        run: dotnet build plugins/AntiSpam/tests/AppBlocks.AntiSpam.Tests.csproj -c Release
       - run: npm ci
       - name: Read the Interactive Reports package version
+        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
         id: reports
         run: |
-          $project = [xml](Get-Content src/AppBlocks.InteractiveReports/AppBlocks.InteractiveReports.csproj -Raw)
+          $project = [xml](Get-Content plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj -Raw)
           $package = $project.SelectSingleNode('//PackageReference[@Include="AurorisNet.InteractiveReports"]')
           if (!$package.Version) { throw "Missing Interactive Reports package version" }
           "ref=v$($package.Version)" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
         with:
           repository: auroris/AurorisNet.InteractiveReports
           ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
       - name: Build the matching reports widget for the browser fixtures
+        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
         working-directory: test-dependencies/InteractiveReports
         run: |
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build:client
       - run: npx playwright install chromium
-      - run: npm run test:browser
+      - run: |
+          $files = @(ConvertFrom-Json $env:BROWSER_FILES)
+          node --test --test-concurrency=1 @files
         env:
+          BROWSER_FILES: ${{ needs.build.outputs.browser }}
           INTERACTIVE_REPORTS_ROOT: test-dependencies/InteractiveReports
           APPBLOCKS_BUILD_CONFIGURATION: Release
 
   test:
     needs: build
+    if: needs.build.outputs.projects != '[]'
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        project: [AppBlocks.Tests, AppBlocks.InteractiveReports.Tests, AppBlocks.Documents.Tests]
+        include: ${{ fromJSON(needs.build.outputs.projects) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,24 +150,25 @@ jobs:
             AppBlocks.Versions.props
             **/*.csproj
 
-      - name: Restore dependencies for the compiled test hosts
-        run: dotnet restore AppBlocks.slnx
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: built-tests
-      - run: tar.exe -xf built-tests.tar
-      - run: ./tools/test-project.ps1 -Project ${{ matrix.project }}
+      - name: Build the selected test project
+        run: dotnet build $env:PROJECT -c Release
+        env:
+          PROJECT: ${{ matrix.Path }}
+      - run: ./tools/test-project.ps1 -Project $env:PROJECT -FilterClass $env:FILTER_CLASS
+        env:
+          PROJECT: ${{ matrix.Path }}
+          FILTER_CLASS: ${{ matrix.FilterClass }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: results-${{ matrix.project }}
+          name: results-${{ matrix.Name }}
           path: artifacts/test-results/
 
   # A workflow that runs for Dependabot gets a read-only token unless the job asks for more.
   dependabot:
     name: Merge Dependabot update
-    needs: [test, browser]
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    needs: [build, test, browser]
+    if: always() && needs.build.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -159,3 +176,13 @@ jobs:
       pull-requests: write
     steps:
       - uses: auroris/AurorisNet.Build/actions/dependabot-release@main
+        with:
+          shipped-projects: |
+            src
+            plugins/AccountPickers/src
+            plugins/AntiSpam/src
+            plugins/Attachments/src
+            plugins/Code/src
+            plugins/Documents/src
+            plugins/InteractiveReports/src
+            plugins/Schedules/src

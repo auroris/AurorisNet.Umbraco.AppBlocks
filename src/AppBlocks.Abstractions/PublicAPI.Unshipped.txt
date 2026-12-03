@@ -1,0 +1,680 @@
+#nullable enable
+AurorisNet.AppBlocks.AppBlocksRoutes
+AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner
+AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner.MayAddAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Attachments.IAttachmentOwner
+AurorisNet.AppBlocks.Attachments.IAttachmentOwner.MayWriteAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Attachments.ISubmittedAttachmentOwner
+AurorisNet.AppBlocks.Attachments.ISubmittedAttachmentOwner.ConfirmSubmissionAsync(string! key, System.Guid submissionKey, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Blocks.AppBlockFields
+AurorisNet.AppBlocks.Blocks.AppBlockFields.<Clone>$() -> AurorisNet.AppBlocks.Blocks.AppBlockFields!
+AurorisNet.AppBlocks.Blocks.AppBlockFields.AppBlockFields(System.Collections.Generic.IReadOnlyCollection<string!>! Written, System.Collections.Generic.IReadOnlyCollection<string!>! Mirrored) -> void
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Deconstruct(out System.Collections.Generic.IReadOnlyCollection<string!>! Written, out System.Collections.Generic.IReadOnlyCollection<string!>! Mirrored) -> void
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Equals(AurorisNet.AppBlocks.Blocks.AppBlockFields? other) -> bool
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Mirrored.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Mirrored.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Written.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+AurorisNet.AppBlocks.Blocks.AppBlockFields.Written.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlockItem
+AurorisNet.AppBlocks.Blocks.AppBlockItem.Alias.get -> string!
+AurorisNet.AppBlocks.Blocks.AppBlockItem.ColumnSpan.get -> int
+AurorisNet.AppBlocks.Blocks.AppBlockItem.Key.get -> System.Guid
+AurorisNet.AppBlocks.Blocks.AppBlockItem.Place(string! area, params AurorisNet.AppBlocks.Blocks.AppBlockItem![]! items) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockItem.SettingsKey.get -> System.Guid?
+AurorisNet.AppBlocks.Blocks.AppBlockValidation
+AurorisNet.AppBlocks.Blocks.AppBlockValidation.AppBlockValidation() -> void
+AurorisNet.AppBlocks.Blocks.AppBlockValues
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Add(System.Guid elementTypeKey, object? values = null, System.Guid? key = null, string? id = null, int columnSpan = 12, System.Guid? settingsElementTypeKey = null, object? settings = null, string? alias = null) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Add(string! alias, object? values = null, string? id = null, int columnSpan = 12, object? settings = null) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.AppBlockValues() -> void
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Field(string! alias, string! field, object? values = null, string? id = null, int columnSpan = 12) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Form(System.Guid dataSource, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.AppBlockItem!>! fields, System.Guid? returnPage = null, string? keyParameter = null, object? actions = null, object? values = null, object? formInterface = null, string? id = null, int columnSpan = 12, bool returnWithKey = false) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Form(string! resource, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.AppBlockItem!>! fields, System.Guid? returnPage = null, string? keyParameter = null, object? actions = null, object? values = null, object? formInterface = null, string? id = null, int columnSpan = 12, bool returnWithKey = false) -> AurorisNet.AppBlocks.Blocks.AppBlockItem!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.Place(params AurorisNet.AppBlocks.Blocks.AppBlockItem![]! items) -> AurorisNet.AppBlocks.Blocks.AppBlockValues!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.ToBlockListJson() -> string!
+AurorisNet.AppBlocks.Blocks.AppBlockValues.ToJson() -> string!
+AurorisNet.AppBlocks.Blocks.AppBlocksAliases
+AurorisNet.AppBlocks.Blocks.AppBlocksText
+AurorisNet.AppBlocks.Blocks.AppBlocksText.AppBlocksText(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlocksTextSource!>! sources) -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksText.Overrides() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.AppBlocksText.this[string! id, string! english].get -> string!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.<Clone>$() -> AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.AppBlocksTranslationResources(System.Reflection.Assembly! Assembly, string! Prefix = "AppBlocks.Localisation.") -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Assembly.get -> System.Reflection.Assembly!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Assembly.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Deconstruct(out System.Reflection.Assembly! Assembly, out string! Prefix) -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Equals(AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources? other) -> bool
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Prefix.get -> string!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Prefix.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslations
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslations.AppBlocksTranslations(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources!>! resources) -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslations.Cultures.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslations.File(string! culture) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslations.For(System.Globalization.CultureInfo! culture) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.AppBlocksTranslationsExtensions
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.<Clone>$() -> AurorisNet.AppBlocks.Blocks.AppFormFieldBlock!
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.Alias.get -> string!
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.Alias.init -> void
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.AppFormFieldBlock(string! Alias, bool ReadOnly) -> void
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.Deconstruct(out string! Alias, out bool ReadOnly) -> void
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.Equals(AurorisNet.AppBlocks.Blocks.AppFormFieldBlock? other) -> bool
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.ReadOnly.init -> void
+AurorisNet.AppBlocks.Blocks.AppFormValidation
+AurorisNet.AppBlocks.Blocks.AppFormValidation.AppFormValidation() -> void
+AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys
+AurorisNet.AppBlocks.Blocks.BlockValueSets
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Alias.get -> string!
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.CanNestInForm.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.FieldsOf(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.Blocks.AppBlockFields!
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.LoadAsync() -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.OccupiesCell(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.RendersQueryValues.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.RequiresUser.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Validate(AurorisNet.AppBlocks.Blocks.AppBlockValidation! block) -> void
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.ValidateForm(AurorisNet.AppBlocks.Blocks.AppFormValidation! form) -> void
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.VariesByData.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.ViewPath.get -> string!
+AurorisNet.AppBlocks.Blocks.IAppBlocksCatalogueContributor
+AurorisNet.AppBlocks.Blocks.IAppBlocksCatalogueContributor.PopulateAsync(System.Collections.Generic.IDictionary<string!, object!>! catalogue, System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Blocks.IAppBlocksTextSource
+AurorisNet.AppBlocks.Blocks.IAppBlocksTextSource.All() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.IAppBlocksTextSource.Get(string! id) -> string?
+AurorisNet.AppBlocks.Blocks.ShippedTextSource
+AurorisNet.AppBlocks.Blocks.ShippedTextSource.All() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.ShippedTextSource.Get(string! id) -> string?
+AurorisNet.AppBlocks.Blocks.ShippedTextSource.ShippedTextSource(AurorisNet.AppBlocks.Blocks.AppBlocksTranslations! translations) -> void
+AurorisNet.AppBlocks.Blocks.UmbracoDictionaryTextSource
+AurorisNet.AppBlocks.Blocks.UmbracoDictionaryTextSource.All() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Blocks.UmbracoDictionaryTextSource.Get(string! id) -> string?
+AurorisNet.AppBlocks.Blocks.UmbracoDictionaryTextSource.UmbracoDictionaryTextSource(Umbraco.Cms.Core.Dictionary.ICultureDictionaryFactory! dictionaries) -> void
+AurorisNet.AppBlocks.Blocks.VisitorText
+AurorisNet.AppBlocks.Code.ICompiledTypes
+AurorisNet.AppBlocks.Code.ICompiledTypes.Create<T>() -> System.Collections.Generic.IReadOnlyList<T!>!
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount!
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanDeletePage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanDeletePage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanEditPage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanEditPage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanPublishPage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.CanPublishPage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.DataSourceBackOfficeAccount(string! Key, string? Sid, string? Name, string? Email, System.Collections.Generic.IReadOnlyList<string!>! GroupNames, System.Collections.Generic.IReadOnlyList<string!>! GroupAliases, bool CanEditPage) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Deconstruct(out string! Key, out string? Sid, out string? Name, out string? Email, out System.Collections.Generic.IReadOnlyList<string!>! GroupNames, out System.Collections.Generic.IReadOnlyList<string!>! GroupAliases, out bool CanEditPage) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Email.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Email.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Equals(AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.GroupAliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.GroupAliases.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.GroupNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.GroupNames.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Key.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Key.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Name.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Name.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Sid.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Sid.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount!
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.DataSourceMemberAccount(string! Key, string? Sid, string? Name, string? Email, System.Collections.Generic.IReadOnlyList<string!>! GroupNames) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Deconstruct(out string! Key, out string? Sid, out string? Name, out string? Email, out System.Collections.Generic.IReadOnlyList<string!>! GroupNames) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Email.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Email.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Equals(AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.GroupNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.GroupNames.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Key.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Key.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Name.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Name.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Sid.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Sid.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceSchema
+AurorisNet.AppBlocks.DataSources.DataSourceScope
+AurorisNet.AppBlocks.DataSources.DataSourceScope.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceScope!
+AurorisNet.AppBlocks.DataSources.DataSourceScope.DataSourceScope(string! Field, string! Value) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Deconstruct(out string! Field, out string! Value) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Equals(AurorisNet.AppBlocks.DataSources.DataSourceScope? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Field.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Field.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Value.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceScope.Value.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser
+AurorisNet.AppBlocks.DataSources.DataSourceUser.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.BackOfficeUser.get -> AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount?
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanDeletePage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanDeletePage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanEditPage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanEditPage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanPublishPage.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.CanPublishPage.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.DataSourceUser(string! Key, string? Sid, string? Name, string? Email, System.Collections.Generic.IReadOnlyList<string!>! Groups, bool IsBackOfficeUser) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Deconstruct(out string! Key, out string? Sid, out string? Name, out string? Email, out System.Collections.Generic.IReadOnlyList<string!>! Groups, out bool IsBackOfficeUser) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Email.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Email.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Equals(AurorisNet.AppBlocks.DataSources.DataSourceUser? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Groups.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsAnonymous.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsBackOfficeUser.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsBackOfficeUser.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsInMemberGroup(string! name) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsInPickedUserGroup(string! selection) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsInUserGroup(string! alias) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.IsMember.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Key.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Key.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Member.get -> AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount?
+AurorisNet.AppBlocks.DataSources.DataSourceUser.MemberGroupNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Name.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Name.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Sid.get -> string?
+AurorisNet.AppBlocks.DataSources.DataSourceUser.Sid.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupAliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupAliases.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupKeys.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupKeys.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver
+AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver.ResolveAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?>!
+AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver.ResolveAsync(System.Security.Claims.ClaimsPrincipal! principal, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?>!
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor.Label.get -> string!
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor.ProblemsAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<string!>!>!
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentDestination!
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Deconstruct(out System.Guid Id, out string! Name, out AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind Output, out string? Printer) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.DocumentDestination(System.Guid Id, string! Name, AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind Output, string? Printer) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentDestination? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Id.get -> System.Guid
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Id.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Name.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Name.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Output.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Output.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Printer.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Printer.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.Content.get -> System.IO.Stream!
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.ContentType.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.DocumentFileResult(System.IO.Stream! content, string! contentType, string! fileName, bool isHtmlFallback, System.IDisposable? owner = null) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.FileName.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.IsHtmlFallback.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentMargins!
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Bottom.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Bottom.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Deconstruct(out string! Top, out string! Right, out string! Bottom, out string! Left) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.DocumentMargins(string! Top = "20mm", string! Right = "15mm", string! Bottom = "20mm", string! Left = "15mm") -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentMargins? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Left.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Left.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Right.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Right.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Top.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Top.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind.Html = 2 -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind.Pdf = 0 -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind.Printer = 1 -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult.DocumentOutputResult() -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize!
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Deconstruct(out string? Name, out string? Width, out string? Height) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.DocumentPageSize(string? Name = null, string? Width = null, string? Height = null) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Height.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Height.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Name.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Name.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Width.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Width.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintException
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintException.DocumentPrintException(string! message, bool mayHavePrinted, System.Exception? innerException = null) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintException.MayHavePrinted.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.DocumentPrintResult(string! jobId, string! printer, int pageCount) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.JobId.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.PageCount.get -> int
+AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.Printer.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness!
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Deconstruct(out string? Selector, out string? Function, out int DelayMs, out int TimeoutMs) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.DelayMs.get -> int
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.DelayMs.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.DocumentReadiness(string? Selector = null, string? Function = null, int DelayMs = 0, int TimeoutMs = 5000) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Function.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Function.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Selector.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Selector.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.TimeoutMs.get -> int
+AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.TimeoutMs.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions!
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.DisplayHeaderFooter.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.DisplayHeaderFooter.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.DocumentRenderOptions() -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.FooterTemplate.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.FooterTemplate.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.HeaderTemplate.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.HeaderTemplate.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.JavaScript.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.JavaScript.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Landscape.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Landscape.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Locale.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Locale.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Margins.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentMargins?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Margins.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Media.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Media.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Outline.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Outline.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageSize.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageSize.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PreferCssPageSize.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PreferCssPageSize.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PrintBackground.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PrintBackground.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Readiness.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Readiness.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Scale.get -> double
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Scale.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Tagged.get -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Tagged.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.TimeZone.get -> string?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.TimeZone.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.TimeoutMs.get -> int?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.TimeoutMs.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentRequest!
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Deconstruct(out string! Html, out string! FileName, out AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? Options) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.DocumentRequest(string! Html, string! FileName = "document.pdf", AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? Options = null) -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Equals(AurorisNet.AppBlocks.DocumentOutput.DocumentRequest? other) -> bool
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.FileName.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.FileName.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Html.get -> string!
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Html.init -> void
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Options.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions?
+AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Options.init -> void
+AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks
+AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks.Url(System.Guid documentKey, Microsoft.AspNetCore.Http.PathString pathBase) -> string!
+AurorisNet.AppBlocks.DocumentOutput.IDocumentOutputService
+AurorisNet.AppBlocks.DocumentOutput.IDocumentOutputService.GetDestinations() -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DocumentOutput.DocumentDestination!>!
+AurorisNet.AppBlocks.DocumentOutput.IDocumentOutputService.SubmitAsync(System.Guid configurationId, AurorisNet.AppBlocks.DocumentOutput.DocumentRequest! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult!>!
+AurorisNet.AppBlocks.DocumentOutput.PaperReportLinks
+AurorisNet.AppBlocks.Forms.FormCapabilities
+AurorisNet.AppBlocks.Forms.FormCapabilities.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormCapabilities!
+AurorisNet.AppBlocks.Forms.FormCapabilities.Create.get -> bool
+AurorisNet.AppBlocks.Forms.FormCapabilities.Create.init -> void
+AurorisNet.AppBlocks.Forms.FormCapabilities.Deconstruct(out bool Create, out bool Update, out bool Delete) -> void
+AurorisNet.AppBlocks.Forms.FormCapabilities.Delete.get -> bool
+AurorisNet.AppBlocks.Forms.FormCapabilities.Delete.init -> void
+AurorisNet.AppBlocks.Forms.FormCapabilities.Equals(AurorisNet.AppBlocks.Forms.FormCapabilities? other) -> bool
+AurorisNet.AppBlocks.Forms.FormCapabilities.FormCapabilities(bool Create = false, bool Update = false, bool Delete = false) -> void
+AurorisNet.AppBlocks.Forms.FormCapabilities.Update.get -> bool
+AurorisNet.AppBlocks.Forms.FormCapabilities.Update.init -> void
+AurorisNet.AppBlocks.Forms.FormChoice
+AurorisNet.AppBlocks.Forms.FormChoice.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormChoice!
+AurorisNet.AppBlocks.Forms.FormChoice.Deconstruct(out string! Value, out string! Label) -> void
+AurorisNet.AppBlocks.Forms.FormChoice.Equals(AurorisNet.AppBlocks.Forms.FormChoice? other) -> bool
+AurorisNet.AppBlocks.Forms.FormChoice.FormChoice(string! Value, string! Label) -> void
+AurorisNet.AppBlocks.Forms.FormChoice.Label.get -> string!
+AurorisNet.AppBlocks.Forms.FormChoice.Label.init -> void
+AurorisNet.AppBlocks.Forms.FormChoice.Value.get -> string!
+AurorisNet.AppBlocks.Forms.FormChoice.Value.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext
+AurorisNet.AppBlocks.Forms.FormExecutionContext.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormExecutionContext!
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Deconstruct(out System.Security.Claims.ClaimsPrincipal! Member, out System.Guid PageKey, out System.Guid FormKey, out string! DefinitionVersion, out string? SubmissionKey, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters) -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.DefinitionVersion.get -> string!
+AurorisNet.AppBlocks.Forms.FormExecutionContext.DefinitionVersion.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Equals(AurorisNet.AppBlocks.Forms.FormExecutionContext? other) -> bool
+AurorisNet.AppBlocks.Forms.FormExecutionContext.FormData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Forms.FormExecutionContext.FormData.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.FormExecutionContext(System.Security.Claims.ClaimsPrincipal! Member, System.Guid PageKey, System.Guid FormKey, string! DefinitionVersion, string? SubmissionKey = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters = null) -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.FormKey.get -> System.Guid
+AurorisNet.AppBlocks.Forms.FormExecutionContext.FormKey.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Member.get -> System.Security.Claims.ClaimsPrincipal!
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Member.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.PageKey.get -> System.Guid
+AurorisNet.AppBlocks.Forms.FormExecutionContext.PageKey.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+AurorisNet.AppBlocks.Forms.FormExecutionContext.Parameters.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.ParentScope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
+AurorisNet.AppBlocks.Forms.FormExecutionContext.ParentScope.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.SubmissionKey.get -> string?
+AurorisNet.AppBlocks.Forms.FormExecutionContext.SubmissionKey.init -> void
+AurorisNet.AppBlocks.Forms.FormField
+AurorisNet.AppBlocks.Forms.FormField.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormField!
+AurorisNet.AppBlocks.Forms.FormField.Choices.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>?
+AurorisNet.AppBlocks.Forms.FormField.Choices.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Deconstruct(out string! Key, out string! Label, out string! Kind, out bool Required, out bool ReadOnly, out int? MaxLength, out decimal? Minimum, out decimal? Maximum, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices, out bool HasServerDefault) -> void
+AurorisNet.AppBlocks.Forms.FormField.Equals(AurorisNet.AppBlocks.Forms.FormField? other) -> bool
+AurorisNet.AppBlocks.Forms.FormField.FormField(string! Key, string! Label, string! Kind, bool Required = false, bool ReadOnly = false, int? MaxLength = null, decimal? Minimum = null, decimal? Maximum = null, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>? Choices = null, bool HasServerDefault = false) -> void
+AurorisNet.AppBlocks.Forms.FormField.HasServerDefault.get -> bool
+AurorisNet.AppBlocks.Forms.FormField.HasServerDefault.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Key.get -> string!
+AurorisNet.AppBlocks.Forms.FormField.Key.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Kind.get -> string!
+AurorisNet.AppBlocks.Forms.FormField.Kind.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Label.get -> string!
+AurorisNet.AppBlocks.Forms.FormField.Label.init -> void
+AurorisNet.AppBlocks.Forms.FormField.MaxLength.get -> int?
+AurorisNet.AppBlocks.Forms.FormField.MaxLength.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Maximum.get -> decimal?
+AurorisNet.AppBlocks.Forms.FormField.Maximum.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Minimum.get -> decimal?
+AurorisNet.AppBlocks.Forms.FormField.Minimum.init -> void
+AurorisNet.AppBlocks.Forms.FormField.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Forms.FormField.ReadOnly.init -> void
+AurorisNet.AppBlocks.Forms.FormField.Required.get -> bool
+AurorisNet.AppBlocks.Forms.FormField.Required.init -> void
+AurorisNet.AppBlocks.Forms.FormRecord
+AurorisNet.AppBlocks.Forms.FormRecord.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormRecord!
+AurorisNet.AppBlocks.Forms.FormRecord.Capabilities.get -> AurorisNet.AppBlocks.Forms.FormCapabilities!
+AurorisNet.AppBlocks.Forms.FormRecord.Capabilities.init -> void
+AurorisNet.AppBlocks.Forms.FormRecord.Checksum.get -> string?
+AurorisNet.AppBlocks.Forms.FormRecord.Checksum.init -> void
+AurorisNet.AppBlocks.Forms.FormRecord.Deconstruct(out string? Key, out string? Checksum, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, out AurorisNet.AppBlocks.Forms.FormCapabilities! Capabilities) -> void
+AurorisNet.AppBlocks.Forms.FormRecord.Equals(AurorisNet.AppBlocks.Forms.FormRecord? other) -> bool
+AurorisNet.AppBlocks.Forms.FormRecord.FormRecord(string? Key, string? Checksum, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, AurorisNet.AppBlocks.Forms.FormCapabilities! Capabilities) -> void
+AurorisNet.AppBlocks.Forms.FormRecord.Key.get -> string?
+AurorisNet.AppBlocks.Forms.FormRecord.Key.init -> void
+AurorisNet.AppBlocks.Forms.FormRecord.ReadOnlyFields.get -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.Forms.FormRecord.ReadOnlyFields.init -> void
+AurorisNet.AppBlocks.Forms.FormRecord.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.Forms.FormRecord.Values.init -> void
+AurorisNet.AppBlocks.Forms.FormRequestValues
+AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>
+AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.CreateAsync(System.Text.Json.JsonElement input, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.FormResource() -> void
+AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.UpdateAsync(string! key, System.Text.Json.JsonElement input, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.FormResult
+AurorisNet.AppBlocks.Forms.FormResult.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormResult!
+AurorisNet.AppBlocks.Forms.FormResult.Deconstruct(out int Status, out AurorisNet.AppBlocks.Forms.FormRecord? Record, out System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>? Errors) -> void
+AurorisNet.AppBlocks.Forms.FormResult.Equals(AurorisNet.AppBlocks.Forms.FormResult? other) -> bool
+AurorisNet.AppBlocks.Forms.FormResult.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>?
+AurorisNet.AppBlocks.Forms.FormResult.Errors.init -> void
+AurorisNet.AppBlocks.Forms.FormResult.FormResult(int Status, AurorisNet.AppBlocks.Forms.FormRecord? Record = null, System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>? Errors = null) -> void
+AurorisNet.AppBlocks.Forms.FormResult.Record.get -> AurorisNet.AppBlocks.Forms.FormRecord?
+AurorisNet.AppBlocks.Forms.FormResult.Record.init -> void
+AurorisNet.AppBlocks.Forms.FormResult.Status.get -> int
+AurorisNet.AppBlocks.Forms.FormResult.Status.init -> void
+AurorisNet.AppBlocks.Forms.IFormResource
+AurorisNet.AppBlocks.Forms.IFormResource.Alias.get -> string!
+AurorisNet.AppBlocks.Forms.IFormResource.ContractVersion.get -> string!
+AurorisNet.AppBlocks.Forms.IFormResource.CreateAsync(System.Text.Json.JsonElement input, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResource.DeleteAsync(string! key, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResource.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
+AurorisNet.AppBlocks.Forms.IFormResource.InitializeAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResource.LoadAsync(string! key, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResource.RequireMember.get -> bool
+AurorisNet.AppBlocks.Forms.IFormResource.ResourceKey.get -> System.Guid?
+AurorisNet.AppBlocks.Forms.IFormResource.UpdateAsync(string! key, System.Text.Json.JsonElement input, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResourceProvider
+AurorisNet.AppBlocks.Forms.IFormResourceProvider.FindByKey(System.Guid key) -> AurorisNet.AppBlocks.Forms.IFormResource?
+AurorisNet.AppBlocks.Forms.IFormResourceProvider.GetResourcesAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResource!>!>!
+AurorisNet.AppBlocks.Forms.IFormResourceProvider.Resources.get -> System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Forms.IFormResource!>!
+AurorisNet.AppBlocks.Forms.ShuttleValue
+AurorisNet.AppBlocks.NotLoadedException
+AurorisNet.AppBlocks.NotLoadedException.NotLoadedException(System.Type! catalogue) -> void
+AurorisNet.AppBlocks.ServiceDecoration
+AurorisNet.AppBlocks.SettingsFile<T>
+AurorisNet.AppBlocks.SettingsFile<T>.Invalidate() -> void
+AurorisNet.AppBlocks.SettingsFile<T>.Read() -> T
+AurorisNet.AppBlocks.SettingsFile<T>.SettingsFile(System.Func<string!>! path, System.Func<string?, T>! parse) -> void
+AurorisNet.AppBlocks.SettingsFile<T>.WriteAsync(string! content, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.CheckLinkPage(string? template) -> void
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.CheckOwner(string! name, string! article, string! things, string! owned, string! resourceAlias, string! keyAlias) -> void
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Element.get -> System.Text.Json.JsonElement
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Errors.get -> System.Collections.Generic.List<string!>!
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Form.get -> AurorisNet.AppBlocks.Forms.IFormResource?
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Resource(string! alias) -> AurorisNet.AppBlocks.Forms.IFormResource?
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Text(string! alias) -> string!
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Warn(string! message) -> void
+abstract AurorisNet.AppBlocks.Blocks.AppFormValidation.Blocks.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Blocks.AppBlockValidation!>!
+abstract AurorisNet.AppBlocks.Blocks.AppFormValidation.Claim(string! field) -> bool
+abstract AurorisNet.AppBlocks.Blocks.AppFormValidation.Error(string! message, params AurorisNet.AppBlocks.Blocks.AppBlockValidation![]! at) -> void
+abstract AurorisNet.AppBlocks.Blocks.AppFormValidation.Field(string! field) -> AurorisNet.AppBlocks.Blocks.AppFormFieldBlock?
+abstract AurorisNet.AppBlocks.Blocks.AppFormValidation.Resource.get -> AurorisNet.AppBlocks.Forms.IFormResource!
+abstract AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult.Dispose() -> void
+abstract AurorisNet.AppBlocks.DocumentOutput.DocumentOutputResult.Output.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.Alias.get -> string!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.CreateAsync(TCreate! input, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.DeleteAsync(string! key, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.InitializeAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.LoadAsync(string! key, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+abstract AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.UpdateAsync(string! key, TUpdate! input, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+const AurorisNet.AppBlocks.AppBlocksRoutes.CultureParameter = "appCulture" -> string!
+const AurorisNet.AppBlocks.AppBlocksRoutes.DefaultRoot = "/api" -> string!
+const AurorisNet.AppBlocks.AppBlocksRoutes.Setting = "AppBlocks:ApiRoot" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ApiEndpoint = "apiEndpoint" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ApiEndpoints = "apiEndpoints" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppActions = "appActions" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppAntiSpam = "appAntiSpam" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppAttachments = "appAttachments" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppCheckbox = "appCheckbox" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppColor = "appColor" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppColumns = "appColumns" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppColumnsSettings = "appColumnsSettings" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppCss = "appCss" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppDate = "appDate" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppDateTime = "appDateTime" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppDisplay = "appDisplay" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppEmailLink = "appEmailLink" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFieldCondition = "appFieldCondition" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFieldRule = "appFieldRule" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFieldset = "appFieldset" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppForm = "appForm" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormColumns = "appFormColumns" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormFullWidth = "appFormFullWidth" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormInterface = "appFormInterface" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormRegion = "appFormRegion" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormThreeColumns = "appFormThreeColumns" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFormsContainer = "appFormsContainer" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppFullWidth = "appFullWidth" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppHtml = "appHtml" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppNumber = "appNumber" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppReadOnlyCondition = "appReadOnlyCondition" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppRegion = "appRegion" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppRegionSettings = "appRegionSettings" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppReport = "appReport" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppRichText = "appRichText" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppSchedule = "appSchedule" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppScript = "appScript" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppSearchSelect = "appSearchSelect" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppSecurityCondition = "appSecurityCondition" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppSelect = "appSelect" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppShuttle = "appShuttle" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppTabular = "appTabular" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppText = "appText" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppTextArea = "appTextArea" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppThreeColumns = "appThreeColumns" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppTime = "appTime" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppUmbracoAccountPicker = "appUmbracoAccountPicker" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppVisibilityCondition = "appVisibilityCondition" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.DataSources = "dataSources" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ListOfValues = "listOfValues" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.PaperReport = "paperReport" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ReportDefinition = "reportDefinition" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksAliases.SqlDataSource = "sqlDataSource" -> string!
+const AurorisNet.AppBlocks.Blocks.AppBlocksTranslations.DefaultPrefix = "AppBlocks.Localisation." -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.AntiSpamAlias = "appAntiSpam" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.AttachmentsAlias = "appAttachments" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ColorAlias = "appColor" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.CssAlias = "appCss" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.EmailLinkAlias = "appEmailLink" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.FormRegionAlias = "appFormRegion" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.FormsContainerAlias = "appFormsContainer" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.HtmlAlias = "appHtml" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.RegionAlias = "appRegion" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.RichTextAlias = "appRichText" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ScheduleAlias = "appSchedule" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ScriptAlias = "appScript" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.SearchSelectAlias = "appSearchSelect" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ShuttleAlias = "appShuttle" -> string!
+const AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.TabularAlias = "appTabular" -> string!
+const AurorisNet.AppBlocks.Blocks.UmbracoDictionaryTextSource.ParentKey = "AppBlocks" -> string!
+const AurorisNet.AppBlocks.DataSources.DataSourceSchema.RootAlias = "dataSources" -> string!
+const AurorisNet.AppBlocks.DataSources.DataSourceSchema.SqlAlias = "sqlDataSource" -> string!
+const AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter = "<div style=\"font-size: 10px; text-align: right; width: 100%; padding-right: 20px;\"><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></div>" -> string!
+const AurorisNet.AppBlocks.DocumentOutput.PaperReportLinks.ContentTypeAlias = "paperReport" -> string!
+const AurorisNet.AppBlocks.Forms.FormRequestValues.MaxFormDataNames = 50 -> int
+const AurorisNet.AppBlocks.Forms.FormRequestValues.MaxFormDataValueLength = 16384 -> int
+override AurorisNet.AppBlocks.Blocks.AppBlockFields.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Blocks.AppBlockFields.GetHashCode() -> int
+override AurorisNet.AppBlocks.Blocks.AppBlockFields.ToString() -> string!
+override AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.GetHashCode() -> int
+override AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.ToString() -> string!
+override AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.GetHashCode() -> int
+override AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceScope.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceScope.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceScope.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.DataSourceUser.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.DataSourceUser.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.DataSourceUser.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.Dispose() -> void
+override AurorisNet.AppBlocks.DocumentOutput.DocumentFileResult.Output.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+override AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.Dispose() -> void
+override AurorisNet.AppBlocks.DocumentOutput.DocumentPrintResult.Output.get -> AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind
+override AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ToString() -> string!
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormCapabilities.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormCapabilities.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormCapabilities.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormChoice.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormChoice.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormChoice.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormExecutionContext.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormExecutionContext.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormExecutionContext.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormField.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormField.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormField.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormRecord.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormRecord.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormRecord.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormResult.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormResult.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormResult.ToString() -> string!
+static AurorisNet.AppBlocks.AppBlocksRoutes.RequestCulture(Microsoft.AspNetCore.Http.HttpContext? context) -> string?
+static AurorisNet.AppBlocks.AppBlocksRoutes.Root(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
+static AurorisNet.AppBlocks.AppBlocksRoutes.Under(Microsoft.Extensions.Configuration.IConfiguration? configuration, string! path) -> string!
+static AurorisNet.AppBlocks.Blocks.AppBlockFields.None.get -> AurorisNet.AppBlocks.Blocks.AppBlockFields!
+static AurorisNet.AppBlocks.Blocks.AppBlockFields.operator !=(AurorisNet.AppBlocks.Blocks.AppBlockFields? left, AurorisNet.AppBlocks.Blocks.AppBlockFields? right) -> bool
+static AurorisNet.AppBlocks.Blocks.AppBlockFields.operator ==(AurorisNet.AppBlocks.Blocks.AppBlockFields? left, AurorisNet.AppBlocks.Blocks.AppBlockFields? right) -> bool
+static AurorisNet.AppBlocks.Blocks.AppBlockValues.BlockKey(string! name) -> System.Guid
+static AurorisNet.AppBlocks.Blocks.AppBlockValues.BlockList(System.Action<AurorisNet.AppBlocks.Blocks.AppBlockValues!>! build) -> string!
+static AurorisNet.AppBlocks.Blocks.AppBlockValues.DocumentKey(string! value) -> System.Guid?
+static AurorisNet.AppBlocks.Blocks.AppBlockValues.Udi(System.Guid key, string! entityType = "document") -> string!
+static AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.operator !=(AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources? left, AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources? right) -> bool
+static AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources.operator ==(AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources? left, AurorisNet.AppBlocks.Blocks.AppBlocksTranslationResources? right) -> bool
+static AurorisNet.AppBlocks.Blocks.AppBlocksTranslationsExtensions.AddAppBlocksTranslations(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Reflection.Assembly! assembly, string! prefix = "AppBlocks.Localisation.") -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.operator !=(AurorisNet.AppBlocks.Blocks.AppFormFieldBlock? left, AurorisNet.AppBlocks.Blocks.AppFormFieldBlock? right) -> bool
+static AurorisNet.AppBlocks.Blocks.AppFormFieldBlock.operator ==(AurorisNet.AppBlocks.Blocks.AppFormFieldBlock? left, AurorisNet.AppBlocks.Blocks.AppFormFieldBlock? right) -> bool
+static AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.HasBlocks(Umbraco.Cms.Core.Models.IContentBase! page) -> bool
+static AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.HasBlocks(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContentType! type) -> bool
+static AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.IsBlockEditor(string? alias) -> bool
+static AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.Key(string! value) -> System.Guid
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Children(Umbraco.Cms.Core.Models.Blocks.IBlockLayoutItem! item) -> System.Collections.Generic.IEnumerable<Umbraco.Cms.Core.Models.Blocks.IBlockLayoutItem!>!
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Element(Umbraco.Cms.Core.Models.Blocks.BlockItemData! block) -> System.Text.Json.JsonElement
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Layout(Umbraco.Cms.Core.Models.Blocks.BlockValue! value) -> System.Collections.Generic.IEnumerable<Umbraco.Cms.Core.Models.Blocks.IBlockLayoutItem!>!
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Parse(string! json) -> Umbraco.Cms.Core.Models.Blocks.BlockValue!
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Read(string! json, Umbraco.Cms.Core.Services.IContentTypeService? types = null) -> System.Collections.Generic.IReadOnlyList<Umbraco.Cms.Core.Models.Blocks.BlockValue!>!
+static AurorisNet.AppBlocks.Blocks.BlockValueSets.Text(Umbraco.Cms.Core.Models.Blocks.BlockItemData! block, string! alias) -> string!
+static AurorisNet.AppBlocks.Blocks.VisitorText.ForRequest(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext! invocation, Microsoft.AspNetCore.Http.EndpointFilterDelegate! next) -> System.Threading.Tasks.ValueTask<object?>
+static AurorisNet.AppBlocks.Blocks.VisitorText.Format(string! id, string! english, params object?[]! values) -> string!
+static AurorisNet.AppBlocks.Blocks.VisitorText.Text.get -> AurorisNet.AppBlocks.Blocks.AppBlocksText!
+static AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount? left, AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount? left, AurorisNet.AppBlocks.DataSources.DataSourceBackOfficeAccount? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount? left, AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount? left, AurorisNet.AppBlocks.DataSources.DataSourceMemberAccount? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceScope.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceScope? left, AurorisNet.AppBlocks.DataSources.DataSourceScope? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceScope.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceScope? left, AurorisNet.AppBlocks.DataSources.DataSourceScope? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceUser.Anonymous.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+static AurorisNet.AppBlocks.DataSources.DataSourceUser.Combine(AurorisNet.AppBlocks.DataSources.DataSourceUser! member, AurorisNet.AppBlocks.DataSources.DataSourceUser! backOfficeUser) -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+static AurorisNet.AppBlocks.DataSources.DataSourceUser.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceUser? left, AurorisNet.AppBlocks.DataSources.DataSourceUser? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourceUser.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceUser? left, AurorisNet.AppBlocks.DataSources.DataSourceUser? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentDestination? left, AurorisNet.AppBlocks.DocumentOutput.DocumentDestination? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentDestination? left, AurorisNet.AppBlocks.DocumentOutput.DocumentDestination? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentMargins? left, AurorisNet.AppBlocks.DocumentOutput.DocumentMargins? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentMargins.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentMargins? left, AurorisNet.AppBlocks.DocumentOutput.DocumentMargins? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize? left, AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize? left, AurorisNet.AppBlocks.DocumentOutput.DocumentPageSize? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness? left, AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness? left, AurorisNet.AppBlocks.DocumentOutput.DocumentReadiness? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.LocaleName(System.Globalization.CultureInfo! culture) -> string!
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone.get -> string!
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? left, AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? left, AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.operator !=(AurorisNet.AppBlocks.DocumentOutput.DocumentRequest? left, AurorisNet.AppBlocks.DocumentOutput.DocumentRequest? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.DocumentRequest.operator ==(AurorisNet.AppBlocks.DocumentOutput.DocumentRequest? left, AurorisNet.AppBlocks.DocumentOutput.DocumentRequest? right) -> bool
+static AurorisNet.AppBlocks.DocumentOutput.PaperReportLinks.PickedKey(string! value) -> System.Guid?
+static AurorisNet.AppBlocks.Forms.FormCapabilities.operator !=(AurorisNet.AppBlocks.Forms.FormCapabilities? left, AurorisNet.AppBlocks.Forms.FormCapabilities? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormCapabilities.operator ==(AurorisNet.AppBlocks.Forms.FormCapabilities? left, AurorisNet.AppBlocks.Forms.FormCapabilities? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormChoice.operator !=(AurorisNet.AppBlocks.Forms.FormChoice? left, AurorisNet.AppBlocks.Forms.FormChoice? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormChoice.operator ==(AurorisNet.AppBlocks.Forms.FormChoice? left, AurorisNet.AppBlocks.Forms.FormChoice? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormExecutionContext.operator !=(AurorisNet.AppBlocks.Forms.FormExecutionContext? left, AurorisNet.AppBlocks.Forms.FormExecutionContext? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormExecutionContext.operator ==(AurorisNet.AppBlocks.Forms.FormExecutionContext? left, AurorisNet.AppBlocks.Forms.FormExecutionContext? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormField.operator !=(AurorisNet.AppBlocks.Forms.FormField? left, AurorisNet.AppBlocks.Forms.FormField? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormField.operator ==(AurorisNet.AppBlocks.Forms.FormField? left, AurorisNet.AppBlocks.Forms.FormField? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormRecord.operator !=(AurorisNet.AppBlocks.Forms.FormRecord? left, AurorisNet.AppBlocks.Forms.FormRecord? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormRecord.operator ==(AurorisNet.AppBlocks.Forms.FormRecord? left, AurorisNet.AppBlocks.Forms.FormRecord? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormRequestValues.FormData(System.Text.Json.JsonElement? submitted, params string![]! reserved) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static AurorisNet.AppBlocks.Forms.FormRequestValues.Parameters(Microsoft.AspNetCore.Http.IQueryCollection! query, params string![]! reserved) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static AurorisNet.AppBlocks.Forms.FormResult.Conflict() -> AurorisNet.AppBlocks.Forms.FormResult!
+static AurorisNet.AppBlocks.Forms.FormResult.Denied() -> AurorisNet.AppBlocks.Forms.FormResult!
+static AurorisNet.AppBlocks.Forms.FormResult.Invalid(string! field, string! error) -> AurorisNet.AppBlocks.Forms.FormResult!
+static AurorisNet.AppBlocks.Forms.FormResult.Missing() -> AurorisNet.AppBlocks.Forms.FormResult!
+static AurorisNet.AppBlocks.Forms.FormResult.Ok(AurorisNet.AppBlocks.Forms.FormRecord! record) -> AurorisNet.AppBlocks.Forms.FormResult!
+static AurorisNet.AppBlocks.Forms.FormResult.operator !=(AurorisNet.AppBlocks.Forms.FormResult? left, AurorisNet.AppBlocks.Forms.FormResult? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormResult.operator ==(AurorisNet.AppBlocks.Forms.FormResult? left, AurorisNet.AppBlocks.Forms.FormResult? right) -> bool
+static AurorisNet.AppBlocks.Forms.ShuttleValue.IsItemValue(string! value) -> bool
+static AurorisNet.AppBlocks.Forms.ShuttleValue.Serialize(System.Collections.Generic.IEnumerable<string!>! values) -> string!
+static AurorisNet.AppBlocks.Forms.ShuttleValue.TryParse(string? csv, out System.Collections.Generic.IReadOnlyList<string!>! values) -> bool
+static AurorisNet.AppBlocks.ServiceDecoration.Create(System.IServiceProvider! provider, Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> object!
+static AurorisNet.AppBlocks.ServiceDecoration.Decorate<T>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, T!, T!>! factory) -> void
+static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ColumnLayoutAliases -> string![]!
+static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.ContentAliases -> string![]!
+static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.FieldAliases -> string![]!
+static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.FormsContainerGridKey -> System.Guid
+static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.LayoutAliases -> string![]!
+static readonly AurorisNet.AppBlocks.Forms.FormRequestValues.NoFormData -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static readonly AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.Json -> System.Text.Json.JsonSerializerOptions!
+virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.ContractVersion.get -> string!
+virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.RequireMember.get -> bool

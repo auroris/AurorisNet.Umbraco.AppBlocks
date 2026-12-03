@@ -3,7 +3,8 @@
 AppBlocks is a family of Umbraco 18 packages for .NET 10. Start with [Developing AppBlocks](docs/developing.md) for build commands, test fixtures and the code map. The [README](README.md) links to the feature guides.
 
 - Use Umbraco's services and follow its observable behavior, including quirks. Use custom code where Umbraco does not provide the operation.
-- Search from the repository root with `rg`, Grep or `git ls-files`. Installer and release-check code lives under `Migrations/`. The Uppy and Tom Select bundles in `ApplicationBlocks/` are generated from `tools/`.
+- Core layers live in `src/AppBlocks.<Layer>`. A plugin owns `plugins/<Name>/src` and `plugins/<Name>/tests`. Use `tests/test-changed.ps1 -List` to inspect the affected suites and `-Site` to include composed-site checks.
+- Search from the repository root with `rg`, Grep or `git ls-files`. Installer and release-check code lives under `Migrations/`. The Uppy and Tom Select bundles in `ApplicationBlocks/` are generated from `plugins/Attachments/tools/uppy` and `tools/`.
 - Until 1.0.0 ships, change installation files in `Migrations/1.0.0-Current` and mirror them in `1.0.0-Base`. Preserve existing definition keys and aliases. Follow the [release procedure](Migrations/README.md) after release.
 - AppHost and the sites built on it build these projects from source. Check their callers when changing a public member. Serialize builds and test runs across checkouts that share the same `bin` and `obj` directories.
 - When an endpoint changes, update its client in `src/AppBlocks.Testing` and exercise it through HTTP. The Testing package is independent of the site's test framework.

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AurorisNet.AppBlocks.Connections;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
@@ -11,8 +10,8 @@ using Umbraco.Cms.Infrastructure.Migrations.Notifications;
 namespace AurorisNet.AppBlocks.Setup;
 
 /// <summary>
-/// An element type allowed in a Block Grid or Block List data type, registered through <see cref="AppBlocksBuilder.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>,
-/// <see cref="AppBlocksBuilder.AllowInBlockList"/>, or directly via DI (<c>services.AddSingleton(new BlockGridAllowance(...))</c>).
+/// An element type allowed in a Block Grid or Block List data type, registered through <see cref="DefinitionRegistry.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>,
+/// <see cref="DefinitionRegistry.AllowInBlockList"/>, or directly via DI (<c>services.AddSingleton(new BlockGridAllowance(...))</c>).
 /// </summary>
 public sealed record BlockGridAllowance(
     string DataType,
@@ -41,20 +40,20 @@ public sealed record BlockGridAllowance(
 public sealed class AppBlocksReadyNotification : INotification;
 
 /// <summary>
-/// Adds each element type registered with <see cref="AppBlocksBuilder.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>, <see cref="AppBlocksBuilder.AllowInBlockList"/>,
+/// Adds each element type registered with <see cref="DefinitionRegistry.AllowInBlockGrid(string, string, int, int, string, string, int[])"/>, <see cref="DefinitionRegistry.AllowInBlockList"/>,
 /// or DI <see cref="BlockGridAllowance"/> singletons to its Block Grid or Block List data type once the definitions
 /// are there: at startup when nothing waits to be upgraded, after Umbraco finishes an unattended installation or upgrade, and when an element type it
 /// names is saved, as a package's own startup may create one after this ran. Each pass reads the data type afresh and saves it only when
 /// it adds something, so repeating it changes nothing.
 /// </summary>
-public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState runtime, IDataTypeService dataTypes, IContentTypeService contentTypes,
+public sealed class BlockGridAllowances(DefinitionRegistry builder, IRuntimeState runtime, IDataTypeService dataTypes, IContentTypeService contentTypes,
     IConfigurationEditorJsonSerializer serializer, ILogger<BlockGridAllowances> logger, IServiceScopeFactory services,
     IEnumerable<BlockGridAllowance>? registeredAllowances = null, IEventAggregator? events = null)
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>, INotificationAsyncHandler<MigrationPlansExecutedNotification>,
         INotificationAsyncHandler<ContentTypeSavedNotification>
 {
     private IReadOnlyList<BlockGridAllowance> AllAllowances()
-        => registeredAllowances is null ? builder.BlockGridAllowances : [.. builder.BlockGridAllowances, .. registeredAllowances];
+        => registeredAllowances is null ? builder.Allowances : [.. builder.Allowances, .. registeredAllowances];
 
     public Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken ct)
         => runtime.Level == RuntimeLevel.Run ? InstallAndApplyAsync(ct, publishReady: true) : Task.CompletedTask;
@@ -87,15 +86,20 @@ public sealed class BlockGridAllowances(AppBlocksBuilder builder, IRuntimeState 
             || allowance.SettingsElementTypeAlias is { Length: > 0 } settings && saved.Contains(settings)).ToArray(), ct);
     }
 
+    // The installer replaced these grids with package defaults. Restore their plugin blocks in the same transaction.
+    internal Task RestoreAsync(IReadOnlyDictionary<Guid, string> grids, CancellationToken ct)
+        => ApplyAsync(AllAllowances().Where(a => a.DataTypeKey is { } key ? grids.ContainsKey(key)
+            : grids.Values.Contains(a.DataType, StringComparer.OrdinalIgnoreCase)).ToArray(), ct, throwOnFailure: true);
+
     /// <summary>Applies every registration; a data type or element type that is not there yet is skipped and tried at the next pass.</summary>
-    internal async Task ApplyAsync(IReadOnlyList<BlockGridAllowance> allowances, CancellationToken ct, bool reportMissing = false)
+    internal async Task ApplyAsync(IReadOnlyList<BlockGridAllowance> allowances, CancellationToken ct, bool reportMissing = false, bool throwOnFailure = false)
     {
         foreach (var group in allowances.GroupBy(allowance => (allowance.DataType, allowance.DataTypeKey)))
         {
             ct.ThrowIfCancellationRequested();
             try { await ApplyAsync(group.Key.DataType, group.Key.DataTypeKey, group.ToArray(), reportMissing); }
             // One grid or list that cannot be changed must not stop the site starting; the next start tries again.
-            catch (Exception error) when (error is not OperationCanceledException)
+            catch (Exception error) when (!throwOnFailure && error is not OperationCanceledException)
             {
                 logger.LogWarning(error, "AppBlocks could not allow the registered blocks in the data type {DataType}.", group.Key);
             }

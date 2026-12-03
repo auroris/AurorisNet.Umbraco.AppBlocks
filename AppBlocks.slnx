@@ -3,14 +3,60 @@
     <Project Path="samples/AppBlocks.Demo/AppBlocks.Demo.csproj" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/AppBlocks.Documents/AppBlocks.Documents.csproj" />
-    <Project Path="src/AppBlocks/AppBlocks.csproj" />
-    <Project Path="src/AppBlocks.InteractiveReports/AppBlocks.InteractiveReports.csproj" />
+    <Project Path="src/AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
+    <Project Path="src/AppBlocks.Api/AppBlocks.Api.csproj" />
+    <Project Path="src/AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
+    <Project Path="src/AppBlocks.DataSources.Published/AppBlocks.DataSources.Published.csproj" />
+    <Project Path="src/AppBlocks.DataSources/AppBlocks.DataSources.csproj" />
+    <Project Path="src/AppBlocks.Databases/AppBlocks.Databases.csproj" />
+    <Project Path="src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <Project Path="src/AppBlocks.Forms/AppBlocks.Forms.csproj" />
+    <Project Path="src/AppBlocks.Identity/AppBlocks.Identity.csproj" />
+    <Project Path="src/AppBlocks.Sql/AppBlocks.Sql.csproj" />
     <Project Path="src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
+    <Project Path="src/AppBlocks/AppBlocks.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/AppBlocks.Documents.Tests/AppBlocks.Documents.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Abstractions.Tests/AppBlocks.Abstractions.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Api.Tests/AppBlocks.Api.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Blocks.Tests/AppBlocks.Blocks.Tests.csproj" />
+    <Project Path="tests/AppBlocks.DataSources.Published.Tests/AppBlocks.DataSources.Published.Tests.csproj" />
+    <Project Path="tests/AppBlocks.DataSources.Tests/AppBlocks.DataSources.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Databases.Tests/AppBlocks.Databases.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Forms.Tests/AppBlocks.Forms.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Identity.Tests/AppBlocks.Identity.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Release.Tests/AppBlocks.Release.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Site.Tests/AppBlocks.Site.Tests.csproj" />
+    <Project Path="tests/AppBlocks.Sql.Tests/AppBlocks.Sql.Tests.csproj" />
+    <Project Path="tests/AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
     <Project Path="tests/AppBlocks.Tests/AppBlocks.Tests.csproj" />
-    <Project Path="tests/AppBlocks.InteractiveReports.Tests/AppBlocks.InteractiveReports.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/AccountPickers/">
+    <Project Path="plugins/AccountPickers/src/AppBlocks.AccountPickers.csproj" />
+    <Project Path="plugins/AccountPickers/tests/AppBlocks.AccountPickers.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/AntiSpam/">
+    <Project Path="plugins/AntiSpam/src/AppBlocks.AntiSpam.csproj" />
+    <Project Path="plugins/AntiSpam/tests/AppBlocks.AntiSpam.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/Attachments/">
+    <Project Path="plugins/Attachments/src/AppBlocks.Attachments.csproj" />
+    <Project Path="plugins/Attachments/tests/AppBlocks.Attachments.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/Code/">
+    <Project Path="plugins/Code/src/AppBlocks.Code.csproj" />
+    <Project Path="plugins/Code/tests/AppBlocks.Code.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/Documents/">
+    <Project Path="plugins/Documents/src/AppBlocks.Documents.csproj" />
+    <Project Path="plugins/Documents/tests/AppBlocks.Documents.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/InteractiveReports/">
+    <Project Path="plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj" />
+    <Project Path="plugins/InteractiveReports/tests/AppBlocks.InteractiveReports.Tests.csproj" />
+  </Folder>
+  <Folder Name="/plugins/Schedules/">
+    <Project Path="plugins/Schedules/src/AppBlocks.Schedules.csproj" />
+    <Project Path="plugins/Schedules/tests/AppBlocks.Schedules.Tests.csproj" />
   </Folder>
 </Solution>

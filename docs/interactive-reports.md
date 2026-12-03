@@ -237,8 +237,8 @@ Configured report definitions stay in the `InteractiveReport` configuration sect
 ## Building and testing
 
 ```powershell
-dotnet pack src/AppBlocks.InteractiveReports -c Release -o artifacts/packages
-dotnet test --project tests/AppBlocks.InteractiveReports.Tests
+dotnet pack plugins/InteractiveReports/src -c Release -o artifacts/packages
+dotnet test --project plugins/InteractiveReports/tests
 ```
 
 The build restores `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` from NuGet, browser assets included. [Developing AppBlocks](developing.md#dependencies-from-sibling-checkouts) describes building against a source checkout.
@@ -246,6 +246,6 @@ The build restores `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveRepor
 To run the print tests alone:
 
 ```powershell
-dotnet test --project tests/AppBlocks.InteractiveReports.Tests -c Release --filter-class '*ReportPrintTests'
+dotnet test --project plugins/InteractiveReports/tests -c Release --filter-class '*ReportPrintTests'
 node --test tests/ui/report-print.browser.test.mjs
 ```

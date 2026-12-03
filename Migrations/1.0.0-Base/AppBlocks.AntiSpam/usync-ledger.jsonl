@@ -1,0 +1,4 @@
+{"Kind":"ContentType","Key":"bb529b16-87cc-a2f5-2806-165bb5edcd8c","Alias":"appAntiSpam","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"4600050e-1256-3c89-8cf0-d127bfcf9354","Alias":"Application: Anti-spam service","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"a9b89392-84b2-0961-0045-c3ef999cac83","Alias":"Application: Anti-spam size","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"fb58028e-98a3-6891-8534-f80a62884bbe","Alias":"Application: Anti-spam theme","FirstRelease":"1.0.0-Current"}

@@ -1,5 +1,6 @@
 import { umbracoAssets } from "./umbraco-assets.mjs";
 import { backofficeRoute } from "./backoffice-harness.mjs";
+import { manifestPaths } from "./runtime-assets.mjs";
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -15,7 +16,7 @@ let browser;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
 after(async () => browser?.close());
 
-async function mount({ guide = markdown, failOnce = false } = {}) {
+async function mount({ guide = markdown, failOnce = false, installed = manifestPaths } = {}) {
     const page = await browser.newPage();
     const errors = [], guideRequests = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -29,11 +30,12 @@ async function mount({ guide = markdown, failOnce = false } = {}) {
         });
     });
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "guide-token")) return;
+        if (await backofficeRoute(route, assets, "guide-token", "/sub", installed)) return;
         const path = new URL(route.request().url()).pathname;
         const js = body => route.fulfill({contentType:'text/javascript', body});
         if (path === '/sub/dashboard') return route.fulfill({contentType:'text/html', body:`<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
             "@umbraco-cms/backoffice/lit-element":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js", "@umbraco-cms/backoffice/components":"/components.js",
+            "@umbraco-cms/backoffice/extension-registry":"/extension-registry.js",
             "@umbraco-cms/backoffice/external/lit":"/vendor/lit/index.js", "@umbraco-cms/backoffice/external/marked":"/vendor/marked/index.js",
             "@umbraco-cms/backoffice/external/dompurify":"/vendor/dompurify/index.js"
         }}</script><script type="module" src="/workspace-harness.js"></script><appblocks-dashboard></appblocks-dashboard>`});
@@ -98,6 +100,7 @@ test('getting started and form samples link to the inline help', async () => {
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
     await page.getByRole('tab', {name:'Forms', exact:true}).click();
     await page.getByRole('button', {name:'View sample C#', exact:true}).click();
+    await page.getByRole('link', {name:'Settings → AppBlocks → C# code'}).waitFor();
     const downloaded = page.waitForEvent('download');
     await page.getByRole('button', {name:'Download sample C#', exact:true}).click();
     const sample = await downloaded;
@@ -105,6 +108,15 @@ test('getting started and form samples link to the inline help', async () => {
     assert.equal(await readFile(await sample.path(), 'utf8'), 'public class ExampleForm { }');
     await page.getByRole('link', {name:'Read business rules', exact:true}).click();
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('a core-only form sample omits the unavailable Code wizard', async () => {
+    const {page, errors} = await mount({installed: manifestPaths.filter(path => !path.replaceAll('\\', '/').includes('/plugins/'))});
+    await page.getByRole('button', {name:'View sample C#', exact:true}).click();
+    await page.getByRole('button', {name:'Download sample C#', exact:true}).waitFor();
+    assert.equal(await page.getByRole('link', {name:'Settings → AppBlocks → C# code'}).count(), 0);
     assert.deepEqual(errors, []);
     await page.close();
 });

@@ -1,7 +1,7 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t, dateTimeText } from "./runtime-text.js";
 import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption } from "./runtime-controls.js";
-import { registerDetails } from "./form-coordination.js";
+import { registerDetails, registerBlock } from "./form-coordination.js";
 
 // The rows of a record, served by the block's tabular endpoint: one table row per row, one input per cell, saved as one batch that
 // the server applies whole or not at all. Inside a form the block follows the form's record as Attachments do. Every
@@ -297,3 +297,5 @@ export function mountTabular(root) {
         render();
     } else load();
 }
+
+registerBlock("[data-app-tabular]", mountTabular);

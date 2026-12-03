@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.AccountPickers</PackageId>
+    <Title>AppBlocks AccountPickers</Title>
+    <Description>Adds the AccountPicker block to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks;accountpickers</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <InternalsVisibleTo Include="AppBlocks.AccountPickers.Tests" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Remove="Localisation/**" />
+    <None Remove="Localisation/**" />
+    <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
+    <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+    <Content Update="Schema/**/*.config;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.AccountPickers/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

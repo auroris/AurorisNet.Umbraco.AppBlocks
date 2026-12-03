@@ -2,7 +2,7 @@ name: Release
 
 run-name: Release ${{ inputs.version || format('(next {0})', inputs.bump) }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
-# Publishes the four packages to nuget.org and GitHub. Starts by hand, or from the Weekly release workflow when
+# Publishes the packages to nuget.org and GitHub. Starts by hand, or from the Weekly release workflow when
 # a new release of a dependency has been merged. The shared steps come from auroris/AurorisNet.Build, whose
 # docs/releasing.md describes them. nuget.org trusts this file by its name, so keep it release.yml.
 on:
@@ -52,7 +52,6 @@ jobs:
   release:
     name: Test and publish
     runs-on: windows-latest
-    # The three test projects take several minutes each.
     timeout-minutes: 60
     permissions:
       contents: write
@@ -81,7 +80,7 @@ jobs:
           bump: ${{ inputs.bump }}
           dry-run: ${{ inputs.dry-run }}
 
-      # The three test projects run on the Umbraco release in AppBlocks.Versions.props. The live-database tests need
+      # Test projects run on the Umbraco release in AppBlocks.Versions.props. The live-database tests need
       # connection strings and run on a developer's machine, as docs/developing.md describes.
       - name: Test
         if: ${{ inputs.test }}
@@ -92,8 +91,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($project in 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.Documents.Tests') {
-            ./tools/test-project.ps1 -Project $project
+          foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj) {
+            ./tools/test-project.ps1 -Project $project.FullName
             if ($LASTEXITCODE -ne 0) { throw "$project failed." }
           }
 
@@ -103,20 +102,20 @@ jobs:
           name: test-results
           path: artifacts/test-results/
 
-      # The four packages carry one version, and the companions depend on AppBlocks at that version.
+      # The packages share one version, including dependencies within the family.
       # ContinuousIntegrationBuild makes the packed build deterministic. It is set here and not for the tests, which find
       # repository files through the source paths the compiler records, and a deterministic build replaces those paths.
       - name: Pack
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          Get-ChildItem src/*/wwwroot/App_Plugins/*/umbraco-package.json | ForEach-Object {
+          Get-ChildItem src/*/wwwroot/App_Plugins/*/umbraco-package.json,plugins/*/src/wwwroot/App_Plugins/*/umbraco-package.json | ForEach-Object {
             $manifest = Get-Content -LiteralPath $_.FullName -Raw
             $manifest = [regex]::Replace($manifest, '(?m)^(  "version": )"[^"]+"', ('$1"' + $env:RELEASE_VERSION + '"'))
             [IO.File]::WriteAllText($_.FullName, $manifest)
           }
-          foreach ($project in 'AppBlocks', 'AppBlocks.InteractiveReports', 'AppBlocks.Documents', 'AppBlocks.Testing') {
-            dotnet pack "src/$project" -c Release "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -o artifacts/packages
+          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
+            dotnet pack $project.FullName -c Release "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -o artifacts/packages
             if ($LASTEXITCODE -ne 0) { throw "Could not pack $project." }
           }
 

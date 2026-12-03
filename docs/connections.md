@@ -20,7 +20,7 @@ Back up the application database with Umbraco's database. Use a SQLite-aware bac
 
 ## The upload store
 
-Uploaded files are stored in database tables. They go in `AppBlocksDb` unless `Attachments:Connection` names another connection:
+The Attachments plugin registers the separate uploads database when installed. Uploaded files go in `AppBlocksDb` unless `Attachments:Connection` names another connection:
 
 ```json
 {
@@ -38,7 +38,7 @@ Uploaded files are stored in database tables. They go in `AppBlocksDb` unless `A
 
 The upload store runs on SQLite, SQL Server, PostgreSQL and Oracle 12c or later. A connection in **Oracle 11.2** mode cannot hold uploads, so select a separate store for them.
 
-**The PostgreSQL and Oracle upload tables and statements have not been run against a live server.** Test uploads on those databases before relying on them.
+The PostgreSQL integration test exercises uploads and competing quota writes on a live server. Oracle upload storage still needs live verification. See [Live database tests](developing.md#live-database-tests).
 
 ## Saved report views
 

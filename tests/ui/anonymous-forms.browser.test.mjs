@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import { runtimeAsset } from './runtime-assets.mjs';
 import { test, before, after } from 'node:test';
-import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
 import { chromium } from "@playwright/test";
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
@@ -191,23 +187,5 @@ test('an antiforgery refusal with no body says what to do instead of failing to 
     await page.getByRole('alert').getByText('The operation failed. Reload the page if the record has changed.').waitFor();
     assert.equal(await page.locator('#f1').inputValue(), 'Pat');
     assert.deepEqual(errors, []);
-    await page.close();
-});
-
-test('an Attachments block whose record refuses an anonymous visitor shows the notice', async () => {
-    const page = await browser.newPage();
-    await page.route('**/*', async route => {
-        const url = new URL(route.request().url());
-        const asset = await runtimeAsset(url.pathname); if (asset) return route.fulfill(asset);
-        if (url.pathname === '/files/') return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>Files</title>
-            <section class="app-attachments" data-app-attachments data-api="/api/attachments/page/block" data-owner="page" data-key-parameter="id" data-read-only="false" data-anonymous="true">
-                <div class="app-attachments-message" role="status"></div><div class="app-attachments-errors" role="alert" hidden></div><ul class="app-attachments-list"></ul>
-            </section>
-            <script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script>` });
-        return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ detail: 'You do not have access to these files.' }) });
-    });
-    await page.goto('http://localhost/files/');
-    await page.getByRole('status').getByText('Sign in to see the files.').waitFor();
-    assert.equal(await page.locator('[data-app-attachments]').count(), 0);
     await page.close();
 });

@@ -22,3 +22,66 @@ export const detailsFor = form => details.get(form) ?? [];
 export const attachmentsFor = form => attachments.get(form) ?? [];
 export const setSubmissionKey = (form, read) => submissions.set(form, read);
 export const submissionKeyFor = form => submissions.get(form)?.();
+
+const blockTypes = new Map();
+const mountedRoots = new Map();
+
+function mountType(root, selector, mount, cleanups) {
+    for (const element of root.querySelectorAll(selector)) {
+        // An open panel owns its form, even when a new module also scans the document.
+        if ([...mountedRoots.keys()].some(child => child !== root && root.contains(child) && child.contains(element))) continue;
+        const cleanup = mount(element);
+        if (cleanup) cleanups.push(cleanup);
+    }
+}
+
+/** @param {string} selector @param {import("./contracts.js").BlockMount} mount */
+export function registerBlock(selector, mount) {
+    if (blockTypes.get(selector) === mount) return;
+    blockTypes.set(selector, mount);
+    for (const [root, cleanups] of mountedRoots) mountType(root, selector, mount, cleanups);
+}
+
+export function mountBlocks(root) {
+    const cleanups = [];
+    mountedRoots.set(root, cleanups);
+    for (const [selector, mount] of blockTypes) mountType(root, selector, mount, cleanups);
+    return () => {
+        mountedRoots.delete(root);
+        for (const cleanup of cleanups) cleanup();
+    };
+}
+
+const partTypes = new Map();
+const mountedForms = new Map();
+
+function mountParts(form, parts, selector, mount) {
+    for (const element of form.querySelectorAll(selector)) parts.push(mount(element, form));
+}
+
+/** @param {string} selector @param {import("./contracts.js").FormPartMount} mount */
+export function registerFormPart(selector, mount) {
+    if (partTypes.get(selector) === mount) return;
+    partTypes.set(selector, mount);
+    for (const [form, parts] of mountedForms) mountParts(form, parts, selector, mount);
+}
+
+export function formPartsFor(form) {
+    const parts = [];
+    mountedForms.set(form, parts);
+    for (const [selector, mount] of partTypes) mountParts(form, parts, selector, mount);
+    return {
+        async prepare() {
+            for (const part of parts) {
+                const refusal = await part.prepare();
+                if (refusal) return refusal;
+            }
+            return null;
+        },
+        reset() { for (const part of parts) part.reset(); },
+        dispose() {
+            mountedForms.delete(form);
+            for (const part of parts) part.dispose();
+        },
+    };
+}

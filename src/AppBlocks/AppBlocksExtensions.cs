@@ -1,6 +1,4 @@
 using static AurorisNet.AppBlocks.ServiceDecoration;
-using AurorisNet.AppBlocks.AntiSpam;
-using AurorisNet.AppBlocks.AccountPickers;
 using AurorisNet.AppBlocks.Api;
 using AurorisNet.AppBlocks.Connections;
 using Microsoft.AspNetCore.Authorization;
@@ -11,11 +9,9 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.ApplicationBuilder;
 using Umbraco.Cms.Web.Website.Routing;
 using AurorisNet.AppBlocks.Authentication;
-using AurorisNet.AppBlocks.Attachments;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
-using AurorisNet.AppBlocks.Schedules;
 using AurorisNet.AppBlocks.Tabular;
 
 namespace AurorisNet.AppBlocks;
@@ -41,10 +37,12 @@ public static class AppBlocksExtensions
             Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme, MemberAccountTicket.Configure);
         var connections = new AppBlocksBuilder();
         services.AddSingleton(connections);
+        services.AddSingleton(connections.ConnectionRegistry);
+        services.AddSingleton(connections.DefinitionRegistry);
+        services.AddSingleton(connections.KeySegmentContentTypes);
         connections.AddConnection(ConnectionCatalog.ApplicationConnection, provider => provider.GetRequiredService<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection));
-        connections.AddAttachmentsDatabase();
         configure?.Invoke(connections);
-        services.AddSingleton<IApplicationConnectionFactory, ApplicationConnections>();
+        ConnectionRegistry.AddApplicationConnectionFactory(services);
         services.AddSingleton(new Setup.PackageDefinitions(typeof(AppBlocksExtensions).Assembly));
         services.AddScoped<Setup.SchemaProperties>();
         services.AddSingleton<ConnectionCatalog>();
@@ -64,31 +62,22 @@ public static class AppBlocksExtensions
         builder.AddNotificationAsyncHandler<Umbraco.Cms.Infrastructure.Migrations.Notifications.MigrationPlansExecutedNotification, Setup.BlockGridAllowances>();
         builder.AddNotificationAsyncHandler<ContentTypeSavedNotification, Setup.BlockGridAllowances>();
         services.TryAddScoped<ApplicationAccessPolicy>();
-        services.AddControllersWithViews().AddApplicationPart(typeof(AppBlocksExtensions).Assembly);
+        var mvc = services.AddControllersWithViews();
+        foreach (var assembly in new[] {
+            typeof(AppBlocksExtensions).Assembly, typeof(AppBlocksText).Assembly, typeof(ConnectionCatalog).Assembly,
+            typeof(ApplicationAccessPolicy).Assembly, typeof(Setup.SchemaInstaller).Assembly, typeof(SqlDialect).Assembly,
+            typeof(DataSourceRuntime).Assembly, typeof(DataSourceCatalog).Assembly, typeof(AppBlockContent).Assembly,
+            typeof(FormResourceRegistry).Assembly, typeof(ApiEndpointCatalog).Assembly,
+        }.Distinct()) mvc.AddApplicationPart(assembly);
         services.AddScoped<AppBlockContent>();
         services.AddSingleton<Umbraco.Cms.Infrastructure.Manifest.IPackageManifestReader, BlockTypeAliasesManifest>();
         // The texts the blocks show, with whatever sources a host registers (its Umbraco dictionary among them) answering first.
         services.AddScoped<AppBlocksText>();
         services.AddScoped<AppPageAccess>();
-        services.AddScoped<FormResourceRegistry>();
-        services.AddHostedService<FormResourceValidation>();
-        services.AddScoped<FormSubmissionService>();
-        services.AddSingleton<IAppBlockPlugin, UmbracoAccountPickerBlock>();
-        services.AddKeyedScoped<IAccountPickerProvider, UmbracoAccountPicker>(UmbracoAccountPickerBlock.AliasName);
-        services.AddScoped<AccountPickerLookup>();
-        services.AddScoped<IFormSubmissionProcessor>(AccountPickerForm.FromServices);
-        // The C# folder: compiled at run time only when the site brings a compiler, and read by the registries beside registered classes.
-        services.AddOptions<Code.CodeOptions>().Bind(builder.Config.GetSection(Code.CodeOptions.Section)).ValidateOnStart();
-        services.AddSingleton<Code.CodeCompilation>();
-        services.AddHostedService(provider => provider.GetRequiredService<Code.CodeCompilation>());
-        services.AddScoped<Code.CompiledTypes>();
-        services.AddScoped<IDataSourcePolicy, Code.CompiledDataSourcePolicies>();
+        services.AddApplicationForms();
         builder.AddDataSources();
         builder.AddApiEndpoints();
-        builder.AddAttachments(builder.Config);
-        builder.AddSchedules();
         builder.AddTabular();
-        builder.AddAntiSpam();
         services.AddScoped<DataSourcePreview>();
         services.AddSingleton<IAuthorizationHandler, AppPageAuthorizationHandler>();
         // The Member policy and antiforgery token endpoint a companion's own controllers use.
@@ -107,7 +96,7 @@ public static class AppBlocksExtensions
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options => { if (!options.Filters.OfType<Publishing.PageCacheResponseFilter>().Any()) options.Filters.Add(new Publishing.PageCacheResponseFilter()); });
         services.AddScoped<IAppBlocksTextSource, UmbracoDictionaryTextSource>();
         // The languages AppBlocks ships (Localisation/*.json), asked after the dictionary and any source a host registers.
-        services.AddAppBlocksTranslations(typeof(AppBlocksExtensions).Assembly);
+        services.AddAppBlocksTranslations(typeof(AppBlocksText).Assembly);
         services.TryAddSingleton<AppBlocksTranslations>();
         services.AddSingleton<IAppBlocksTextSource, ShippedTextSource>();
         // Umbraco's website routing registers the Public Access check; whoever a host's IProtectedPageAdmission admits passes it, as on the blocks' endpoints.
@@ -125,9 +114,6 @@ public static class AppBlocksExtensions
     {
         var visitor = endpoints.MapGroup("").AddEndpointFilter(VisitorText.ForRequest);
         visitor.MapApplicationForms();
-        visitor.MapGet(AppBlocksRoutes.Under(endpoints.ServiceProvider.GetService<IConfiguration>(), "account-picker/{pageKey:guid}/{blockKey:guid}"),
-            (HttpContext http, Guid pageKey, Guid blockKey, AccountPickerLookup lookup, CancellationToken ct) => lookup.GetAsync(http, pageKey, blockKey, ct));
-        visitor.MapAttachments();
         visitor.MapTabular();
         visitor.MapApiEndpoints();
         AppBlocksAuthorization.MapAntiforgeryToken(endpoints);

@@ -167,9 +167,9 @@ The request types are in `PressroomConfigurations.cs`. A configuration's stored 
 ## Building and testing
 
 ```powershell
-dotnet build src/AppBlocks.Documents
-dotnet test --project tests/AppBlocks.Documents.Tests
-dotnet pack src/AppBlocks.Documents -c Release -o artifacts/packages
+dotnet build plugins/Documents/src
+dotnet test --project plugins/Documents/tests
+dotnet pack plugins/Documents/src -c Release -o artifacts/packages
 ```
 
 The build restores `AurorisNet.Pressroom.Client` from NuGet. Its C# namespaces are `Pressroom.Client` and `Pressroom.Contracts`. Rendering runs on the Pressroom server, so the Umbraco process needs no browser and no PDF engine.

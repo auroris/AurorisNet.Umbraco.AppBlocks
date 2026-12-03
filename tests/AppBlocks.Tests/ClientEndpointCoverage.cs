@@ -23,25 +23,11 @@ internal static class ClientEndpointCoverage
         await tabular.ListAsync();
         await tabular.ListNewAsync();
         await tabular.SaveAsync([]);
-        var files = new AttachmentsClient(http, "", page, block);
-        var file = new AttachmentFile("test.txt", "text/plain", [1]);
-        await files.ListAsync();
-        await files.UploadAsync(file);
-        await files.RenameAsync(42, "other.txt");
-        using var download = await files.DownloadAsync(42);
-        using var remove = await files.RemoveAsync(42);
-        await files.ListPendingAsync(submission);
-        await files.UploadPendingAsync(submission, file);
-        await files.RenamePendingAsync(submission, 42, "other.txt");
-        using var pendingDownload = await files.DownloadPendingAsync(submission, 42);
-        using var pendingRemove = await files.RemovePendingAsync(submission, 42);
-        await files.AdoptAsync(submission, "record");
-
         var mapped = new HashSet<string>(StringComparer.Ordinal);
         foreach (var endpoint in services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
         {
             var path = "/" + endpoint.RoutePattern.RawText?.Trim('/');
-            if (!new[] { "/api/forms/", "/api/tabular/", "/api/attachments/" }.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal))) continue;
+            if (!new[] { "/api/forms/", "/api/tabular/" }.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal))) continue;
             path = path.Replace("{pageKey:guid}", page.ToString()).Replace("{blockKey:guid}", block.ToString()).Replace("{formKey:guid}", block.ToString())
                 .Replace("{submissionKey:guid}", submission.ToString()).Replace("{key}", "record").Replace("{id:long}", "42");
             foreach (var method in endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods) mapped.Add(method + " " + path.TrimEnd('/'));

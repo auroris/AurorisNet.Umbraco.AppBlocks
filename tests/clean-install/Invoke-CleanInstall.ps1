@@ -60,10 +60,19 @@ $previous = @{}
 foreach ($name in @('APPBLOCKS_CLEAN_SITE', 'APPBLOCKS_CLEAN_URL', 'APPBLOCKS_CLEAN_STAGE')) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
     Invoke-Checked 'template.log' { dotnet new install "Umbraco.Templates@$umbracoVersion" --force }
-    foreach ($project in 'src/AppBlocks', 'src/AppBlocks.InteractiveReports', 'src/AppBlocks.Documents') {
-        $name = Split-Path $project -Leaf
-        Invoke-Checked "pack-$name.log" { dotnet pack $project -c Release -o $feed.FullName --nologo -v minimal -p:UseInteractiveReportsSource=false }
+    $shared = Join-Path $repository '../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1'
+    $packCommand = if (Test-Path -LiteralPath $shared) { $shared } else { 'dotnet' }
+    $plugins = @(Get-ChildItem plugins/*/src/*.csproj)
+    # Pack the family as one build graph so each shared layer builds once.
+    $packageSolution = [xml]'<Solution />'
+    foreach ($project in (Get-ChildItem src/*/*.csproj) + $plugins) {
+        $entry = $packageSolution.CreateElement('Project')
+        $entry.SetAttribute('Path', $project.FullName)
+        $null = $packageSolution.DocumentElement.AppendChild($entry)
     }
+    $solutionPath = Join-Path $run 'packages.slnx'
+    $packageSolution.Save($solutionPath)
+    Invoke-Checked 'pack.log' { & $packCommand pack $solutionPath -c Release -o $feed.FullName --nologo -v minimal -p:UseInteractiveReportsSource=false }
     @'
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -72,6 +81,10 @@ try {
     <add key="clean" value="feed" />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
+  <packageSourceMapping>
+    <packageSource key="clean"><package pattern="AurorisNet.Umbraco.AppBlocks*" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
   <config><add key="globalPackagesFolder" value="cache" /></config>
 </configuration>
 '@ | Set-Content (Join-Path $run 'NuGet.Config')
@@ -83,7 +96,9 @@ try {
             Invoke-Checked "new-$mode.log" { dotnet new umbraco -n CleanAppBlocks -o $site --package-management PerProject --development-database-type SQLite --friendly-name 'Clean install tester' --email clean@appblocks.test --password $password --telemetry-level Minimal --models-mode Nothing --no-restore }
         }
         @{ UnattendedUserName = 'Clean install tester'; UnattendedUserEmail = 'clean@appblocks.test'; UnattendedUserPassword = $password } | ConvertTo-Json | Set-Content (Join-Path $site 'test-account.json')
-        $packages = if ($mode -eq 'core') { @('AurorisNet.Umbraco.AppBlocks') } else { @('AurorisNet.Umbraco.AppBlocks.InteractiveReports', 'AurorisNet.Umbraco.AppBlocks.Documents') }
+        $packages = if ($mode -eq 'core') { 'AurorisNet.Umbraco.AppBlocks' } else {
+            foreach ($plugin in $plugins) { "AurorisNet.Umbraco.$($plugin.BaseName)" }
+        }
         foreach ($package in $packages) {
             Invoke-Checked "add-$package.log" { dotnet add "$site/CleanAppBlocks.csproj" package $package --version $version --no-restore }
         }
@@ -104,8 +119,9 @@ try {
         Verify-Site $site $mode
         if ($mode -eq 'companions') {
             # The empty site above must work without optional drivers. Now install them as a site would.
-            $drivers = ([xml](Get-Content (Join-Path $repository 'tests/AppBlocks.Tests/AppBlocks.Tests.csproj') -Raw)).Project.ItemGroup.PackageReference |
+            $drivers = ([xml](Get-Content (Join-Path $repository 'tests/AppBlocks.Site.Tests/AppBlocks.Site.Tests.csproj') -Raw)).Project.ItemGroup.PackageReference |
                 Where-Object { $_.Include -in @('Npgsql', 'Oracle.ManagedDataAccess.Core') }
+            if (@($drivers).Count -ne 2) { throw 'The site suite must declare both optional database drivers for the clean-install checks.' }
             foreach ($driver in $drivers) {
                 Invoke-Checked "add-$($driver.Include).log" { dotnet add "$site/CleanAppBlocks.csproj" package $driver.Include --version $driver.Version --no-restore }
             }

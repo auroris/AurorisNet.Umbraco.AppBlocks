@@ -33,7 +33,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     ICoreScopeProvider scopes, ILogger<SchemaInstaller> logger, IEnumerable<PackageDefinitions> schemas,
     SchemaProperties properties, IOptions<PackageMigrationSettings> migrationSettings, AppCaches caches, IIdKeyMap keys, IKeyValueService keyValues,
     IMediaTypeService mediaTypes, IMemberTypeService memberTypes,
-    SchemaUsage usage, IConfiguration configuration, AurorisNet.AppBlocks.AppBlocksBuilder registrations)
+    SchemaUsage usage, IConfiguration configuration, DefinitionRegistry registrations, BlockGridAllowances allowances)
 {
     /// <summary>The setting that has a start reset each definition whose record differs from this build's. It is false unless the site sets it.</summary>
     public const string UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup";
@@ -205,12 +205,15 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             if (!isNew && !resets && !sites && stored is not null && stored != fingerprint) behind.Add(Name(definition));
             return resets;
         }
+        var installedGrids = new Dictionary<Guid, string>();
         foreach (var definition in Definitions("DataTypes"))
         {
             ct.ThrowIfCancellationRequested();
             var key = Key(definition);
             var existing = await dataTypes.GetAsync(key);
-            if (existing is not null && Resets(definition))
+            if (existing is null) continue;
+            var reset = Resets(definition);
+            if (reset)
             {
                 var (info, editor, storage, configuration) = Editor(definition, editors, serializer);
                 var folder = await FolderAsync(dataFolders, Value(info, "Folder"));
@@ -224,6 +227,8 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
                 if (!result.Success) throw new InvalidOperationException($"AppBlocks could not reset data type '{existing.Name}' ({key}): {result.Status}.");
                 change.Updated++;
             }
+            if ((reset || created.Contains(key)) && existing.EditorAlias is (Constants.PropertyEditors.Aliases.BlockGrid or Constants.PropertyEditors.Aliases.BlockList))
+                installedGrids.Add(key, existing.Name!);
         }
 
         var touched = new List<(XElement Definition, IContentType Type, bool Reset)>();
@@ -286,6 +291,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         }
 
         ct.ThrowIfCancellationRequested();
+        if (installedGrids.Count > 0) await allowances.RestoreAsync(installedGrids, ct);
         foreach (var (key, fingerprint) in records) keyValues.SetValue(RecordKey(key), fingerprint);
         if (mode == Reset.All) keyValues.SetValue(UninstalledKey, "false");
         scope.Complete();

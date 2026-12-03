@@ -19,7 +19,8 @@ public static partial class ApplicationDatabase
 {
     private static readonly ConcurrentDictionary<(string ConnectionString, string Dialect, string Schema), Memo> Ensured = new();
     private static long schemaRevision;
-    internal static long SchemaRevision => Volatile.Read(ref schemaRevision);
+    /// <summary>A process-wide revision that changes when an application schema is ensured, invalidating cached plans.</summary>
+    public static long SchemaRevision => Volatile.Read(ref schemaRevision);
 
     /// <summary>SQLite has no <c>ADD COLUMN IF NOT EXISTS</c>; such a statement whose column is there counts as applied.</summary>
     private static readonly Regex AddColumn = new(@"^(?:\s|--[^\n]*|/\*.*?\*/)*ALTER\s+TABLE\s.+\sADD\s",
@@ -48,7 +49,7 @@ public static partial class ApplicationDatabase
     /// schema is ensured on a separate connection to the same database before the caller proceeds; a failed ensure fails
     /// that open and the next open tries again. Testing the connection in the backoffice opens it without ensuring anything.
     /// </summary>
-    public static AppBlocksBuilder AddApplicationDatabase(this AppBlocksBuilder connections, string name, ApplicationSchema? schema = null,
+    public static ConnectionRegistry AddApplicationDatabase(this ConnectionRegistry connections, string name, ApplicationSchema? schema = null,
         string? defaultFile = null)
     {
         connections.AddConnection(name, provider => Create(provider, name, defaultFile, forUse: true));
@@ -99,7 +100,7 @@ public static partial class ApplicationDatabase
     /// without the rights to do so still gets on with tables an administrator created by hand: when the ensure fails and every
     /// one of <paramref name="tables"/> can be read, they count as ensured for this process, for that manually managed installation. A failed managed upgrade still needs to succeed before the application uses the tables. A failure that leaves the tables unusable throws as the ensure did, and the next call tries again.
     /// </summary>
-    internal static async Task EnsureOrAcceptAsync(DbConnection connection, ApplicationSchema schema, IReadOnlyList<string> tables, CancellationToken ct)
+    public static async Task EnsureOrAcceptAsync(DbConnection connection, ApplicationSchema schema, IReadOnlyList<string> tables, CancellationToken ct)
     {
         try { await EnsureOnceAsync(connection, schema, sync: false, ct); }
         // Tables another build has taken further are not tables to get on with, however readable they are.
@@ -112,7 +113,7 @@ public static partial class ApplicationDatabase
     }
 
     /// <summary>A dialect's scripts as the ensure runs them, one after another, for a person to run by hand. The version table is not part of them.</summary>
-    internal static string Script(ApplicationSchema schema, string dialect)
+    public static string Script(ApplicationSchema schema, string dialect)
     {
         var files = schema.Scripts(dialect).AsEnumerable();
         if (schema.Releases is not null) files = files.Concat(schema.Migrations(dialect));

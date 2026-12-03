@@ -1,6 +1,4 @@
 using System.Net;
-using AurorisNet.AppBlocks.AntiSpam;
-using AurorisNet.AppBlocks.Code;
 using AurorisNet.AppBlocks.Connections;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Setup;
@@ -47,18 +45,8 @@ public sealed class AppBlocksHealthCheck(IServiceScopeFactory scopes) : HealthCh
             await catalog.LoadAsync();
             return catalog.DataSources.Where(source => source.Problem is not null).Select(source => $"{source.Alias}: {source.Problem}");
         });
-        await Inspect("Anti-spam", () =>
-        {
-            var health = services.GetRequiredService<AntiSpamHealth>();
-            return Task.FromResult(services.GetRequiredService<AntiSpamGate>().Services
-                .Select(service => health.Current(service.Alias) is { } problem ? $"{service.Name}: {problem.Message}" : null).OfType<string>());
-        });
-        await Inspect("C# code", () =>
-        {
-            var code = services.GetRequiredService<CodeCompilation>().Status;
-            return Task.FromResult<IEnumerable<string>>(code.Attempted.HasValue && !code.Succeeded
-                ? ["Compilation failed. Open Settings → AppBlocks → C# code for compiler diagnostics."] : []);
-        });
+        foreach (var contributor in services.GetServices<IAppBlocksHealthContributor>().OrderBy(item => item.Label, StringComparer.Ordinal))
+            await Inspect(contributor.Label, () => contributor.ProblemsAsync(CancellationToken.None));
 
         foreach (var feature in services.GetServices<IDatabaseSetupFeature>())
         {

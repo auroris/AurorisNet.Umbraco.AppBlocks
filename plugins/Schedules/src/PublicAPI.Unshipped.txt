@@ -1,0 +1,307 @@
+#nullable enable
+AurorisNet.AppBlocks.Schedules.ScheduleBar
+AurorisNet.AppBlocks.Schedules.ScheduleBar.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleBar!
+AurorisNet.AppBlocks.Schedules.ScheduleBar.ClippedEnd.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleBar.ClippedEnd.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.ClippedStart.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleBar.ClippedStart.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Color.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Color.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Deconstruct(out string! Key, out string! Label, out string? Kind, out int KindIndex, out string? Link, out System.DateTime StartsAt, out System.DateTime? EndsAt, out int Start, out int Span, out int Lane, out bool OpenEnded, out bool ClippedStart, out bool ClippedEnd, out string? Color, out string? TextColor, out string? Description) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Description.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Description.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.EndsAt.get -> System.DateTime?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.EndsAt.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Equals(AurorisNet.AppBlocks.Schedules.ScheduleBar? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Key.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Key.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Kind.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Kind.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.KindIndex.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleBar.KindIndex.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Label.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Label.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Lane.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Lane.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Link.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Link.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.OpenEnded.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleBar.OpenEnded.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.ScheduleBar(string! Key, string! Label, string? Kind, int KindIndex, string? Link, System.DateTime StartsAt, System.DateTime? EndsAt, int Start, int Span, int Lane, bool OpenEnded, bool ClippedStart, bool ClippedEnd, string? Color = null, string? TextColor = null, string? Description = null) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Span.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Span.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Start.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleBar.Start.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.StartsAt.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleBar.StartsAt.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleBar.TextColor.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleBar.TextColor.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleColumn!
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Deconstruct(out int Index, out System.DateTime Start, out bool IsWeekend, out bool IsToday, out AurorisNet.AppBlocks.Schedules.ScheduleBar? Marker) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Equals(AurorisNet.AppBlocks.Schedules.ScheduleColumn? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Index.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Index.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.IsToday.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.IsToday.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.IsWeekend.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.IsWeekend.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Marker.get -> AurorisNet.AppBlocks.Schedules.ScheduleBar?
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Marker.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.ScheduleColumn(int Index, System.DateTime Start, bool IsWeekend, bool IsToday, AurorisNet.AppBlocks.Schedules.ScheduleBar? Marker = null) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Start.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleColumn.Start.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleData
+AurorisNet.AppBlocks.Schedules.ScheduleData.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleData!
+AurorisNet.AppBlocks.Schedules.ScheduleData.Bars.get -> AurorisNet.AppBlocks.DataSources.DataSourceQueryResult?
+AurorisNet.AppBlocks.Schedules.ScheduleData.Bars.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleData.Deconstruct(out AurorisNet.AppBlocks.DataSources.DataSourceQueryResult? Rows, out AurorisNet.AppBlocks.DataSources.DataSourceQueryResult? Bars, out string? Problem) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleData.Equals(AurorisNet.AppBlocks.Schedules.ScheduleData? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleData.Problem.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleData.Problem.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleData.Rows.get -> AurorisNet.AppBlocks.DataSources.DataSourceQueryResult?
+AurorisNet.AppBlocks.Schedules.ScheduleData.Rows.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleData.ScheduleData(AurorisNet.AppBlocks.DataSources.DataSourceQueryResult? Rows, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult? Bars, string? Problem) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleExtensions
+AurorisNet.AppBlocks.Schedules.ScheduleGroup
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleGroup!
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Deconstruct(out string? Title, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleRow!>! Rows) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Equals(AurorisNet.AppBlocks.Schedules.ScheduleGroup? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Rows.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleRow!>!
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Rows.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.ScheduleGroup(string? Title, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleRow!>! Rows) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Title.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleGroup.Title.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup!
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Deconstruct(out System.DateTime Start, out int Span) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Equals(AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.ScheduleHeaderGroup(System.DateTime Start, int Span) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Span.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Span.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Start.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Start.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleLanes
+AurorisNet.AppBlocks.Schedules.ScheduleLayout
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.BarCount.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Columns.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleColumn!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Groups.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleGroup!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.HeaderGroups.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.HiddenRowCount.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.IsEmpty.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Legend.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Markers.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleRow!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.RowCount.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Rows.get -> System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Schedules.ScheduleRow!>!
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.TodayColumn.get -> int?
+AurorisNet.AppBlocks.Schedules.ScheduleLayout.Window.get -> AurorisNet.AppBlocks.Schedules.ScheduleWindow!
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry!
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Deconstruct(out string! Kind, out int Index) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Equals(AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Index.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Index.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Kind.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Kind.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.ScheduleLegendEntry(string! Kind, int Index) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxBars.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxBars.set -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxDays.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxDays.set -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxHourDays.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxHourDays.set -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxRows.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.MaxRows.set -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.ScheduleOptions() -> void
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.Weekend.get -> System.Collections.Generic.IReadOnlyCollection<System.DayOfWeek>!
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.WeekendDays.get -> System.Collections.Generic.List<System.DayOfWeek>!
+AurorisNet.AppBlocks.Schedules.ScheduleOptions.WeekendDays.set -> void
+AurorisNet.AppBlocks.Schedules.ScheduleQueries
+AurorisNet.AppBlocks.Schedules.ScheduleQueries.AllowsAnonymousReadAsync(AurorisNet.AppBlocks.Schedules.ScheduleSettings! settings) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.Schedules.ScheduleQueries.LoadAsync(AurorisNet.AppBlocks.Schedules.ScheduleSettings! settings, AurorisNet.AppBlocks.Schedules.ScheduleWindow! window, System.Security.Claims.ClaimsPrincipal! person, System.Guid page, System.Guid block, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? parameters, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Schedules.ScheduleData!>!
+AurorisNet.AppBlocks.Schedules.ScheduleQueries.ScheduleQueries(AurorisNet.AppBlocks.Schedules.ScheduleSources! sources, AurorisNet.AppBlocks.DataSources.DataSourceQueries! queries, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Schedules.ScheduleQueries!>! logger, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Schedules.ScheduleOptions!>! options) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow
+AurorisNet.AppBlocks.Schedules.ScheduleRow.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleRow!
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Bars.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleBar!>!
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Bars.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Color.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Color.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Deconstruct(out string! Key, out string! Label, out string? Group, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleBar!>! Bars, out int Lanes, out bool Vertical, out string? Color, out string? TextColor, out string? Description) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Description.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Description.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Equals(AurorisNet.AppBlocks.Schedules.ScheduleRow? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Group.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Group.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Key.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Key.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Label.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Label.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Lanes.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Lanes.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.ScheduleRow(string! Key, string! Label, string? Group, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Schedules.ScheduleBar!>! Bars, int Lanes, bool Vertical = false, string? Color = null, string? TextColor = null, string? Description = null) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.TextColor.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleRow.TextColor.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Vertical.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleRow.Vertical.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleScale
+AurorisNet.AppBlocks.Schedules.ScheduleScale.Days = 0 -> AurorisNet.AppBlocks.Schedules.ScheduleScale
+AurorisNet.AppBlocks.Schedules.ScheduleScale.Hours = 1 -> AurorisNet.AppBlocks.Schedules.ScheduleScale
+AurorisNet.AppBlocks.Schedules.ScheduleSettings
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleSettings!
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.BarsSource.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.BarsSource.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysAfter.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysAfter.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysBefore.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysBefore.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Deconstruct(out string? Heading, out string? Help, out string! RowsSource, out string! BarsSource, out int DaysBefore, out int DaysAfter, out AurorisNet.AppBlocks.Schedules.ScheduleScale Scale, out string? LinkTemplate, out bool HideEmptyRows) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Equals(AurorisNet.AppBlocks.Schedules.ScheduleSettings? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Heading.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Heading.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Help.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Help.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.HideEmptyRows.get -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.HideEmptyRows.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.LinkTemplate.get -> string?
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.LinkTemplate.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowsSource.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowsSource.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Scale.get -> AurorisNet.AppBlocks.Schedules.ScheduleScale
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.Scale.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSettings.ScheduleSettings(string? Heading, string? Help, string! RowsSource, string! BarsSource, int DaysBefore, int DaysAfter, AurorisNet.AppBlocks.Schedules.ScheduleScale Scale, string? LinkTemplate, bool HideEmptyRows = false) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSources
+AurorisNet.AppBlocks.Schedules.ScheduleSources.Columns(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.Schedules.ScheduleSources.LoadAsync() -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Schedules.ScheduleSources.Resolve(string? alias) -> AurorisNet.AppBlocks.Schedules.ScheduleSource?
+AurorisNet.AppBlocks.Schedules.ScheduleSources.ScheduleSources(AurorisNet.AppBlocks.DataSources.PublishedDataCatalog! catalog, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider!>? providers = null) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleSources.Schema(string! alias) -> AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema?
+AurorisNet.AppBlocks.Schedules.ScheduleValidation
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema!
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>?
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Columns.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>? Columns) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Equals(AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.SourceSchema(System.Collections.Generic.IReadOnlyList<string!>? Columns) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleWindow!
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.ColumnOf(System.DateTime moment) -> int
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.ColumnStart(int index) -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Columns.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Days.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Deconstruct(out System.DateOnly From, out System.DateOnly To, out AurorisNet.AppBlocks.Schedules.ScheduleScale Scale, out System.DateTime Now) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.End.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Equals(AurorisNet.AppBlocks.Schedules.ScheduleWindow? other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.From.get -> System.DateOnly
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.From.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Months(int count, AurorisNet.AppBlocks.Schedules.ScheduleOptions? options = null) -> System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Schedules.ScheduleWindow!>!
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Now.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Now.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Parameters(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? parameters) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Quarter.get -> int
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.QuarterName.get -> string!
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Quarters(int count, AurorisNet.AppBlocks.Schedules.ScheduleOptions? options = null) -> System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Schedules.ScheduleWindow!>!
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.SameDates(AurorisNet.AppBlocks.Schedules.ScheduleWindow! other) -> bool
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Scale.get -> AurorisNet.AppBlocks.Schedules.ScheduleScale
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Scale.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.ScheduleWindow(System.DateOnly From, System.DateOnly To, AurorisNet.AppBlocks.Schedules.ScheduleScale Scale, System.DateTime Now) -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Shift(int windows) -> AurorisNet.AppBlocks.Schedules.ScheduleWindow?
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.Start.get -> System.DateTime
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.To.get -> System.DateOnly
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.To.init -> void
+AurorisNet.AppBlocks.Schedules.ScheduleWindow.TodayColumn.get -> int?
+AurorisNet.AppBlocks.Schedules.SchedulesComposer
+AurorisNet.AppBlocks.Schedules.SchedulesComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.Schedules.SchedulesComposer.SchedulesComposer() -> void
+const AurorisNet.AppBlocks.Schedules.ScheduleOptions.Section = "AppBlocks:Schedule" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleQueries.MaxBars = 5000 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleQueries.MaxRows = 2000 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.BarsSourceAlias = "barsSource" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.ColorColumn = "color" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.ColumnsAlias = "columns" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysAfterAlias = "daysAfter" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysBeforeAlias = "daysBefore" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DaysOption = "Days" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DefaultDaysAfter = 14 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DefaultDaysBefore = 7 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.DescriptionColumn = "description" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.HeadingAlias = "heading" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.HelpAlias = "helpText" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.HideEmptyRowsAlias = "hideEmptyRows" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.HoursOption = "Hours" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.LinkTemplateAlias = "linkTemplate" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.MaxDays = 400 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.MaxHourDays = 31 -> int
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.OrientationColumn = "orientation" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowsSourceAlias = "rowsSource" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleSettings.TextColorColumn = "textColor" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleWindow.FromParameter = "from" -> string!
+const AurorisNet.AppBlocks.Schedules.ScheduleWindow.ToParameter = "to" -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleBar.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleBar.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleBar.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleColumn.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleData.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleData.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleData.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleGroup.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleGroup.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleGroup.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleRow.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleRow.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleRow.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleSettings.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleSettings.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleSettings.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.ToString() -> string!
+override AurorisNet.AppBlocks.Schedules.ScheduleWindow.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Schedules.ScheduleWindow.GetHashCode() -> int
+override AurorisNet.AppBlocks.Schedules.ScheduleWindow.ToString() -> string!
+static AurorisNet.AppBlocks.Schedules.ScheduleBar.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleBar? left, AurorisNet.AppBlocks.Schedules.ScheduleBar? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleBar.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleBar? left, AurorisNet.AppBlocks.Schedules.ScheduleBar? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleColumn.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleColumn? left, AurorisNet.AppBlocks.Schedules.ScheduleColumn? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleColumn.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleColumn? left, AurorisNet.AppBlocks.Schedules.ScheduleColumn? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleData.Failed(string! problem) -> AurorisNet.AppBlocks.Schedules.ScheduleData!
+static AurorisNet.AppBlocks.Schedules.ScheduleData.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleData? left, AurorisNet.AppBlocks.Schedules.ScheduleData? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleData.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleData? left, AurorisNet.AppBlocks.Schedules.ScheduleData? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleExtensions.AddSchedules(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.Schedules.ScheduleGroup.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleGroup? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleGroup.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleGroup? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleLanes.Pack(System.Collections.Generic.IReadOnlyList<(int Start, int End)>! spans) -> (int[]! Lanes, int Count)
+static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Build(AurorisNet.AppBlocks.Schedules.ScheduleWindow! window, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! rows, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! bars, string? linkTemplate = null, string! pathBase = "", bool hideEmptyRows = false, System.Collections.Generic.IReadOnlyCollection<System.DayOfWeek>? weekend = null) -> AurorisNet.AppBlocks.Schedules.ScheduleLayout!
+static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Link(string? template, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! bar) -> string?
+static AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? left, AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? left, AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleRow.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleRow? left, AurorisNet.AppBlocks.Schedules.ScheduleRow? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleRow.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleRow? left, AurorisNet.AppBlocks.Schedules.ScheduleRow? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.ParseFlag(string? value) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.ParseScale(string? value) -> AurorisNet.AppBlocks.Schedules.ScheduleScale?
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.Read(System.Func<string!, string?>! text) -> AurorisNet.AppBlocks.Schedules.ScheduleSettings!
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.Read(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, string? culture = null, Microsoft.AspNetCore.Http.PathString pathBase = default(Microsoft.AspNetCore.Http.PathString)) -> AurorisNet.AppBlocks.Schedules.ScheduleSettings!
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleSettings? left, AurorisNet.AppBlocks.Schedules.ScheduleSettings? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleSettings.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleSettings? left, AurorisNet.AppBlocks.Schedules.ScheduleSettings? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema? left, AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema? left, AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleValidation.Validate(AurorisNet.AppBlocks.Schedules.ScheduleSettings! settings, System.Func<string!, AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema?>? columnsOf, string? scaleText = null, AurorisNet.AppBlocks.Schedules.ScheduleOptions? options = null) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.Schedules.ScheduleWindow.Bounded(System.DateOnly from, System.DateOnly to, AurorisNet.AppBlocks.Schedules.ScheduleScale scale, System.DateTime now, AurorisNet.AppBlocks.Schedules.ScheduleOptions? options = null) -> AurorisNet.AppBlocks.Schedules.ScheduleWindow!
+static AurorisNet.AppBlocks.Schedules.ScheduleWindow.ParseDate(string? text) -> System.DateOnly?
+static AurorisNet.AppBlocks.Schedules.ScheduleWindow.Resolve(AurorisNet.AppBlocks.Schedules.ScheduleSettings! settings, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? parameters, System.DateTime now, AurorisNet.AppBlocks.Schedules.ScheduleOptions? options = null) -> AurorisNet.AppBlocks.Schedules.ScheduleWindow!
+static AurorisNet.AppBlocks.Schedules.ScheduleWindow.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleWindow? left, AurorisNet.AppBlocks.Schedules.ScheduleWindow? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleWindow.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleWindow? left, AurorisNet.AppBlocks.Schedules.ScheduleWindow? right) -> bool
+static readonly AurorisNet.AppBlocks.Schedules.ScheduleOptions.Default -> AurorisNet.AppBlocks.Schedules.ScheduleOptions!
+static readonly AurorisNet.AppBlocks.Schedules.ScheduleSettings.BarColumns -> string![]!
+static readonly AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowColumns -> string![]!
+static readonly AurorisNet.AppBlocks.Schedules.ScheduleWindow.LastDay -> System.DateOnly
