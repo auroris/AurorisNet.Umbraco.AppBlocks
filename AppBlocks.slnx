@@ -28,6 +28,7 @@
     <Project Path="tests/AppBlocks.Release.Tests/AppBlocks.Release.Tests.csproj" />
     <Project Path="tests/AppBlocks.Site.Tests/AppBlocks.Site.Tests.csproj" />
     <Project Path="tests/AppBlocks.Sql.Tests/AppBlocks.Sql.Tests.csproj" />
+    <Project Path="tests/AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />
     <Project Path="tests/AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
     <Project Path="tests/AppBlocks.Tests/AppBlocks.Tests.csproj" />
   </Folder>

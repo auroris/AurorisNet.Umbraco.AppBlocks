@@ -11,14 +11,14 @@ namespace AurorisNet.AppBlocks.Tests;
 /// <summary>Registers connections with AppBlocks as a site does, for tests of the engine without a site.</summary>
 public static class TestConnections
 {
-    public static IServiceCollection AddTestConnections(this IServiceCollection services, Action<AppBlocksBuilder> configure)
+    public static IServiceCollection AddTestConnections(this IServiceCollection services, Action<ConnectionRegistry> configure)
     {
-        var builder = new AppBlocksBuilder();
-        configure(builder);
+        var registry = new ConnectionRegistry();
+        configure(registry);
         services.TryAddSingleton<TestEnvironment>();
         services.TryAddSingleton<IWebHostEnvironment>(sp => sp.GetRequiredService<TestEnvironment>());
-        services.AddSingleton(sp => new ConnectionCatalog(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<TestEnvironment>(), new EphemeralDataProtectionProvider(), builder.ConnectionRegistry, sp));
-        services.AddSingleton<IApplicationConnectionFactory>(sp => Create(sp, builder.ConnectionRegistry, sp.GetRequiredService<ConnectionCatalog>()));
+        services.AddSingleton(sp => new ConnectionCatalog(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<TestEnvironment>(), new EphemeralDataProtectionProvider(), registry, sp));
+        services.AddSingleton<IApplicationConnectionFactory>(sp => Create(sp, registry, sp.GetRequiredService<ConnectionCatalog>()));
         return services;
     }
 

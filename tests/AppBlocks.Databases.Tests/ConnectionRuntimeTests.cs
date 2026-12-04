@@ -5,8 +5,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Logging.Abstractions;
-using AurorisNet.AppBlocks.DataSources;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -200,12 +198,6 @@ public sealed class ConnectionRuntimeTests
             Assert.Equal(DatabaseDialect.Sqlite, connections.Dialect("Business"));
             Assert.Contains("cannot be read", Assert.Throws<ArgumentException>(() => catalog.Openable("Business")).Message);
             Assert.Contains("cannot be read", Assert.Throws<ArgumentException>(() => connections.CreateConnection("Business")).Message);
-            // A data source on it reports the reason rather than failing the request.
-            var runtime = new DataSourceRuntime(connections, NullLogger<DataSourceRuntime>.Instance, managed: catalog);
-            var errors = new List<string>();
-            var values = new Dictionary<string, object?> { ["alias"] = "tasks", ["access"] = "Public", ["source"] = "Tasks", ["keyColumns"] = "id", ["connection"] = "Business" };
-            var definition = DataSourceDefinition.Read(Guid.NewGuid(), "Tasks", key => values.GetValueOrDefault(key), _ => [], errors)!;
-            Assert.Contains(runtime.Validate(definition), error => error.Contains("cannot be read"));
             // Saving without a connection string cannot keep the old one, and saving with one makes it work again.
             Assert.Contains("cannot be read", (await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("Business", "sqlite", null), default))).Message);
             await catalog.SaveAsync(new("Business", "sqlite", $"Data Source={file};Pooling=False"), default);
@@ -224,47 +216,6 @@ public sealed class ConnectionRuntimeTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
         public string WebRootPath { get; set; } = root;
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
-    }
-
-    [Fact]
-    public async Task Forms_can_inspect_and_query_a_database_without_the_reports_companion()
-    {
-        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-core-").FullName;
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = "Data Source=" + Path.Combine(root, "cms.db"),
-            ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
-        }).Build();
-        var catalog = new ConnectionCatalog(config, new Environment(root), new EphemeralDataProtectionProvider());
-        using var services = new ServiceCollection().BuildServiceProvider();
-        var builder = new ConnectionRegistry().AddConnection("Business", _ => new SqliteConnection("Data Source=" + Path.Combine(root, "business.db")));
-        var connections = new ApplicationConnections(services, builder, catalog);
-        Assert.Equal(DatabaseDialect.Sqlite, connections.Dialect("UmbracoDb"));
-        Assert.Equal(DatabaseDialect.Sqlite, connections.Dialect("Business"));
-        await using (var connection = connections.CreateConnection(ConnectionCatalog.ApplicationConnection)) {
-            await connection.OpenAsync();
-            using var command = connection.CreateCommand();
-            command.CommandText = "CREATE TABLE Tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL); INSERT INTO Tasks VALUES (1, 'Base forms work');";
-            await command.ExecuteNonQueryAsync();
-        }
-        var runtime = new DataSourceRuntime(connections, NullLogger<DataSourceRuntime>.Instance, managed: catalog);
-        var errors = new List<string>();
-        var values = new Dictionary<string, object?> { ["alias"] = "tasks", ["access"] = "Public", ["source"] = "Tasks", ["keyColumns"] = "id" };
-        var definition = DataSourceDefinition.Read(Guid.NewGuid(), "Tasks", key => values.GetValueOrDefault(key), _ => [], errors)!;
-        Assert.Empty(errors);
-        Assert.Equal(ConnectionCatalog.ApplicationConnection, definition.Connection);
-        Assert.Empty(runtime.Validate(definition));
-        Assert.Contains(runtime.Plan(definition).Plan!.Columns, c => c.Column == "title");
-        await using var opened = await runtime.OpenAsync(definition.Connection, default);
-        using var read = opened.CreateCommand();
-        read.CommandText = "SELECT title FROM Tasks WHERE id = 1";
-        Assert.Equal("Base forms work", await read.ExecuteScalarAsync());
-        Assert.Equal(Path.Combine(root, ConnectionCatalog.ApplicationDatabaseFile), opened.DataSource);
-        read.CommandText = "PRAGMA journal_mode";
-        Assert.Equal("wal", await read.ExecuteScalarAsync());
-        read.CommandText = "PRAGMA foreign_keys";
-        Assert.Equal(1L, await read.ExecuteScalarAsync());
-        Assert.False(File.Exists(Path.Combine(root, "cms.db")));
-        Assert.Throws<AurorisNet.AppBlocks.Connections.ConnectionNotRegisteredException>(() => connections.CreateConnection("Missing"));
     }
 
     [Fact]

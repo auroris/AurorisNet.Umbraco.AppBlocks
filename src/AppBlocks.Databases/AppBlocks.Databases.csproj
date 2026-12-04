@@ -9,7 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Databases.Tests" />
-    <InternalsVisibleTo Include="AppBlocks.TestSupport" />
+    <InternalsVisibleTo Include="AppBlocks.TestFixtures" />
     <Compile Include="../../Migrations/Runtime/*.cs;../../Migrations/Runtime/Databases/*.cs" />
     <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
   </ItemGroup>

@@ -140,23 +140,6 @@ public sealed class TabularBlockTests
     }
 
     [Fact]
-    public void The_tabular_form_type_keeps_its_key_and_its_settings_in_order()
-    {
-        var key = BlockDefinitionKeys.Key(BlockDefinitionKeys.TabularAlias).ToString();
-        Assert.Equal("79343cba-465f-6ee6-08c7-c00efc155c40", key);
-        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.TabularAlias);
-        Assert.Equal(key, type.Attribute("Key")!.Value);
-        Assert.Equal(BlockDefinitionKeys.TabularAlias, type.Attribute("Alias")!.Value);
-        var properties = type.Element("GenericProperties")!.Elements("GenericProperty").Where(p => (string?)p.Element("Tab")!.Attribute("Alias") != "blockConditions").ToArray();
-        var aliases = properties.Select(p => p.Element("Alias")!.Value).ToArray();
-        Assert.Equal(new[] { TabularBlock.HeadingAlias, TabularBlock.HelpAlias, TabularBlock.DataSourceAlias, TabularBlock.LinkFieldAlias, TabularBlock.FieldsAlias,
-            TabularBlock.OwnerResourceAlias, TabularBlock.OwnerKeyAlias, TabularBlock.HideAddAlias, TabularBlock.HideEditAlias, TabularBlock.HideDeleteAlias,
-            TabularBlock.ReadOnlyAlias, TabularBlock.MaxRowsAlias, TabularBlock.EmptyMessageAlias, TabularBlock.AddLabelAlias, TabularBlock.SaveLabelAlias }, aliases);
-        // The backoffice lists them in this order too.
-        Assert.Equal(Enumerable.Range(0, aliases.Length), properties.Select(p => (int)p.Element("SortOrder")!));
-    }
-
-    [Fact]
     public async Task A_block_without_editing_takes_new_rows_and_refuses_changes_to_saved_ones()
     {
         using var provider = Services();

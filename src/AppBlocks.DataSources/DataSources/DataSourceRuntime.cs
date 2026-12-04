@@ -69,7 +69,7 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
     public sealed record PlanEntry(DataSourcePlan? Plan, string? Problem, DateTimeOffset Expires, long SchemaRevision)
     {
         // An Umbraco startup handler can ensure a schema after the host has already reported started.
-        public bool IsFresh(DateTimeOffset now) => Expires > now && (Plan is not null || SchemaRevision == ApplicationDatabase.SchemaRevision);
+        internal bool IsFresh(DateTimeOffset now) => Expires > now && (Plan is not null || SchemaRevision == ApplicationDatabase.SchemaRevision);
     }
 
     /// <summary>

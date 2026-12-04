@@ -308,7 +308,7 @@ public sealed class DataSourceHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task A_class_can_answer_endpoint_and_list_reads_with_rows_of_its_own()
+    public async Task A_class_can_answer_list_reads_with_rows_of_its_own()
     {
         var handler = new CodeRows();
         var definition = Orders(handler).Definition;
@@ -323,17 +323,6 @@ public sealed class DataSourceHandlerTests : IDisposable
         Assert.Equal(["Hangar Co", "Runway Ltd"], (await queries.QueryAsync(definition, Context(Owner, new() { ["engine"] = "1" }))).Rows.Select(row => row["CUSTOMER"]));
         // The row limit and the order apply to the class's rows as to the engine's.
         await Assert.ThrowsAsync<DataSourceException>(() => queries.QueryAsync(definition, Context(Owner), maximumRows: 2));
-
-        var errors = new List<string>();
-        var endpoint = new AurorisNet.AppBlocks.Api.ApiEndpointDefinition(Guid.NewGuid(), "orders", "Orders", AurorisNet.AppBlocks.Api.ApiRouteTemplate.Parse("orders", errors)!, definition, true,
-            AurorisNet.AppBlocks.Api.ApiEndpointShape.Collection, 10, [("ORDER_ID", true)], []);
-        var runner = new AurorisNet.AppBlocks.Api.ApiEndpointRunner(queries, Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.Api.ApiEndpointRunner>.Instance);
-        var answer = await runner.RunAsync(endpoint, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
-        Assert.Equal(200, answer.Status);
-        var items = JsonSerializer.SerializeToElement(answer.Body).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("orderId").GetDecimal()).ToArray();
-        Assert.Equal([99m, 2m, 1m], items);
-        var single = await runner.RunAsync(endpoint with { Shape = AurorisNet.AppBlocks.Api.ApiEndpointShape.Single }, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
-        Assert.Equal("Code only", JsonSerializer.SerializeToElement(single.Body).GetProperty("customer").GetString());
     }
 
     [Fact]

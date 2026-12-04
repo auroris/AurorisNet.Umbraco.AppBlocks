@@ -78,8 +78,15 @@ function Add-Unrecognised {
     foreach ($layer in $layers.Keys) { Add-Project "$layer.Tests" }
 }
 
+# git from PATH, or the copy GitHub Desktop installs when PATH has none.
+$git = (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (!$git -and $env:LOCALAPPDATA) {
+    $git = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'GitHubDesktop/app-*/resources/app/git/cmd/git.exe') -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+}
+
 function Read-Git([string[]] $Arguments) {
-    $info = [Diagnostics.ProcessStartInfo]::new('git')
+    $info = [Diagnostics.ProcessStartInfo]::new($git ? $git : 'git')
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $repo
     $info.RedirectStandardOutput = $true
@@ -138,6 +145,7 @@ if ($All) {
             '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published'; break }
             '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions'; break }
             '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases'; break }
+            '^tests/(AppBlocks\.TestFixtures/|LayerTestProject\.props$|TestProject\.props$)' { Add-Unrecognised; break }
             '^tests/(AppBlocks\.(?!Tests/)[^/]+\.Tests)/' { Add-Project $Matches[1]; break }
             '^src/(AppBlocks\.(?!Testing/)[^/]+)/' {
                 if ($layers.ContainsKey($Matches[1])) { Add-Layer $Matches[1]; break }
