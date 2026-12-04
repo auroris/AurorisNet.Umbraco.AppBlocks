@@ -34,6 +34,7 @@ public sealed partial class AppPageAssets
     private readonly List<string> stylesheets = [];
     private readonly List<string> styles = [];
     private readonly List<string> scripts = [];
+    private readonly List<string> modules = [];
     private HashSet<string>? panelModules;
     private HashSet<string>? panelWidgetScripts;
     private bool pageRegistered;
@@ -41,7 +42,7 @@ public sealed partial class AppPageAssets
     public IReadOnlyList<string> Stylesheets => stylesheets;
     public IReadOnlyList<string> Styles => styles;
     public IReadOnlyList<string> Scripts => scripts;
-    public bool IsEmpty => stylesheets.Count == 0 && styles.Count == 0 && scripts.Count == 0;
+    public bool IsEmpty => stylesheets.Count == 0 && styles.Count == 0 && scripts.Count == 0 && modules.Count == 0;
 
     /// <summary>Links a stylesheet in the head, ahead of the inline styles so a page's own CSS wins a tie with it.</summary>
     public void AddStylesheet(string href) => Add(stylesheets, href);
@@ -127,6 +128,9 @@ public sealed partial class AppPageAssets
     /// <summary>The meta tag scripts learn the blocks' API root from.</summary>
     public const string ApiRootMetaName = "appblocks-api-root";
 
+    /// <summary>Loads a module once at the end of the page and includes it in a refreshed panel's assets.</summary>
+    public void AddModule(string src) => Add(modules, Module(src));
+
     /// <summary>The attribute of the JSON script element that carries the site's text overrides to the page's scripts.</summary>
     public const string StringsAttribute = "data-appblocks-strings";
 
@@ -172,6 +176,14 @@ public sealed partial class AppPageAssets
             // The default encoder writes < > & and quotes as \u escapes, so no text can end the element.
             data.InnerHtml.AppendHtml(JsonSerializer.Serialize(strings));
             html.AppendLine(data);
+        }
+        foreach (var src in modules)
+        {
+            var module = new TagBuilder("script");
+            module.Attributes["type"] = "module";
+            module.Attributes["src"] = src;
+            if (nonce is not null) module.Attributes["nonce"] = nonce;
+            html.AppendLine(module);
         }
         foreach (var script in scripts) html.AppendLine(Element("script", script, nonce));
         return html;

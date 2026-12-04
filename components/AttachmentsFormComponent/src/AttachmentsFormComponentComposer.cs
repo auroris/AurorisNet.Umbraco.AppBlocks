@@ -35,6 +35,7 @@ public static class AttachmentsFormComponentExtensions
         // Shared with the Tabular form block, so either feature works without the other.
         services.TryAddScoped<BlockOwnerAccess>();
         services.AddScoped<AttachmentAccess>();
+        services.AddScoped<AttachmentsPresenter>();
         services.AddScoped<IAppBlockPlugin, AttachmentsBlockPlugin>();
         services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks.Attachments")
         {

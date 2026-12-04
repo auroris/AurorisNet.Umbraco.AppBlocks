@@ -37,6 +37,7 @@ AurorisNet.AppBlocks.Blocks.AppPageAccess.UserAsync(Umbraco.Cms.Core.Models.Publ
 AurorisNet.AppBlocks.Blocks.AppPageAccess.VisitorAsync(System.Guid pageKey) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
 AurorisNet.AppBlocks.Blocks.AppPageAccess.VisitorAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
 AurorisNet.AppBlocks.Blocks.AppPageAssets
+AurorisNet.AppBlocks.Blocks.AppPageAssets.AddModule(string! src) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.AddScript(string? script) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.AddStyle(string? css) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.AddStylesheet(string! href) -> void

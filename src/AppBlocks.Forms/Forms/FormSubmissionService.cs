@@ -1,9 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.Extensions.Options;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
-using AurorisNet.AppBlocks.Tabular;
 
 namespace AurorisNet.AppBlocks.Forms;
 
@@ -11,18 +9,16 @@ internal enum FormOperation { Create, Update, Delete }
 internal sealed record FormSubmissionResult(int Status, object? Body = null);
 
 /// <summary>Validates and saves an admitted form submission, including its detail rows. HTTP admission and antiforgery belong to the caller.</summary>
-internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gates, FormChoices choices, FormResourceRegistry resources,
-    IOptions<TabularOptions> limits, ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null)
+internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gates, FormChoices choices, IEnumerable<IFormDetailHandler> detailHandlers,
+    ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null)
 {
     private readonly ILogger logger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationForms");
-    private readonly ILogger tabularLogger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationTabular");
     private static FormSubmissionResult Result(FormResult result) => new(result.Status, result.Status == 204 ? null : result);
 
     public async Task<FormSubmissionResult> SubmitAsync(FormDefinition form, string? key, FormSubmission submission, FormOperation operation,
         FormExecutionContext context, Func<string?> antiforgeryToken, CancellationToken ct)
     {
         var member = context.Member;
-        var pageKey = context.PageKey;
         Task<FormResult>? baseline = null;
         async Task<FormRecord?> ReadBaseline() => (await (baseline ??= form.LoadAsync(key, context with { FormData = FormRequestValues.NoFormData }, ct))).Record;
         form = await conditions.ForFormAsync(form, member, ReadBaseline, false, ct);
@@ -52,7 +48,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         IReadOnlyList<FormDetail>? details = null;
         if (submission.Details is { Count: > 0 } sent)
         {
-            var (resolved, unresolved) = await DetailsAsync(form, sent, member, pageKey, context, ct);
+            var (resolved, unresolved) = await DetailsAsync(form, sent, context, ct);
             if (unresolved is not null) return unresolved;
             details = resolved;
         }
@@ -131,9 +127,6 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         return result with { Record = after.Project(result.Record) };
     }
 
-    /// <summary>One tabular block of a submission, resolved: the block, its data source, its changes as the engine takes them and its own context.</summary>
-    private sealed record FormDetail(Guid Key, TabularBlock Block, SqlDataSource Source, List<DataSourceChange> Changes, FormExecutionContext Context);
-
     /// <summary>
     /// A refusal of a detail batch, naming the block and, when one change caused it, that change's position. When the record and earlier
     /// blocks were saved before it, as without a shared transaction, it carries the saved record and those blocks' rows.
@@ -145,32 +138,25 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
     private static FormSubmissionResult DetailRefusal(Guid block, int status, string message) => DetailRefusal(block, status, null, new Dictionary<string, string[]> { [""] = [message] });
 
     /// <summary>
-    /// Resolves the tabular blocks a submission sends rows for: each a tabular block of this form, owned by the form's record, once;
-    /// its data source available and writable to the caller, at the revision the rows were listed under; and its changes ones the
-    /// block accepts. The engine makes the per-change checks a tabular save makes, in the save.
+    /// Resolves each submitted block once inside the admitted form. Its handler checks the block settings, caller and revision
+    /// before returning the batch the data source will save.
     /// </summary>
     private async Task<(IReadOnlyList<FormDetail>? Details, FormSubmissionResult? Refusal)> DetailsAsync(FormDefinition form, IReadOnlyList<FormDetailSubmission> sent,
-        ClaimsPrincipal member, Guid pageKey, FormExecutionContext context, CancellationToken ct)
+        FormExecutionContext context, CancellationToken ct)
     {
-        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a)).Where(b => form.Includes(b) && b.Content.ContentType.Alias == BlockDefinitionKeys.TabularAlias).ToArray();
+        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a)).Where(b => form.Includes(b)).ToArray();
         var details = new List<FormDetail>(sent.Count);
         foreach (var detail in sent)
         {
             if (detail is null) return (null, new FormSubmissionResult(400));
-            if (details.Any(d => d.Key == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "The rows of a block are sent once."]));
-            if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no such Tabular form block."]));
-            var block = TabularBlock.Read(item.Content, limits.Value.MaxRows);
-            if (!block.OwnedByForm) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOwnOwner", "This Tabular form block names its own owner, so its rows save on their own."]));
-            if (await resources.FindAsync(block.DataSource) is not SqlDataSource source || block.LinkField.Length == 0)
-                return (null, DetailRefusal(detail.Block, 422, VisitorText.Format("rowsSourceUnpublished", "The data source {0} is not a published data source.", block.DataSource)));
-            if (source.Problem is { } problem) return (null, DetailRefusal(detail.Block, 503, VisitorText.Format("rowsSourceUnavailable", "The data source {0} is not available: {1}", block.DataSource, problem)));
-            if (block.ReadOnly || form.IsReadOnly(item) || !await source.MayWriteAsync(member, ct)) return (null, DetailRefusal(detail.Block, 403, VisitorText.Text["rowsReadOnly", "This tabular form is read only."]));
-            if (detail.Revision != TabularOperations.Revision(source)) return (null, DetailRefusal(detail.Block, 409, VisitorText.Text["rowsChanged", "These rows have changed. Reload the page before saving."]));
-            if (detail.Changes is null) return (null, new FormSubmissionResult(400));
-            if (TabularOperations.Changes(block, source, detail.Changes, out var changes) is { } refused)
-                return (null, DetailRefusal(detail.Block, refused.Status, refused.Index, new Dictionary<string, string[]> { [refused.Field] = [refused.Message] }));
-            details.Add(new(detail.Block, block, source, changes!, new FormExecutionContext(member, pageKey, detail.Block, TabularOperations.Revision(source),
-                detail.SubmissionKey ?? context.SubmissionKey, context.Parameters)));
+            if (details.Any(d => d.Batch.Block == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "The rows of a block are sent once."]));
+            if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item ||
+                detailHandlers.FirstOrDefault(handler => handler.Alias == item.Content.ContentType.Alias) is not { } handler)
+                return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no such Tabular form block."]));
+            var (prepared, refusal) = await handler.PrepareAsync(form, item, detail, context, ct);
+            if (refusal is not null)
+                return (null, refusal.Status == 400 && refusal.Errors is null ? new(400) : DetailRefusal(detail.Block, refusal.Status, refusal.Index, refusal.Errors));
+            details.Add(prepared ?? throw new InvalidOperationException($"The detail handler for {handler.Alias} returned no batch."));
         }
         return (details, null);
     }
@@ -185,26 +171,25 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
     {
         FormResult result;
         var answers = new List<object>(details.Count);
-        if (form.Resource is SqlDataSource master && details.All(d => master.SharesConnectionWith(d.Source)))
+        if (form.Resource is SqlDataSource master && details.All(d => master.SharesConnectionWith(d.Batch.Source)))
         {
-            var saved = await master.SaveWithDetailsAsync(key, values, checksum, details.Select(d => new DataSourceDetailBatch(d.Key, d.Source, d.Block.LinkField, d.Changes,
-                d.Block.MaxRows, d.Context)).ToArray(), context, ct);
+            var saved = await master.SaveWithDetailsAsync(key, values, checksum, details.Select(d => d.Batch).ToArray(), context, ct);
             result = saved.Master;
             Audit(operation, form.Resource.Alias, key ?? result.Record?.Key, member, saved.Status);
             if (saved.Refusal is { } refusal)
             {
                 var failed = details[saved.Detail!.Value];
-                TabularOperations.Audit(tabularLogger, "save", failed.Source.Alias, form.Resource.Alias, key, member, refusal.Status);
-                return DetailRefusal(failed.Key, refusal.Status, refusal.Index, refusal.Errors);
+                failed.Audit(key, refusal.Status);
+                return DetailRefusal(failed.Batch.Block, refusal.Status, refusal.Index, refusal.Errors);
             }
             if (result.Record is null) return Result(result);
             form = await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(result.Record), false, ct);
             if (result.Status != 200) return Result(result with { Record = form.Project(result.Record) });
             for (var i = 0; i < details.Count; i++)
             {
-                TabularOperations.Audit(tabularLogger, "save", details[i].Source.Alias, form.Resource.Alias, result.Record.Key, member, 200);
-                if (form.DeniedBlocks.Contains(details[i].Key)) continue;
-                answers.Add(await DetailAnswerAsync(details[i], form, result.Record.Key, saved.Details![i], member, antiforgeryToken, ct));
+                details[i].Audit(result.Record.Key, 200);
+                if (form.DeniedBlocks.Contains(details[i].Batch.Block)) continue;
+                answers.Add(await details[i].AnswerAsync(form, result.Record.Key, saved.Details![i], antiforgeryToken, ct));
             }
             return new(200, new { record = form.Project(result.Record), details = answers });
         }
@@ -216,23 +201,18 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         if (result.Status != 200) return Result(result with { Record = form.Project(result.Record) });
         var record = form.Project(result.Record);
         if (result.Record.Key is not { } owner)
-            return DetailRefusal(details[0].Key, 422, null, new Dictionary<string, string[]> { [""] = [VisitorText.Text["rowsNoKey", "This record keeps no key, so its rows cannot be saved with it."]] }, record);
+            return DetailRefusal(details[0].Batch.Block, 422, null, new Dictionary<string, string[]> { [""] = [VisitorText.Text["rowsNoKey", "This record keeps no key, so its rows cannot be saved with it."]] }, record);
         foreach (var detail in details)
         {
-            if (form.IsReadOnly(detail.Key)) return DetailRefusal(detail.Key, 403, null, null, record, answers);
-            var rows = await detail.Source.SaveRowsAsync(new DataSourceScope(detail.Block.LinkField, owner), detail.Changes, detail.Context, detail.Block.MaxRows, ct);
-            TabularOperations.Audit(tabularLogger, "save", detail.Source.Alias, form.Resource.Alias, owner, member, rows.Status);
-            if (rows.Status != 200) return DetailRefusal(detail.Key, rows.Status, rows.Index, rows.Errors, record, answers);
-            answers.Add(await DetailAnswerAsync(detail, form, owner, rows, member, antiforgeryToken, ct));
+            var batch = detail.Batch;
+            if (form.IsReadOnly(batch.Block)) return DetailRefusal(batch.Block, 403, null, null, record, answers);
+            var rows = await batch.Source.SaveRowsAsync(new DataSourceScope(batch.LinkField, owner), batch.Changes, batch.Context, batch.MaximumRows, ct);
+            detail.Audit(owner, rows.Status);
+            if (rows.Status != 200) return DetailRefusal(batch.Block, rows.Status, rows.Index, rows.Errors, record, answers);
+            answers.Add(await detail.AnswerAsync(form, owner, rows, antiforgeryToken, ct));
         }
         return new(200, new { record, details = answers });
     }
-
-    /// <summary>A block's rows as its own endpoint answers them, with the block's key.</summary>
-    private static async Task<object> DetailAnswerAsync(FormDetail detail, FormDefinition form, string? owner, DataSourceRowsResult rows, ClaimsPrincipal member,
-        Func<string?> antiforgeryToken, CancellationToken ct)
-        => new { block = detail.Key, list = await TabularOperations.Answer(detail.Block with { ReadOnly = form.IsReadOnly(detail.Key) || detail.Block.ReadOnly },
-            detail.Source, member, form.Resource.Alias, owner, rows, antiforgeryToken, ct) };
 
     private void Audit(FormOperation operation, string resource, string? key, ClaimsPrincipal member, int status)
         => logger.LogInformation(

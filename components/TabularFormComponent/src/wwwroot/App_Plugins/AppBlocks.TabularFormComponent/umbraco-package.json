@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "id": "AppBlocks.TabularFormComponent",
+  "name": "AppBlocks tabular form",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.TabularFormComponent.NestedPreview",
+      "name": "Tabular form nested preview",
+      "js": "/App_Plugins/AppBlocks.TabularFormComponent/block-preview.js"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appTabular",
+      "name": "Tabular form preview",
+      "element": "/App_Plugins/AppBlocks.TabularFormComponent/block-preview.js",
+      "forContentTypeAlias": "appTabular",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

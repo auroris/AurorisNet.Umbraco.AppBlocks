@@ -275,6 +275,7 @@ static AurorisNet.AppBlocks.Schedules.ScheduleColumn.operator ==(AurorisNet.AppB
 static AurorisNet.AppBlocks.Schedules.ScheduleData.Failed(string! problem) -> AurorisNet.AppBlocks.Schedules.ScheduleData!
 static AurorisNet.AppBlocks.Schedules.ScheduleData.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleData? left, AurorisNet.AppBlocks.Schedules.ScheduleData? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleData.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleData? left, AurorisNet.AppBlocks.Schedules.ScheduleData? right) -> bool
+static AurorisNet.AppBlocks.Schedules.ScheduleExtensions.AddScheduleFormComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static AurorisNet.AppBlocks.Schedules.ScheduleExtensions.AddSchedules(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static AurorisNet.AppBlocks.Schedules.ScheduleGroup.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleGroup? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleGroup.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleGroup? right) -> bool

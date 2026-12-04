@@ -25,10 +25,12 @@ AurorisNet.AppBlocks.Blocks.AppBlockView.Anonymous.get -> bool
 AurorisNet.AppBlocks.Blocks.AppBlockView.AppBlockView(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, Umbraco.Cms.Core.Models.Blocks.BlockGridItem! Block, AurorisNet.AppBlocks.Forms.FormDefinition? Form = null, string? MemberId = null, int HeadingLevel = 2, AurorisNet.AppBlocks.Blocks.AppBindVariables? Variables = null) -> void
 AurorisNet.AppBlocks.Blocks.AppBlockView.Block.get -> Umbraco.Cms.Core.Models.Blocks.BlockGridItem!
 AurorisNet.AppBlocks.Blocks.AppBlockView.Block.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlockView.CultureQuery(Umbraco.Cms.Core.Models.PublishedContent.IVariationContextAccessor! variation) -> string!
 AurorisNet.AppBlocks.Blocks.AppBlockView.Deconstruct(out Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, out Umbraco.Cms.Core.Models.Blocks.BlockGridItem! Block, out AurorisNet.AppBlocks.Forms.FormDefinition? Form, out string? MemberId, out int HeadingLevel, out AurorisNet.AppBlocks.Blocks.AppBindVariables? Variables) -> void
 AurorisNet.AppBlocks.Blocks.AppBlockView.Equals(AurorisNet.AppBlocks.Blocks.AppBlockView? other) -> bool
 AurorisNet.AppBlocks.Blocks.AppBlockView.Form.get -> AurorisNet.AppBlocks.Forms.FormDefinition?
 AurorisNet.AppBlocks.Blocks.AppBlockView.Form.init -> void
+AurorisNet.AppBlocks.Blocks.AppBlockView.Heading(string! cssClass, string! id, string? text) -> Microsoft.AspNetCore.Mvc.Rendering.TagBuilder!
 AurorisNet.AppBlocks.Blocks.AppBlockView.HeadingLevel.get -> int
 AurorisNet.AppBlocks.Blocks.AppBlockView.HeadingLevel.init -> void
 AurorisNet.AppBlocks.Blocks.AppBlockView.MemberId.get -> string?
@@ -56,7 +58,7 @@ AurorisNet.AppBlocks.Blocks.AppBlocksPage.Page.init -> void
 AurorisNet.AppBlocks.Blocks.AppBlocksPage.Variables.get -> AurorisNet.AppBlocks.Blocks.AppBindVariables?
 AurorisNet.AppBlocks.Blocks.AppBlocksPage.Variables.init -> void
 AurorisNet.AppBlocks.Blocks.AppBlocksValidator
-AurorisNet.AppBlocks.Blocks.AppBlocksValidator.AppBlocksValidator(AurorisNet.AppBlocks.Forms.FormResourceRegistry! resources, AurorisNet.AppBlocks.DataSources.PublishedDataCatalog? definitions = null, Umbraco.Cms.Core.Services.IContentService? contents = null, Umbraco.Cms.Core.Services.IContentTypeService? contentTypes = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>? plugins = null, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Tabular.TabularOptions!>? tabular = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IBlockPublishGuard!>? publishGuards = null) -> void
+AurorisNet.AppBlocks.Blocks.AppBlocksValidator.AppBlocksValidator(AurorisNet.AppBlocks.Forms.FormResourceRegistry! resources, AurorisNet.AppBlocks.DataSources.PublishedDataCatalog? definitions = null, Umbraco.Cms.Core.Services.IContentService? contents = null, Umbraco.Cms.Core.Services.IContentTypeService? contentTypes = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>? plugins = null, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IBlockPublishGuard!>? publishGuards = null) -> void
 AurorisNet.AppBlocks.Blocks.AppBlocksValidator.EditorProblems(string! json) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Blocks.BlockProblem!>!
 AurorisNet.AppBlocks.Blocks.AppBlocksValidator.HandleAsync(Umbraco.Cms.Core.Notifications.ContentPublishingNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Blocks.AppBlocksValidator.LoadAsync() -> System.Threading.Tasks.Task!
@@ -241,6 +243,9 @@ AurorisNet.AppBlocks.Forms.FormDefinition.Rules.get -> System.Collections.Generi
 AurorisNet.AppBlocks.Forms.FormDefinition.Rules.init -> void
 AurorisNet.AppBlocks.Forms.FormDefinition.Validate(System.Text.Json.JsonElement input, bool creating) -> System.Collections.Generic.Dictionary<string!, string![]!>!
 AurorisNet.AppBlocks.Forms.FormDefinition.ViewOnly.get -> bool
+AurorisNet.AppBlocks.Forms.FormDetail
+AurorisNet.AppBlocks.Forms.FormDetail.Batch.get -> AurorisNet.AppBlocks.DataSources.DataSourceDetailBatch!
+AurorisNet.AppBlocks.Forms.FormDetail.FormDetail(AurorisNet.AppBlocks.DataSources.DataSourceDetailBatch! batch) -> void
 AurorisNet.AppBlocks.Forms.FormDetailSubmission
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormDetailSubmission!
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Block.get -> System.Guid
@@ -312,6 +317,9 @@ AurorisNet.AppBlocks.Forms.FormSubmissionValues.Refusal.init -> void
 AurorisNet.AppBlocks.Forms.FormSubmissionValues.Values.get -> System.Text.Json.JsonElement
 AurorisNet.AppBlocks.Forms.FormSubmissionValues.Values.init -> void
 AurorisNet.AppBlocks.Forms.FormValidationExtensions
+AurorisNet.AppBlocks.Forms.IFormDetailHandler
+AurorisNet.AppBlocks.Forms.IFormDetailHandler.Alias.get -> string!
+AurorisNet.AppBlocks.Forms.IFormDetailHandler.PrepareAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, AurorisNet.AppBlocks.Forms.FormDetailSubmission! submission, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<(AurorisNet.AppBlocks.Forms.FormDetail? Detail, AurorisNet.AppBlocks.DataSources.DataSourceRowsResult? Refusal)>!
 AurorisNet.AppBlocks.Forms.IFormSubmissionGate
 AurorisNet.AppBlocks.Forms.IFormSubmissionGate.CheckAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! formData, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormGateResult!>!
 AurorisNet.AppBlocks.Forms.IFormSubmissionGate.Guards(AurorisNet.AppBlocks.Forms.FormDefinition! form) -> bool
@@ -322,47 +330,6 @@ AurorisNet.AppBlocks.Management.FormsController
 AurorisNet.AppBlocks.Management.FormsController.FormsController(AurorisNet.AppBlocks.Forms.Authoring.FormInventory! inventory) -> void
 AurorisNet.AppBlocks.Management.FormsController.List() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.Management.FormsController.Sample(System.Guid page, System.Guid form, string? culture = null) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
-AurorisNet.AppBlocks.Tabular.TabularAccess
-AurorisNet.AppBlocks.Tabular.TabularAccess.ResolveAsync(System.Guid pageKey, System.Guid blockKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Tabular.TabularScope!>!
-AurorisNet.AppBlocks.Tabular.TabularAccess.ResolveNewAsync(System.Guid pageKey, System.Guid blockKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Tabular.TabularScope!>!
-AurorisNet.AppBlocks.Tabular.TabularAccess.TabularAccess(AurorisNet.AppBlocks.Blocks.BlockOwnerAccess! owners, AurorisNet.AppBlocks.Forms.FormResourceRegistry! resources, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Tabular.TabularOptions!>! options) -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock
-AurorisNet.AppBlocks.Tabular.TabularBlock.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularBlock!
-AurorisNet.AppBlocks.Tabular.TabularBlock.AddLabel.get -> string!
-AurorisNet.AppBlocks.Tabular.TabularBlock.AddLabel.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.Columns(System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>! fields) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
-AurorisNet.AppBlocks.Tabular.TabularBlock.DataSource.get -> string!
-AurorisNet.AppBlocks.Tabular.TabularBlock.DataSource.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.Deconstruct(out string? Heading, out string? Help, out string! DataSource, out string! LinkField, out System.Collections.Generic.IReadOnlyList<string!>! Fields, out string? OwnerResource, out string? OwnerKey, out bool HideAdd, out bool HideEdit, out bool HideDelete, out bool ReadOnly, out int MaxRows, out string? EmptyMessage, out string! AddLabel, out string! SaveLabel) -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.EmptyMessage.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularBlock.EmptyMessage.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.Equals(AurorisNet.AppBlocks.Tabular.TabularBlock? other) -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
-AurorisNet.AppBlocks.Tabular.TabularBlock.Fields.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.Heading.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularBlock.Heading.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.Help.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularBlock.Help.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideAdd.get -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideAdd.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideDelete.get -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideDelete.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideEdit.get -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.HideEdit.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.LinkField.get -> string!
-AurorisNet.AppBlocks.Tabular.TabularBlock.LinkField.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.MaxRows.get -> int
-AurorisNet.AppBlocks.Tabular.TabularBlock.MaxRows.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.OwnedByForm.get -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerKey.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerKey.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerResource.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerResource.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.ReadOnly.get -> bool
-AurorisNet.AppBlocks.Tabular.TabularBlock.ReadOnly.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.SaveLabel.get -> string!
-AurorisNet.AppBlocks.Tabular.TabularBlock.SaveLabel.init -> void
-AurorisNet.AppBlocks.Tabular.TabularBlock.TabularBlock(string? Heading, string? Help, string! DataSource, string! LinkField, System.Collections.Generic.IReadOnlyList<string!>! Fields, string? OwnerResource, string? OwnerKey, bool HideAdd, bool HideEdit, bool HideDelete, bool ReadOnly, int MaxRows, string? EmptyMessage, string! AddLabel, string! SaveLabel) -> void
 AurorisNet.AppBlocks.Tabular.TabularChange
 AurorisNet.AppBlocks.Tabular.TabularChange.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularChange!
 AurorisNet.AppBlocks.Tabular.TabularChange.Checksum.get -> string?
@@ -376,65 +343,10 @@ AurorisNet.AppBlocks.Tabular.TabularChange.Operation.init -> void
 AurorisNet.AppBlocks.Tabular.TabularChange.TabularChange(string! Operation, string? Key, string? Checksum, System.Text.Json.JsonElement? Values) -> void
 AurorisNet.AppBlocks.Tabular.TabularChange.Values.get -> System.Text.Json.JsonElement?
 AurorisNet.AppBlocks.Tabular.TabularChange.Values.init -> void
-AurorisNet.AppBlocks.Tabular.TabularEndpoints
-AurorisNet.AppBlocks.Tabular.TabularExtensions
-AurorisNet.AppBlocks.Tabular.TabularOptions
-AurorisNet.AppBlocks.Tabular.TabularOptions.MaxRows.get -> int
-AurorisNet.AppBlocks.Tabular.TabularOptions.MaxRows.set -> void
-AurorisNet.AppBlocks.Tabular.TabularOptions.TabularOptions() -> void
-AurorisNet.AppBlocks.Tabular.TabularScope
-AurorisNet.AppBlocks.Tabular.TabularScope.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularScope!
-AurorisNet.AppBlocks.Tabular.TabularScope.Block.get -> AurorisNet.AppBlocks.Tabular.TabularBlock?
-AurorisNet.AppBlocks.Tabular.TabularScope.Block.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Deconstruct(out int Status, out string? Problem, out AurorisNet.AppBlocks.Tabular.TabularBlock? Block, out System.Security.Claims.ClaimsPrincipal? User, out AurorisNet.AppBlocks.DataSources.SqlDataSource? Source, out AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope, out string? OwnerAlias, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters) -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Equals(AurorisNet.AppBlocks.Tabular.TabularScope? other) -> bool
-AurorisNet.AppBlocks.Tabular.TabularScope.OwnerAlias.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularScope.OwnerAlias.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
-AurorisNet.AppBlocks.Tabular.TabularScope.Parameters.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Problem.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularScope.Problem.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
-AurorisNet.AppBlocks.Tabular.TabularScope.Scope.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Source.get -> AurorisNet.AppBlocks.DataSources.SqlDataSource?
-AurorisNet.AppBlocks.Tabular.TabularScope.Source.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.Status.get -> int
-AurorisNet.AppBlocks.Tabular.TabularScope.Status.init -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.TabularScope(int Status, string? Problem = null, AurorisNet.AppBlocks.Tabular.TabularBlock? Block = null, System.Security.Claims.ClaimsPrincipal? User = null, AurorisNet.AppBlocks.DataSources.SqlDataSource? Source = null, AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope = null, string? OwnerAlias = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters = null) -> void
-AurorisNet.AppBlocks.Tabular.TabularScope.User.get -> System.Security.Claims.ClaimsPrincipal?
-AurorisNet.AppBlocks.Tabular.TabularScope.User.init -> void
-AurorisNet.AppBlocks.Tabular.TabularSubmission
-AurorisNet.AppBlocks.Tabular.TabularSubmission.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularSubmission!
-AurorisNet.AppBlocks.Tabular.TabularSubmission.Changes.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>?
-AurorisNet.AppBlocks.Tabular.TabularSubmission.Changes.init -> void
-AurorisNet.AppBlocks.Tabular.TabularSubmission.Deconstruct(out string? SubmissionKey, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void
-AurorisNet.AppBlocks.Tabular.TabularSubmission.Equals(AurorisNet.AppBlocks.Tabular.TabularSubmission? other) -> bool
-AurorisNet.AppBlocks.Tabular.TabularSubmission.SubmissionKey.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularSubmission.SubmissionKey.init -> void
-AurorisNet.AppBlocks.Tabular.TabularSubmission.TabularSubmission(string? SubmissionKey, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void
+abstract AurorisNet.AppBlocks.Forms.FormDetail.AnswerAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, string? owner, AurorisNet.AppBlocks.DataSources.DataSourceRowsResult! rows, System.Func<string?>! antiforgeryToken, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<object!>!
+abstract AurorisNet.AppBlocks.Forms.FormDetail.Audit(string? owner, int status) -> void
 const AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor = "anonymous" -> string!
 const AurorisNet.AppBlocks.Forms.FormEndpoints.DefaultMaxBodySize = 1048576 -> long
-const AurorisNet.AppBlocks.Tabular.TabularAccess.Definition = "tabular" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.AddLabelAlias = "addLabel" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.DataSourceAlias = "dataSource" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.DefaultAddLabel = "Add row" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.DefaultMaxRows = 200 -> int
-const AurorisNet.AppBlocks.Tabular.TabularBlock.DefaultSaveLabel = "Save rows" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.EmptyMessageAlias = "emptyMessage" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.FieldsAlias = "fields" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.HeadingAlias = "heading" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.HelpAlias = "helpText" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.HideAddAlias = "hideAdd" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.HideDeleteAlias = "hideDelete" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.HideEditAlias = "hideEdit" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.LinkFieldAlias = "linkField" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.MaxRowsAlias = "maxRows" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.MaxRowsLimit = 1000 -> int
-const AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerKeyAlias = "ownerKey" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.OwnerResourceAlias = "ownerResource" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.ReadOnlyAlias = "readOnly" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularBlock.SaveLabelAlias = "saveLabel" -> string!
-const AurorisNet.AppBlocks.Tabular.TabularOptions.Section = "AppBlocks:Tabular" -> string!
 override AurorisNet.AppBlocks.Blocks.AppBlockItems.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Blocks.AppBlockItems.GetHashCode() -> int
 override AurorisNet.AppBlocks.Blocks.AppBlockItems.ToString() -> string!
@@ -486,18 +398,9 @@ override AurorisNet.AppBlocks.Forms.FormSubmission.ToString() -> string!
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.GetHashCode() -> int
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.ToString() -> string!
-override AurorisNet.AppBlocks.Tabular.TabularBlock.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Tabular.TabularBlock.GetHashCode() -> int
-override AurorisNet.AppBlocks.Tabular.TabularBlock.ToString() -> string!
 override AurorisNet.AppBlocks.Tabular.TabularChange.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Tabular.TabularChange.GetHashCode() -> int
 override AurorisNet.AppBlocks.Tabular.TabularChange.ToString() -> string!
-override AurorisNet.AppBlocks.Tabular.TabularScope.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Tabular.TabularScope.GetHashCode() -> int
-override AurorisNet.AppBlocks.Tabular.TabularScope.ToString() -> string!
-override AurorisNet.AppBlocks.Tabular.TabularSubmission.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Tabular.TabularSubmission.GetHashCode() -> int
-override AurorisNet.AppBlocks.Tabular.TabularSubmission.ToString() -> string!
 static AurorisNet.AppBlocks.Blocks.AppBlockItems.operator !=(AurorisNet.AppBlocks.Blocks.AppBlockItems? left, AurorisNet.AppBlocks.Blocks.AppBlockItems? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockItems.operator ==(AurorisNet.AppBlocks.Blocks.AppBlockItems? left, AurorisNet.AppBlocks.Blocks.AppBlockItems? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockView.operator !=(AurorisNet.AppBlocks.Blocks.AppBlockView? left, AurorisNet.AppBlocks.Blocks.AppBlockView? right) -> bool
@@ -551,21 +454,8 @@ static AurorisNet.AppBlocks.Forms.FormSubmission.operator ==(AurorisNet.AppBlock
 static AurorisNet.AppBlocks.Forms.FormSubmissionValues.operator !=(AurorisNet.AppBlocks.Forms.FormSubmissionValues? left, AurorisNet.AppBlocks.Forms.FormSubmissionValues? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormSubmissionValues.operator ==(AurorisNet.AppBlocks.Forms.FormSubmissionValues? left, AurorisNet.AppBlocks.Forms.FormSubmissionValues? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormValidationExtensions.AddFormValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! resource, System.Func<System.Text.Json.JsonElement, AurorisNet.AppBlocks.Forms.FormExecutionContext!, AurorisNet.AppBlocks.Forms.FormResult?>! validate) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static AurorisNet.AppBlocks.Tabular.TabularBlock.ParseFields(string? text) -> System.Collections.Generic.IReadOnlyList<string!>!
-static AurorisNet.AppBlocks.Tabular.TabularBlock.Read(System.Func<string!, string?>! text, int maxRowsLimit = 1000) -> AurorisNet.AppBlocks.Tabular.TabularBlock!
-static AurorisNet.AppBlocks.Tabular.TabularBlock.Read(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, int maxRowsLimit = 1000) -> AurorisNet.AppBlocks.Tabular.TabularBlock!
-static AurorisNet.AppBlocks.Tabular.TabularBlock.operator !=(AurorisNet.AppBlocks.Tabular.TabularBlock? left, AurorisNet.AppBlocks.Tabular.TabularBlock? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularBlock.operator ==(AurorisNet.AppBlocks.Tabular.TabularBlock? left, AurorisNet.AppBlocks.Tabular.TabularBlock? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularChange.operator !=(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularChange.operator ==(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularEndpoints.MapTabular(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
-static AurorisNet.AppBlocks.Tabular.TabularEndpoints.Route(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
-static AurorisNet.AppBlocks.Tabular.TabularExtensions.AddTabular(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
-static AurorisNet.AppBlocks.Tabular.TabularScope.Refused(int status, string! problem) -> AurorisNet.AppBlocks.Tabular.TabularScope!
-static AurorisNet.AppBlocks.Tabular.TabularScope.operator !=(AurorisNet.AppBlocks.Tabular.TabularScope? left, AurorisNet.AppBlocks.Tabular.TabularScope? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularScope.operator ==(AurorisNet.AppBlocks.Tabular.TabularScope? left, AurorisNet.AppBlocks.Tabular.TabularScope? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularSubmission.operator !=(AurorisNet.AppBlocks.Tabular.TabularSubmission? left, AurorisNet.AppBlocks.Tabular.TabularSubmission? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularSubmission.operator ==(AurorisNet.AppBlocks.Tabular.TabularSubmission? left, AurorisNet.AppBlocks.Tabular.TabularSubmission? right) -> bool
 AurorisNet.AppBlocks.Forms.AppFieldControl
 AurorisNet.AppBlocks.Forms.AppFieldControl.AppFieldControl() -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Binding.get -> string!
@@ -587,13 +477,14 @@ AurorisNet.AppBlocks.Forms.AppFieldControl.Kind.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Label.get -> string!
 AurorisNet.AppBlocks.Forms.AppFieldControl.Label.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.LabelFor.get -> string?
-AurorisNet.AppBlocks.Forms.AppFieldControl.LabelFor.set -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Locked.get -> bool
 AurorisNet.AppBlocks.Forms.AppFieldControl.Locked.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Multiple.get -> bool
 AurorisNet.AppBlocks.Forms.AppFieldControl.Multiple.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Placeholder.get -> string?
 AurorisNet.AppBlocks.Forms.AppFieldControl.Placeholder.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Presentation.get -> AurorisNet.AppBlocks.Blocks.AppFieldPresentation!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Presentation.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.ReadOnly.get -> bool
 AurorisNet.AppBlocks.Forms.AppFieldControl.ReadOnly.init -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Required.get -> bool

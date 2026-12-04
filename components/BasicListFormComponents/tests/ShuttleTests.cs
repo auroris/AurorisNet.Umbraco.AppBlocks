@@ -58,7 +58,7 @@ public sealed class ShuttleTests
         var resource = new ShuttleResource();
         await using var site = await BlockSite.BootAsync(configure: builder => builder.Services.AddSingleton<IFormResource>(resource));
         await site.PublishAsync();
-        Guid pageKey, formKey;
+        Guid pageKey, formKey, itemsKey;
         using (var scope = site.CreateScope())
         {
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
@@ -74,6 +74,7 @@ public sealed class ShuttleTests
             Assert.True(contents.Publish(list, ["*"]).Success);
             var blocks = BlockPages.Empty();
             var items = BlockPages.Add(blocks, BlockDefinitionKeys.ShuttleAlias, ("field", "items"), ("required", "1"), ("defaultValue", "b,a"));
+            itemsKey = Guid.Parse(items["contentKey"]!.GetValue<string>());
             var orders = BlockPages.Add(blocks, BlockDefinitionKeys.ShuttleAlias, ("field", "orders"), ("listOfValues", "shuttle.orders"));
             var form = BlockPages.FormBlock(blocks, resource.Alias, [items, orders], []);
             formKey = Guid.Parse(form["contentKey"]!.GetValue<string>());
@@ -92,6 +93,9 @@ public sealed class ShuttleTests
         await site.WaitForPublishedAsync(pageKey);
         using var client = await site.SignInMemberAsync(site.CreateMember("shuttle-reader", "shuttle@example.test", "Shuttle reader"));
         var html = await client.GetStringAsync("/shuttle/");
+        var id = $"field-{itemsKey:N}";
+        Assert.Contains($"<label id=\"{id}-label\" for=\"{id}-available\">", html);
+        Assert.Contains($"<select id=\"{id}-available\" data-shuttle-available", html);
         Assert.Contains("data-app-shuttle", html);
         Assert.Contains("data-default=\"b,a\"", html);
         Assert.Contains("data-kind=\"shuttle\"", html);

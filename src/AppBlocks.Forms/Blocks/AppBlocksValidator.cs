@@ -1,6 +1,5 @@
 using Umbraco.Cms.Core.Models.Blocks;
 using System.Text.Json;
-using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Services;
@@ -9,7 +8,6 @@ using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.DocumentOutput;
-using AurorisNet.AppBlocks.Tabular;
 
 namespace AurorisNet.AppBlocks.Blocks;
 
@@ -22,7 +20,7 @@ public sealed record BlockProblem(string Message, IReadOnlyList<BlockLocation> L
 /// </summary>
 public sealed class AppBlocksValidator(FormResourceRegistry resources, PublishedDataCatalog? definitions = null, IContentService? contents = null,
     IContentTypeService? contentTypes = null, IEnumerable<IAppBlockPlugin>? plugins = null,
-    DataSources.BindVariableProviders? providers = null, IOptions<TabularOptions>? tabular = null, IEnumerable<IBlockPublishGuard>? publishGuards = null)
+    DataSources.BindVariableProviders? providers = null, IEnumerable<IBlockPublishGuard>? publishGuards = null)
     : INotificationAsyncHandler<ContentPublishingNotification>
 {
     private static readonly string[] Aliases = ["appForm", "appFormInterface", .. PublishedFormBlocks.CoreAliases];
@@ -118,7 +116,6 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 if (!visited.Add(key)) throw new InvalidOperationException("Blocks cannot be repeated or cyclic.");
                 // A field block or an Email link block refuses its place outside a form itself.
                 if (Plugin(alias) is { } plugin) plugin.Validate(new ValidationBlock(this, block, null, errors, warnings, target));
-                else if (alias == BlockDefinitionKeys.TabularAlias) Tabular(block, null, errors);
                 else if (alias == "appActions") errors.Add("Fields and form actions must be placed inside a form.");
                 Locate(start, errors.Count, locations, target);
                 var child = 0;
@@ -219,8 +216,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             ValidateConditions(child, resource, errors, formBlock: depth == 0);
             if (depth > 0 && (alias == "appForm" || Plugin(alias)?.CanNestInForm == false)) errors.Add("Forms and reports cannot be nested inside a form.");
             if (alias == "appActions") actionBlocks.Add(target);
-            if (alias == BlockDefinitionKeys.TabularAlias) Tabular(child, resource, errors);
-            else if (Plugin(alias) is IAppFieldBlock fieldBlock) {
+            if (Plugin(alias) is IAppFieldBlock fieldBlock) {
                 var binding = Text(child, "field");
                 if (!fields.TryAdd(binding, (child, target))) {
                     if (!duplicates.TryGetValue(binding, out var copies)) duplicates[binding] = copies = [fields[binding].Location];
@@ -326,8 +322,6 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
     /// <summary>The words an owner rule uses: the block's name with its article, what it holds, and what an owner owns.</summary>
     private sealed record OwnerWords(string Name, string Article, string Things, string Owned);
 
-    private static readonly OwnerWords TabularOwner = new("Tabular form", "A", "rows", "rows");
-
     /// <summary>
     /// The owner rules of a block that follows a record, such as Attachments or a tabular form: inside a form it may
     /// leave the owner to the form's record; otherwise it names a registered resource and a key the request can supply.
@@ -352,44 +346,6 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             }
             else if (key.StartsWith(":PARAM.", StringComparison.OrdinalIgnoreCase) && key.Length == 7) errors.Add("Name the page parameter after :PARAM.");
         }
-    }
-
-    /// <summary>
-    /// A tabular form edits the rows of a published data source that belong to one record, so the data source must be
-    /// one the engine writes, the link field one it can set on every new row, and every column a field of it. A new
-    /// row must be completable from the columns, the link and the defaults, unless the block never adds rows. Without
-    /// a catalogue, as in a test without content, a data source the registry does not know is not judged.
-    /// </summary>
-    private void Tabular(BlockItemData block, IFormResource? form, List<string> errors)
-    {
-        Owner(block, form, TabularOwner, TabularBlock.OwnerResourceAlias, TabularBlock.OwnerKeyAlias, errors);
-        var maxRows = tabular?.Value.MaxRows ?? TabularBlock.MaxRowsLimit;
-        if (Text(block, TabularBlock.MaxRowsAlias) is { Length: > 0 } rows
-            && (!int.TryParse(rows, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var limit) || limit < 1 || limit > maxRows))
-            errors.Add($"The tabular form's row limit must be a whole number from 1 to {maxRows}.");
-        var settings = TabularBlock.Read(alias => Text(block, alias), maxRows);
-        if (settings.DataSource.Length == 0) { errors.Add("Select a published data source for the tabular form."); return; }
-        var resource = resources.Find(settings.DataSource);
-        if (resource is null && definitions is null) return;
-        if (resource is null) { errors.Add($"'{settings.DataSource}' is not a published data source, so the tabular form cannot edit its rows."); return; }
-        if (resource is not SqlDataSource source) { errors.Add("Select a published data source for the tabular form. Rows provided by a form class cannot be edited as a table."); return; }
-        // Its fields come from its database; without them every name would look wrong.
-        if (source.Problem is { } problem) { errors.Add($"The data source {source.Alias} is not available: {problem}"); return; }
-        var fields = source.Fields;
-        FormField? Field(string name) => fields.FirstOrDefault(f => f.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
-        var link = settings.LinkField.Length == 0 ? null : Field(settings.LinkField);
-        if (settings.LinkField.Length == 0) errors.Add($"Name the tabular form's link field: the field of {source.Alias} that holds the record's key.");
-        else if (link is null) errors.Add($"'{settings.LinkField}' is not a field of {source.Alias}, so it cannot link rows to their record.");
-        else if (link.ReadOnly) errors.Add("The link field must be a field the data source writes; keys the database assigns and read-only fields cannot link rows to their record.");
-        foreach (var name in settings.Fields)
-        {
-            if (Field(name) is null) errors.Add($"'{name}' is not a field of {source.Alias}, so the tabular form cannot show it.");
-            else if (name.Equals(settings.LinkField, StringComparison.OrdinalIgnoreCase)) errors.Add("The link field cannot be a column of the tabular form; the server sets it on every row.");
-        }
-        if (settings.ReadOnly || settings.HideAdd) return;
-        var shown = settings.Columns(fields).Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var field in fields.Where(f => f.Required && !f.ReadOnly && !f.HasServerDefault && !shown.Contains(f.Key) && f != link))
-            errors.Add($"Required field '{field.Key}' of {source.Alias} must be a column of the tabular form, or have a default.");
     }
 
     private static void ValidateLinkPage(BlockItemData block, string? template, List<string> errors)

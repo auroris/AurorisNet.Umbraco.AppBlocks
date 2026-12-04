@@ -22,7 +22,7 @@ assert.ok(Object.values(assets.libraries).every(library => library.type === 'pac
 const companions = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.InteractiveReports/'));
 const pluginNames = ['AccountPickers', 'AntiSpam', 'AntiSpamFormComponent', 'Attachments', 'AttachmentsFormComponent', 'Code', 'Documents', 'GroupPickerDataTypeComponent', 'InteractiveReports', 'InteractiveReportsFormComponent', 'PeoplePickerFormComponent', 'ScheduleFormComponent'];
 // The core package installs its default packs in every stage, and each reports its own definitions.
-const defaultPacks = ['BasicDataTypeComponents', 'ConditionsDataTypeComponents', 'ContentFormComponents', 'LayoutFormComponents', 'BasicFormComponents', 'BasicListFormComponents'];
+const defaultPacks = ['BasicDataTypeComponents', 'ConditionsDataTypeComponents', 'ContentFormComponents', 'LayoutFormComponents', 'BasicFormComponents', 'BasicListFormComponents', 'TabularFormComponent'];
 assert.ok(defaultPacks.every(name => libraries.some(id => id.startsWith('AurorisNet.Umbraco.AppBlocks.' + name + '/'))), 'The core package brings its default packs');
 const installedPlugins = pluginNames.filter(name => libraries.some(id => id.startsWith('AurorisNet.Umbraco.AppBlocks.' + name + '/')));
 const documents = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.Documents/'));

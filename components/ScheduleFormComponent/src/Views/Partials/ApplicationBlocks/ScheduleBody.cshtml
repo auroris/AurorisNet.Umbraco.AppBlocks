@@ -1,0 +1,198 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Schedules
+@model ScheduleViewModel
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@{
+    Assets.AddStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/schedule.css"));
+    var settings = Model.Settings;
+    var limits = Model.Limits;
+    var window = Model.Window;
+    var culture = Model.Culture;
+    var days = Model.Days;
+    var id = Model.Id;
+    var popovers = 0;
+    void Bar(ScheduleRow row, ScheduleBar bar)
+    {
+        var classes = Model.BarClass(bar) + (row.Vertical ? " app-schedule-bar--vertical" : "");
+        var style = Model.BarStyle(bar);
+        if (bar.Description is not null)
+        {
+            var popover = $"{id}-popover-{++popovers}";
+            <button type="button" class="@classes" style="@style" popovertarget="@popover" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></button>
+            <div id="@popover" popover class="app-schedule-popover" aria-labelledby="@popover-title">
+                <p class="app-schedule-popover__title" id="@popover-title">@bar.Label</p>
+                <p class="app-schedule-popover__when">@row.Label, @Model.When(bar)@(bar.Kind is null ? "" : ", " + bar.Kind)</p>
+                <p class="app-schedule-popover__text">@bar.Description</p>
+                @if (bar.Link is not null) { <p class="app-schedule-popover__link"><a href="@bar.Link">@Text["scheduleOpenLink", "Open link"]</a></p> }
+                <button type="button" class="app-schedule-popover__close" popovertarget="@popover" popovertargetaction="hide" aria-label="@Text["scheduleClose", "Close"]">&times;</button>
+            </div>
+        }
+        else if (bar.Link is not null)
+        {
+            <a class="@classes" href="@bar.Link" style="@style" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></a>
+        }
+        else
+        {
+            <span class="@classes" tabindex="0" style="@style" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></span>
+        }
+    }
+
+    void RowLabel(ScheduleRow row)
+    {
+        if (row.Description is not null)
+        {
+            var popover = $"{id}-popover-{++popovers}";
+            <th scope="row" class="app-schedule-row-label" style="@Model.RowStyle(row)">
+                <button type="button" class="app-schedule-label app-schedule-label--button" popovertarget="@popover">@row.Label</button>
+                <div id="@popover" popover class="app-schedule-popover" aria-labelledby="@popover-title">
+                    <p class="app-schedule-popover__title" id="@popover-title">@row.Label</p>
+                    <p class="app-schedule-popover__text">@row.Description</p>
+                    <button type="button" class="app-schedule-popover__close" popovertarget="@popover" popovertargetaction="hide" aria-label="@Text["scheduleClose", "Close"]">&times;</button>
+                </div>
+            </th>
+        }
+        else
+        {
+            <th scope="row" class="app-schedule-row-label" style="@Model.RowStyle(row)"><span class="app-schedule-label">@row.Label</span></th>
+        }
+    }
+
+    void Row(ScheduleLayout layout, ScheduleRow row)
+    {
+        var starts = row.Bars.ToLookup(bar => bar.Start);
+        <tr class="app-schedule-row@(row.Vertical ? " app-schedule-row--vertical" : "")" style="--ah-lanes: @row.Lanes" data-row-key="@row.Key">
+            @{ RowLabel(row); }
+            @foreach (var column in layout.Columns)
+            {
+                <td class="app-schedule-cell@(Model.ColumnClass(column))" style="@Model.ColumnStyle(column)">
+                    @foreach (var bar in starts[column.Index]) { Bar(row, bar); }
+                </td>
+            }
+        </tr>
+    }
+}
+@if (Model.SignIn)
+{
+    <p class="app-block-signin" role="status">@Text["scheduleSignIn", "Sign in to see the schedule."]</p>
+}
+else
+{
+    var layout = Model.Layout;
+    <section class="app-schedule ah-schedule" id="@id" data-app-schedule data-scale="@(days ? "days" : "hours")" aria-labelledby="@(settings.Heading is null ? null : id + "-title")">
+        @if (settings.Heading is not null) { @Model.Heading }
+        @if (settings.Help is not null) { <p class="ah-schedule__help">@settings.Help</p> }
+        <div class="app-schedule-toolbar ah-schedule__toolbar">
+            <p class="app-schedule-window">@Model.Range(window)</p>
+            <div class="app-schedule-controls">
+                <details class="app-schedule-jump">
+                    <summary>@Text["scheduleJumpTo", "Jump to"]</summary>
+                    <div class="app-schedule-jump__panel">
+                        <div class="app-schedule-jump__list">
+                            <p class="app-schedule-jump__heading" id="@id-months">@Text["scheduleMonths", "Months"]</p>
+                            <ul aria-labelledby="@id-months">
+                                @foreach (var month in window.Months(12, limits))
+                                {
+                                    <li><a href="@Model.Address(month)" aria-current="@(month.SameDates(window) ? "true" : null)">@month.From.ToString("MMMM yyyy", culture)</a></li>
+                                }
+                            </ul>
+                        </div>
+                        @if (days)
+                        {
+                            @* A quarter of hour columns would be cut to a month, so hours offer months only. *@
+                            <div class="app-schedule-jump__list">
+                                <p class="app-schedule-jump__heading" id="@id-quarters">@Text["scheduleQuarters", "Quarters"]</p>
+                                <ul aria-labelledby="@id-quarters">
+                                    @foreach (var quarter in window.Quarters(6, limits))
+                                    {
+                                        <li><a href="@Model.Address(quarter)" aria-current="@(quarter.SameDates(window) ? "true" : null)">@Model.Format("scheduleQuarter", "Q{0} {1}", quarter.Quarter, quarter.From.Year)</a></li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                </details>
+                <nav class="app-schedule-nav" aria-label="@Text["scheduleNavigation", "Schedule window"]">
+                    @* At either end of the calendar there is no window further on, so its link is left out. *@
+                    @if (window.Shift(-1) is { } earlier) { <a href="@Model.Address(earlier)" rel="prev">@Text["scheduleEarlier", "Earlier"]</a> }
+                    <a href="@Model.Address(null)">@Text["scheduleToday", "Today"]</a>
+                    @if (window.Shift(1) is { } later) { <a href="@Model.Address(later)" rel="next">@Text["scheduleLater", "Later"]</a> }
+                </nav>
+            </div>
+        </div>
+        @if (layout is null)
+        {
+            <p class="app-schedule-problem" role="alert">@Model.Problem</p>
+        }
+        else if (layout.IsEmpty)
+        {
+            <p class="app-schedule-empty">@(layout.HiddenRowCount > 0 ? Model.Format("scheduleNoRowsWithBars", "No rows have bars between {0} and {1}.", Model.Date(window.From), Model.Date(window.To)) : Text["scheduleNoRows", "The schedule has no rows to show."])</p>
+        }
+        else
+        {
+            <div class="app-schedule-scroll ah-schedule__scroll">
+                <table class="app-schedule-table app-schedule-table--@(days ? "days" : "hours")" data-today-column="@layout.TodayColumn">
+                    <caption class="app-schedule-caption">@(settings.Heading ?? Text["scheduleCaption", "Schedule"]), @Model.Range(window)</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" rowspan="2" class="app-schedule-corner"><span class="app-schedule-label"></span></th>
+                            @foreach (var period in layout.HeaderGroups)
+                            {
+                                <th scope="colgroup" colspan="@period.Span" class="app-schedule-period">@(days ? period.Start.ToString("MMMM yyyy", culture) : period.Start.ToString("ddd d MMMM yyyy", culture))</th>
+                            }
+                        </tr>
+                        <tr>
+                            @foreach (var column in layout.Columns)
+                            {
+                                <th scope="col" class="app-schedule-col@(Model.ColumnClass(column))" style="@Model.ColumnStyle(column)" aria-current="@(column.IsToday ? "date" : null)">
+                                    @if (days)
+                                    {
+                                        <span class="app-schedule-day">@column.Start.Day</span><span class="app-schedule-weekday">@Model.Weekday(column.Start)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="app-schedule-day">@column.Start.ToString("HH", culture)</span>
+                                    }
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    @if (layout.Markers.Count > 0)
+                    {
+                        <tbody class="app-schedule-group app-schedule-markers">
+                            @foreach (var row in layout.Markers) { Row(layout, row); }
+                        </tbody>
+                    }
+                    @foreach (var group in layout.Groups)
+                    {
+                        <tbody class="app-schedule-group">
+                            @if (group.Title is not null)
+                            {
+                                <tr class="app-schedule-group-title"><th scope="rowgroup" colspan="@(layout.Columns.Count + 1)"><span class="app-schedule-label">@group.Title</span></th></tr>
+                            }
+                            @foreach (var row in group.Rows) { Row(layout, row); }
+                        </tbody>
+                    }
+                </table>
+            </div>
+            @if (layout.BarCount == 0)
+            {
+                <p class="app-schedule-empty">@Model.Format("scheduleNoBars", "No bars between {0} and {1}.", Model.Date(window.From), Model.Date(window.To))</p>
+            }
+            @if (layout.HiddenRowCount > 0)
+            {
+                <p class="app-schedule-empty">@(layout.HiddenRowCount == 1 ? Text["scheduleOneRowHidden", "One row without bars in this window is not shown."] : Model.Format("scheduleRowsHidden", "{0} rows without bars in this window are not shown.", layout.HiddenRowCount))</p>
+            }
+            @if (layout.Legend.Count > 0)
+            {
+                <ul class="app-schedule-legend ah-schedule__legend" aria-label="@Text["scheduleLegend", "Legend"]">
+                    @foreach (var entry in layout.Legend)
+                    {
+                        <li><span class="app-schedule-swatch@(Model.KindClass(entry.Index))" aria-hidden="true"></span>@entry.Kind</li>
+                    }
+                </ul>
+            }
+        }
+    </section>
+}
+<script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/ApplicationBlocks/schedule.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>

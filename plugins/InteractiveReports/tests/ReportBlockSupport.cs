@@ -28,7 +28,7 @@ internal static class ReportBlockSupport
     {
         services.TryAddSingleton<IApplicationConnectionFactory, ReportConnections>();
         services.TryAddSingleton<DataSourceRuntime>();
-        services.TryAddScoped<IAppBlockPlugin>(sp =>
+        services.AddScoped<IAppBlockPlugin>(sp =>
         {
             var compiler = sp.GetRequiredService<ReportDefinitionCompiler>();
             var configuration = sp.GetRequiredService<IConfiguration>();

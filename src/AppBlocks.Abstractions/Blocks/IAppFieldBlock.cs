@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AurorisNet.AppBlocks.Forms;
+using Microsoft.AspNetCore.Http;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Extensions;
@@ -14,6 +15,9 @@ namespace AurorisNet.AppBlocks.Blocks;
 /// </summary>
 public interface IAppFieldBlock : IAppBlockPlugin
 {
+    /// <summary>Prepares the visible control before the form writes its label. A simple control uses the supplied id.</summary>
+    AppFieldPresentation PrepareControl(string id, IPublishedElement block, string? culture, PathString pathBase) => new(id);
+
     /// <summary>Whether the block can bind <paramref name="field"/> with these settings, such as a number box a number field.</summary>
     bool Accepts(FormField field, AppBlockSettings settings);
 
@@ -40,6 +44,13 @@ public interface IAppFieldBlock : IAppBlockPlugin
 
     /// <summary>The kind of value the block edits when no resource describes its field, as the form inventory lists it.</summary>
     string ValueKind => "text";
+}
+
+/// <summary>The label target agreed by the form and its control. A field pack can also carry control-specific view data here.</summary>
+public class AppFieldPresentation(string? labelFor)
+{
+    /// <summary>The id of the labelable element, or null when the control supplies its own accessible name.</summary>
+    public string? LabelFor { get; } = labelFor;
 }
 
 /// <summary>

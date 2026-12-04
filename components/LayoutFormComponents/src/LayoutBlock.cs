@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 
 namespace AurorisNet.AppBlocks.LayoutFormComponents;
@@ -23,6 +22,5 @@ internal sealed class LayoutBlock(string alias, string view) : IAppBlockPlugin
     public string ViewPath => view;
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
-    public void Validate(JsonElement block, List<string> errors) { }
     public void Validate(AppBlockValidation block) { }
 }

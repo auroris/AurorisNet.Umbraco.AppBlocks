@@ -4,6 +4,12 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <ProjectReference Include="../../src/AppBlocks.Forms/AppBlocks.Forms.csproj" />
     <ProjectReference Include="../AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />
+    <Compile Include="../AppBlocks.TestSupport/ShippedBlocks.cs" Link="ShippedBlocks.cs" />
+    <ProjectReference Include="../../components/BasicFormComponents/src/AppBlocks.BasicFormComponents.csproj" />
+    <ProjectReference Include="../../components/BasicListFormComponents/src/AppBlocks.BasicListFormComponents.csproj" />
+    <ProjectReference Include="../../components/ContentFormComponents/src/AppBlocks.ContentFormComponents.csproj" />
+    <ProjectReference Include="../../components/LayoutFormComponents/src/AppBlocks.LayoutFormComponents.csproj" />
+    <ProjectReference Include="../../components/TabularFormComponent/src/AppBlocks.TabularFormComponent.csproj" />
     <Using Include="AurorisNet.AppBlocks.Testing" />
   </ItemGroup>
 </Project>

@@ -47,6 +47,7 @@ The core package installs its default packs, each a component of its own:
 | Default pack | Blocks and data types |
 |---|---|
 | `AppBlocks.BasicFormComponents` | Text box, Text area, Number, Date, Time, Date and time, Checkbox, Color picker, Display value and Email link. |
+| `AppBlocks.TabularFormComponent` | Tabular form blocks and their detail-row endpoints. |
 | `AppBlocks.BasicListFormComponents` | Select, Searchable select and Shuttle, with the list-of-values picker. |
 | `AppBlocks.ContentFormComponents` | Rich text, HTML, CSS and JavaScript. |
 | `AppBlocks.LayoutFormComponents` | Column layouts, regions and the fieldset. |

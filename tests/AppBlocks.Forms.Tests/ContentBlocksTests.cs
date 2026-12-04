@@ -114,7 +114,11 @@ public sealed class ContentBlocksTests
             </style>
 
             """.ReplaceLineEndings("\n"), head.ReplaceLineEndings("\n"));
+        assets.AddModule("/subpath/reports.js");
+        assets.AddModule("/subpath/reports.js");
         var body = Html(assets.Body("n0nce"));
+        Assert.Equal(1, body.Split("src=\"/subpath/reports.js\"").Length - 1);
+        Assert.Contains("<script nonce=\"n0nce\" src=\"/subpath/reports.js\" type=\"module\"></script>", body);
         Assert.Equal(2, body.Split("<script nonce=\"n0nce\">").Length - 1);
         Assert.Contains("'<script><\\/script>'", body);
         Assert.DoesNotContain("nonce", Html(assets.Head(null)) + Html(assets.Body(null)));

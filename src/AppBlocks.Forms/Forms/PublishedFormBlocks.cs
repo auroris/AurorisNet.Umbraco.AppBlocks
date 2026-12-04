@@ -11,8 +11,7 @@ namespace AurorisNet.AppBlocks.Forms;
 internal sealed class PublishedFormBlocks(IContentTypeService? contentTypes)
 {
     // The form's own blocks that no pack registers. Content, layout and field blocks answer RequiresGridAllowance false instead.
-    internal static readonly FrozenSet<string> CoreAliases = new[] { "appActions",
-        BlockDefinitionKeys.TabularAlias }.ToFrozenSet(StringComparer.Ordinal);
+    internal static readonly FrozenSet<string> CoreAliases = new[] { "appActions" }.ToFrozenSet(StringComparer.Ordinal);
     // Reinstall preserves a site's renamed element when another type has claimed its original alias.
     private static readonly FrozenSet<Guid> CoreKeys = CoreAliases.Select(BlockDefinitionKeys.Key).ToFrozenSet();
     private readonly ConcurrentDictionary<string, BlockValue> grids = new(StringComparer.Ordinal);

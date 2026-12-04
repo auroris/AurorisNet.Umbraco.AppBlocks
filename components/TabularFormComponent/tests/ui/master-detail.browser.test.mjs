@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import { runtimeAsset } from './runtime-assets.mjs';
+import { runtimeAsset } from '../../../../tests/ui/runtime-assets.mjs';
 import { test, before, after } from 'node:test';
-import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // A Tabular form block inside a form: its pending rows go with the form's own save, in one request, and it shows no save
 // control of its own; on its own, or inside a form the caller cannot save, it saves itself as before.
-const root = fileURLToPath(new URL('../../', import.meta.url));
 import { chromium } from "@playwright/test";
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
@@ -26,7 +22,7 @@ const tabular = owner => `<section class="app-tabular" data-app-tabular data-api
     data-read-only="false" data-max-rows="10" data-empty-message="No lines yet."><h3>Lines</h3>
     <div class="app-tabular-message" role="status" aria-live="polite"></div><div class="app-tabular-errors" role="alert" tabindex="-1" hidden></div>
     <table class="app-tabular-table"><thead><tr><th scope="col" data-column="item">Item *</th><th scope="col" class="app-tabular-actions-head">Actions</th></tr></thead><tbody aria-busy="true"></tbody></table>
-    <div class="app-tabular-toolbar" hidden><button type="button" form="" data-tabular-add>Add line</button><button type="button" form="" data-tabular-save>Save lines</button></div></section>`;
+    <div class="app-tabular-toolbar" hidden><button type="button" form="" data-tabular-add>Add line</button><button type="button" form="" data-tabular-save>Save lines</button></div></section><script type="module" src="/App_Plugins/ApplicationBlocks/tabular.js"></script>`;
 
 /** A page with an order form and its lines, or the lines alone; the server is these routes, and every request is recorded. */
 async function mount({ record = { key: null, checksum: null, values: { customer: '' }, capabilities: { create: true } }, inForm = true, answer } = {}) {

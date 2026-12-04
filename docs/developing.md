@@ -49,7 +49,7 @@ Umbraco test sites write an Information-level log under `umbraco/Logs/test-site.
 
 A test that starts no site lives in `tests/AppBlocks.<Layer>.Tests`, in the project of the lowest layer that references every layer the test uses. Each of these projects references its own layer, so the compiler rejects a test that uses a higher one. A layer test project at or above Databases also references `tests/AppBlocks.TestFixtures`, which supplies connections, temporary folders, LocalDB checks and block grid values. A test that starts a site, or that needs the views, definitions or registrations of `src/AppBlocks`, lives in `tests/AppBlocks.Tests`, the site suite, a plugin's tests or a component's tests, which reference `tests/AppBlocks.TestSupport`.
 
-A test goes with the code it tests. A test of one component's blocks, endpoints or browser code lives in `components/<Name>/tests`, and its browser tests in `components/<Name>/tests/ui`; a test of a plugin's store or services lives in `plugins/<Name>/tests`. A test that crosses several blocks, such as a form with fields, conditions and rules, stays in `tests/`. A validator or form built without a site gets the default packs' blocks from `ShippedBlocks` in `tests/AppBlocks.TestFixtures`: pass `plugins: ShippedBlocks.All` to `AppBlocksValidator`, or call `AddShippedBlocks()` on its services. The field blocks there are the field packs' own, so a form's fields are checked as a site checks them.
+A test goes with the code it tests. A test of one component's blocks, endpoints or browser code lives in `components/<Name>/tests`, and its browser tests in `components/<Name>/tests/ui`; a test of a plugin's store or services lives in `plugins/<Name>/tests`. A test that crosses several blocks, such as a form with fields, conditions and rules, stays in `tests/`. A validator or form built without a site gets the default packs' blocks from `ShippedBlocks` in `tests/AppBlocks.TestSupport`: pass `plugins: ShippedBlocks.All` to `AppBlocksValidator`, or call `AddShippedBlocks()` on its services. It uses the production pack registrations. The Forms suite links that fixture explicitly so the database and SQL suites compile against their own layers.
 
 ## Dependencies from sibling checkouts
 
@@ -169,7 +169,7 @@ A block becomes known to the engine by registering an `IAppBlockPlugin`: its ali
 - C# is grouped by feature, controllers included. `Management` holds the settings controller that spans features. Form inventory and sample generation are in `Forms/Authoring`, and backing-class generation is in `Code/Generation`.
 - `FormEndpoints` handles HTTP admission, antiforgery and serialization. `FormSubmissionService` validates and saves a record and its detail rows, and uses `TabularOperations` for row validation. `FormRequestValues` parses the bounded request values.
 - Companions call public operations of the core. `DataSourceReadQuery` supplies read SQL and its bindings, and callers authorize through `DataSourceQueries.AuthorizeAsync`. The companions have no friend-assembly access to core internals.
-- `runtime.js` mounts the browser features. Forms and tabular rows are core modules. A component's page script registers its block through `registerBlock` or `registerFormPart` in `form-coordination.js`, and its view writes the script's tag; `forms.js` imports no component module. A field control is a form part that names the field it shows (the `FieldControl` type in `contracts.js`). Keep the runtime's entry URL and the form events when changing these modules.
+- `runtime.js` mounts the browser features. Forms register the core runtime. Tabular rows register from the tabular component. A component's page script registers its block through `registerBlock` or `registerFormPart` in `form-coordination.js`, and its view writes the script's tag; `forms.js` imports no component module. A field control is a form part that names the field it shows (the `FieldControl` type in `contracts.js`). Keep the runtime's entry URL and the form events when changing these modules.
 - Core addresses blocks through `AppBlockContent`. The reports companion resolves its report blocks through `ReportBlocks`.
 
 ### Where code lives
@@ -179,14 +179,14 @@ A block becomes known to the engine by registering an `IAppBlockPlugin`: its ali
 | `src/AppBlocks.Abstractions` | Abstractions | Shared block, field block, form resource, document and localisation contracts |
 | `src/AppBlocks.Databases`, `src/AppBlocks.Identity`, `src/AppBlocks.Definitions` | Infrastructure | Connection registration, Umbraco accounts and installation services |
 | `src/AppBlocks.Sql`, `src/AppBlocks.DataSources`, `src/AppBlocks.DataSources.Published` | Data access | SQL planning, execution and published data source discovery |
-| `src/AppBlocks.Blocks`, `src/AppBlocks.Forms`, `src/AppBlocks.Api` | Page features | Block conditions, form binding, the field frame's model and tabular editing, HTTP endpoints |
+| `src/AppBlocks.Blocks`, `src/AppBlocks.Forms`, `src/AppBlocks.Api` | Page features | Block conditions, form binding, the field frame's model and transactional detail saving, HTTP endpoints |
 | `src/AppBlocks` | AppBlocks | Composition, shared views including the field frame in `Block.cshtml`, the form runtime and settings schema |
 | `plugins/<Name>/src` and `plugins/<Name>/tests` | Plugin and tests | A provider: composer, service implementation, its own settings screens and their tests |
 | `components/<Name>/src` and `components/<Name>/tests` | Component and tests | A face: block definitions, block classes, views, page scripts, styles, previews, and their rendering and browser tests |
-| `components/BasicFormComponents`, `BasicListFormComponents`, `ContentFormComponents`, `LayoutFormComponents`, `BasicDataTypeComponents`, `ConditionsDataTypeComponents` | Default packs | The core's own blocks and data types, which `AurorisNet.Umbraco.AppBlocks` installs |
+| `components/BasicFormComponents`, `BasicListFormComponents`, `TabularFormComponent`, `ContentFormComponents`, `LayoutFormComponents`, `BasicDataTypeComponents`, `ConditionsDataTypeComponents` | Default packs | The core's own blocks and data types, which `AurorisNet.Umbraco.AppBlocks` installs |
 | `Migrations/Runtime/` | Databases, Definitions and Published | Release SQL, definition installers and owned-node factories |
 | `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, SQL and installation ledgers |
-| `tests/AppBlocks.TestFixtures` | Test fixtures | Connections, temporary folders, LocalDB checks, block grid values and the default packs' blocks (`ShippedBlocks`) for tests that start no site |
+| `tests/AppBlocks.TestFixtures` | Test fixtures | Connections, temporary folders, LocalDB checks, block grid values for tests that start no site |
 | `tests/AppBlocks.TestSupport` | Test fixtures | `BlockSite`, the shared Umbraco test site |
 | `tests/AppBlocks.Site.Tests` and `tests/AppBlocks.Release.Tests` | Integration checks | Composed-site behavior and migration history |
 | `docs/business-rules.md` | AppBlocks | Embedded guide for the backoffice Business rules tab. `AntiSpamTests` also reads its examples. |
@@ -224,7 +224,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 1. Map the route beside the feature's other endpoints. For a form write, follow `FormEndpoints` for admission, antiforgery, definition version and master/detail checks. Send the operation through `FormSubmissionService` for validation, processors and persistence.
 2. Add the corresponding method to the feature client in `src/AppBlocks.Testing/`. Reuse its URL and request helpers so the path base, API root, cookies and tokens follow the same protocol. Document the method in the Testing README.
-3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. For forms, tabular and attachments endpoints only, add the new client call to `ClientEndpointCoverage` and run `AttachmentsHttpTests` to compare client verbs and paths with the mapped endpoints.
+3. Exercise success and refusal through that client in the feature's HTTP tests. `FormEndpointHttpTests` shows checks on the HTTP contract. For form and tabular endpoints, add the new client call to `ClientEndpointCoverage` in `components/TabularFormComponent/tests`. `TabularHttpTests` compares the client verbs and paths with the mapped endpoints.
 4. If the browser calls the endpoint, update the corresponding module, under `ApplicationBlocks/` or in the component that owns the block, and its browser fixture under `tests/ui/` or `components/<Name>/tests/ui/`. Check the rendered action and its backoffice preview. For new action labels, follow the definition and localisation steps above.
 
 ## Who owns the definitions
@@ -300,7 +300,10 @@ Forms uses the Blocks layer’s tree traversal, condition classification and rea
 | Sql | `ReadAccess`, `ValidateAccess`, `Unquote`, Oracle’s `WithReturning` | Definition validation and data-source execution |
 | DataSources and Published | `Plan`, `PlanEntry`, `Inspect`, `Now`, `ChoiceValue`, `PlanOf`, `SourceVersion`, `FirstFormFailure` | Published-source preview, list lookups, API reads and form diagnostics |
 | Blocks | `Children`, `PathTo`, `ConditionAlias`, `ConstantResult`, `VariesByRequest`, `ReadOnlyOnPathAsync`, `IsComparison`, `Compare`, `BlockTypeAliasesManifest` | Form visibility, validation, page rendering and backoffice composition |
-| Forms and Api | `ReadOnlyFields`, `AddApplicationForms`, `AddTabular`, `MapApplicationForms`, `MapTabular`, `AddApiEndpoints`, `MapApiEndpoints` | Core Razor views and startup |
+| Forms, TabularFormComponent and Api | `ReadOnlyFields`, `AddApplicationForms`, `AddTabular`, `MapApplicationForms`, `MapTabular`, `AddApiEndpoints`, `MapApiEndpoints` | Core Razor views and startup |
+| Forms | `IFormDetailHandler`, `FormDetail` | `FormSubmissionService` prepares and commits the detail batches. `TabularDetailHandler` supplies their row checks, audit and response. |
+| Forms and Blocks | `AppBlockView.CultureQuery`, `AppBlockView.Heading`, `AppPageAssets.AddModule` | Block presenters build culture-aware URLs and headings. Interactive Report registers its browser module. |
+| InteractiveReports | `IReportBlockSource`, `ReadSourceReport`, `DataSourceReportParameters.From` | The report store, row-access service and administration controller find page reports through `PublishedReportBlocks`. The component and preview controller share source compilation. |
 | Abstractions and Forms | `IAppBlockPlugin`, `IAppFieldBlock`, `AppBlockSettings`, `AppFieldControl`, `AppBlockValidation`, `AppFormValidation` | Components' block classes and views |
 
 Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note under `Unreleased` in [the changelog](../CHANGELOG.md).

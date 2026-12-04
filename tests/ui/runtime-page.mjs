@@ -16,7 +16,7 @@ const form = (inner, { anonymous = false } = {}) => `<form class="app-form" data
 const tabular = `<section class="app-tabular" data-app-tabular data-api="/api/tabular/page/rows" data-block="rows" data-owner="page" data-key-parameter="id"
     data-read-only="false" data-max-rows="10"><div class="app-tabular-message" role="status"></div><div class="app-tabular-errors" role="alert" tabindex="-1" hidden></div>
     <table class="app-tabular-table"><thead><tr><th scope="col" class="app-tabular-actions-head">Actions</th></tr></thead><tbody></tbody></table>
-    <div class="app-tabular-toolbar" hidden><button type="button" form="" data-tabular-add>Add row</button><button type="button" form="" data-tabular-save>Save rows</button></div></section>`;
+    <div class="app-tabular-toolbar" hidden><button type="button" form="" data-tabular-add>Add row</button><button type="button" form="" data-tabular-save>Save rows</button></div></section><script type="module" src="/App_Plugins/ApplicationBlocks/tabular.js"></script>`;
 
 /** A page with the given body and head under the path base, whose API is the answer function; every API request is recorded. */
 async function mount(body, answer, { head = '', lang = 'en', base = '', timezoneId } = {}) {

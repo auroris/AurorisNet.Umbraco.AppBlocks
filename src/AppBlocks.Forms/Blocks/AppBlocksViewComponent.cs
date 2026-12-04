@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Antiforgery;
 using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Core.Models.Blocks;
@@ -17,6 +18,21 @@ public sealed record AppBlocksPage(IPublishedContent Page, string? MemberId, App
 public sealed record AppBlockView(IPublishedContent Page, BlockGridItem Block, FormDefinition? Form = null, string? MemberId = null, int HeadingLevel = 2,
     AppBindVariables? Variables = null)
 {
+    public string CultureQuery(IVariationContextAccessor variation)
+    {
+        var culture = variation.VariationContext?.Culture;
+        return culture is not null && Page.Cultures.ContainsKey(culture) ? "?" + AppBlockContent.CultureParameter + "=" + Uri.EscapeDataString(culture) : "";
+    }
+
+    public TagBuilder Heading(string cssClass, string id, string? text)
+    {
+        var heading = new TagBuilder("h" + Math.Clamp(HeadingLevel, 2, 6));
+        heading.AddCssClass(cssClass);
+        heading.Attributes["id"] = id + "-title";
+        heading.InnerHtml.Append(text ?? "");
+        return heading;
+    }
+
     /// <summary>The page's access admitted this request: someone signed in, or an anonymous visitor to an open page.</summary>
     public bool Admitted => MemberId is not null || Variables is not null;
 

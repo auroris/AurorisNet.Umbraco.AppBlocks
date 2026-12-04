@@ -16,14 +16,15 @@ Each block now ships in a *component* package with everything that reads it: its
 | Interactive Report | `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` (installs `AppBlocks.InteractiveReports` and `AppBlocks.GroupPickerDataTypeComponent`) |
 | C# editor, Documents | `AurorisNet.Umbraco.AppBlocks.Code`, `AurorisNet.Umbraco.AppBlocks.Documents`, as before |
 
-The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package's definitions are in its own `Migrations/<snapshot>/AppBlocks.<Name>/` folder, with the lines of its moved definitions copied to its ledger.
+The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.TabularFormComponent` (tabular rows), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package's definitions are in its own `Migrations/<snapshot>/AppBlocks.<Name>/` folder, with the lines of its moved definitions copied to its ledger.
 
 **Types that moved to another assembly, namespace unchanged.** Recompile code that uses them; `using` lines stay.
 
 - To `AppBlocks.PeoplePickerFormComponent`: `AccountPickerBlock`, `AccountPickerSettings`, `AccountPickerDefinition`, `AccountPickerForm`, `AccountPickerLookup`, `UmbracoAccountPickerBlock`, `UmbracoAccountPickerSettings`.
 - To `AppBlocks.AttachmentsFormComponent`: `AttachmentAccess`, `AttachmentAdoption`, `AttachmentBlock`, `AttachmentEndpoints`, `AttachmentLimits`, `AttachmentRename`, `AttachmentScope`.
 - To `AppBlocks.AntiSpamFormComponent`: `AntiSpamBlock`, `AntiSpamGate`, `AntiSpamResult`.
-- To `AppBlocks.InteractiveReportsFormComponent`: `InteractiveReportBlock`.
+- To `AppBlocks.InteractiveReportsFormComponent`: `InteractiveReportBlock`, `ReportBlocks`, `ReportLinkRule` and `ReportLinkVisibility`. The report engine resolves page-owned definitions through `IReportBlockSource`.
+- To `AppBlocks.TabularFormComponent`: `TabularBlock`, `TabularOptions`, `TabularAccess`, `TabularExtensions`, `TabularEndpoints`, `TabularScope` and `TabularSubmission`. `TabularChange` remains available to callers of `FormDetailSubmission` in Forms. Sites using `AddTabular` and `MapTabular` can keep those calls.
 - To `AppBlocks.ScheduleFormComponent`: every public type of the former `AppBlocks.Schedules`, in `AurorisNet.AppBlocks.Schedules`.
 
 **Public members added, changed or removed.**
@@ -32,7 +33,7 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 - Added `AntiSpamServices`. The constructors of `AntiSpamSettingsController` and `AntiSpamCatalogue` take it.
 - `ManagedReportCompiler` and `ReportBlocks.TargetRelationship` are public.
 - Added `IAppBlockPlugin.RequiresGridAllowance`, true by default. The blocks of the default packs answer false: a form renders them where they were saved, as it did when they were the core's.
-- Added `IAppFieldBlock`, the contract of a block that binds one resource field, with `Accepts`, `Writes`, `OffersChoices`, `StoresMultipleValues`, `AllowsFreeText`, `Check`, `Kind` and `ValueKind`, and `AppBlockSettings`, which reads a block's properties from a published element or a draft block value. Added `AppFieldControl`, the model a field block's view receives from the form's frame.
+- Added `IAppFieldBlock`, the contract of a block that binds one resource field, with `Accepts`, `Writes`, `OffersChoices`, `StoresMultipleValues`, `AllowsFreeText`, `Check`, `Kind` and `ValueKind`, and `AppBlockSettings`, which reads a block's properties from a published element or a draft block value. Added `AppFieldControl`, the model a field block's view receives from the form's frame. Field views that used to assign `LabelFor` must move that decision to `IAppFieldBlock.PrepareControl`. The default target is the field id.
 - Added `AddBasicFormComponents`, `AddBasicListFormComponents` and the `Blocks` list of each, for a validator or form built without a site.
 - Removed `AppBlocksValidator.Compatible`. Ask the registered `IAppFieldBlock` for the alias with `Accepts`.
 - Removed `AppBlockField.UsesChoices`, `AllowsFreeText`, `StoresMultipleValues` and `MaxOptions`. The field blocks answer the first three through `IAppFieldBlock`. `AppBlockField.IsHidden` and `Width` read the `hidden` and `width` properties of any block, and `AppBlockLayout.OccupiesCell` asks the block's plugin, which for a hidden field answers false. `BlockDefinitionKeys.FieldAliases` stays as the list of shipped field aliases; the engine no longer consults it.

@@ -1,0 +1,50 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Tabular
+@model TabularViewModel
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@{
+    var block = Model.Block;
+    var id = Model.Id;
+}
+@if (Model.SignIn)
+{
+    <p class="app-block-signin" role="status">@Text["tabularSignIn", "Sign in to see the rows."]</p>
+}
+else if (Model.MissingOwner)
+{
+    <p role="alert">@Text["tabularNoOwner", "This Tabular form block is not inside a form and names no owner."]</p>
+}
+else
+{
+    <section class="app-tabular ah-tabular" id="@id" data-app-tabular data-api="@Model.Api" data-block="@Model.Key" data-owner="@(Model.OwnedByForm ? "form" : "page")"
+        data-key-parameter="@Model.KeyParameter" data-read-only="@block.ReadOnly.ToString().ToLowerInvariant()"
+        data-max-rows="@block.MaxRows" data-empty-message="@(block.EmptyMessage ?? Text["tabularEmpty", "No rows yet."])" data-anonymous="@(Model.Anonymous ? "true" : null)" aria-labelledby="@(block.Heading is null ? null : id + "-title")">
+        @if (block.Heading is not null) { @Model.Heading }
+        @if (block.Help is not null) { <p class="ah-tabular__help">@block.Help</p> }
+        <div class="app-tabular-message" role="status" aria-live="polite"></div>
+        <div class="app-tabular-errors" role="alert" tabindex="-1" hidden></div>
+        <div class="app-tabular-scroll ah-tabular__scroll">
+            <table class="app-tabular-table">
+                <thead>
+                    <tr>
+                        @foreach (var column in Model.Columns)
+                        {
+                            <th scope="col" data-column="@column.Key">@column.Label@(column.Required ? " *" : "")</th>
+                        }
+                        <th scope="col" class="app-tabular-actions-head"><span class="visually-hidden">@Text["tabularActions", "Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody aria-busy="true"></tbody>
+            </table>
+        </div>
+        @if (!block.ReadOnly)
+        {
+            <div class="app-tabular-toolbar ah-tabular__toolbar" hidden>
+                <button type="button" form="" data-tabular-add>@Model.AddLabel</button>
+                <button type="button" form="" data-tabular-save>@Model.SaveLabel</button>
+            </div>
+        }
+    </section>
+    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/ApplicationBlocks/tabular.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+}

@@ -76,24 +76,18 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     public bool RequiresSignedInReader(DataSourceDefinition source) => !DataSourceQueries.CanRead(source, DataSourceUser.Anonymous)
         || QueryOf(source).Query is not { BindsUser: false };
 
-    /// <summary>Builds a report from a block's source, with the published data sources loaded first when it selects one.</summary>
-    public async Task<PublishedReport?> ReadBlockReportAsync(Guid key, Func<string, object?> value, ICollection<string> errors)
+    /// <summary>Builds the report used to preview a selected source or display it with presentation settings.</summary>
+    public PublishedReport? ReadSourceReport(Guid key, DataSourceDefinition? source, string selection, ICollection<string> errors,
+        string title = "", string? defaultPageSize = null, string? controls = null)
     {
-        if (ReportBlockSource.IsPublishedDataSource(Text(value, "dataSource"))) await EnsureSourcesLoadedAsync();
-        return ReadBlockReport(key, value, errors);
-    }
-
-    /// <summary>Builds a report from a block-owned table or SQL query; see <see cref="ResolveBlockSource"/> for when a caller may use it.</summary>
-    public PublishedReport? ReadBlockReport(Guid key, Func<string, object?> value, ICollection<string> errors)
-    {
-        var selection = Text(value, "dataSource");
-        var source = ResolveBlockSource(key, selection, errors);
-        if (source is null) { if (errors.Count == 0) errors.Add("Select a report table or SQL query."); return null; }
-        return ReadReport(key, Text(value, "heading"), property => property switch {
-            "alias" => "appblocks-block-" + key.ToString("N"),
-            // A block's size is an integer, which Umbraco publishes as 0 when nobody filled it in: unset, so the report's own default applies.
-            "title" => value("heading"), "defaultPageSize" => value("pageSize") is 0 or "0" ? null : value("pageSize"),
-            "dataSource" or "controls" => value(property), _ => null,
+        if (source is null)
+        {
+            if (errors.Count == 0) errors.Add("Select a report table or SQL query.");
+            return null;
+        }
+        return ReadReport(key, title, property => property switch {
+            "alias" => "appblocks-block-" + key.ToString("N"), "title" => title, "defaultPageSize" => defaultPageSize,
+            "dataSource" => selection, "controls" => controls, _ => null,
         }, errors, source);
     }
 

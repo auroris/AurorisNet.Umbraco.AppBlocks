@@ -7,15 +7,17 @@ namespace AurorisNet.AppBlocks.Schedules;
 [ComposeAfter(typeof(AppBlocksComposer))]
 public sealed class SchedulesComposer : IComposer
 {
-    public void Compose(IUmbracoBuilder builder) => builder.AddSchedules();
+    public void Compose(IUmbracoBuilder builder) => builder.AddScheduleFormComponent();
 }
 
 public static class ScheduleExtensions
 {
     private sealed class Registration;
 
-    /// <summary>Registers the Schedules plugin once for this Umbraco site.</summary>
-    public static IUmbracoBuilder AddSchedules(this IUmbracoBuilder builder)
+    public static IUmbracoBuilder AddSchedules(this IUmbracoBuilder builder) => builder.AddScheduleFormComponent();
+
+    /// <summary>Registers the Schedule block and its services once for this Umbraco site.</summary>
+    public static IUmbracoBuilder AddScheduleFormComponent(this IUmbracoBuilder builder)
     {
         var services = builder.Services;
         if (services.Any(service => service.ServiceType == typeof(Registration))) return builder;
@@ -36,6 +38,7 @@ public static class ScheduleExtensions
             .ValidateOnStart();
         services.AddScoped<ScheduleSources>();
         services.AddScoped<ScheduleQueries>();
+        services.AddScoped<SchedulePresenter>();
         services.AddScoped<IAppBlockPlugin, SchedulesBlockPlugin>();
         return builder;
     }

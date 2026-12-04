@@ -97,7 +97,8 @@ public sealed class NativeBlocksTests
         IAppBlockPlugin[] plugins = [new Plugin("publicList", variesByData: true), new Plugin("banner", variesByData: false)];
         Assert.False(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.FormsContainerAlias, Block(BlockDefinitionKeys.RichTextAlias))], plugins));
         Assert.True(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.FormsContainerAlias, Block(BlockDefinitionKeys.RegionAlias, Block("appForm")))], plugins));
-        Assert.True(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.TabularAlias)], plugins));
+        Assert.False(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.TabularAlias)], plugins));
+        Assert.True(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.TabularAlias)], ShippedBlocks.All));
         Assert.True(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.FormsContainerAlias, Block("publicList"))], plugins));
         Assert.False(AppBlockContent.IsInteractive([Block(BlockDefinitionKeys.FormsContainerAlias, Block("banner"))], plugins));
     }

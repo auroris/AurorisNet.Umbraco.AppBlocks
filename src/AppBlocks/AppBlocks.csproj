@@ -30,12 +30,13 @@
     <ProjectReference Include="../../components/ConditionsDataTypeComponents/src/AppBlocks.ConditionsDataTypeComponents.csproj" />
     <ProjectReference Include="../../components/ContentFormComponents/src/AppBlocks.ContentFormComponents.csproj" />
     <ProjectReference Include="../../components/LayoutFormComponents/src/AppBlocks.LayoutFormComponents.csproj" />
+    <ProjectReference Include="../../components/TabularFormComponent/src/AppBlocks.TabularFormComponent.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
-    <!-- No database driver: Microsoft.Data.Sqlite and Microsoft.Data.SqlClient come with Umbraco.Cms, and a site installs
+    <!-- No database driver: Microsoft.Data.Sqlite and Microsoft.Data.SqlClient come through AppBlocks.Databases, and a site installs
          Npgsql or Oracle.ManagedDataAccess.Core itself, which Connections/DatabaseDrivers.cs loads by name. -->
   </ItemGroup>
   <ItemGroup>

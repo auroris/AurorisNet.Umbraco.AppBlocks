@@ -50,8 +50,11 @@ public sealed class AppFieldControl
     /// <summary>The culture the page renders in, when it varies.</summary>
     public string? Culture { get; init; }
 
-    /// <summary>The element the frame's label points at. The view may change it before the frame writes the label, or clear it for no target.</summary>
-    public string? LabelFor { get; set; }
+    /// <summary>The field pack's presentation, prepared before the form writes the frame.</summary>
+    public required AppFieldPresentation Presentation { get; init; }
+
+    /// <summary>The element the frame's label points at, or null when the control has no label target.</summary>
+    public string? LabelFor => Presentation.LabelFor;
 
     /// <summary>The form the field belongs to.</summary>
     public FormDefinition Form => View.Form!;

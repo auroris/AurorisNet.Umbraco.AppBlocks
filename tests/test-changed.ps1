@@ -69,7 +69,7 @@ function Add-Project([string] $Name, [string] $FilterClass = '') {
 # A plugin or component folder. -Core adds what src/AppBlocks selects, for a default pack's code or definitions.
 function Add-Unit([string] $Folder, [switch] $Core) {
     $checks = @(Get-UnitChecks $Folder)
-    if ($Core) { Add-Core -Release }
+    if ($Core) { Add-Project 'AppBlocks.Forms.Tests'; Add-Core -Release }
     elseif (!$checks) { Add-Unrecognised; return }
     foreach ($path in $checks) { Add-Check $path }
     if ($Site) { Add-Project 'AppBlocks.Site.Tests' }
@@ -189,6 +189,7 @@ if ($All) {
             '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published'; break }
             '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions'; break }
             '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases'; break }
+            '^tests/AppBlocks\.TestSupport/ShippedBlocks\.cs$' { Add-Project 'AppBlocks.Forms.Tests'; Add-Core -Release; break }
             '^tests/(AppBlocks\.TestFixtures/|LayerTestProject\.props$|TestProject\.props$)' { Add-Unrecognised; break }
             '^tests/(AppBlocks\.(?!Tests/)[^/]+\.Tests)/' { Add-Project $Matches[1]; break }
             '^src/(AppBlocks\.(?!Testing/)[^/]+)/' {

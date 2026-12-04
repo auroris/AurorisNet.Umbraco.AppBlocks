@@ -285,7 +285,7 @@ A block can implement `FieldsOf` to identify the fields it writes or mirrors, `O
 
 #### Field blocks
 
-A block that binds one field of its form's resource, as a text box or a select does, implements `IAppFieldBlock`. The form renders the field's frame, its label, required mark, help text and error line, around the block's view, and passes the view an `AppFieldControl` with the field, its id, binding, kind, label and what the form decided: read only, locked, required, several values, the default. The view writes the field's control and may set `LabelFor` to the element the label points at. A hidden field renders as a hidden input without the block's view.
+A block that binds one field of its form's resource, as a text box or a select does, implements `IAppFieldBlock`. The form renders the field's frame, its label, required mark, help text and error line, around the block's view, and passes the view an `AppFieldControl` with the field, its id, binding, kind, label and what the form decided: read only, locked, required, several values, the default. The form calls `IAppFieldBlock.PrepareControl` before rendering the label. By default the label points to the field id. A composite control can return an `AppFieldPresentation` with the id of its visible input, or `null` as the target when a display link names itself with `aria-labelledby`. The view receives the same presentation through `AppFieldControl.Presentation` and can read `LabelFor`. A hidden field renders as a hidden input without the block's view.
 
 | Member | What the form engine asks |
 | --- | --- |

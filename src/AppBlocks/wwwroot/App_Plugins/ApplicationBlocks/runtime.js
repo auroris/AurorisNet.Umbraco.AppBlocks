@@ -1,7 +1,6 @@
 import { mountForm } from "./forms.js";
 import { mountFormPanel } from "./form-panel.js";
 import { mountBlocks } from "./form-coordination.js";
-import "./tabular.js";
 
 function mountPage() {
     // Panels detach their forms until opened. Mount the remaining child blocks before forms load their first record.

@@ -26,8 +26,6 @@
     var fieldBlock = (ListFieldBlock)Model.FieldBlock;
     // Umbraco returns an empty string, not null, for a text property nobody filled in, so a ?? fallback needs this.
     string? Property(string property) => block.Value<string>(property) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
-    var labelTarget = fieldBlock.Control switch { ListControl.Shuttle => id + "-available", ListControl.SearchSelect => id + "-picker", _ => id };
-    Model.LabelFor = labelTarget;
                     IReadOnlyList<FormChoice> choices = field.Choices ?? [];
                     string? listProblem = null;
                     if (Property("listOfValues") is { } selected)
@@ -45,7 +43,7 @@
                         var freeText = fieldBlock.AllowsFreeText(AppBlockSettings.Of(block));
                         <div class="app-search-select" data-app-search-select data-required="@required.ToString().ToLowerInvariant()">
                             <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
-                            <select id="@labelTarget" multiple="@multiple" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error"
+                            <select id="@Model.LabelFor" multiple="@multiple" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error"
                                 data-allow-free-text="@freeText.ToString().ToLowerInvariant()" data-max-options="@(ListFieldBlock.MaxOptions(block) ?? 0)"
                                 data-max-length="@field.MaxLength"
                                 data-placeholder="@(placeholder ?? (freeText ? Text["searchOrEnter", "Search or enter a value"] : Text["searchChoices", "Search choices"]))">
@@ -60,8 +58,8 @@
                         <div class="app-shuttle" data-app-shuttle data-required="@required.ToString().ToLowerInvariant()" role="group" aria-labelledby="@id-label">
                             <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="shuttle" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
                             <div class="app-shuttle-list">
-                                <label for="@id-available">@Text["shuttleAvailable", "Available"]</label>
-                                <select id="@id-available" data-shuttle-available multiple size="8" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error">
+                                <label for="@Model.LabelFor">@Text["shuttleAvailable", "Available"]</label>
+                                <select id="@Model.LabelFor" data-shuttle-available multiple size="8" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error">
                                     @foreach (var choice in choices.Where(choice => ShuttleValue.IsItemValue(choice.Value)).DistinctBy(choice => choice.Value, StringComparer.Ordinal))
                                     { <option value="@choice.Value">@choice.Label</option> }
                                 </select>
@@ -89,7 +87,7 @@
                     else
                     {
                     @* A select has no placeholder attribute; its empty choice carries the text instead. *@
-                    <select id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" required="@required" disabled="@(readOnly || locked)"
+                    <select id="@Model.LabelFor" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" required="@required" disabled="@(readOnly || locked)"
                         @defaultAttribute aria-describedby="@id-help @id-error">
                         <option value="">@(placeholder ?? Text["selectValue", "Select a value"])</option>
                         @foreach (var choice in choices) { <option value="@choice.Value">@choice.Label</option> }
