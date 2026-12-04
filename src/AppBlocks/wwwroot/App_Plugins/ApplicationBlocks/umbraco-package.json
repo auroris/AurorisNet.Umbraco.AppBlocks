@@ -128,14 +128,6 @@
       "forBlockEditor": "block-grid"
     },
     {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appTabular",
-      "name": "Tabular form preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appTabular",
-      "forBlockEditor": "block-grid"
-    },
-    {
       "type": "propertyEditorSchema",
       "alias": "AppBlocks.DocumentReference",
       "name": "AppBlocks document reference",

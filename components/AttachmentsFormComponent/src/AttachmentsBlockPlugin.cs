@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using Microsoft.Extensions.Options;
 
@@ -9,7 +8,6 @@ internal sealed class AttachmentsBlockPlugin(IOptions<AttachmentSettings>? attac
     public string Alias => BlockDefinitionKeys.AttachmentsAlias;
     public string ViewPath => "~/Views/Partials/ApplicationBlocks/Attachments.cshtml";
     public bool RequiresUser => false;
-    public void Validate(JsonElement block, List<string> errors) { }
     public bool VariesByData => true;
     public bool RendersQueryValues => true;
 

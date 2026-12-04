@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using Microsoft.Extensions.Options;
 
@@ -9,7 +8,6 @@ internal sealed class SchedulesBlockPlugin(ScheduleSources? schedules = null, IO
     public string Alias => BlockDefinitionKeys.ScheduleAlias;
     public string ViewPath => "~/Views/Partials/ApplicationBlocks/Schedule.cshtml";
     public bool RequiresUser => false;
-    public void Validate(JsonElement block, List<string> errors) { }
     public bool VariesByData => true;
     public bool RendersQueryValues => true;
 

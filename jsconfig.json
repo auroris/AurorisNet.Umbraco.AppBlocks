@@ -27,7 +27,8 @@
       "components/ContentFormComponents/src/wwwroot",
       "components/LayoutFormComponents/src/wwwroot",
       "components/BasicFormComponents/src/wwwroot",
-      "components/BasicListFormComponents/src/wwwroot"
+      "components/BasicListFormComponents/src/wwwroot",
+      "components/TabularFormComponent/src/wwwroot"
     ]
   },
   "include": [

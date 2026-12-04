@@ -1,5 +1,4 @@
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
-using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.InteractiveReports.DataSources;
 using Asp.Versioning;
 using InteractiveReport.AspNetCore;
@@ -8,8 +7,6 @@ using InteractiveReport.Core.SavedReports;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
-using Umbraco.Cms.Core.Services.Navigation;
-using Umbraco.Cms.Core.Web;
 
 namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 
@@ -17,8 +14,8 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 [VersionedApiBackOfficeRoute("appblocks/report-administration")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
 public sealed class ReportAdministrationController(IReportAccessPolicy access, PublishedReportCatalog definitions,
-    IUmbracoContextFactory contexts, IDocumentNavigationQueryService navigation, ISavedReportStore saved,
-    SavedViewStore readiness, ILogger<ReportAdministrationController> logger) : ManagementApiControllerBase
+    ISavedReportStore saved,
+    SavedViewStore readiness, ILogger<ReportAdministrationController> logger, IReportBlockSource? blocks = null) : ManagementApiControllerBase
 {
     [HttpGet("access")]
     public async Task<IActionResult> Access()
@@ -93,26 +90,7 @@ public sealed class ReportAdministrationController(IReportAccessPolicy access, P
         await definitions.LoadAsync();
         var sources = definitions.Reports.Where(pair => !pair.Key.StartsWith("__", StringComparison.Ordinal))
             .Select(pair => new AdministrationSource(pair.Key, pair.Value.Title ?? pair.Key, null)).ToList();
-        using var reference = contexts.EnsureUmbracoContext();
-        if (navigation.TryGetRootKeys(out var roots))
-        foreach (var root in roots)
-        {
-            var keys = navigation.TryGetDescendantsKeys(root, out var descendants) ? new[] { root }.Concat(descendants) : [root];
-            foreach (var key in keys)
-            {
-                ct.ThrowIfCancellationRequested();
-                if (reference.UmbracoContext.Content is not { } cache || await cache.GetByIdAsync(key, false) is not { } page) continue;
-                var cultures = page.Cultures.Count > 0 ? page.Cultures.Keys.Cast<string?>() : [null];
-                foreach (var culture in cultures)
-                foreach (var block in AppBlockContent.Flatten(AppBlockContent.Blocks(page, culture), culture)
-                    .Where(block => block.Content.ContentType.Alias == ReportBlocks.Alias))
-                {
-                    var heading = block.Content.Value<string>("heading", culture: culture);
-                    sources.Add(new(ReportBlocks.Name(page.Key, block.Content.Key),
-                        $"{page.Name(culture)} / {(string.IsNullOrWhiteSpace(heading) ? "Report" : heading)}", culture));
-                }
-            }
-        }
+        if (blocks is not null) sources.AddRange(await blocks.ListAsync(ct));
         return Ok(sources.DistinctBy(source => (source.Name, source.Culture)).OrderBy(source => source.Title));
     }
 }

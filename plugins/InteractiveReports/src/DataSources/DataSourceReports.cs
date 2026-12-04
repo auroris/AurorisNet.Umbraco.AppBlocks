@@ -12,9 +12,9 @@ using AurorisNet.AppBlocks.DataSources;
 
 namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
-internal static class DataSourceReportParameters
+public static class DataSourceReportParameters
 {
-    internal static Dictionary<string, string>? From(HttpContext? http)
+    public static Dictionary<string, string>? From(HttpContext? http)
     {
         if (http is null) return null;
         IEnumerable<KeyValuePair<string, StringValues>> parameters = http.Request.Query.Where(p => !p.Key.Equals(AppBlockContent.CultureParameter, StringComparison.OrdinalIgnoreCase));
@@ -72,7 +72,7 @@ public sealed class DataSourceContextParameters(OriginalContextParameters origin
 }
 
 public sealed class DataSourceReportAccess(PublishedReportCatalog catalog, DataSourceQueries queries, IHttpContextAccessor http,
-    AppBlockContent? content = null, ReportSourcePreviews? previews = null)
+    IReportBlockSource? blocks = null, ReportSourcePreviews? previews = null)
 {
     public async ValueTask<RowRestriction> RestrictAsync(InteractiveReportRowRestrictionRequest request, CancellationToken ct)
     {
@@ -83,16 +83,14 @@ public sealed class DataSourceReportAccess(PublishedReportCatalog catalog, DataS
             source = previews?.Find(alias, request.User)?.DataSource;
             if (source is null) return RowRestriction.Deny;
         }
-        else if (ReportBlocks.ParseName(alias, out _, out _))
+        else if (AppBlockContent.ParseBlockName(alias, out _, out _))
         {
-            if (content is null || await ReportBlocks.ResolveAsync(content, alias) is not { } instance) return RowRestriction.Deny;
-            var selection = instance.Block.Content.Value<string>("dataSource", culture: instance.Culture) ?? "";
-            source = await catalog.ResolveBlockSourceAsync(instance.Block.Content.Key, selection, new List<string>());
+            source = blocks is null ? null : await blocks.ResolveSourceAsync(alias);
             if (source is null) return RowRestriction.Deny;
         }
         else { await catalog.LoadAsync(); source = catalog.SourceForReport(alias); }
         if (source is null) return RowRestriction.NotApplicable;
-        ReportBlocks.ParseName(request.ReportName, out var page, out var block);
+        AppBlockContent.ParseBlockName(request.ReportName, out var page, out var block);
         var parameters = DataSourceReportParameters.From(http.HttpContext);
         var context = new FormExecutionContext(request.User, page, block, source.ComputeFingerprint(), Parameters: parameters);
         try

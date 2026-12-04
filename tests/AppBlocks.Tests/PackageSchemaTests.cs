@@ -73,7 +73,7 @@ public sealed class PackageSchemaTests
     {
         var key = BlockDefinitionKeys.Key(BlockDefinitionKeys.TabularAlias).ToString();
         Assert.Equal("79343cba-465f-6ee6-08c7-c00efc155c40", key);
-        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.TabularAlias);
+        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(TabularExtensions).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.TabularAlias);
         Assert.Equal(key, type.Attribute("Key")!.Value);
         Assert.Equal(BlockDefinitionKeys.TabularAlias, type.Attribute("Alias")!.Value);
         var properties = type.Element("GenericProperties")!.Elements("GenericProperty").Where(p => (string?)p.Element("Tab")!.Attribute("Alias") != "blockConditions").ToArray();

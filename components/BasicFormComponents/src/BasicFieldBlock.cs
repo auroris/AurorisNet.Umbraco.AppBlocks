@@ -1,12 +1,21 @@
 using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
+using Microsoft.AspNetCore.Http;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
 namespace AurorisNet.AppBlocks.BasicFormComponents;
 
 /// <summary>The control a basic field block renders inside its form's frame.</summary>
 internal enum BasicControl { Input, TextArea, Color, Display }
+
+internal sealed class BasicFieldPresentation(string id, BasicControl control, string inputType, string? linkTemplate)
+    : AppFieldPresentation(linkTemplate is null ? id : null)
+{
+    public BasicControl Control { get; } = control;
+    public string InputType { get; } = inputType;
+    public string? LinkTemplate { get; } = linkTemplate;
+}
 
 /// <summary>
 /// A field block that edits or shows one value of its form's record: a text box, text area, number, date, time, date and time,
@@ -33,9 +42,8 @@ internal sealed class BasicFieldBlock(string alias, BasicControl control, string
     public string ViewPath => View;
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
-    public BasicControl Control => control;
-    /// <summary>The <c>type</c> of the input the block renders when it renders one.</summary>
-    public string InputType => inputType;
+    public AppFieldPresentation PrepareControl(string id, IPublishedElement block, string? culture, PathString pathBase)
+        => new BasicFieldPresentation(id, control, inputType, control == BasicControl.Display ? BlockLinkTemplate.Read(block, culture, pathBase)?.Trim() : null);
     public string ValueKind => valueKind;
     public bool Writes => control != BasicControl.Display;
 
@@ -51,7 +59,6 @@ internal sealed class BasicFieldBlock(string alias, BasicControl control, string
     /// <summary>A hidden field renders as a hidden input with no grid cell around it.</summary>
     public bool OccupiesCell(IPublishedElement block) => !AppBlockField.IsHidden(block);
 
-    public void Validate(JsonElement block, List<string> errors) { }
 
     public void Validate(AppBlockValidation block)
     {
@@ -90,7 +97,6 @@ internal sealed class EmailLinkBlock : IAppBlockPlugin
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
 
-    public void Validate(JsonElement block, List<string> errors) { }
 
     public void Validate(AppBlockValidation block)
     {

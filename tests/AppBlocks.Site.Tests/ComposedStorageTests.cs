@@ -90,6 +90,7 @@ public sealed class ComposedStorageTests
         builder.AddAppBlocks(connections => connections.AddConnection("Before", _ => new SqliteConnection("Data Source=:memory:")));
         Assert.DoesNotContain(services, d => d.ServiceType.Namespace?.StartsWith("InteractiveReport") == true);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
+        var coreDefinitionCount = services.Count(d => d.ServiceType == typeof(PackageDefinitions));
         builder.AddAppBlocksInteractiveReports(reports => reports.AddConnection("Legacy", _ => new SqliteConnection("Data Source=:memory:")));
         builder.AddInteractiveReportsFormComponent();
         builder.AddAttachments();
@@ -102,8 +103,8 @@ public sealed class ComposedStorageTests
         builder.AddAppBlocks(connections => connections.AddConnection("After", _ => new SqliteConnection("Data Source=:memory:"))
             .AddConnection("Declared", _ => new SqliteConnection("Data Source=:memory:"), DatabaseDialect.Oracle11g));
         Assert.Equal(count, services.Count);
-        // The core, the reports plugin with its definition node type, and the two faces.
-        Assert.Equal(4, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
+        // Alongside the default packs, the report provider, report block, group picker and attachment block each own definitions.
+        Assert.Equal(coreDefinitionCount + 4, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
         Assert.Single(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
         // This storage fixture has no running Umbraco host or virtual-path URL rewriting.
         services.AddSingleton(AurorisNet.AppBlocks.Tests.TestStubs.Stub<Umbraco.Cms.Core.Hosting.IHostingEnvironment>((method, _) => method.Name == "get_ApplicationVirtualPath" ? "/" : throw new NotSupportedException(method.Name)));

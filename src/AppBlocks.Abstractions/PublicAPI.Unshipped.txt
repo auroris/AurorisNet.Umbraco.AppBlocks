@@ -685,12 +685,16 @@ abstract AurorisNet.AppBlocks.Blocks.AppBlockSettings.Flag(string! alias) -> boo
 abstract AurorisNet.AppBlocks.Blocks.AppBlockSettings.Text(string! alias) -> string!
 static AurorisNet.AppBlocks.Blocks.AppBlockSettings.Of(Umbraco.Cms.Core.Models.Blocks.BlockItemData! block) -> AurorisNet.AppBlocks.Blocks.AppBlockSettings!
 static AurorisNet.AppBlocks.Blocks.AppBlockSettings.Of(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.Blocks.AppBlockSettings!
+AurorisNet.AppBlocks.Blocks.AppFieldPresentation
+AurorisNet.AppBlocks.Blocks.AppFieldPresentation.AppFieldPresentation(string? labelFor) -> void
+AurorisNet.AppBlocks.Blocks.AppFieldPresentation.LabelFor.get -> string?
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Accepts(AurorisNet.AppBlocks.Forms.FormField! field, AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.AllowsFreeText(AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Check(System.Text.Json.JsonElement value) -> string?
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Kind(AurorisNet.AppBlocks.Forms.FormField! field, AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> string!
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.OffersChoices.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.PrepareControl(string! id, Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, string? culture, Microsoft.AspNetCore.Http.PathString pathBase) -> AurorisNet.AppBlocks.Blocks.AppFieldPresentation!
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.StoresMultipleValues(AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.ValueKind.get -> string!
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Writes.get -> bool

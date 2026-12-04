@@ -100,13 +100,27 @@ public sealed class ReportSourceTests
 
         var previews = new ReportSourcePreviews();
         var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = site.User } };
-        var store = new AppReportDefinitionStore(null!, null!, site.Compiler, site.Catalog, new DataSourceReportBindings(site.Runtime, new Users(), http), site.Connections, previews: previews, http: http);
+        var store = new AppReportDefinitionStore(null!, site.Compiler, site.Catalog, new DataSourceReportBindings(site.Runtime, new Users(), http), site.Connections, previews: previews, http: http);
         var preview = await store.Find(previews.Add(report, site.User));
         Assert.Equal("Registered", preview!.Connection);
         Assert.Equal(InteractiveReport.Core.Model.ReportDialect.Sqlite, preview.Dialect);
         Assert.Null(preview.DataSource);
         using var engine = site.Services.GetRequiredService<InteractiveReport.Core.Execution.IReportConnectionFactory>().CreateConnection("Registered");
         Assert.IsType<SqliteConnection>(engine);
+    }
+
+    [Fact]
+    public async Task Page_report_names_require_the_component_for_definitions_authorization_and_rows()
+    {
+        using var site = new Fixture();
+        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = site.User } };
+        var store = new AppReportDefinitionStore(null!, site.Compiler, site.Catalog, new DataSourceReportBindings(site.Runtime, new Users(), http));
+        var name = ReportBlocks.Name(Guid.NewGuid(), Guid.NewGuid());
+        Assert.Null(await store.FindAuthorization(name));
+        Assert.Null(await store.Find(name));
+        var rows = new DataSourceReportAccess(site.Catalog, site.Queries, http);
+        var request = new InteractiveReportRowRestrictionRequest { User = site.User, UserId = "reader", ReportName = name, RequestServices = site.Services };
+        Assert.Same(RowRestriction.Deny, await rows.RestrictAsync(request, default));
     }
 
     [Fact]
@@ -125,7 +139,7 @@ public sealed class ReportSourceTests
         var unavailable = report.DataSource! with { Alias = "closed.orders", Source = "missing_orders" };
         var problem = await Assert.ThrowsAsync<DataSourceException>(() => bindings.BindAsync(report.Definition, unavailable, default));
         Assert.Contains(unavailable.Alias, problem.Message);
-        var store = new AppReportDefinitionStore(null!, null!, site.Compiler, site.Catalog, bindings, site.Connections, previews: previews, http: http);
+        var store = new AppReportDefinitionStore(null!, site.Compiler, site.Catalog, bindings, site.Connections, previews: previews, http: http);
         var authorization = await store.FindAuthorization(name);
         Assert.NotNull(authorization);
         var definition = await store.Find(name);

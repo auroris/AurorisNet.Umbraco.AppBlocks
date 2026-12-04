@@ -1,4 +1,23 @@
 #nullable enable
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Deconstruct(out AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility Visibility, out System.Collections.Generic.IReadOnlyList<string!>! UserGroups, out string! MemberGroups) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Equals(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? other) -> bool
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.HasGroups.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.MemberGroups.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.MemberGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.ReportLinkRule(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility Visibility, System.Collections.Generic.IReadOnlyList<string!>! UserGroups, string! MemberGroups) -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroups.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Visibility.get -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Visibility.init -> void
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.FormPageDecides = 0 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Groups = 2 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Hidden = 3 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility.Public = 1 -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+AurorisNet.AppBlocks.InteractiveReports.DataSources.BlockReportDefinitions
 AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock
 AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Alias.get -> string!
 AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.InteractiveReportBlock(InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Umbraco.Cms.Core.Services.IContentService! contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog! managed) -> void
@@ -9,4 +28,23 @@ AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormCompo
 AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
 AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentComposer.InteractiveReportsFormComponentComposer() -> void
 AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentExtensions
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.Alias = "appReport" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Create = "create" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Open = "open" -> string!
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.GetHashCode() -> int
+override AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.ToString() -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.LocalPanelAnchors(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, string? culture) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.Name(System.Guid page, System.Guid block) -> string!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.ParseName(string! name, out System.Guid page, out System.Guid block) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.ResolveAsync(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, string! name) -> System.Threading.Tasks.Task<(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! Page, Umbraco.Cms.Core.Models.Blocks.BlockGridItem! Block, string? Culture)?>!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.TargetRelationship(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, string? culture) -> AurorisNet.AppBlocks.Forms.FormRelationship?
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Parse(string? value) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, System.Func<string!, string?>! text) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroupAliases(string? value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator !=(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator ==(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.BlockReportDefinitions.ReadBlockReport(this AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, System.Guid key, System.Func<string!, object?>! value, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?
+static AurorisNet.AppBlocks.InteractiveReports.DataSources.BlockReportDefinitions.ReadBlockReportAsync(this AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, System.Guid key, System.Func<string!, object?>! value, System.Collections.Generic.ICollection<string!>! errors) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReport?>!
 static AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentExtensions.AddInteractiveReportsFormComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

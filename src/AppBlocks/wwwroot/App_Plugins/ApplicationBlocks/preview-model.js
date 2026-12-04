@@ -39,7 +39,6 @@ export function fieldFrame(content, input) {
 
 export function renderAppBlock(alias, content = {}, settings = {}, nested = () => "", culture) {
     const title = heading(content.heading);
-    const help = content.helpText ? note(content.helpText) : "";
     switch (alias) {
         case "appForm": {
             const config = listItems(content.formInterface, culture)[0] ?? {};
@@ -48,7 +47,6 @@ export function renderAppBlock(alias, content = {}, settings = {}, nested = () =
         case "appFormInterface": return `<dl><dt>Form class</dt><dd>${escape(content.resource || "Not selected")}</dd><dt>Record key parameter</dt><dd>${escape(content.keyParameter || "id")}</dd><dt>Mode</dt><dd>${content.viewOnly ? "View only" : "Edit"}</dd></dl>`;
         case "appFormsContainer": return nested(content.forms) || note("Add forms to this container.");
         case "appActions": return `<div class="app-form-actions">${button(content.saveLabel || "Save")}${button(content.cancelLabel || "Cancel")}${button(content.deleteLabel || "Delete")}</div>`;
-        case "appTabular": return title + help + table(String(content.fields || "").split(/[,\n]/).map(s => s.trim()).filter(Boolean), content.emptyMessage || "Rows from the configured data source") + (content.hideAdd ? "" : button(content.addLabel || "Add row")) + button(content.saveLabel || "Save");
         default: return note(`Preview unavailable for ${alias}.`);
     }
 }

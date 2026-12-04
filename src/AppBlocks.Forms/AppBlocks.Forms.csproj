@@ -2,7 +2,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.Forms</PackageId>
     <Title>AppBlocks Forms</Title>
-    <Description>Forms, validation, rendering and tabular data entry. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Forms, validation and rendering. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks</PackageTags>
   </PropertyGroup>
   <ItemGroup>

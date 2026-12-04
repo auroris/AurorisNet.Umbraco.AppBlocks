@@ -174,8 +174,8 @@ public sealed class TabularHttpTests
             Assert.Contains("data-owner=\"form\"", html);
             Assert.Contains("<th scope=\"col\" data-column=\"item\">Item *</th>", html);
             Assert.Contains("data-tabular-save", html);
+            Assert.Contains($"src=\"{site.PathBase}/App_Plugins/ApplicationBlocks/tabular.js\"", html);
         }
-        Assert.Contains("import \"./tabular.js\"", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/runtime.js"));
         Assert.Contains("registerBlock(\"[data-app-tabular]\"", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/tabular.js"));
         Assert.Contains(".app-tabular-table", await client.GetStringAsync(site.PathBase + "/App_Plugins/ApplicationBlocks/runtime.css"));
 

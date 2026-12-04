@@ -26,7 +26,10 @@ public sealed class ReportSourcePreviewController(PublishedReportCatalog definit
     {
         Response.Headers.CacheControl = "no-store";
         var errors = new List<string>();
-        var report = await definitions.ReadBlockReportAsync(Guid.NewGuid(), property => property == "dataSource" ? request.DataSource : null, errors);
+        var key = Guid.NewGuid();
+        var selection = request.DataSource?.Trim() ?? "";
+        var source = await definitions.ResolveBlockSourceAsync(key, selection, errors);
+        var report = definitions.ReadSourceReport(key, source, selection, errors);
         return report is null ? Problem(string.Join(" ", errors), statusCode: 422) : Ok(new { name = previews.Add(report, User) });
     }
 }

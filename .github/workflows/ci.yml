@@ -197,3 +197,4 @@ jobs:
             components/LayoutFormComponents/src
             components/PeoplePickerFormComponent/src
             components/ScheduleFormComponent/src
+            components/TabularFormComponent/src

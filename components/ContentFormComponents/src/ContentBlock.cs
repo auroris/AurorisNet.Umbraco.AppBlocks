@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
@@ -25,6 +24,5 @@ internal sealed class ContentBlock(string alias, string view, bool occupiesCell)
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
     public bool OccupiesCell(IPublishedElement block) => occupiesCell;
-    public void Validate(JsonElement block, List<string> errors) { }
     public void Validate(AppBlockValidation block) { }
 }

@@ -1,6 +1,6 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
+using Microsoft.AspNetCore.Http;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
 namespace AurorisNet.AppBlocks.BasicListFormComponents;
@@ -28,6 +28,12 @@ internal sealed class ListFieldBlock(string alias, ListControl control) : IAppFi
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
     public ListControl Control => control;
+    public AppFieldPresentation PrepareControl(string id, IPublishedElement block, string? culture, PathString pathBase) => new(control switch {
+        ListControl.SearchSelect => id + "-picker",
+        ListControl.Shuttle => id + "-available",
+        _ => id,
+    });
+
     public bool OffersChoices => true;
 
     public bool StoresMultipleValues(AppBlockSettings settings)
@@ -52,7 +58,6 @@ internal sealed class ListFieldBlock(string alias, ListControl control) : IAppFi
     /// <summary>A hidden field renders as a hidden input with no grid cell around it.</summary>
     public bool OccupiesCell(IPublishedElement block) => !AppBlockField.IsHidden(block);
 
-    public void Validate(JsonElement block, List<string> errors) { }
 
     public void Validate(AppBlockValidation block)
     {

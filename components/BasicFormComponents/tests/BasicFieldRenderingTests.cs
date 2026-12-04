@@ -4,6 +4,7 @@ using AurorisNet.AppBlocks.BasicFormComponents;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.Setup;
+using HtmlAgilityPack;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
@@ -80,8 +81,16 @@ public sealed partial class BasicFieldRenderingTests
         var html = Squash(await client.GetStringAsync("/basic-fields/"));
 
         // The frame: label, required mark, help text and error line around the control, which the label points at.
-        Assert.Contains($"<label id=\"{Id(title)}-label\" for=\"{Id(title)}\">Title", html);
-        Assert.Contains("<span data-required-mark aria-hidden=\"true\"> *</span></label>", html);
+        var document = new HtmlDocument();
+        document.LoadHtml(html);
+        var titleLabel = document.GetElementbyId(Id(title) + "-label");
+        Assert.NotNull(titleLabel);
+        Assert.Equal(Id(title), titleLabel.GetAttributeValue("for", ""));
+        Assert.Equal("Title *", Squash(titleLabel.InnerText).Trim());
+        var requiredMark = titleLabel.SelectSingleNode("span[@data-required-mark]");
+        Assert.NotNull(requiredMark);
+        Assert.Equal("true", requiredMark.GetAttributeValue("aria-hidden", ""));
+        Assert.Null(requiredMark.Attributes["hidden"]);
         Assert.Contains($"<input id=\"{Id(title)}\" name=\"title\" data-field=\"title\" data-kind=\"text\" data-readonly=\"false\" type=\"text\"", html);
         Assert.Contains("placeholder=\"A short title\"", html);
         Assert.Contains($"<small id=\"{Id(title)}-help\">Shown in lists.</small> <span id=\"{Id(title)}-error\" class=\"app-field-error\"></span>", html);

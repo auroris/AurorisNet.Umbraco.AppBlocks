@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.TabularFormComponent</PackageId>
+    <Title>AppBlocks tabular forms</Title>
+    <Description>Tabular data entry for AppBlocks forms on Umbraco 18. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks.Forms/AppBlocks.Forms.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <InternalsVisibleTo Include="AppBlocks.TabularFormComponent.Tests" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+    <Content Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.TabularFormComponent/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

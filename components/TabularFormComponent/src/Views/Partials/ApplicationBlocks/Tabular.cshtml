@@ -1,0 +1,5 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Tabular
+@model AppBlockView
+@inject TabularPresenter Presenter
+@await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/TabularBody.cshtml", await Presenter.PrepareAsync(Model, Context))

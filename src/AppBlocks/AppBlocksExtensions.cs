@@ -88,9 +88,10 @@ public static class AppBlocksExtensions
         services.AddScoped<AppBlocksText>();
         services.AddScoped<AppPageAccess>();
         services.AddApplicationForms();
+        services.AddScoped<FormBlockPresenter>();
         builder.AddDataSources();
         builder.AddApiEndpoints();
-        builder.AddTabular();
+        builder.AddTabularFormComponent();
         services.AddScoped<DataSourcePreview>();
         services.AddSingleton<IAuthorizationHandler, AppPageAuthorizationHandler>();
         // The Member policy and antiforgery token endpoint a companion's own controllers use.

@@ -33,7 +33,7 @@ public sealed class DefinitionsTests
     private const string Api = "/umbraco/management/api/v1/appblocks/definitions";
     private static readonly Guid FormsContainerGrid = Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99");
     /// <summary>The packages whose definitions a site with the core alone installs: the core and its default packs.</summary>
-    private static readonly string[] CorePackages = ["AppBlocks", "AppBlocks.BasicDataTypeComponents", "AppBlocks.ConditionsDataTypeComponents", "AppBlocks.ContentFormComponents", "AppBlocks.LayoutFormComponents", "AppBlocks.BasicFormComponents", "AppBlocks.BasicListFormComponents"];
+    private static readonly string[] CorePackages = ["AppBlocks", "AppBlocks.BasicDataTypeComponents", "AppBlocks.ConditionsDataTypeComponents", "AppBlocks.ContentFormComponents", "AppBlocks.LayoutFormComponents", "AppBlocks.BasicFormComponents", "AppBlocks.BasicListFormComponents", "AppBlocks.TabularFormComponent"];
 
     /// <summary>What the installer reports for all the packages together.</summary>
     private static DefinitionsPackage Together(DefinitionsStatus status) => new("", "", "", status.Packages.Sum(p => p.Declared), status.Packages.Sum(p => p.Installed),

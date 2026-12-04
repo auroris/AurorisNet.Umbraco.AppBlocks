@@ -1,4 +1,4 @@
-using AurorisNet.AppBlocks.InteractiveReports.Blocks;
+using AurorisNet.AppBlocks.Blocks;
 using System.Collections.Concurrent;
 using System.Data.Common;
 using AurorisNet.AppBlocks.Connections;
@@ -126,7 +126,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
 
     /// <summary>Whether this request is someone with no account asking about a report block. Work outside a request, such as a synchronization at startup, is not.</summary>
     private bool HiddenFrom(string reportName) => http?.HttpContext is { } context && context.User.Identity?.IsAuthenticated != true
-        && ReportBlocks.ParseName(reportName, out _, out _);
+        && AppBlockContent.ParseBlockName(reportName, out _, out _);
 
     public async Task<SavedReport?> Get(long id, CancellationToken ct = default)
     {

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using AurorisNet.AppBlocks.BasicListFormComponents;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Setup;
+using Umbraco.Cms.Core.Models.PublishedContent;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -29,6 +30,17 @@ public sealed partial class ListFieldRenderingTests
         var definitions = new PackageDefinitions(typeof(BasicListFormComponentsExtensions).Assembly);
         Assert.Equal(["appSearchSelect", "appSelect", "appShuttle"], definitions.Definitions("ContentTypes").Select(type => type.Attribute("Alias")!.Value).Order(StringComparer.Ordinal));
         Assert.Equal(["Application: List of values"], definitions.Definitions("DataTypes").Select(type => type.Attribute("Alias")!.Value));
+    }
+
+    [Theory]
+    [InlineData(AppBlocksAliases.AppSelect, "field-1")]
+    [InlineData(AppBlocksAliases.AppSearchSelect, "field-1-picker")]
+    [InlineData(AppBlocksAliases.AppShuttle, "field-1-available")]
+    public void The_form_can_get_the_label_target_before_rendering_the_control(string alias, string target)
+    {
+        var field = BasicListFormComponentsExtensions.Blocks.OfType<IAppFieldBlock>().Single(block => block.Alias == alias);
+        var element = TestStubs.Stub<IPublishedElement>((method, _) => throw new NotSupportedException(method.Name));
+        Assert.Equal(target, field.PrepareControl("field-1", element, null, default).LabelFor);
     }
 
     [Fact]

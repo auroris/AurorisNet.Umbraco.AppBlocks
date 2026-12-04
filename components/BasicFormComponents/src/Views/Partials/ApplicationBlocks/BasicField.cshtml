@@ -9,7 +9,6 @@
     renders the frame around it: the label, required mark, help text and error line, and the hidden input of a hidden field.
 *@
 @{
-    var block = Model.Content;
     var id = Model.Id;
     var key = Model.Binding;
     var field = Model.Field;
@@ -19,17 +18,14 @@
     var locked = Model.Locked;
     var required = Model.Required;
     var defaultAttribute = Model.DefaultAttribute;
-    var fieldBlock = (BasicFieldBlock)Model.FieldBlock;
-    // A Display value with a link template shows its value as a link, which no label can point at; the link names the label instead.
-    var linkTemplate = fieldBlock.Control == BasicControl.Display ? BlockLinkTemplate.Read(block, Model.Culture, Context.Request.PathBase) : null;
-    if (linkTemplate is not null) { Model.LabelFor = null; }
-    if (fieldBlock.Control == BasicControl.TextArea)
+    var presentation = (BasicFieldPresentation)Model.Presentation;
+    if (presentation.Control == BasicControl.TextArea)
     {
                     <textarea id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
                         rows="4" required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" placeholder="@placeholder" @defaultAttribute
                         aria-describedby="@id-help @id-error"></textarea>
     }
-    else if (fieldBlock.Control == BasicControl.Color)
+    else if (presentation.Control == BasicControl.Color)
     {
                     <div class="app-color" data-app-color>
                         @* {label} stands for the field's label, so a translation can put it where its language does. *@
@@ -42,17 +38,17 @@
                     </div>
                     <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicFormComponents/color-field.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
     }
-    else if (linkTemplate is not null)
+    else if (presentation.LinkTemplate is { } linkTemplate)
     {
                     @* The hidden input holds the value as every field does. The runtime writes the link's text from it and its address
                        from the template and the loaded record, and leaves the address out when the value is empty or the address unsafe. *@
                     <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="true" data-label="@label" @defaultAttribute />
-                    <a id="@id-link" class="app-display-link" data-display-link="@key" data-link-template="@linkTemplate.Trim()" aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
+                    <a id="@id-link" class="app-display-link" data-display-link="@key" data-link-template="@linkTemplate" aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
                     <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicFormComponents/display-link.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
     }
     else
     {
-                    var inputType = fieldBlock.InputType;
+                    var inputType = presentation.InputType;
                     <input id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
                         type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
                         required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"

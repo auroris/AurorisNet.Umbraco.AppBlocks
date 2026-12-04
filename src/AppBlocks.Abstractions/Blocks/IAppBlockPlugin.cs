@@ -27,7 +27,7 @@ public interface IAppBlockPlugin
     /// <summary>Whether this block can render inside an application form. Blocks with their own forms must render outside it.</summary>
     bool CanNestInForm => !RequiresUser;
 
-    void Validate(JsonElement block, List<string> errors);
+    void Validate(JsonElement block, List<string> errors) { }
 
     /// <summary>Whether a form that holds the block is rendered again for another page query. Attachments and Schedule answer true.</summary>
     bool RendersQueryValues => false;

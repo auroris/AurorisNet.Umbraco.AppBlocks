@@ -31,6 +31,8 @@ public static class InteractiveReportsFormComponentExtensions
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
         services.AddSingleton(new PackageDefinitions(assembly));
+        services.AddScoped<InteractiveReportPresenter>();
+        services.AddScoped<IReportBlockSource, PublishedReportBlocks>();
         services.AddScoped<IAppBlockPlugin, InteractiveReportBlock>();
         services.AddScoped<IBlockPublishGuard, ReportBlockPublishGuard>();
         return builder;

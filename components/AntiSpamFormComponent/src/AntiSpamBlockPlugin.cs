@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
@@ -9,7 +8,6 @@ internal sealed class AntiSpamBlockPlugin(AntiSpamGate? antiSpam = null) : IAppB
     public string Alias => BlockDefinitionKeys.AntiSpamAlias;
     public string ViewPath => "~/Views/Partials/ApplicationBlocks/AntiSpam.cshtml";
     public bool RequiresUser => false;
-    public void Validate(JsonElement block, List<string> errors) { }
     public bool OccupiesCell(IPublishedElement block) => !AntiSpamBlock.ShowsNothing(block);
 
     public void Validate(AppBlockValidation block)

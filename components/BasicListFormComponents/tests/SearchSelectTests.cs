@@ -21,7 +21,7 @@ public sealed class SearchSelectTests
             command.CommandText = "INSERT INTO ORDER_LINES (ORDER_ID, ITEM) VALUES (4, 'A,B'), (5, 'A,B')";
             command.ExecuteNonQuery();
         }
-        Guid pageKey, formKey;
+        Guid pageKey, formKey, regionKey;
         using (var scope = site.CreateScope())
         {
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
@@ -48,6 +48,7 @@ public sealed class SearchSelectTests
             BlockPages.SetValue(many, AppBlockField.MaxOptionsAlias, "0");
             // Region gets its suggestions from the resource rather than the published list.
             var region = BlockPages.Blocks(blocks, "appSelect").Single(b => BlockPages.Value(b, "field")!.ToString() == "region");
+            regionKey = Guid.Parse(region["key"]!.GetValue<string>());
             region["contentTypeKey"] = BlockDefinitionKeys.Key(BlockDefinitionKeys.SearchSelectAlias).ToString();
             if (freeText) BlockPages.SetValue(region, AppBlockField.FreeTextAlias, "1");
             formKey = Guid.Parse(BlockPages.Blocks(blocks, "appForm").Single()["key"]!.ToString());
@@ -61,6 +62,9 @@ public sealed class SearchSelectTests
         await site.WaitForPublishedAsync(pageKey);
         using var client = await site.SignInMemberAsync(site.CreateMember("search-member", "search@example.test", "Search member"));
         var html = await client.GetStringAsync("/searchable-choices/");
+        var id = $"field-{regionKey:N}";
+        Assert.Contains($"<label id=\"{id}-label\" for=\"{id}-picker\">", html);
+        Assert.Contains($"<select id=\"{id}-picker\"", html);
         Assert.Equal(3, html.Split("data-app-search-select").Length - 1);
         Assert.Equal(3, html.Split($"data-allow-free-text=\"{freeText.ToString().ToLowerInvariant()}\"").Length - 1);
         Assert.Equal(2, html.Split("<option value=\"A,B\">A,B</option>").Length - 1);

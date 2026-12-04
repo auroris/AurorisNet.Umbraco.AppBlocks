@@ -34,7 +34,7 @@ public sealed class AppBlockContent(IUmbracoContextFactory contexts, IHttpContex
     /// <summary>The same question for some blocks of a page and everything inside them, such as the one block a native Block Grid partial renders.</summary>
     public static bool IsInteractive(IEnumerable<BlockGridItem> blocks, IEnumerable<IAppBlockPlugin> plugins, string? culture = null)
         => Flatten(blocks, culture).Any(block =>
-            block.Content.ContentType.Alias is "appForm" or BlockDefinitionKeys.TabularAlias
+            block.Content.ContentType.Alias == "appForm"
             || BlockConditions.VariesByRequest(block)
             || plugins.Any(plugin => Varies(plugin) && plugin.Alias == block.Content.ContentType.Alias));
 
