@@ -1,0 +1,20 @@
+@using AurorisNet.AppBlocks.Blocks
+@model AppBlockView
+@*
+    A fieldset: a legend and optional help over one area, inside a form or on its own.
+*@
+@{
+    var item = Model.Block;
+    // Umbraco returns an empty string, not null, for a text property nobody filled in, so a ?? fallback needs this.
+    string? Property(string property) => item.Content.Value<string>(property) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
+    var heading = Property("heading");
+    var help = Property("helpText");
+    <fieldset class="app-fieldset">
+        <legend>@heading</legend>
+        @if (help is not null) { <p class="app-fieldset-help">@help</p> }
+        @foreach (var area in item.Areas)
+        {
+            @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Items.cshtml", new AppBlockItems(Model.Page, area, area.ColumnSpan, Model.Form, Model.MemberId, Model.HeadingLevel, Model.Variables))
+        }
+    </fieldset>
+}

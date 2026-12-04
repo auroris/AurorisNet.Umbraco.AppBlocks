@@ -15,15 +15,19 @@ public sealed class BlockConditionSchemaTests
     [Fact]
     public void Every_conditions_group_holds_the_lists_its_caption_names()
     {
-        var schema = new PackageDefinitions(typeof(AppBlocksExtensions).Assembly);
-        string List(string alias) => schema.Definitions("DataTypes").Single(type => type.Attribute("Alias")!.Value == alias).Attribute("Key")!.Value;
+        // The core's definitions are those of src/AppBlocks and of the default packs it references.
+        var core = typeof(AppBlocksExtensions).Assembly;
+        var schemas = core.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Prepend(core)
+            .Where(assembly => assembly.GetManifestResourceInfo("AppBlocks.DefinitionFiles") is not null).Select(assembly => new PackageDefinitions(assembly)).ToArray();
+        string List(string alias) => schemas.SelectMany(schema => schema.Definitions("DataTypes")).Single(type => type.Attribute("Alias")!.Value == alias).Attribute("Key")!.Value;
         var lists = new Dictionary<string, string> {
             [BlockConditions.Visibility] = List("Application: Visibility conditions"), [BlockConditions.Security] = List("Application: Security conditions"),
             [BlockConditions.ReadOnly] = List("Application: Read only conditions"),
         };
-        var assemblies = new[] { schema.Assembly, typeof(Attachments.AttachmentsComposer).Assembly, typeof(Schedules.SchedulesComposer).Assembly,
-            typeof(AccountPickers.AccountPickersComposer).Assembly, typeof(AntiSpam.AntiSpamComposer).Assembly };
-        var types = assemblies.SelectMany(assembly => new PackageDefinitions(assembly).Definitions("ContentTypes")).ToDictionary(type => type.Attribute("Alias")!.Value);
+        var assemblies = new[] { typeof(AttachmentsFormComponent.AttachmentsFormComponentComposer).Assembly, typeof(Schedules.SchedulesComposer).Assembly,
+            typeof(PeoplePickerFormComponent.PeoplePickerFormComponentComposer).Assembly, typeof(AntiSpamFormComponent.AntiSpamFormComponentComposer).Assembly };
+        var types = schemas.Concat(assemblies.Select(assembly => new PackageDefinitions(assembly))).SelectMany(schema => schema.Definitions("ContentTypes"))
+            .ToDictionary(type => type.Attribute("Alias")!.Value);
         foreach (var (alias, type) in types)
         {
             if (Tab(type) is not { } tab) continue;

@@ -22,7 +22,7 @@ The browser is Playwright's Chromium, or Microsoft Edge. The test sites run only
 The script packs the core layers and all seven plugins into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
 
 1. **core**: AppBlocks alone.
-2. **companions**: AppBlocks with AccountPickers, AntiSpam, Attachments, Code, Documents, InteractiveReports and Schedules.
+2. **companions**: AppBlocks with AccountPickers, AntiSpam, Attachments, AttachmentsFormComponent, Code, Documents, InteractiveReports, InteractiveReportsFormComponent, PeoplePickerFormComponent and ScheduleFormComponent.
 
 Each run has new SQLite databases and its own NuGet cache, in the `appblocks-install-*` system temporary folder printed at startup. The sites use package references and the template's unchanged startup code, with no other CMS packages.
 

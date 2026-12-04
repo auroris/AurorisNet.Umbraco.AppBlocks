@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.BasicDataTypeComponents</PackageId>
+    <Title>AppBlocks basic data types</Title>
+    <Description>The text, multiline text, number, yes/no, page and member group data types AppBlocks blocks use, on Umbraco 18. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.BasicDataTypeComponents/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

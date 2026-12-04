@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.GroupPickerDataTypeComponent</PackageId>
+    <Title>AppBlocks backoffice user group picker</Title>
+    <Description>A data type that picks backoffice User Groups, with its editor, on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <Content Update="appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.GroupPickerDataTypeComponent/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

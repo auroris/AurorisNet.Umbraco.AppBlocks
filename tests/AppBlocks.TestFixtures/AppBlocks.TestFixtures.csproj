@@ -5,6 +5,9 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/AppBlocks.Databases/AppBlocks.Databases.csproj" />
+    <!-- ShippedBlocks gives a validator or form built without a site the real field blocks of the two field packs. -->
+    <ProjectReference Include="../../components/BasicFormComponents/src/AppBlocks.BasicFormComponents.csproj" />
+    <ProjectReference Include="../../components/BasicListFormComponents/src/AppBlocks.BasicListFormComponents.csproj" />
     <PackageReference Include="xunit.v3.assert" Version="4.0.3" />
     <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.3" />
     <Using Include="Xunit" />

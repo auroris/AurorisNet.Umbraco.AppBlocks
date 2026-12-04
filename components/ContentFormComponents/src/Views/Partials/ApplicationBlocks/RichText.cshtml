@@ -1,0 +1,8 @@
+@using AurorisNet.AppBlocks.Blocks
+@using Umbraco.Cms.Core.Strings
+@model AppBlockView
+@{
+    @* Rich text takes the theme's typography from the ah-rich-text hook. Umbraco's own views write the editor's
+       HTML unencoded; this partial is a plain Razor view, so it does that explicitly. *@
+    <div class="ah-rich-text">@Html.Raw(Model.Block.Content.Value<IHtmlEncodedString>("text")?.ToHtmlString())</div>
+}

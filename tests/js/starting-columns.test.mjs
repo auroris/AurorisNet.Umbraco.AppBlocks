@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startingColumns } from '../../plugins/InteractiveReports/src/wwwroot/App_Plugins/AppBlocks.InteractiveReports/starting-columns.js';
+import { startingColumns } from '../../components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/AppBlocks.InteractiveReports/starting-columns.js';
 
 test('the active table shows its last selected columns or inherits its source selection', () => {
     const tables = {

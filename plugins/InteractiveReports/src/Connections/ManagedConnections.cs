@@ -13,7 +13,8 @@ internal sealed class ManagedConnectionFactory(IReportConnectionFactory inner, C
     public void SetDetectedDialect(string name, ReportDialect dialect) => inner.SetDetectedDialect(name, dialect);
 }
 
-internal static class ManagedReportCompiler
+/// <summary>Compiles a report definition against the AppBlocks connections, keeping their connection material out of what clients receive.</summary>
+public static class ManagedReportCompiler
 {
     public static ReportDefinition CompileManaged(this ReportDefinitionCompiler compiler, string name, ReportDefinition definition, ConnectionCatalog? catalog)
     {

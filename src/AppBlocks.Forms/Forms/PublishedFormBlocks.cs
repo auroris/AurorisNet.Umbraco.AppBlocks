@@ -10,9 +10,9 @@ namespace AurorisNet.AppBlocks.Forms;
 
 internal sealed class PublishedFormBlocks(IContentTypeService? contentTypes)
 {
-    internal static readonly FrozenSet<string> CoreAliases = new[] { "appActions", "appFieldset",
-        BlockDefinitionKeys.TabularAlias, BlockDefinitionKeys.EmailLinkAlias }.Concat(BlockDefinitionKeys.FieldAliases)
-        .Concat(BlockDefinitionKeys.LayoutAliases).Concat(BlockDefinitionKeys.ContentAliases).ToFrozenSet(StringComparer.Ordinal);
+    // The form's own blocks that no pack registers. Content, layout and field blocks answer RequiresGridAllowance false instead.
+    internal static readonly FrozenSet<string> CoreAliases = new[] { "appActions",
+        BlockDefinitionKeys.TabularAlias }.ToFrozenSet(StringComparer.Ordinal);
     // Reinstall preserves a site's renamed element when another type has claimed its original alias.
     private static readonly FrozenSet<Guid> CoreKeys = CoreAliases.Select(BlockDefinitionKeys.Key).ToFrozenSet();
     private readonly ConcurrentDictionary<string, BlockValue> grids = new(StringComparer.Ordinal);
@@ -22,13 +22,17 @@ internal sealed class PublishedFormBlocks(IContentTypeService? contentTypes)
     public string? Problem(IPublishedContent page, IReadOnlyList<BlockGridItem> path, string? culture, IEnumerable<IAppBlockPlugin> plugins)
     {
         var form = path[^1];
-        var available = plugins.Select(plugin => plugin.Alias).ToHashSet(StringComparer.Ordinal);
+        var installed = plugins.ToArray();
+        var available = installed.Select(plugin => plugin.Alias).ToHashSet(StringComparer.Ordinal);
+        // Shipped blocks that need no grid allowance, such as content and layouts, are known by their shipped keys too.
+        var shipped = installed.Where(plugin => !plugin.RequiresGridAllowance).Select(plugin => plugin.Alias).ToHashSet(StringComparer.Ordinal);
+        var shippedKeys = CoreKeys.Concat(shipped.Select(BlockDefinitionKeys.Key)).ToHashSet();
         var children = form.Areas.SelectMany(area => area).SelectMany(AreaItems).ToArray();
         bool Supported(string alias) => CoreAliases.Contains(alias) || available.Contains(alias);
         foreach (var child in children)
         {
             var alias = child.Content.ContentType.Alias;
-            if (!CoreKeys.Contains(child.Content.ContentType.Key) && !Supported(alias))
+            if (!shippedKeys.Contains(child.Content.ContentType.Key) && !Supported(alias))
                 return $"The form contains an unsupported block ({alias}). Check its installed plugins.";
         }
 
@@ -52,12 +56,12 @@ internal sealed class PublishedFormBlocks(IContentTypeService? contentTypes)
             {
                 if (!data.TryGetValue(item.ContentKey, out var block))
                     return $"The saved form layout refers to missing block data ({item.ContentKey}).";
-                if (CoreKeys.Contains(block.ContentTypeKey)) continue;
+                if (shippedKeys.Contains(block.ContentTypeKey)) continue;
                 if (contentTypes?.Get(block.ContentTypeKey)?.Alias is not { } alias || !Supported(alias))
                     return $"The form requires an unavailable block type ({block.ContentTypeKey}). Check its installed plugins.";
                 // Built-in content, fields and layouts follow the grid's native rendering. A plugin
                 // may enforce submission rules through its rendered blocks, so its allowance matters.
-                if (!CoreAliases.Contains(alias) && configured?.Any(type => type.ContentElementTypeKey == block.ContentTypeKey) != true)
+                if (!CoreAliases.Contains(alias) && !shipped.Contains(alias) && configured?.Any(type => type.ContentElementTypeKey == block.ContentTypeKey) != true)
                     return $"The form contains a saved {alias} block that this grid no longer allows.";
                 // A configured, supported block can be unpublished in this particular culture. Umbraco decides its exposure.
             }

@@ -1,7 +1,5 @@
 using AurorisNet.AppBlocks.Setup;
-using Umbraco.Cms.Web.Common.ApplicationBuilder;
 using AurorisNet.AppBlocks.Databases;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using AurorisNet.AppBlocks.Blocks;
 
 namespace AurorisNet.AppBlocks.Attachments;
@@ -10,35 +8,21 @@ public static class AttachmentsExtensions
 {
     private sealed class Registration;
 
-    /// <summary>Registers the Attachments plugin once for this Umbraco site.</summary>
+    /// <summary>Registers the Attachments plugin once for this Umbraco site: the upload store without the block, which <c>AppBlocks.AttachmentsFormComponent</c> adds.</summary>
     public static IUmbracoBuilder AddAttachments(this IUmbracoBuilder builder)
     {
         var services = builder.Services;
         if (services.Any(service => service.ServiceType == typeof(Registration))) return builder;
-        builder.AddAppBlocks(blocks =>
-        {
-            blocks.AddAttachmentsDatabase();
-            blocks.AllowInBlockGrid(BlockDefinitionKeys.FormsContainerGridKey, BlockDefinitionKeys.AttachmentsAlias, "Content", columnSpanOptions: [12, 8, 6, 4]);
-        });
+        builder.AddAppBlocks(blocks => blocks.AddAttachmentsDatabase());
         services.AddSingleton<Registration>();
         var assembly = typeof(AttachmentsComposer).Assembly;
-        services.AddSingleton(new PackageDefinitions(assembly));
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
         builder.AddAttachments(builder.Config);
-        services.AddScoped<IAppBlockPlugin, AttachmentsBlockPlugin>();
-        services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks.Attachments")
-        {
-            PostMapEndpoints = endpoints =>
-            {
-                var visitor = endpoints.MapGroup("").AddEndpointFilter(VisitorText.ForRequest);
-                visitor.MapAttachments();
-            },
-        }));
         return builder;
     }
 
-    /// <summary>The record attachments feature: its settings, store and access rules. The endpoints are mapped by <see cref="AttachmentEndpoints.MapAttachments"/>.</summary>
+    /// <summary>The record attachments store: its settings, the store, its cleanup job and its database setup.</summary>
     internal static IUmbracoBuilder AddAttachments(this IUmbracoBuilder builder, IConfiguration configuration)
     {
         builder.Services.AddOptions<AttachmentSettings>().Bind(configuration.GetSection(AttachmentSettings.Section))
@@ -50,9 +34,6 @@ public static class AttachmentsExtensions
             .ValidateOnStart();
         builder.Services.AddScoped<AttachmentStore>();
         builder.Services.AddRecurringBackgroundJob<AttachmentCleanupJob>();
-        // Shared with the Tabular form block, so either feature works without the other.
-        builder.Services.TryAddScoped<BlockOwnerAccess>();
-        builder.Services.AddScoped<AttachmentAccess>();
         // The cleanup job looks at the tables through the setup screen's own check before it touches the store.
         builder.Services.AddSingleton<AttachmentDatabaseSetup>();
         builder.Services.AddSingleton<IDatabaseSetupFeature>(services => services.GetRequiredService<AttachmentDatabaseSetup>());

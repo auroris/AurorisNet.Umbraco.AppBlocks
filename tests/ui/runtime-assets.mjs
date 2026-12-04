@@ -8,6 +8,7 @@ const directories = dir => existsSync(dir) ? readdirSync(dir, {withFileTypes: tr
 export const assetRoots = [
     ...directories(join(repo, 'src')).map(name => join(repo, 'src', name, 'wwwroot')),
     ...directories(join(repo, 'plugins')).map(name => join(repo, 'plugins', name, 'src', 'wwwroot')),
+    ...directories(join(repo, 'components')).map(name => join(repo, 'components', name, 'src', 'wwwroot')),
 ].filter(root => existsSync(join(root, 'App_Plugins')));
 export const manifestPaths = assetRoots.flatMap(root =>
     directories(join(root, 'App_Plugins')).map(name => join(root, 'App_Plugins', name, 'umbraco-package.json')).filter(existsSync));

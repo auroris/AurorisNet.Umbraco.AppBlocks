@@ -1,0 +1,8 @@
+{"Kind":"ContentType","Key":"e4dc84a5-75c9-3dc7-a338-e0746c1803b3","Alias":"appCss","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"31844585-310a-f012-7a57-6a6bf9da9637","Alias":"appHtml","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"bc947ee0-4719-c830-b4a9-e98de1f383b9","Alias":"appRichText","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"95e588fe-cd88-74d3-02c2-48e348f3bd53","Alias":"appScript","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"784d14b6-59c0-772d-2ce7-83795c32ac32","Alias":"Application: CSS","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"1c25417d-d7dd-8f89-5a34-bfd3dd894b70","Alias":"Application: HTML","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"2a6a2c5d-484c-db04-595c-70df4a4053b7","Alias":"Application: JavaScript","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"d2fdd59c-f407-79cc-5349-7e28f6cf3338","Alias":"Application: Rich text","FirstRelease":"1.0.0-Current"}

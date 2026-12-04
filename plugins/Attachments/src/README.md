@@ -1,3 +1,3 @@
 # AppBlocks Attachments
 
-Adds the Attachments block and its upload store to AppBlocks. Install this package on sites that attach files to application records.
+Adds the attachment upload store to AppBlocks: the upload tables, their database setup, pending-file cleanup and the administrator's purge. The Attachments block is in `AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent`, which installs this package.

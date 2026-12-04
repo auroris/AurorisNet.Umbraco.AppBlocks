@@ -1,0 +1,10 @@
+{"Kind":"ContentType","Key":"c819438f-529f-e470-1160-7916132f9b9d","Alias":"appCheckbox","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"184166c8-4d0d-6246-d831-035a83206238","Alias":"appColor","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"2f471a86-e0cd-370e-9b72-05f20c1af119","Alias":"appDate","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"e56ff412-2e1b-f4f3-fa4c-97b07501c75d","Alias":"appDateTime","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"11138a4f-ddc0-2af4-8d06-06fd79f3e268","Alias":"appDisplay","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"65ec6c3c-f330-fdfa-4e9a-63b3c500e814","Alias":"appEmailLink","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"099c3232-3ac1-7efb-9470-e7efd8412f8a","Alias":"appNumber","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"259a78cc-393e-3fef-881d-219c597f14a6","Alias":"appText","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"d940e690-29a9-5ee3-cf13-90d752fa4eee","Alias":"appTextArea","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"528ca2a4-fab9-02eb-526c-ce80e09d9b59","Alias":"appTime","FirstRelease":"1.0.0-Current"}

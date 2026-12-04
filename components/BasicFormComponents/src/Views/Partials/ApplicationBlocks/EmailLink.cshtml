@@ -1,0 +1,29 @@
+@using AurorisNet.AppBlocks.Blocks
+@model AppBlockView
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@*
+    The Email link block: a mailto: link the runtime builds from the form's record and live edits. Outside a form it renders nothing.
+*@
+@{
+    var item = Model.Block;
+    var block = item.Content;
+    // Umbraco returns an empty string, not null, for a text property nobody filled in, so a ?? fallback needs this.
+    string? Property(string property) => block.Value<string>(property) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
+}
+@if (Model.Form is not null)
+{
+    var id = "email-" + item.ContentKey.ToString("N");
+    var label = Property("label") ?? Text["sendEmail", "Send email"];
+    var help = Property("helpText");
+    <div class="app-form-field">
+        <label id="@id-label">@label</label>
+        <a id="@id-link" class="app-email-link" data-email-link
+            data-to="@Property("to")" data-cc="@Property("cc")" data-bcc="@Property("bcc")"
+            data-subject="@Property("subject")" data-body="@Property("body")"
+            data-link-text="@Property("linkText")" data-empty-text="@Property("emptyText")"
+            aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
+        <small id="@id-help">@help</small>
+    </div>
+    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicFormComponents/email-link.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+}

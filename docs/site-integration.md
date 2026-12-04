@@ -4,7 +4,7 @@ How AppBlocks installs into an Umbraco site, how its blocks render and are style
 
 ## Installation
 
-Reference the `AurorisNet.Umbraco.AppBlocks` package, or `src/AppBlocks/AppBlocks.csproj` during development. Its Umbraco composer registers the core services, backoffice screens and routes. Add `AurorisNet.Umbraco.AppBlocks.Attachments`, `.Schedules`, `.AntiSpam`, `.AccountPickers`, `.Code`, `.InteractiveReports` or `.Documents` for the features your site uses. Each plugin registers its own services.
+Reference the `AurorisNet.Umbraco.AppBlocks` package, or `src/AppBlocks/AppBlocks.csproj` during development. Its Umbraco composer registers the core services, backoffice screens and routes. The core package also installs its default packs, the components that hold its own blocks: the basic and list fields, the content blocks, the layouts and the shared data types. Add `AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent`, `.ScheduleFormComponent`, `.AntiSpamFormComponent`, `.PeoplePickerFormComponent`, `.InteractiveReportsFormComponent`, `.Code` or `.Documents` for the features your site uses. A component installs the plugin it presents, and each registers its own services.
 
 At startup AppBlocks installs its element types and data types through Umbraco's package importer.
 
@@ -16,7 +16,7 @@ At startup AppBlocks installs its element types and data types through Umbraco's
 
 **Settings → AppBlocks → Definitions** shows which package definitions are installed, and which of them the installed version of the package has changed since. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both.
 
-Install `AurorisNet.Umbraco.AppBlocks.InteractiveReports` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
+Install `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
 
 ## Rendering
 
@@ -30,7 +30,7 @@ A site with another rendering convention invokes the `AppBlocksBlock` view compo
 
 ## Styling
 
-`App_Plugins/ApplicationBlocks/runtime.css` styles forms and tabular rows. Plugin blocks load their own stylesheets and use the same custom properties. The blocks inherit the site's font and base size. Colours, radii and shadows are custom properties with an `--app-` prefix.
+`App_Plugins/ApplicationBlocks/runtime.css` styles forms, their fields and tabular rows. The blocks of other components load their own stylesheets and use the same custom properties. The blocks inherit the site's font and base size. Colours, radii and shadows are custom properties with an `--app-` prefix.
 
 The defaults are declared on `:where(:root)`, which has no specificity. A site's own rule that sets a token on `:root` or on `.application-blocks` therefore wins wherever its stylesheet loads. Restyle the blocks by setting tokens:
 
@@ -69,7 +69,7 @@ A form whose **Label position** is `left` puts each label beside its input. A fi
 
 ### Schedules and layout classes
 
-A schedule's bar colours are `--ah-schedule-kind-1` to `--ah-schedule-kind-8`, and `--ah-schedule-marker-height` is the height of a marker band. The [Schedule block guide](../plugins/Schedules/src/README.md) describes the columns that colour rows and bars from data.
+A schedule's bar colours are `--ah-schedule-kind-1` to `--ah-schedule-kind-8`, and `--ah-schedule-marker-height` is the height of a marker band. The [Schedule block guide](../components/ScheduleFormComponent/src/README.md) describes the columns that colour rows and bars from data.
 
 The `ah-*` classes (`ah-grid`, `ah-layout`, `ah-region`, and each block's title and help) are for the site's theme to style. Inside `.appblocks-native` the stylesheet styles them itself, so a site with no theme still gets a grid, column layouts and framed regions.
 
@@ -78,7 +78,7 @@ The `ah-*` classes (`ah-grid`, `ah-layout`, `ah-region`, and each block's title 
 Two runtime modules are public. Importing either one mounts nothing.
 
 - `App_Plugins/ApplicationBlocks/data-api.js` sends requests to AppBlocks' endpoints with the visitor's cookies and the site's path base. The [API endpoints guide](api-endpoints.md#calling-endpoints-from-a-page) lists its exports.
-- `App_Plugins/ApplicationBlocks/schedule.js` builds a schedule's bars and row labels on a table the page lays out. The [Schedule block guide](../plugins/Schedules/src/README.md#a-schedule-of-your-own) describes the markup.
+- `App_Plugins/ApplicationBlocks/schedule.js` builds a schedule's bars and row labels on a table the page lays out. The [Schedule block guide](../components/ScheduleFormComponent/src/README.md#a-schedule-of-your-own) describes the markup.
 
 `runtime.js` is the module the blocks load. It mounts every block on the page.
 
@@ -255,11 +255,11 @@ The companions add settings of their own: `AppBlocks:ReportAdministratorGroups`,
 
 ## Companion packages
 
-A companion package adds blocks, controllers, content nodes and pages of its own beside the ones AppBlocks provides.
+A companion package adds blocks, controllers, content nodes and pages of its own beside the ones AppBlocks provides. AppBlocks divides its own the same way: a plugin is a service, and a component is a block with everything that reads it. A component references the plugin it presents.
 
 ### Blocks
 
-A companion adds a block by registering an `IAppBlockPlugin`. These members control page caching and where editors can place the block.
+A companion adds a block by registering an `IAppBlockPlugin`, as each of AppBlocks' components does. These members control page caching and where editors can place the block.
 
 | Member | When true |
 | --- | --- |
@@ -281,7 +281,23 @@ public sealed class NoticesBlock : IAppBlockPlugin
 }
 ```
 
-Plugin blocks can implement `FieldsOf` to identify the fields they write or mirror, `OccupiesCell` to control grid placement and `RendersQueryValues` to refresh a panel when its query changes. `LoadAsync` prepares data for the synchronous `Validate` and `ValidateForm` callbacks.
+A block can implement `FieldsOf` to identify the fields it writes or mirrors, `OccupiesCell` to control grid placement and `RendersQueryValues` to refresh a panel when its query changes. `LoadAsync` prepares data for the synchronous `Validate` and `ValidateForm` callbacks. `RequiresGridAllowance` answers true, so a published form refuses a saved block that its grid no longer allows; the blocks of AppBlocks' default packs answer false.
+
+#### Field blocks
+
+A block that binds one field of its form's resource, as a text box or a select does, implements `IAppFieldBlock`. The form renders the field's frame, its label, required mark, help text and error line, around the block's view, and passes the view an `AppFieldControl` with the field, its id, binding, kind, label and what the form decided: read only, locked, required, several values, the default. The view writes the field's control and may set `LabelFor` to the element the label points at. A hidden field renders as a hidden input without the block's view.
+
+| Member | What the form engine asks |
+| --- | --- |
+| `Accepts(field, settings)` | Whether the block can bind the resource field, such as a number box a `number` field |
+| `Writes` | Whether a submitted value may change the record. A block that only shows its field answers false |
+| `OffersChoices` | Whether the block offers the field's choices or those of the list of values in its `listOfValues` property |
+| `StoresMultipleValues(settings)`, `AllowsFreeText(settings)` | Whether a value holds several items as one line of CSV, and whether it may be typed text in place of a choice |
+| `Check(value)` | Why a submitted value is refused beyond its field's kind, or null |
+| `Kind(field, settings)` | The kind the page runtime reads from the field's `data-kind` |
+| `ValueKind` | The kind of value the block edits when no resource describes its field |
+
+`AppBlockSettings` reads the block's saved properties the same way from a published element and from a block value being validated. A field block's page script registers its control through `registerFormPart` in `App_Plugins/ApplicationBlocks/form-coordination.js`; a part that names its field with `field` is shown and refreshed with it (the `FieldControl` type in `contracts.js`).
 
 For a block that can appear in a form, inject `AppPageAssets Assets` into its Razor view. Register styles with `Assets.AddStylesheet` and declare the URL of a provider's external classic script with `Assets.WidgetScript`. Emit the block's module as shown below. These declarations let a side panel load the assets when a record condition first reveals the block.
 

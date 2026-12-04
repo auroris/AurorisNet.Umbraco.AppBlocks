@@ -4,13 +4,6 @@
   "version": "0.1.0-alpha.1",
   "extensions": [
     {
-      "type": "propertyValuePreset",
-      "alias": "AppBlocks.PropertyValuePreset.BlockCondition",
-      "name": "Visibility, Security and Read Only condition defaults",
-      "forPropertyEditorSchemaAlias": "Umbraco.RadioButtonList",
-      "api": "/App_Plugins/ApplicationBlocks/condition-preset.js"
-    },
-    {
       "type": "propertyEditorUi",
       "alias": "AppBlocks.RuleFieldPicker",
       "name": "RuleFieldPicker",
@@ -83,18 +76,6 @@
       }
     },
     {
-      "element": "/App_Plugins/ApplicationBlocks/list-picker.js",
-      "alias": "AppBlocks.ListPicker",
-      "type": "propertyEditorUi",
-      "meta": {
-        "propertyEditorSchemaAlias": "AppBlocks.DocumentReference",
-        "group": "Application",
-        "label": "List of values",
-        "icon": "icon-list"
-      },
-      "name": "Application list of values"
-    },
-    {
       "element": "/App_Plugins/ApplicationBlocks/data-source-picker-element.js",
       "alias": "AppBlocks.DataSourcePicker",
       "type": "propertyEditorUi",
@@ -112,86 +93,6 @@
       "name": "Form actions preview",
       "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
       "forContentTypeAlias": "appActions",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appCheckbox",
-      "name": "Checkbox preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appCheckbox",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appColor",
-      "name": "Color picker preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appColor",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appColumns",
-      "name": "Two columns preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appColumns",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFormColumns",
-      "name": "Form two columns preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFormColumns",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appCss",
-      "name": "CSS preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appCss",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appDate",
-      "name": "Date preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appDate",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appDateTime",
-      "name": "Date and time preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appDateTime",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appDisplay",
-      "name": "Display value preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appDisplay",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appEmailLink",
-      "name": "Email link preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appEmailLink",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFieldset",
-      "name": "Fieldset preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFieldset",
       "forBlockEditor": "block-grid"
     },
     {
@@ -228,131 +129,11 @@
     },
     {
       "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appHtml",
-      "name": "HTML preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appHtml",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appNumber",
-      "name": "Number preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appNumber",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appRegion",
-      "name": "Region preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appRegion",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appFormRegion",
-      "name": "Form region preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appFormRegion",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appRichText",
-      "name": "Rich text preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appRichText",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appScript",
-      "name": "JavaScript preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appScript",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appSelect",
-      "name": "Select preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appSelect",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appSearchSelect",
-      "name": "Searchable select preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appSearchSelect",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appShuttle",
-      "name": "Shuttle preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appShuttle",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
       "alias": "AppBlocks.Preview.appTabular",
       "name": "Tabular form preview",
       "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
       "forContentTypeAlias": "appTabular",
       "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appText",
-      "name": "Text box preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appText",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appTextArea",
-      "name": "Text area preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appTextArea",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "blockEditorCustomView",
-      "alias": "AppBlocks.Preview.appTime",
-      "name": "Time preview",
-      "element": "/App_Plugins/ApplicationBlocks/block-preview-element.js",
-      "forContentTypeAlias": "appTime",
-      "forBlockEditor": "block-grid"
-    },
-    {
-      "type": "propertyEditorUi",
-      "alias": "AppBlocks.ConditionItem",
-      "name": "Condition item",
-      "element": "/App_Plugins/ApplicationBlocks/condition-item.js",
-      "meta": {
-        "label": "Condition item",
-        "icon": "icon-link",
-        "group": "Application",
-        "propertyEditorSchemaAlias": "Umbraco.TextBox"
-      }
-    },
-    {
-      "type": "propertyEditorUi",
-      "alias": "AppBlocks.ConditionValue",
-      "name": "Condition value",
-      "element": "/App_Plugins/ApplicationBlocks/condition-value.js",
-      "meta": {
-        "label": "Condition value",
-        "icon": "icon-link",
-        "group": "Application",
-        "propertyEditorSchemaAlias": "Umbraco.TextBox"
-      }
     },
     {
       "type": "propertyEditorSchema",

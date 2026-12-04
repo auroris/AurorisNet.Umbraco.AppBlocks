@@ -151,14 +151,10 @@ static AurorisNet.AppBlocks.Blocks.AppBlockContent.NestedBlocks(Umbraco.Cms.Core
 static AurorisNet.AppBlocks.Blocks.AppBlockContent.ParseBlockName(string! name, out System.Guid page, out System.Guid block) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockContent.PathTo(System.Collections.Generic.IEnumerable<Umbraco.Cms.Core.Models.Blocks.BlockGridItem!>! items, System.Guid key, string? culture) -> System.Collections.Generic.IReadOnlyList<Umbraco.Cms.Core.Models.Blocks.BlockGridItem!>?
 static AurorisNet.AppBlocks.Blocks.AppBlockContent.RequestCulture(Microsoft.AspNetCore.Http.HttpContext? context) -> string?
-static AurorisNet.AppBlocks.Blocks.AppBlockField.AllowsFreeText(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockField.IsHidden(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockField.IsSafeLink(string? link) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkFields(string? template) -> System.Collections.Generic.IReadOnlyList<string!>!
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkProblem(string? template) -> string?
-static AurorisNet.AppBlocks.Blocks.AppBlockField.MaxOptions(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> int?
-static AurorisNet.AppBlocks.Blocks.AppBlockField.StoresMultipleValues(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
-static AurorisNet.AppBlocks.Blocks.AppBlockField.UsesChoices(string! alias) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockField.Width(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> int?
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.AreaSpans(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item) -> System.Collections.Generic.IReadOnlyList<int>!
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.IsTwoColumns(string! alias) -> bool

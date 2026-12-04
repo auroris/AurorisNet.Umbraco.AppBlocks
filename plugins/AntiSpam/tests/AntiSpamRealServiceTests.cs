@@ -14,15 +14,15 @@ public sealed class AntiSpamRealServiceTests
     {
         // The client the block really uses: its handler, its timeout and its limit on an answer.
         var services = new ServiceCollection();
-        services.AddHttpClient(SiteVerifyService.ClientName, client => { client.Timeout = AntiSpamGate.Timeout; client.MaxResponseContentBufferSize = 64 * 1024; })
+        services.AddHttpClient(SiteVerifyService.ClientName, client => { client.Timeout = AntiSpamServices.Timeout; client.MaxResponseContentBufferSize = 64 * 1024; })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         return services.BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
     }
 
     private static async Task<AntiSpamAnswer> Ask(IAntiSpamService service, string siteKey, string secret, string token)
     {
-        using var timeout = new CancellationTokenSource(AntiSpamGate.Timeout);
-        return await service.VerifyAsync(new(token, secret, siteKey, AntiSpamBlock.DefaultScoreThreshold), timeout.Token);
+        using var timeout = new CancellationTokenSource(AntiSpamServices.Timeout);
+        return await service.VerifyAsync(new(token, secret, siteKey, 0.5m), timeout.Token);
     }
 
     [Fact(Explicit = true)]

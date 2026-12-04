@@ -73,6 +73,7 @@ AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.FieldsOf(Umbraco.Cms.Core.Models.Pub
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.LoadAsync() -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.OccupiesCell(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> bool
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.RendersQueryValues.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.RequiresGridAllowance.get -> bool
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.RequiresUser.get -> bool
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Validate(AurorisNet.AppBlocks.Blocks.AppBlockValidation! block) -> void
 AurorisNet.AppBlocks.Blocks.IAppBlockPlugin.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
@@ -678,3 +679,18 @@ static readonly AurorisNet.AppBlocks.Forms.FormRequestValues.NoFormData -> Syste
 static readonly AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.Json -> System.Text.Json.JsonSerializerOptions!
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.ContractVersion.get -> string!
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.RequireMember.get -> bool
+AurorisNet.AppBlocks.Blocks.AppBlockSettings
+AurorisNet.AppBlocks.Blocks.AppBlockSettings.AppBlockSettings() -> void
+abstract AurorisNet.AppBlocks.Blocks.AppBlockSettings.Flag(string! alias) -> bool
+abstract AurorisNet.AppBlocks.Blocks.AppBlockSettings.Text(string! alias) -> string!
+static AurorisNet.AppBlocks.Blocks.AppBlockSettings.Of(Umbraco.Cms.Core.Models.Blocks.BlockItemData! block) -> AurorisNet.AppBlocks.Blocks.AppBlockSettings!
+static AurorisNet.AppBlocks.Blocks.AppBlockSettings.Of(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.Blocks.AppBlockSettings!
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Accepts(AurorisNet.AppBlocks.Forms.FormField! field, AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.AllowsFreeText(AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Check(System.Text.Json.JsonElement value) -> string?
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Kind(AurorisNet.AppBlocks.Forms.FormField! field, AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> string!
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.OffersChoices.get -> bool
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.StoresMultipleValues(AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.ValueKind.get -> string!
+AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Writes.get -> bool

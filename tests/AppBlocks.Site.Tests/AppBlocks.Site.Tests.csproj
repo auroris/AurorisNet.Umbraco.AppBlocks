@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
     <ProjectReference Include="../../plugins/*/src/*.csproj" />
+    <ProjectReference Include="../../components/*/src/*.csproj" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <Compile Include="../../plugins/InteractiveReports/tests/ReportBlockSupport.cs" Link="ReportBlockSupport.cs" />

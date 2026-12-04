@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "id": "AppBlocks.ContentFormComponents",
+  "name": "AppBlocks content blocks",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.ContentFormComponents.NestedPreview",
+      "name": "Content blocks nested preview",
+      "js": "/App_Plugins/AppBlocks.ContentFormComponents/block-preview.js"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appCss",
+      "name": "CSS preview",
+      "element": "/App_Plugins/AppBlocks.ContentFormComponents/block-preview.js",
+      "forContentTypeAlias": "appCss",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appHtml",
+      "name": "HTML preview",
+      "element": "/App_Plugins/AppBlocks.ContentFormComponents/block-preview.js",
+      "forContentTypeAlias": "appHtml",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appRichText",
+      "name": "Rich text preview",
+      "element": "/App_Plugins/AppBlocks.ContentFormComponents/block-preview.js",
+      "forContentTypeAlias": "appRichText",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appScript",
+      "name": "JavaScript preview",
+      "element": "/App_Plugins/AppBlocks.ContentFormComponents/block-preview.js",
+      "forContentTypeAlias": "appScript",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

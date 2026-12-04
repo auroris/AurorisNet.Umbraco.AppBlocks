@@ -1,0 +1,61 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Forms
+@using AurorisNet.AppBlocks.BasicFormComponents
+@model AppFieldControl
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@*
+    The control of a Text box, Text area, Number, Date, Time, Date and time, Checkbox, Color picker or Display value. The form
+    renders the frame around it: the label, required mark, help text and error line, and the hidden input of a hidden field.
+*@
+@{
+    var block = Model.Content;
+    var id = Model.Id;
+    var key = Model.Binding;
+    var field = Model.Field;
+    var label = Model.Label;
+    var placeholder = Model.Placeholder;
+    var readOnly = Model.ReadOnly;
+    var locked = Model.Locked;
+    var required = Model.Required;
+    var defaultAttribute = Model.DefaultAttribute;
+    var fieldBlock = (BasicFieldBlock)Model.FieldBlock;
+    // A Display value with a link template shows its value as a link, which no label can point at; the link names the label instead.
+    var linkTemplate = fieldBlock.Control == BasicControl.Display ? BlockLinkTemplate.Read(block, Model.Culture, Context.Request.PathBase) : null;
+    if (linkTemplate is not null) { Model.LabelFor = null; }
+    if (fieldBlock.Control == BasicControl.TextArea)
+    {
+                    <textarea id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
+                        rows="4" required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" placeholder="@placeholder" @defaultAttribute
+                        aria-describedby="@id-help @id-error"></textarea>
+    }
+    else if (fieldBlock.Control == BasicControl.Color)
+    {
+                    <div class="app-color" data-app-color>
+                        @* {label} stands for the field's label, so a translation can put it where its language does. *@
+                        <input type="color" data-color-picker disabled="@(readOnly || locked)" aria-label="@Text["chooseColorFor", "Choose a color for {label}"].Replace("{label}", label)" aria-describedby="@id-help @id-error" />
+                        <input type="text" id="@id" name="@key" data-field="@key" data-kind="text" data-readonly="@readOnly.ToString().ToLowerInvariant()"
+                            required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" pattern="#[0-9a-fA-F]{6}"
+                            title="@Text["colorFormat", "Enter a color in #RRGGBB format, such as #2a5d8f."]" placeholder="@(placeholder ?? "#RRGGBB")" spellcheck="false" autocomplete="off"
+                            @defaultAttribute aria-describedby="@id-help @id-error" />
+                        <button type="button" data-color-clear disabled="@(readOnly || locked)" aria-label="@Text["clearColorFor", "Clear color for {label}"].Replace("{label}", label)">@Text["clear", "Clear"]</button>
+                    </div>
+                    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicFormComponents/color-field.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+    }
+    else if (linkTemplate is not null)
+    {
+                    @* The hidden input holds the value as every field does. The runtime writes the link's text from it and its address
+                       from the template and the loaded record, and leaves the address out when the value is empty or the address unsafe. *@
+                    <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="true" data-label="@label" @defaultAttribute />
+                    <a id="@id-link" class="app-display-link" data-display-link="@key" data-link-template="@linkTemplate.Trim()" aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
+                    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicFormComponents/display-link.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+    }
+    else
+    {
+                    var inputType = fieldBlock.InputType;
+                    <input id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
+                        type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
+                        required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"
+                        placeholder="@placeholder" @defaultAttribute aria-describedby="@id-help @id-error" />
+    }
+}

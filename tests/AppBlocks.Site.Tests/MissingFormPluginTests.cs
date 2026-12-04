@@ -104,7 +104,7 @@ public sealed class MissingFormPluginTests
             }
         }
 
-        await using var upgraded = await BlockSite.BootAsync(root, excludedAssemblies: ["AppBlocks.AccountPickers", "AppBlocks.AntiSpam"]);
+        await using var upgraded = await BlockSite.BootAsync(root, excludedAssemblies: ["AppBlocks.AccountPickers", "AppBlocks.PeoplePickerFormComponent", "AppBlocks.AntiSpam", "AppBlocks.AntiSpamFormComponent"]);
         using var scope = upgraded.CreateScope();
         var services = scope.ServiceProvider;
         Assert.DoesNotContain(services.GetServices<IAppBlockPlugin>(), p => p.Alias is UmbracoAccountPickerBlock.AliasName or BlockDefinitionKeys.AntiSpamAlias);

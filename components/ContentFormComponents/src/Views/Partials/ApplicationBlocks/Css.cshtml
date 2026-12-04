@@ -1,0 +1,7 @@
+@using AurorisNet.AppBlocks.Blocks
+@model AppBlockView
+@inject AppPageAssets Assets
+@{
+    @* Collected once into the head, so nothing renders here. *@
+    Assets.AddStyle(Model.Block.Content.Value<string>("css"));
+}

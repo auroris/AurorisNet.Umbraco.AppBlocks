@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="../../../Migrations/Install.props" />
+  <Import Project="../../../build/Library.props" />
+  <PropertyGroup>
+    <PackageId>AurorisNet.Umbraco.AppBlocks.BasicFormComponents</PackageId>
+    <Title>AppBlocks basic fields</Title>
+    <Description>The Text box, Text area, Number, Date, Time, Date and time, Checkbox, Color picker, Display value and Email link blocks of AppBlocks forms, with their page scripts and backoffice previews, on Umbraco 18. Installed with AurorisNet.Umbraco.AppBlocks.</Description>
+    <PackageTags>umbraco;appblocks</PackageTags>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks.Forms/AppBlocks.Forms.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <InternalsVisibleTo Include="AppBlocks.BasicFormComponents.Tests" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+    <Content Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.BasicFormComponents/Schema/**/*.config" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

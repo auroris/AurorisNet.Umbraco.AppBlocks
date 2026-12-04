@@ -3,7 +3,7 @@ import { html, css, nothing } from "@umbraco-cms/backoffice/external/lit";
 import { DOMPurify } from "@umbraco-cms/backoffice/external/dompurify";
 import { UMB_PROPERTY_DATASET_CONTEXT } from "@umbraco-cms/backoffice/property";
 import { UmbMediaDetailRepository } from "@umbraco-cms/backoffice/media";
-import { codeSize, escape, json, values, note, renderAppBlock } from "./preview-model.js";
+import { escape, json, values, note, renderAppBlock } from "./preview-model.js";
 import { appBlockTypes } from "./block-types.js";
 import { pathBase } from "./data-api.js";
 import "@umbraco-cms/backoffice/block-grid";
@@ -24,12 +24,16 @@ export const previewStyles = [];
 export const nestedBlockPreviews = new Map();
 // Maps element content type key (lowercase GUID) -> element alias, populated from AppBlocks.BlockTypeAliases.
 export const nestedBlockAliases = new Map();
+// How a pack's preview frames its blocks, by element alias: areaColumns, the columns of each of the block's areas (12 when unset);
+// split, whether the block's split setting such as 4/8 divides its two areas; folds, whether a button folds the block's areas away;
+// code(content), a size such as "3 lines" that the header shows in place of the block's content; name, the header's or fold button's
+// fallback for the block's label.
+export const previewFrames = new Map();
 function columnsPerArea(alias) {
-    switch (alias) {
-        case "appColumns": case "appFormColumns": return 6;
-        case "appThreeColumns": case "appFormThreeColumns": return 4;
-        default: return 12;
-    }
+    return previewFrames.get(alias)?.areaColumns ?? 12;
+}
+function splitColumns(alias, settings) {
+    return previewFrames.get(alias)?.split ? ({ "4/8": "1fr 2fr", "8/4": "2fr 1fr" }[settings?.split] ?? "1fr 1fr") : undefined;
 }
 
 export class BlockPreview extends UmbLitElement {
@@ -66,7 +70,7 @@ export class BlockPreview extends UmbLitElement {
             const settings = values(grid.settingsData?.find(item => item.key === entry.settingsKey), this.culture);
             const areas = entry.areas ?? [];
             const areaColumns = columnsPerArea(alias);
-            const split = areaColumns === 6 ? ({ "4/8": "1fr 2fr", "8/4": "2fr 1fr" }[settings.split] ?? "1fr 1fr") : `repeat(${Math.max(1, areas.length)},minmax(0,1fr))`;
+            const split = splitColumns(alias, settings) ?? `repeat(${Math.max(1, areas.length)},minmax(0,1fr))`;
             const children = areas.length ? `<div style="display:grid;grid-template-columns:${split};gap:10px">${areas.map(area => `<div class="preview-nested-grid" style="grid-template-columns:repeat(${areaColumns},minmax(0,1fr))">${render(area.items ?? [], areaColumns)}</div>`).join("")}</div>` : "";
             const content = values(data, this.culture);
             const body = companion ? companion(content, settings) : this.renderContent(alias, content, settings);
@@ -114,7 +118,7 @@ html,body{margin:0;padding:0;background:white;color:#24323d;font:14px/1.5 system
     disconnectedCallback() { this.#resize?.disconnect(); super.disconnectedCallback(); }
     willUpdate(changed) {
         super.willUpdate(changed);
-        const key = this.alias === "appFormRegion" && this.layout?.contentKey;
+        const key = previewFrames.get(this.alias)?.folds && this.layout?.contentKey;
         if (key !== this.#regionKey) {
             this.#regionKey = key;
             this.#folded = false;
@@ -153,15 +157,16 @@ html,body{margin:0;padding:0;background:white;color:#24323d;font:14px/1.5 system
         this.#rememberPath(event.detail.key, event.detail.path);
     }
     render() {
-        const size = codeSize(this.alias, this.content);
+        const frame = previewFrames.get(this.alias);
+        const size = frame?.code?.(this.content);
         const markup = size ? "" : this.renderContent(this.alias, this.content ?? {}, this.settings ?? {});
         const edit = this.config?.showContentEdit ? this.config.editContentPath : undefined;
-        const split = columnsPerArea(this.alias) === 6 ? ({ "4/8": "1fr 2fr", "8/4": "2fr 1fr" }[this.settings?.split] ?? "1fr 1fr") : undefined;
+        const split = splitColumns(this.alias, this.settings);
         const grid = ![UMB_BLOCK_LIST, UMB_BLOCK_SINGLE].includes(this.manifest?.forBlockEditor);
         return html`<div class="block" @app-block-edit-path=${this.alias === "appForm" ? this.#childPath : nothing}>
             <div class="header">
-                ${this.alias === "appFormRegion" && grid ? html`<button class="fold" type="button"
-                    aria-label=${`${this.#folded ? "Expand" : "Collapse"} ${this.content?.heading || "form region"}`}
+                ${frame?.folds && grid ? html`<button class="fold" type="button"
+                    aria-label=${`${this.#folded ? "Expand" : "Collapse"} ${this.content?.heading || frame.name}`}
                     aria-expanded=${String(!this.#folded)} aria-controls="region-content" @click=${this.#toggleRegion}>
                     <umb-icon .name=${this.#folded ? "icon-navigation-right" : "icon-navigation-down"}></umb-icon>
                 </button>` : nothing}
@@ -178,7 +183,7 @@ html,body{margin:0;padding:0;background:white;color:#24323d;font:14px/1.5 system
     // The block editor's own header for the editor the manifest names. Each element ships with the editor that hosts the view.
     #header(edit, size) {
         const value = { ...this.content, $settings: this.settings, $index: this.index };
-        const label = size ? `${this.label || (this.alias === "appCss" ? "CSS" : "JavaScript")} · ${size}` : this.label;
+        const label = size ? `${this.label || previewFrames.get(this.alias)?.name} · ${size}` : this.label;
         switch (this.manifest?.forBlockEditor) {
             case UMB_BLOCK_LIST: return html`<umb-ref-list-block .icon=${this.icon} .index=${this.index} .unpublished=${this.unpublished} .config=${this.config} .content=${this.content} .settings=${this.settings}>
                 <umb-ufm-render slot="name" inline .markdown=${label} .value=${value}></umb-ufm-render>

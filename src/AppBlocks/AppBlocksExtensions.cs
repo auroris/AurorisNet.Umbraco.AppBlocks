@@ -13,6 +13,12 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.Tabular;
+using AurorisNet.AppBlocks.BasicDataTypeComponents;
+using AurorisNet.AppBlocks.BasicFormComponents;
+using AurorisNet.AppBlocks.BasicListFormComponents;
+using AurorisNet.AppBlocks.ConditionsDataTypeComponents;
+using AurorisNet.AppBlocks.ContentFormComponents;
+using AurorisNet.AppBlocks.LayoutFormComponents;
 
 namespace AurorisNet.AppBlocks;
 
@@ -44,6 +50,13 @@ public static class AppBlocksExtensions
         configure?.Invoke(connections);
         ConnectionRegistry.AddApplicationConnectionFactory(services);
         services.AddSingleton(new Setup.PackageDefinitions(typeof(AppBlocksExtensions).Assembly));
+        // The default packs: the core package installs them, and their definitions install with its own.
+        builder.AddBasicDataTypeComponents();
+        builder.AddConditionsDataTypeComponents();
+        builder.AddContentFormComponents();
+        builder.AddLayoutFormComponents();
+        builder.AddBasicFormComponents();
+        builder.AddBasicListFormComponents();
         services.AddScoped<Setup.SchemaProperties>();
         services.AddSingleton<ConnectionCatalog>();
         services.AddScoped<ConnectionTables>();

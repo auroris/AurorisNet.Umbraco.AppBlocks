@@ -38,10 +38,10 @@ jobs:
       test-command: >-
         dotnet build AppBlocks.slnx -c Release -p:TreatWarningsAsErrors=false "-p:UmbracoVersion=$env:UMBRACO_RELEASE";
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE };
-        foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj) {
+        foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj,components/*/tests/*.Tests.csproj) {
         ./tools/test-project.ps1 -Project $project.FullName;
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } };
-        foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
+        foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
         dotnet pack $project.FullName -c Release --no-build "-p:UmbracoVersion=$env:UMBRACO_RELEASE" -o artifacts/packages;
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
       releases: ${{ inputs.releases || '' }}

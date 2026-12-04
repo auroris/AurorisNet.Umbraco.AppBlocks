@@ -71,6 +71,8 @@ export function formPartsFor(form) {
     mountedForms.set(form, parts);
     for (const [selector, mount] of partTypes) mountParts(form, parts, selector, mount);
     return {
+        /** The form's parts, including those of a module that registers later. @type {import("./contracts.js").FieldControl[]} */
+        all: parts,
         async prepare() {
             for (const part of parts) {
                 const refusal = await part.prepare();

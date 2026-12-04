@@ -13,20 +13,30 @@
     ],
     "rootDirs": [
       "src/AppBlocks/wwwroot",
-      "plugins/AccountPickers/src/wwwroot",
       "plugins/AntiSpam/src/wwwroot",
-      "plugins/Attachments/src/wwwroot",
       "plugins/Code/src/wwwroot",
       "plugins/Documents/src/wwwroot",
       "plugins/InteractiveReports/src/wwwroot",
-      "plugins/Schedules/src/wwwroot"
+      "components/InteractiveReportsFormComponent/src/wwwroot",
+      "components/AntiSpamFormComponent/src/wwwroot",
+      "components/AttachmentsFormComponent/src/wwwroot",
+      "components/PeoplePickerFormComponent/src/wwwroot",
+      "components/ScheduleFormComponent/src/wwwroot",
+      "components/ConditionsDataTypeComponents/src/wwwroot",
+      "components/GroupPickerDataTypeComponent/src/wwwroot",
+      "components/ContentFormComponents/src/wwwroot",
+      "components/LayoutFormComponents/src/wwwroot",
+      "components/BasicFormComponents/src/wwwroot",
+      "components/BasicListFormComponents/src/wwwroot"
     ]
   },
   "include": [
     "src/*/wwwroot/App_Plugins/**/*.js",
     "tests/**/*.mjs",
     "plugins/*/src/wwwroot/App_Plugins/**/*.js",
-    "plugins/*/tests/**/*.mjs"
+    "plugins/*/tests/**/*.mjs",
+    "components/*/src/wwwroot/App_Plugins/**/*.js",
+    "components/*/tests/**/*.mjs"
   ],
   "exclude": [
     "**/uppy.js",

@@ -108,12 +108,6 @@ AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.Sourc
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator.HandleAsync(Umbraco.Cms.Core.Notifications.ContentPublishingNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportValidator.PublishedReportValidator(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy? access = null) -> void
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Alias.get -> string!
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.InteractiveReportBlock(InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Umbraco.Cms.Core.Services.IContentService! contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog! managed) -> void
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.RequiresUser.get -> bool
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
-AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.ViewPath.get -> string!
 AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks
 AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor
 AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor.PopulateAsync(System.Collections.Generic.IDictionary<string!, object!>! catalogue, System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task!
@@ -280,3 +274,6 @@ static AurorisNet.AppBlocks.InteractiveReports.Reports.ReportSourcePreviewReques
 static AurorisNet.AppBlocks.InteractiveReports.Reports.SavedViewsSetupNote.RouteFor(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
 static AurorisNet.AppBlocks.InteractiveReportsExtensions.AddAppBlocksInteractiveReports(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder, System.Action<InteractiveReport.AspNetCore.InteractiveReportBuilder!>? configure = null) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static AurorisNet.AppBlocks.InteractiveReportsExtensions.AddConnectionsFrom(this InteractiveReport.AspNetCore.InteractiveReportBuilder! reports, AurorisNet.AppBlocks.AppBlocksBuilder! connections) -> InteractiveReport.AspNetCore.InteractiveReportBuilder!
+AurorisNet.AppBlocks.InteractiveReports.Connections.ManagedReportCompiler
+static AurorisNet.AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(this InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, string! name, InteractiveReport.Core.Model.ReportDefinition! definition, AurorisNet.AppBlocks.Connections.ConnectionCatalog? catalog) -> InteractiveReport.Core.Model.ReportDefinition!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.TargetRelationship(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, string? culture) -> AurorisNet.AppBlocks.Forms.FormRelationship?

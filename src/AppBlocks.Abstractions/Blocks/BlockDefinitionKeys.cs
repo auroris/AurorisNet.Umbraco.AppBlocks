@@ -17,6 +17,10 @@ public static class BlockDefinitionKeys
     public const string ShuttleAlias = AppBlocksAliases.AppShuttle;
     public const string SearchSelectAlias = AppBlocksAliases.AppSearchSelect;
     public const string ColorAlias = AppBlocksAliases.AppColor;
+    /// <summary>
+    /// The field blocks the basic and list field packs ship, by alias. The form engine asks the registered <see cref="IAppFieldBlock"/>
+    /// instances what a field block does; this list names them for code that builds pages, such as <see cref="AppBlockValues.Field"/>.
+    /// </summary>
     public static readonly string[] FieldAliases = [AppBlocksAliases.AppText, AppBlocksAliases.AppTextArea, ColorAlias, AppBlocksAliases.AppNumber, AppBlocksAliases.AppDate, AppBlocksAliases.AppTime, AppBlocksAliases.AppDateTime, AppBlocksAliases.AppCheckbox, AppBlocksAliases.AppSelect, SearchSelectAlias, ShuttleAlias, AppBlocksAliases.AppDisplay];
 
     /// <summary>Page and form column layouts share the same renderer and settings.</summary>

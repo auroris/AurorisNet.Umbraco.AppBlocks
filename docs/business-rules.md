@@ -321,7 +321,7 @@ public sealed class TenantProvider(IPublishedContentCache pages, IDocumentNaviga
 }
 ```
 
-Register it with `services.AddScoped<IBindVariableProvider, TenantProvider>()`. A property on the tenant's page type is the explicit way; matching the ancestor's content type alias instead works the same way. The providers are asked once per request for each signed-in person, page, form and set of request parameters, and every operation and every row of a save in that request binds the same answer. Field defaults are resolved once per page before any form, so there the context carries the page and an empty form key, and a block report's providers see its page and block. The [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Schedules/docs/activity-schedule-example.md) builds a whole application on this rule.
+Register it with `services.AddScoped<IBindVariableProvider, TenantProvider>()`. A property on the tenant's page type is the explicit way; matching the ancestor's content type alias instead works the same way. The providers are asked once per request for each signed-in person, page, form and set of request parameters, and every operation and every row of a save in that request binds the same answer. Field defaults are resolved once per page before any form, so there the context carries the page and an empty form key, and a block report's providers see its page and block. The [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/components/ScheduleFormComponent/docs/activity-schedule-example.md) builds a whole application on this rule.
 
 A provider can also declare the names it answers, by implementing `Names`, which `IBindVariableProvider` otherwise answers with an empty list:
 
@@ -442,7 +442,7 @@ These are starting points, and they combine. Check the rule on every operation i
 | Roles assigned on each Member | A custom Member property. See User Group selections on a Member |
 | Each person sees only their own rows | Row restriction, or filter in your resource |
 | Rules that depend on the record | `IDataSourcePolicy` or your resource. See Ownership and record status |
-| Several tenants in one site, each with its own pages and editors | The tenant from the page tree, a bind variable provider, a policy and a form class together. See the [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Schedules/docs/activity-schedule-example.md) |
+| Several tenants in one site, each with its own pages and editors | The tenant from the page tree, a bind variable provider, a policy and a form class together. See the [worked example](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/components/ScheduleFormComponent/docs/activity-schedule-example.md) |
 
 A person signed in as both a Member and a backoffice User can satisfy either account-type check or a rule requiring both. Use the account-specific properties when a rule depends on one identity's key, email or groups. Reports embedded in the backoffice itself continue to use only the backoffice account, including for saved-view ownership.
 

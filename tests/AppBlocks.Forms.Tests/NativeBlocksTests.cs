@@ -75,7 +75,7 @@ public sealed class NativeBlocksTests
                 new { key = Guid.NewGuid(), contentTypeKey = Guid.NewGuid(), values = new[] { new { alias = "text", value = JsonSerializer.Serialize(nested) } } },
             },
         });
-        var discovered = Assert.Single(FormInventory.Parse(Guid.NewGuid(), "Ordinary article", false, null, json));
+        var discovered = Assert.Single(FormInventory.Parse(Guid.NewGuid(), "Ordinary article", false, null, json, plugins: ShippedBlocks.All));
         Assert.Equal(form, discovered.FormKey);
         Assert.Equal("checkbox", Assert.Single(discovered.Fields).Kind);
         Assert.Equal("approved", discovered.Fields[0].Key);

@@ -1,0 +1,12 @@
+#nullable enable
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Alias.get -> string!
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.InteractiveReportBlock(InteractiveReport.AspNetCore.ReportDefinitionCompiler! compiler, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! definitions, Umbraco.Cms.Core.Services.IContentService! contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog! managed) -> void
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.RequiresUser.get -> bool
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.Validate(System.Text.Json.JsonElement block, System.Collections.Generic.List<string!>! errors) -> void
+AurorisNet.AppBlocks.InteractiveReports.InteractiveReportBlock.ViewPath.get -> string!
+AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentComposer
+AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentComposer.InteractiveReportsFormComponentComposer() -> void
+AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentExtensions
+static AurorisNet.AppBlocks.InteractiveReportsFormComponent.InteractiveReportsFormComponentExtensions.AddInteractiveReportsFormComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

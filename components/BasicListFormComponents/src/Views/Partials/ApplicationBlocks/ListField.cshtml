@@ -1,0 +1,99 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.Forms
+@using AurorisNet.AppBlocks.DataSources
+@using AurorisNet.AppBlocks.BasicListFormComponents
+@model AppFieldControl
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@inject ListOfValuesService Lists
+@*
+    The control of a Select, Searchable select or Shuttle, with the choices of its field or of the list of values it names. The form
+    renders the frame around it: the label, required mark, help text and error line, and the hidden input of a hidden field.
+*@
+@{
+    var block = Model.Content;
+    var id = Model.Id;
+    var key = Model.Binding;
+    var field = Model.Field;
+    var label = Model.Label;
+    var placeholder = Model.Placeholder;
+    var readOnly = Model.ReadOnly;
+    var locked = Model.Locked;
+    var required = Model.Required;
+    var multiple = Model.Multiple;
+    var kind = Model.Kind;
+    var defaultAttribute = Model.DefaultAttribute;
+    var fieldBlock = (ListFieldBlock)Model.FieldBlock;
+    // Umbraco returns an empty string, not null, for a text property nobody filled in, so a ?? fallback needs this.
+    string? Property(string property) => block.Value<string>(property) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
+    var labelTarget = fieldBlock.Control switch { ListControl.Shuttle => id + "-available", ListControl.SearchSelect => id + "-picker", _ => id };
+    Model.LabelFor = labelTarget;
+                    IReadOnlyList<FormChoice> choices = field.Choices ?? [];
+                    string? listProblem = null;
+                    if (Property("listOfValues") is { } selected)
+                    {
+                        try {
+                            // Bounded as the form endpoints bound them, so the page and the runtime's requests bind the same :PARAM values.
+                            var parameters = FormRequestValues.Parameters(Context.Request.Query);
+                            choices = await Lists.ChoicesAsync(selected, new FormExecutionContext(Context.User, Model.View.Page.Key, Model.Form.Block.ContentKey, Model.Form.Revision, Parameters: parameters), Context.RequestAborted);
+                        }
+                        catch (Exception error) when (error is not OperationCanceledException) { choices = []; listProblem = Text["choicesUnavailable", "The choices for this field are not available. Try reloading the page."]; }
+                    }
+                    if (fieldBlock.Control == ListControl.SearchSelect)
+                    {
+                        Assets.PrependStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/tom-select.css"));
+                        var freeText = fieldBlock.AllowsFreeText(AppBlockSettings.Of(block));
+                        <div class="app-search-select" data-app-search-select data-required="@required.ToString().ToLowerInvariant()">
+                            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
+                            <select id="@labelTarget" multiple="@multiple" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error"
+                                data-allow-free-text="@freeText.ToString().ToLowerInvariant()" data-max-options="@(ListFieldBlock.MaxOptions(block) ?? 0)"
+                                data-max-length="@field.MaxLength"
+                                data-placeholder="@(placeholder ?? (freeText ? Text["searchOrEnter", "Search or enter a value"] : Text["searchChoices", "Search choices"]))">
+                                @foreach (var choice in choices.Where(c => multiple ? ShuttleValue.IsItemValue(c.Value) : !string.IsNullOrWhiteSpace(c.Value)).DistinctBy(c => c.Value, StringComparer.Ordinal))
+                                { <option value="@choice.Value">@choice.Label</option> }
+                            </select>
+                        </div>
+                        <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicListFormComponents/search-select-field.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+                    }
+                    else if (fieldBlock.Control == ListControl.Shuttle)
+                    {
+                        <div class="app-shuttle" data-app-shuttle data-required="@required.ToString().ToLowerInvariant()" role="group" aria-labelledby="@id-label">
+                            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="shuttle" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
+                            <div class="app-shuttle-list">
+                                <label for="@id-available">@Text["shuttleAvailable", "Available"]</label>
+                                <select id="@id-available" data-shuttle-available multiple size="8" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error">
+                                    @foreach (var choice in choices.Where(choice => ShuttleValue.IsItemValue(choice.Value)).DistinctBy(choice => choice.Value, StringComparer.Ordinal))
+                                    { <option value="@choice.Value">@choice.Label</option> }
+                                </select>
+                            </div>
+                            <div class="app-shuttle-actions" aria-label="@Text["shuttleMoveItems", "Move items"]">
+                                <button type="button" data-shuttle-action="add" disabled="@(readOnly || locked)">@Text["shuttleAdd", "Add →"]</button>
+                                <button type="button" data-shuttle-action="add-all" disabled="@(readOnly || locked)">@Text["shuttleAddAll", "Add all →"]</button>
+                                <button type="button" data-shuttle-action="remove" disabled="@(readOnly || locked)">@Text["shuttleRemove", "← Remove"]</button>
+                                <button type="button" data-shuttle-action="remove-all" disabled="@(readOnly || locked)">@Text["shuttleRemoveAll", "← Remove all"]</button>
+                            </div>
+                            <div class="app-shuttle-list">
+                                <label for="@id-selected">@Text["shuttleSelectedHeading", "Selected (in order)"]</label>
+                                <select id="@id-selected" data-shuttle-selected multiple size="8" disabled="@(readOnly || locked)" aria-required="@required.ToString().ToLowerInvariant()" aria-describedby="@id-help @id-error"></select>
+                            </div>
+                            <div class="app-shuttle-actions" aria-label="@Text["shuttleReorder", "Reorder selected items"]">
+                                <button type="button" data-shuttle-action="top" disabled="@(readOnly || locked)">@Text["shuttleTop", "Top"]</button>
+                                <button type="button" data-shuttle-action="up" disabled="@(readOnly || locked)">@Text["shuttleUp", "Up"]</button>
+                                <button type="button" data-shuttle-action="down" disabled="@(readOnly || locked)">@Text["shuttleDown", "Down"]</button>
+                                <button type="button" data-shuttle-action="bottom" disabled="@(readOnly || locked)">@Text["shuttleBottom", "Bottom"]</button>
+                            </div>
+                            <span class="app-shuttle-status" role="status" aria-live="polite"></span>
+                        </div>
+                        <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicListFormComponents/shuttle-field.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+                    }
+                    else
+                    {
+                    @* A select has no placeholder attribute; its empty choice carries the text instead. *@
+                    <select id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" required="@required" disabled="@(readOnly || locked)"
+                        @defaultAttribute aria-describedby="@id-help @id-error">
+                        <option value="">@(placeholder ?? Text["selectValue", "Select a value"])</option>
+                        @foreach (var choice in choices) { <option value="@choice.Value">@choice.Label</option> }
+                    </select>
+                    }
+                    if (listProblem is not null) { <p role="alert">@listProblem</p> }
+}

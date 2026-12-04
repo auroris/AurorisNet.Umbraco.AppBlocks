@@ -7,7 +7,7 @@
     <!-- Brings the C# compiler, which turns on the AppBlocks C# section's editing; remove it to see the section read-only. -->
     <PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="$(UmbracoVersion)" />
     <ProjectReference Include="../../plugins/Code/src/AppBlocks.Code.csproj" />
-    <ProjectReference Include="../../plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj" />
+    <ProjectReference Include="../../components/InteractiveReportsFormComponent/src/AppBlocks.InteractiveReportsFormComponent.csproj" />
   </ItemGroup>
   <Import Project="../../src/AppBlocks/buildTransitive/AurorisNet.Umbraco.AppBlocks.targets" />
 </Project>

@@ -48,14 +48,13 @@ public static class AppBlockLayout
     public static int ItemSpan(int columnSpan, int? width, int columns) => width is { } set ? Math.Clamp(set, 1, Math.Max(columns, 1)) : columnSpan;
 
     /// <summary>
-    /// Whether the grid wraps this block in a layout item. Raw HTML supplies its own elements.
-    /// Assets, hidden fields and invisible anti-spam blocks need no layout item either.
+    /// Whether the grid wraps this block in a layout item. A block answers for itself through <see cref="IAppBlockPlugin.OccupiesCell"/>:
+    /// hidden fields need none, raw HTML supplies its own elements, and assets and invisible anti-spam blocks show nothing.
     /// </summary>
     public static bool OccupiesCell(BlockGridItem item) => OccupiesCell(item, []);
 
     public static bool OccupiesCell(BlockGridItem item, IEnumerable<IAppBlockPlugin> plugins)
-        => item.Content.ContentType.Alias is not (BlockDefinitionKeys.HtmlAlias or BlockDefinitionKeys.CssAlias or BlockDefinitionKeys.ScriptAlias)
-            && !AppBlockField.IsHidden(item.Content) && (plugins.FirstOrDefault(plugin => plugin.Alias == item.Content.ContentType.Alias)?.OccupiesCell(item.Content) ?? true);
+        => plugins.FirstOrDefault(plugin => plugin.Alias == item.Content.ContentType.Alias)?.OccupiesCell(item.Content) ?? true;
 
     /// <summary>The modifier of the <c>ah-layout</c> hook, named for what an editor picked rather than the alias.</summary>
     public static string Modifier(string alias) => alias switch {
