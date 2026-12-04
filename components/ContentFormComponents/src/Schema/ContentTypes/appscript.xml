@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>95e588fe-cd88-74d3-02c2-48e348f3bd53</Key>
+    <Alias>appScript</Alias>
+    <Name>JavaScript</Name>
+    <Icon>icon-script</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description />
+    <AllowAtRoot>False</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>true</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure />
+  <GenericProperties>
+    <GenericProperty>
+      <Key>555a045e-0261-6d81-480c-578f23d815ec</Key>
+      <Name>JavaScript</Name>
+      <Alias>script</Alias>
+      <Definition>2a6a2c5d-484c-db04-595c-70df4a4053b7</Definition>
+      <Type>Umbraco.Plain.String</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Runs at the end of the page's body, after the shell's own scripts, with the page's Content Security Policy nonce when the site sets one.]]></Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="content">Content</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>7b597f8b-cadb-c9e0-7416-15a468fde7b5</Key>
+      <Name>Visibility</Name>
+      <Alias>blockVisibility</Alias>
+      <Definition>d00f1187-e3cc-993f-3057-6c807d702691</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always visible by default. Add a condition to hide the block with display: none when the condition fails.</Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="blockConditions">Visibility and Security</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>21afc89a-fca1-a605-a548-b620c373e7ca</Key>
+      <Name>Security</Name>
+      <Alias>blockSecurity</Alias>
+      <Definition>6b0fedba-1682-137f-144e-073f73ba96ca</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always rendered by default. Add a condition to omit the block and its children when the condition fails.</Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="blockConditions">Visibility and Security</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+  </GenericProperties>
+  <Tabs>
+    <Tab>
+      <Key>96186059-bc33-ed93-2e7a-efcd0a41f751</Key>
+      <Caption>Content</Caption>
+      <Alias>content</Alias>
+      <Type>Group</Type>
+      <SortOrder>0</SortOrder>
+    </Tab>
+    <Tab>
+      <Key>948ec8d7-5b7c-ed37-419e-ba5e1e32a833</Key>
+      <Caption>Visibility and Security</Caption>
+      <Alias>blockConditions</Alias>
+      <Type>Group</Type>
+      <SortOrder>10</SortOrder>
+    </Tab>
+  </Tabs>
+</DocumentType>

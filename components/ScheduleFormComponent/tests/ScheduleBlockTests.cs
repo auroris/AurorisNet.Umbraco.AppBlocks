@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Setup;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using AurorisNet.AppBlocks.Blocks;
@@ -71,9 +72,9 @@ public sealed class ScheduleBlockTests
     public void The_schedule_type_keeps_its_key_and_its_settings_in_order()
     {
         var key = BlockDefinitionKeys.Key(BlockDefinitionKeys.ScheduleAlias).ToString();
-        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(ScheduleSettings).Assembly).Definitions("ContentTypes").Single(definition => definition.Attribute("Alias")!.Value == BlockDefinitionKeys.ScheduleAlias);
-        Assert.Equal(key, type.Attribute("Key")!.Value);
-        Assert.Equal(BlockDefinitionKeys.ScheduleAlias, type.Attribute("Alias")!.Value);
+        var type = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(ScheduleSettings).Assembly).Definitions("ContentTypes").Single(definition => PackageDefinitions.Alias(definition) == BlockDefinitionKeys.ScheduleAlias);
+        Assert.Equal(key, PackageDefinitions.Key(type).ToString());
+        Assert.Equal(BlockDefinitionKeys.ScheduleAlias, PackageDefinitions.Alias(type));
         var aliases = type.Element("GenericProperties")!.Elements("GenericProperty").Select(p => p.Element("Alias")!.Value).ToArray();
         Assert.Equal(new[] { ScheduleSettings.HeadingAlias, ScheduleSettings.HelpAlias, ScheduleSettings.RowsSourceAlias, ScheduleSettings.BarsSourceAlias,
             ScheduleSettings.DaysBeforeAlias, ScheduleSettings.DaysAfterAlias, ScheduleSettings.ColumnsAlias, ScheduleSettings.LinkTemplateAlias, "linkPage", ScheduleSettings.HideEmptyRowsAlias, BlockConditions.Visibility, BlockConditions.Security }, aliases);

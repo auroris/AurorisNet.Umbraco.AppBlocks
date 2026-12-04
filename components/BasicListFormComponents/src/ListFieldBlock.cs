@@ -27,12 +27,11 @@ internal sealed class ListFieldBlock(string alias, ListControl control) : IAppFi
     public string ViewPath => View;
     public bool RequiresUser => false;
     public bool RequiresGridAllowance => false;
-    public ListControl Control => control;
-    public AppFieldPresentation PrepareControl(string id, IPublishedElement block, string? culture, PathString pathBase) => new(control switch {
+    public AppFieldPresentation PrepareControl(string id, IPublishedElement block, string? culture, PathString pathBase) => new ListFieldPresentation(control switch {
         ListControl.SearchSelect => id + "-picker",
         ListControl.Shuttle => id + "-available",
         _ => id,
-    });
+    }, control, AppBlockSettings.Of(block));
 
     public bool OffersChoices => true;
 

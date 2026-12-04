@@ -52,8 +52,8 @@ public static class BlockPages
 
     private static JsonNode GridBlock(string alias)
     {
-        using var stream = typeof(BlockDefinitionKeys).Assembly.GetManifestResourceStream("AppBlocks.FormsContainerGrid.config")!;
-        var configuration = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
+        using var stream = typeof(BlockDefinitionKeys).Assembly.GetManifestResourceStream("AppBlocks.FormsContainerGrid.xml")!;
+        var configuration = JsonNode.Parse(XElement.Load(stream).Attribute("Configuration")!.Value)!;
         return configuration["blocks"]!.AsArray().Single(item => item!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(alias).ToString())!;
     }
 

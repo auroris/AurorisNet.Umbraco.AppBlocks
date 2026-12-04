@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="2a6a2c5d-484c-db04-595c-70df4a4053b7" Name="Application: JavaScript" Id="Umbraco.Plain.String" EditorUiAlias="Umb.PropertyEditorUi.CodeEditor" Folders="AppBlocks" Configuration="{&#xA;  &quot;height&quot;: 300,&#xA;  &quot;language&quot;: &quot;javascript&quot;,&#xA;  &quot;lineNumbers&quot;: true,&#xA;  &quot;minimap&quot;: false,&#xA;  &quot;wordWrap&quot;: true&#xA;}" />

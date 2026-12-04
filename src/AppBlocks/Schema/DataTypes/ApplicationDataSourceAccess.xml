@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="3df70151-e67d-4bae-98c9-d5413e4eead5" Name="Application: Data source access" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Public&quot;,&#xA;    &quot;Not public&quot;,&#xA;    &quot;Specific groups&quot;&#xA;  ]&#xA;}" />

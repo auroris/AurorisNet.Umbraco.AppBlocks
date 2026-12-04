@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="f5e7dcea-dcc0-3277-38e4-cb55ad555c34" Name="AppBlocks: Match conditions" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;All&quot;,&#xA;    &quot;Any&quot;&#xA;  ]&#xA;}" />

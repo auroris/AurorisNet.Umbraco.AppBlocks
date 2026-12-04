@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="d8341818-d41f-0646-377e-e30413c3d36a" Name="AppBlocks: Field comparison" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Is&quot;,&#xA;    &quot;Is not&quot;,&#xA;    &quot;Is empty&quot;,&#xA;    &quot;Has a value&quot;,&#xA;    &quot;Is greater than&quot;,&#xA;    &quot;Is at least&quot;,&#xA;    &quot;Is less than&quot;,&#xA;    &quot;Is at most&quot;&#xA;  ]&#xA;}" />

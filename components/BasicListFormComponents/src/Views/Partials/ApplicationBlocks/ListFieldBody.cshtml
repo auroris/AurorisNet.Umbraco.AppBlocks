@@ -1,0 +1,67 @@
+@using AurorisNet.AppBlocks.BasicListFormComponents
+@using AurorisNet.AppBlocks.Blocks
+@model ListFieldViewModel
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@{
+    var control = Model.Control;
+    var id = control.Id;
+    var disabled = control.ReadOnly || control.Locked;
+}
+@if (Model.ControlType == ListControl.SearchSelect)
+{
+    Assets.PrependStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/tom-select.css"));
+
+    <div class="app-search-select" data-app-search-select data-required="@control.Required.ToString().ToLowerInvariant()">
+        <input type="hidden" id="@id" name="@control.Binding" data-field="@control.Binding" data-kind="@control.Kind" data-readonly="@control.ReadOnly.ToString().ToLowerInvariant()" data-label="@control.Label" @control.DefaultAttribute />
+        <select id="@control.LabelFor" multiple="@control.Multiple" disabled="@disabled" aria-describedby="@id-help @id-error"
+            data-allow-free-text="@Model.FreeText.ToString().ToLowerInvariant()" data-max-options="@Model.MaxOptions"
+            data-max-length="@control.Field.MaxLength"
+            data-placeholder="@Model.Placeholder">
+            @foreach (var choice in Model.Choices)
+            { <option value="@choice.Value">@choice.Label</option> }
+        </select>
+    </div>
+    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicListFormComponents/search-select-control.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+}
+else if (Model.ControlType == ListControl.Shuttle)
+{
+    <div class="app-shuttle" data-app-shuttle data-required="@control.Required.ToString().ToLowerInvariant()" role="group" aria-labelledby="@id-label">
+        <input type="hidden" id="@id" name="@control.Binding" data-field="@control.Binding" data-kind="shuttle" data-readonly="@control.ReadOnly.ToString().ToLowerInvariant()" data-label="@control.Label" @control.DefaultAttribute />
+        <div class="app-shuttle-list">
+            <label for="@control.LabelFor">@Text["shuttleAvailable", "Available"]</label>
+            <select id="@control.LabelFor" data-shuttle-available multiple size="8" disabled="@disabled" aria-describedby="@id-help @id-error">
+                @foreach (var choice in Model.Choices)
+                { <option value="@choice.Value">@choice.Label</option> }
+            </select>
+        </div>
+        <div class="app-shuttle-actions" aria-label="@Text["shuttleMoveItems", "Move items"]">
+            <button type="button" data-shuttle-action="add" disabled="@disabled">@Text["shuttleAdd", "Add →"]</button>
+            <button type="button" data-shuttle-action="add-all" disabled="@disabled">@Text["shuttleAddAll", "Add all →"]</button>
+            <button type="button" data-shuttle-action="remove" disabled="@disabled">@Text["shuttleRemove", "← Remove"]</button>
+            <button type="button" data-shuttle-action="remove-all" disabled="@disabled">@Text["shuttleRemoveAll", "← Remove all"]</button>
+        </div>
+        <div class="app-shuttle-list">
+            <label for="@id-selected">@Text["shuttleSelectedHeading", "Selected (in order)"]</label>
+            <select id="@id-selected" data-shuttle-selected multiple size="8" disabled="@disabled" aria-required="@control.Required.ToString().ToLowerInvariant()" aria-describedby="@id-help @id-error"></select>
+        </div>
+        <div class="app-shuttle-actions" aria-label="@Text["shuttleReorder", "Reorder selected items"]">
+            <button type="button" data-shuttle-action="top" disabled="@disabled">@Text["shuttleTop", "Top"]</button>
+            <button type="button" data-shuttle-action="up" disabled="@disabled">@Text["shuttleUp", "Up"]</button>
+            <button type="button" data-shuttle-action="down" disabled="@disabled">@Text["shuttleDown", "Down"]</button>
+            <button type="button" data-shuttle-action="bottom" disabled="@disabled">@Text["shuttleBottom", "Bottom"]</button>
+        </div>
+        <span class="app-shuttle-status" role="status" aria-live="polite"></span>
+    </div>
+    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/AppBlocks.BasicListFormComponents/shuttle-control.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+}
+else
+{
+    @* A select has no placeholder attribute; its empty choice carries the text instead. *@
+    <select id="@control.LabelFor" name="@control.Binding" data-field="@control.Binding" data-kind="@control.Field.Kind" data-readonly="@control.ReadOnly.ToString().ToLowerInvariant()" required="@control.Required" disabled="@disabled"
+        @control.DefaultAttribute aria-describedby="@id-help @id-error">
+        <option value="">@Model.Placeholder</option>
+        @foreach (var choice in Model.Choices) { <option value="@choice.Value">@choice.Label</option> }
+    </select>
+}
+@if (Model.Problem is { } problem) { <p role="alert">@problem</p> }

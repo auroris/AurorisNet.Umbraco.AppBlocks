@@ -194,8 +194,8 @@ internal sealed class SetupSite : IAsyncDisposable
         var layout = fields["layout"]!["Umbraco.BlockGrid"]!.AsArray();
         layout.Remove(title);
         layout.Remove(files);
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
-        var grid = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
+        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.xml").CreateReadStream();
+        var grid = JsonNode.Parse(XElement.Load(stream).Attribute("Configuration")!.Value)!;
         var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         form["areas"]!.AsArray().Add(new JsonObject { ["key"] = formBlock["areas"]![0]!["key"]!.DeepClone(), ["items"] = new JsonArray(title, files) });
         Add(body, "Umbraco.BlockList", BlockDefinitionKeys.Key("setup-site:container"), BlockDefinitionKeys.Key(BlockDefinitionKeys.FormsContainerAlias), ("forms", JsonValue.Create(fields.ToJsonString())));

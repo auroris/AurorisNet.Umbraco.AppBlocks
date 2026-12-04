@@ -37,8 +37,8 @@
     <EmbeddedResource Include="Reports/umbraco-reports.json" LogicalName="AppBlocks.InteractiveReports.Reports.umbraco-reports.json" />
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <!-- Embedded above, so a site's project must not receive them as well. -->
-    <Content Update="Schema/**/*.config;Reports/umbraco-reports.json;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
-    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.InteractiveReports/Schema/**/*.config" />
+    <Content Update="Schema/**/*.xml;Reports/umbraco-reports.json;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
     <Content Remove="Localisation/**" />
     <None Remove="Localisation/**" />
     <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />

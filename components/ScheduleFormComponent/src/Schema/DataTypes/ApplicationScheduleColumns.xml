@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="d48f648c-7975-4209-999d-3abd2bdbb99a" Name="Application: Schedule columns" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Days&quot;,&#xA;    &quot;Hours&quot;&#xA;  ]&#xA;}" />

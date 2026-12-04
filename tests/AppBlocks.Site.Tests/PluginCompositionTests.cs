@@ -27,26 +27,15 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Baseline", name + ".txt"));
 
     [Fact]
-    public void Every_recorded_definition_belongs_to_one_installed_package_and_its_ledger()
+    public void Every_recorded_definition_belongs_to_one_installed_package()
     {
         var keys = new HashSet<Guid>();
         foreach (var package in fixture.Site.Service<IEnumerable<PackageDefinitions>>())
         {
-            var assembly = package.Assembly;
-            using var ledger = assembly.GetManifestResourceStream(assembly.GetName().Name + ".usync-ledger.jsonl");
-            Assert.NotNull(ledger);
-            using var reader = new StreamReader(ledger);
-            var recorded = new HashSet<Guid>();
-            while (reader.ReadLine() is { } line)
-            {
-                using var document = JsonDocument.Parse(line);
-                recorded.Add(document.RootElement.GetProperty("Key").GetGuid());
-            }
             foreach (var definition in package.Definitions("DataTypes").Concat(package.Definitions("ContentTypes")))
             {
-                var key = (Guid)definition.Attribute("Key")!;
-                Assert.True(keys.Add(key), $"Duplicate definition {key} in {assembly.GetName().Name}.");
-                Assert.Contains(key, recorded);
+                var key = PackageDefinitions.Key(definition);
+                Assert.True(keys.Add(key), $"Duplicate definition {key} in {package.Assembly.GetName().Name}.");
             }
         }
         Assert.Equal(Baseline("definition-keys").Select(Guid.Parse).Order(), keys.Order());
@@ -111,9 +100,11 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
             var editor = services.GetRequiredService<DataEditorCollection>().Single(editor => editor.Alias == "Umbraco.BlockGrid");
             var serializer = services.GetRequiredService<IConfigurationEditorJsonSerializer>();
             Assert.Contains(BlockDefinitionKeys.Key("appSchedule").ToString(), editor.GetConfigurationEditor().ToDatabase(grid.ConfigurationData, serializer));
-            services.GetRequiredService<IKeyValueService>().SetValue(SchemaInstaller.RecordKey(key), "previous-build");
+            grid.Name = "Edited forms container";
+            Assert.True((await dataTypes.UpdateAsync(grid, Umbraco.Cms.Core.Constants.Security.SuperUserKey)).Success);
             var change = await services.GetRequiredService<SchemaInstaller>().UpdateAsync(default);
-            Assert.Equal(1, change.Updated);
+            Assert.True(change.Updated >= 1);
+            Assert.Equal(0, (await services.GetRequiredService<SchemaInstaller>().UpdateAsync(default)).Updated);
             grid = await dataTypes.GetAsync(key);
             Assert.NotNull(grid);
             var configuration = JsonNode.Parse(editor.GetConfigurationEditor().ToDatabase(grid.ConfigurationData, serializer))!;

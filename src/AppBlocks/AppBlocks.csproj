@@ -50,8 +50,8 @@
     <EmbeddedResource Include="Views/**/*.cshtml" />
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <!-- Embedded above, so a site's project must not receive them as well. -->
-    <Content Update="Schema/**/*.config;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
-    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks/Schema/**/*.config" />
+    <Content Update="Schema/**/*.xml;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
     <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

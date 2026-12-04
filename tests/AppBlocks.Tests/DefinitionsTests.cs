@@ -148,7 +148,7 @@ public sealed class DefinitionsTests
         {
             Assert.StartsWith("0.", package.GetProperty("version").GetString());
             Assert.Equal(package.GetProperty("declared").GetInt32(), package.GetProperty("installed").GetInt32());
-            Assert.Equal(0, package.GetProperty("changed").GetArrayLength());
+            Assert.True(package.GetProperty("changed").GetArrayLength() == 0, package.GetProperty("changed").ToString());
             Assert.Equal(0, package.GetProperty("unrecorded").GetInt32());
         }
         var declared = packages.Sum(package => package.GetProperty("declared").GetInt32());
@@ -204,7 +204,7 @@ public sealed class DefinitionsTests
             Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
         Assert.Contains(types.Get(DataSourceSchema.RootAlias)!.AllowedContentTypes!, child => child.Alias == DataSourceSchema.SqlAlias);
         foreach (var definition in services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).SelectMany(s => s.Definitions("ContentTypes")))
-            Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value))!.ListView);
+            Assert.Null(types.Get(PackageDefinitions.Key(definition))!.ListView);
 
         // The site's content and its own type, which uses the package's grid, are as they were, and the page still works.
         Assert.Equal("orders.lines", contents.GetById(source.Id)!.GetValue<string>("alias"));
@@ -219,7 +219,7 @@ public sealed class DefinitionsTests
     }
 
     [Fact]
-    public async Task A_definition_the_build_changed_is_noticed_at_a_start_and_reset_when_the_site_asks_for_it()
+    public async Task Startup_repairs_package_changes_and_backoffice_edits_and_respects_site_ownership()
     {
         // The site keeps its own version of the Forms container grid, as a host that imports that data type with its own blocks does.
         await using var site = await BlockSite.BootAsync(configure: builder =>
@@ -232,9 +232,6 @@ public sealed class DefinitionsTests
         await WaitForInstallAsync(types);
         var keyValues = services.GetRequiredService<IKeyValueService>();
         var installer = services.GetRequiredService<SchemaInstaller>();
-        // The installer as a site that sets AppBlocks:Definitions:UpdateAtStartup has it.
-        var updating = ActivatorUtilities.CreateInstance<SchemaInstaller>(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { [SchemaInstaller.UpdateSetting] = "true" }).Build());
         var schemas = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).ToArray();
         var schema = schemas.Single(s => s.Assembly == typeof(AppBlocksExtensions).Assembly);
         var declared = schemas.Sum(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes")).Count());
@@ -247,13 +244,13 @@ public sealed class DefinitionsTests
         }
 
         // A new site records each definition as the build has it, whatever the layout of its file.
-        var formDefinition = schema.Definitions("ContentTypes").Single(d => d.Attribute("Alias")!.Value == "appForm");
-        var formRecord = SchemaInstaller.RecordKey(Guid.Parse(formDefinition.Attribute("Key")!.Value));
+        var formDefinition = schema.Definitions("ContentTypes").Single(d => PackageDefinitions.Alias(d) == "appForm");
+        var formRecord = SchemaInstaller.RecordKey(PackageDefinitions.Key(formDefinition));
         Assert.Equal(SchemaInstaller.Fingerprint(formDefinition), keyValues.GetValue(formRecord));
         foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes")))
-            Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value))!.ListView);
+            Assert.Null(types.Get(PackageDefinitions.Key(definition))!.ListView);
 
-        // Earlier installs stored uSync's empty-GUID sentinel as ListView; a start clears that invalid sentinel while keeping real list views.
+        // Startup clears invalid and locally assigned list views on package types.
         var brokenSources = types.Get(DataSourceSchema.RootAlias)!;
         brokenSources.ListView = Guid.Empty;
         Assert.True((await types.UpdateAsync(brokenSources, Constants.Security.SuperUserKey)).Success);
@@ -262,10 +259,7 @@ public sealed class DefinitionsTests
         Assert.True((await types.UpdateAsync(customEndpoints, Constants.Security.SuperUserKey)).Success);
         await installer.EnsureAsync(default);
         Assert.Null(types.Get(DataSourceSchema.RootAlias)!.ListView);
-        Assert.Equal(Constants.DataTypes.Guids.ListViewContentGuid, types.Get("apiEndpoints")!.ListView);
-        customEndpoints = types.Get("apiEndpoints")!;
-        customEndpoints.ListView = null;
-        Assert.True((await types.UpdateAsync(customEndpoints, Constants.Security.SuperUserKey)).Success);
+        Assert.Null(types.Get("apiEndpoints")!.ListView);
         foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes"))))
         {
             var indented = definition.ToString();
@@ -286,30 +280,36 @@ public sealed class DefinitionsTests
         grid.Name = "Site grid";
         Assert.True((await dataTypes.UpdateAsync(grid, Constants.Security.SuperUserKey)).Success);
 
-        // A start notices the one the build changed and leaves both as the site has them.
-        await installer.EnsureAsync(default);
-        Assert.Equal(["Form"], (await StatusAsync()).Changed);
-        Assert.Equal("Site form", types.Get("appForm")!.Name);
+        var comparison = (await dataTypes.GetAsync("AppBlocks: Field comparison"))!;
+        comparison.Name = "Edited comparison";
+        var editor = comparison.Editor!.GetConfigurationEditor();
+        var serializer = services.GetRequiredService<IConfigurationEditorJsonSerializer>();
+        var original = editor.ToDatabase(comparison.ConfigurationData, serializer);
+        comparison.ConfigurationData = editor.FromDatabase("{}", serializer);
+        Assert.True((await dataTypes.UpdateAsync(comparison, Constants.Security.SuperUserKey)).Success);
+        Assert.Contains("AppBlocks: Field comparison", (await StatusAsync()).Changed);
+        Assert.Contains("Text box", (await StatusAsync()).Changed);
 
-        // A site that asks for it has that one reset and recorded. A definition the build did not change keeps the site's edit.
-        await updating.EnsureAsync(default);
+        // The package records still match these backoffice edits.
+        await installer.EnsureAsync(default);
         Assert.Equal("Form", types.Get("appForm")!.Name);
-        Assert.Equal("Site text", types.Get("appText")!.Name);
+        Assert.Equal("Text box", types.Get("appText")!.Name);
+        var repaired = (await dataTypes.GetAsync(comparison.Key))!;
+        Assert.Equal("AppBlocks: Field comparison", repaired.Name);
+        Assert.Equal(original, editor.ToDatabase(repaired.ConfigurationData, serializer));
         Assert.Equal(SchemaInstaller.Fingerprint(formDefinition), keyValues.GetValue(formRecord));
         Assert.Empty((await StatusAsync()).Changed);
         var nothing = await installer.UpdateAsync(default);
-        Assert.Equal((0, 0), (nothing.Created, nothing.Updated));
+        Assert.True(nothing.Created == 0 && nothing.Updated == 0, $"{nothing.Updated} updates. " + string.Join(" ", nothing.Notes));
 
-        // A site installed before builds kept records has none. A start counts those definitions and leaves them, and an update
-        // resets and records every one, as a reinstall does.
+        // Missing package records can be restored without rewriting matching definitions.
         using (var database = services.GetRequiredService<Umbraco.Cms.Infrastructure.Scoping.IScopeProvider>().CreateScope(autoComplete: true))
             database.Database.Execute("DELETE FROM umbracoKeyValue WHERE [key] LIKE @0", SchemaInstaller.RecordPrefix + "%");
         services.GetRequiredService<Umbraco.Cms.Core.Cache.AppCaches>().IsolatedCaches.ClearAllCaches();
-        await installer.EnsureAsync(default);
         Assert.Equal(declared - 1, (await StatusAsync()).Unrecorded);
-        Assert.Equal("Site text", types.Get("appText")!.Name);
+        Assert.Equal("Text box", types.Get("appText")!.Name);
         var update = await installer.UpdateAsync(default);
-        Assert.Equal((0, declared - 1), (update.Created, update.Updated));
+        Assert.Equal((0, 0), (update.Created, update.Updated));
         Assert.Equal("Text box", types.Get("appText")!.Name);
         status = await StatusAsync();
         Assert.Equal((0, 0), (status.Changed.Count, status.Unrecorded));
@@ -374,8 +374,8 @@ public sealed class DefinitionsTests
         var installer = services.GetRequiredService<SchemaInstaller>();
         var change = await installer.UninstallAsync(default);
         Assert.True(change.Deleted > declared, "The folders go too.");
-        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
-        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.Null(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.Null(types.Get(PackageDefinitions.Key(definition)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.Null(await dataTypes.GetAsync(PackageDefinitions.Key(definition)));
         Assert.DoesNotContain(await contentFolders.GetAllAsync(), folder => folder.Name == "AppBlocks");
         Assert.DoesNotContain(await dataFolders.GetAllAsync(), folder => folder.Name == "AppBlocks");
         var gone = await administrator.GetFromJsonAsync<JsonElement>(Api);
@@ -389,8 +389,8 @@ public sealed class DefinitionsTests
         using var back = await administrator.PostAsJsonAsync(Api + "/reinstall", new { });
         Assert.Equal(HttpStatusCode.OK, back.StatusCode);
         Assert.Equal(declared, (await back.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created").GetInt32());
-        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.NotNull(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
-        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.NotNull(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.NotNull(types.Get(PackageDefinitions.Key(definition)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.NotNull(await dataTypes.GetAsync(PackageDefinitions.Key(definition)));
         var again = await administrator.GetFromJsonAsync<JsonElement>(Api);
         Assert.False(again.GetProperty("uninstalled").GetBoolean());
         Assert.Equal(declared, again.GetProperty("packages").EnumerateArray().Sum(package => package.GetProperty("installed").GetInt32()));

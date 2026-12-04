@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="d00f1187-e3cc-993f-3057-6c807d702691" Name="Application: Visibility conditions" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;74781936-b852-e65b-0b2f-d8c5e456026a&quot;,&#xA;      &quot;label&quot;: &quot;{=item} {=comparison} {=literal}&quot;&#xA;    }&#xA;  ]&#xA;}" />

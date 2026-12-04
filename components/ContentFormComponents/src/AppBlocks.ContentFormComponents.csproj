@@ -22,7 +22,7 @@
     <EmbeddedResource Include="Views/**/*.cshtml" />
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <Content Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
-    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.ContentFormComponents/Schema/**/*.config" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
     <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

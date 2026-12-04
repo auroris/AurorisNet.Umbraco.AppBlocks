@@ -226,9 +226,9 @@ public sealed class AppBlockValues
     // Read from the package's own grid definition, so the keys are the ones the schema installs.
     private static Dictionary<Guid, BlockGridBlockConfiguration> ReadBlockTypes()
     {
-        using var stream = typeof(AppBlockValues).Assembly.GetManifestResourceStream("AppBlocks.FormsContainerGrid.config")
+        using var stream = typeof(AppBlockValues).Assembly.GetManifestResourceStream("AppBlocks.FormsContainerGrid.xml")
             ?? throw new InvalidOperationException("The embedded Forms container grid definition is missing.");
-        var configuration = JsonSerializer.Deserialize<BlockGridConfiguration>(XElement.Load(stream).Element("Config")!.Value, JsonSerializerOptions.Web)!;
+        var configuration = JsonSerializer.Deserialize<BlockGridConfiguration>(XElement.Load(stream).Attribute("Configuration")!.Value, JsonSerializerOptions.Web)!;
         return configuration.Blocks.ToDictionary(block => block.ContentElementTypeKey);
     }
 }

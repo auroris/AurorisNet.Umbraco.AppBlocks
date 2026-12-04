@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="684bd1d9-95d7-43a9-b56f-943ad15a5952" Name="Application: Report access" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Interactive+Reports" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Signed-in accounts&quot;,&#xA;    &quot;Specific groups&quot;&#xA;  ]&#xA;}" />

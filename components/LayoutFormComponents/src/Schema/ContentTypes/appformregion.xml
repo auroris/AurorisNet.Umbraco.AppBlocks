@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>9fda4545-d1b2-40db-f588-5bb4da76c018</Key>
+    <Alias>appFormRegion</Alias>
+    <Name>Form region</Name>
+    <Icon>icon-layout</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description />
+    <AllowAtRoot>False</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>true</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure />
+  <GenericProperties>
+    <GenericProperty>
+      <Key>5a56aab4-b886-5d48-a8de-1cfac0f944bc</Key>
+      <Name>Title</Name>
+      <Alias>heading</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Shown in the region's title bar. A region without a title has no title bar and cannot collapse.]]></Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>2057b7a8-6625-843b-14a7-40dd7cb2a7b8</Key>
+      <Name>Visibility</Name>
+      <Alias>blockVisibility</Alias>
+      <Definition>d00f1187-e3cc-993f-3057-6c807d702691</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always visible by default. Add a condition to hide the block with display: none when the condition fails.</Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>2bca48f5-3ddc-6a00-e813-521916436b05</Key>
+      <Name>Security</Name>
+      <Alias>blockSecurity</Alias>
+      <Definition>6b0fedba-1682-137f-144e-073f73ba96ca</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always rendered by default. Add a condition to omit the block and its children when the condition fails.</Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>2110c6d0-85a4-9044-b6f3-8317cf38b64c</Key>
+      <Name>Read Only</Name>
+      <Alias>blockReadOnly</Alias>
+      <Definition>d109555d-4f7c-3088-7b9a-4f5238f8f12f</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block.</Description>
+      <SortOrder>2</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+  </GenericProperties>
+  <Tabs>
+    <Tab>
+      <Key>0fe6cf1e-b0e1-07c3-2924-dfcbca1bc5bf</Key>
+      <Caption>Configuration</Caption>
+      <Alias>configuration</Alias>
+      <Type>Group</Type>
+      <SortOrder>0</SortOrder>
+    </Tab>
+    <Tab>
+      <Key>6a7bdfdf-3289-5ff4-65bf-54b728fbbc57</Key>
+      <Caption>Visibility, Security and Read Only</Caption>
+      <Alias>blockConditions</Alias>
+      <Type>Group</Type>
+      <SortOrder>10</SortOrder>
+    </Tab>
+  </Tabs>
+</DocumentType>

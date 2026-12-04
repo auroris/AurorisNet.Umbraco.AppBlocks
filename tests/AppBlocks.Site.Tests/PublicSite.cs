@@ -437,8 +437,8 @@ internal sealed class PublicSite : IAsyncDisposable
     /// <summary>A forms container holding these blocks at its root, and a form's fields in the form's first area.</summary>
     private static JsonObject Container(params Item[] items)
     {
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
-        var grid = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
+        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.xml").CreateReadStream();
+        var grid = JsonNode.Parse(XElement.Load(stream).Attribute("Configuration")!.Value)!;
         var fields = Set("Umbraco.BlockGrid");
         var top = fields["layout"]!["Umbraco.BlockGrid"]!.AsArray();
         JsonObject AddItem(Item item)

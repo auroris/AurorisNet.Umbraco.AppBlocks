@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="4600050e-1256-3c89-8cf0-d127bfcf9354" Name="Application: Anti-spam service" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.AntiSpamServicePicker" Folders="AppBlocks/Forms" Configuration="{}" />

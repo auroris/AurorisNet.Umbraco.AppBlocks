@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../TestProject.props" />
   <ItemGroup>
-    <Compile Include="../../Migrations/Tests/DefinitionKeyTests.cs;../../Migrations/Tests/LedgerHistoryTests.cs;../../Migrations/Tests/MigrationBuildTests.cs" />
+    <Compile Include="../../Migrations/Tests/DefinitionKeyTests.cs;../../Migrations/Tests/MigrationBuildTests.cs" />
   </ItemGroup>
 </Project>

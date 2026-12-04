@@ -17,6 +17,16 @@ public static class ReleaseCheck
         throw new DirectoryNotFoundException($"No Migrations folder above {path}.");
     }
 
+    /// <summary>The native CMS definitions owned by core, components and plugins in the checkout.</summary>
+    public static IEnumerable<string> DefinitionFiles(string kind)
+    {
+        var root = Path.GetDirectoryName(FindMigrations())!;
+        var projects = new[] { "components", "plugins" }.SelectMany(group => Directory.EnumerateDirectories(Path.Combine(root, group)))
+            .Select(project => Path.Combine(project, "src")).Prepend(Path.Combine(root, "src", "AppBlocks"));
+        return projects.Select(project => Path.Combine(project, "Schema", kind)).Where(Directory.Exists)
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.xml"));
+    }
+
     public static string Snapshot(string migrations, Assembly assembly)
     {
         var folder = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "InstallSnapshot").Value!;

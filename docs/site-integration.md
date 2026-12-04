@@ -14,7 +14,7 @@ At startup AppBlocks installs its element types and data types through Umbraco's
 - Automatic installation follows `Umbraco:CMS:PackageMigration:RunSchemaAndContentMigrations`.
 - The types sit under **AppBlocks** folders in the Data Types and Document Types trees, with subfolders for Forms, Data sources and Interactive Reports.
 
-**Settings → AppBlocks → Definitions** shows which package definitions are installed, and which of them the installed version of the package has changed since. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both.
+**Settings → AppBlocks → Definitions** shows which package definitions are installed, and which differ from their package definitions. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both.
 
 Install `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
 
@@ -225,7 +225,6 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens, the C# code editor, and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
 | `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](../plugins/Code/src/README.md) folder. |
 | `AppBlocks:DataRoot` | the content root | The folder whose `App_Data` holds AppBlocks' settings files and its fallback database files. |
-| `AppBlocks:Definitions:UpdateAtStartup` | `false` | Whether a start resets each package definition that the installed version changed. See [Definitions a new version changes](developing.md#definitions-a-new-version-changes). |
 | `AppBlocks:Forms:MaxBodySize` | `1048576` | The largest form submission, in bytes. A larger one is answered with 413. |
 | `AppBlocks:DataSources:CommandTimeoutSeconds` | `30` | How long a data source statement may run. `0` waits without limit. A statement that runs out of time is answered with 503. |
 | `AppBlocks:DataSources:MaxChanges` | `200` | The most row changes in one tabular save, or in one block's rows of a form's save. |
@@ -484,7 +483,7 @@ For native block editor settings such as a label or a custom area layout, regist
 
 ### Pages that change between releases
 
-Applications hosted by UmbracoAppHost ship pages and definitions in their uSync export. Add the keys to the application's ledger. AppHost composes the incoming exports and imports them during first boot of the rebuilt CMS. Handle `DefinitionsReadyNotification` for application-owned items that need an installer, including data sources, lists, reports and access rules. Keep application database changes in their transition folders.
+Applications hosted by UmbracoAppHost follow the host's release process for their own pages and definitions. Handle `DefinitionsReadyNotification` for application-owned items that need an installer, including data sources, lists, reports and access rules. Keep application database changes in their transition folders.
 
 ## Migrating C# namespaces
 

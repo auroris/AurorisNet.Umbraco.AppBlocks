@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="a9b89392-84b2-0961-0045-c3ef999cac83" Name="Application: Anti-spam size" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;normal&quot;,&#xA;    &quot;compact&quot;&#xA;  ]&#xA;}" />

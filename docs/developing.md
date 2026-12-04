@@ -185,7 +185,8 @@ A block becomes known to the engine by registering an `IAppBlockPlugin`: its ali
 | `components/<Name>/src` and `components/<Name>/tests` | Component and tests | A face: block definitions, block classes, views, page scripts, styles, previews, and their rendering and browser tests |
 | `components/BasicFormComponents`, `BasicListFormComponents`, `TabularFormComponent`, `ContentFormComponents`, `LayoutFormComponents`, `BasicDataTypeComponents`, `ConditionsDataTypeComponents` | Default packs | The core's own blocks and data types, which `AurorisNet.Umbraco.AppBlocks` installs |
 | `Migrations/Runtime/` | Databases, Definitions and Published | Release SQL, definition installers and owned-node factories |
-| `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, SQL and installation ledgers |
+| `<project>/Schema/` | Owning component or plugin | Native Umbraco document type and data type definitions |
+| `Migrations/<snapshot>/<package>/` | Owning package | Versioned database installation files |
 | `tests/AppBlocks.TestFixtures` | Test fixtures | Connections, temporary folders, LocalDB checks, block grid values for tests that start no site |
 | `tests/AppBlocks.TestSupport` | Test fixtures | `BlockSite`, the shared Umbraco test site |
 | `tests/AppBlocks.Site.Tests` and `tests/AppBlocks.Release.Tests` | Integration checks | Composed-site behavior and migration history |
@@ -207,11 +208,11 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 ### Change a block definition
 
-1. Find the definition by alias in `Migrations/1.0.0-Current/<package>/Schema/ContentTypes/` or `DataTypes/`. The package is the component that owns the block, such as `AppBlocks.BasicFormComponents` for `appText`. Keep existing keys. For a new property on a field block, use the neighboring property's data type and tab as a guide. For a new `suffix` property on `appText`, for example, derive the key with `BlockDefinitionKeys.Key("appText:suffix")`.
-2. Copy the edited file to the matching path under `1.0.0-Base` while both snapshots represent the first release. For a new block, register its `IAppBlockPlugin` and preview entry in the owning component and add it to the appropriate Block Grid or Block List data type.
+1. Find the definition by alias in the owning project’s `Schema/ContentTypes/` or `Schema/DataTypes/`. The package is the component that owns the block, such as `AppBlocks.BasicFormComponents` for `appText`. Keep existing keys. For a new property on a field block, use the neighboring property's data type and tab as a guide. For a new `suffix` property on `appText`, for example, derive the key with `BlockDefinitionKeys.Key("appText:suffix")`.
+2. For a new block, register its `IAppBlockPlugin` and preview entry in the owning component and add it to the appropriate Block Grid or Block List data type.
 3. For a field setting, read it in the field pack's view, such as `components/BasicFormComponents/src/Views/Partials/ApplicationBlocks/BasicField.cshtml`, and draw it in the pack's `block-preview.js`. A setting every field shares, such as `hidden` or `width`, goes in `AppBlockField.cs` and the frame in `src/AppBlocks/Views/Partials/ApplicationBlocks/Block.cshtml`. When publishing needs to enforce a constraint on it, check it in the block's `Validate`; when the form engine must act on it, answer through the block's `IAppFieldBlock` members. Update `runtime.css` if its presentation changes.
 4. Run `SchemaCheckTests` for snapshot drift, `PackageSchemaTests` for definition keys, `BlockConditionSchemaTests` for condition properties and `BlockPreviewTests` for the preview alias table. Exercise the changed output with the component's rendering test, such as `BasicFieldRenderingTests` or `ColorPickerTests`. Check the actual preview, tab order and feature guide by hand.
-5. Build and restart the demo. Use **Settings → AppBlocks → Definitions → Reinstall** on a disposable site or enable `AppBlocks:Definitions:UpdateAtStartup` for definitions the site owns in source.
+5. Build and restart the demo. Startup applies the changed package definitions.
 
 ### Add an application setting
 
@@ -229,24 +230,13 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 ## Who owns the definitions
 
-Each package’s `Schema/` folder in the Current migration snapshot defines its current element types, data types and document types. A block's element type belongs to its component, such as `appSelect` to `AppBlocks.BasicListFormComponents`. A node type that a service reads as stored configuration stays with that service: data sources, lists of values and API endpoints with `AppBlocks`, report definitions with `AppBlocks.InteractiveReports`, paper reports with `AppBlocks.Documents`. A definition that moved to another package keeps its key and alias, and its ledger line is copied to the new package's `usync-ledger.jsonl`; the old ledger keeps every line. Startup installs missing definitions through Umbraco’s package importer. A definition that a new version of the package changes reaches an existing site through Reinstall, or at startup on a site that asks for it.
+Each package project’s `Schema/` folder defines its current element types, data types and document types. A block's element type belongs to its component, such as `appSelect` to `AppBlocks.BasicListFormComponents`. A node type that a service reads as stored configuration stays with that service: data sources, lists of values and API endpoints with `AppBlocks`, report definitions with `AppBlocks.InteractiveReports`, paper reports with `AppBlocks.Documents`. A definition that moved to another package keeps its key and alias. Startup installs missing definitions through Umbraco’s package importer. On each boot the package repairs differences from its definitions, including backoffice edits.
 
 ### Definitions a new version changes
 
-The installer records each definition it creates or resets. The record is the SHA-256 of the definition as the package had it, kept in Umbraco's key-value table under `AppBlocks:Definition:<key>`. A definition whose file differs from its record was changed by a version of the package installed since.
+Each registered component supplies its definitions. During Umbraco startup, AppBlocks installs and repairs the registered data types first, then the document and element types that use them. Backoffice edits to a package-owned definition are overwritten on the next start. Editing a content item that uses the definition is ordinary site editing. Its values are preserved by property alias, except when a package removes a property.
 
-| Where | What it shows or does |
-|---|---|
-| Startup | Logs a warning that names the changed definitions, and leaves them as the site has them |
-| **Settings → AppBlocks → Definitions** | Shows how many definitions of each package the installed version changed, with their names |
-| **Reinstall** | Resets every definition and records it |
-| Startup with `AppBlocks:Definitions:UpdateAtStartup` set to `true` | Resets the changed definitions and records them. A definition whose record matches stays as the site has it |
-
-Set `AppBlocks:Definitions:UpdateAtStartup` on a site where the application owns the definitions, so that a release applies them with no step in the backoffice. A reset does to one definition what Reinstall does to all: content keeps its values by property alias, and the values of a property the package no longer has are removed. The log names each definition a start resets.
-
-A site installed before the installer kept records has none. Startup counts those definitions and logs the count. Reinstall records them, and so does the first start with `UpdateAtStartup`, which resets each of them once.
-
-`SchemaInstaller.UpdateAsync` does the same from code, for a host that installs definitions at a point of its own choosing. When the installer creates or resets a Block Grid or Block List, it reapplies that data type’s registered blocks in the same transaction.
+**Settings → AppBlocks → Definitions** lists the installed packages and their definitions. **Reinstall** reapplies all their definitions. `SchemaInstaller.UpdateAsync` checks them and repairs differences in place. The installer reapplies registered block allowances when it repairs a Block Grid or Block List.
 
 **A definition the site keeps its own version of.** A host that imports its own version of a package's definition, such as the Forms container grid with the site's allowed blocks, registers the definition's key:
 

@@ -9,12 +9,9 @@ namespace AurorisNet.AppBlocks.Tests;
 public sealed partial class BlockPreviewTests
 {
     [Fact]
-    public void Alias_constants_cover_every_content_type_in_the_current_install_snapshot()
+    public void Alias_constants_cover_every_content_type_in_the_component_definitions()
     {
-        var current = Directory.GetDirectories(ReleaseCheck.FindMigrations(), "*-Current").Single();
-        var aliases = Directory.GetDirectories(current).Select(package => Path.Combine(package, "Schema", "ContentTypes"))
-            .Where(Directory.Exists).SelectMany(directory => Directory.GetFiles(directory, "*.config"))
-            .Select(file => System.Xml.Linq.XElement.Load(file).Attribute("Alias")!.Value);
+        var aliases = ReleaseCheck.DefinitionFiles("ContentTypes").Select(file => PackageDefinitions.Alias(System.Xml.Linq.XElement.Load(file)));
         var catalog = typeof(AppBlocksAliases).GetFields().Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!);
         Assert.Equal(aliases.Order(StringComparer.Ordinal), catalog.Order(StringComparer.Ordinal));
@@ -35,15 +32,15 @@ public sealed partial class BlockPreviewTests
         var schemas = core.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Prepend(core)
             .Where(assembly => assembly.GetManifestResourceInfo("AppBlocks.DefinitionFiles") is not null).Select(assembly => new PackageDefinitions(assembly)).ToArray();
         var settings = schemas.SelectMany(schema => schema.Definitions("DataTypes"))
-            .Select(type => type.Element("Config")?.Value)
+            .Select(type => type.Attribute("Configuration")?.Value)
             .Where(config => !string.IsNullOrWhiteSpace(config))
             .SelectMany(config => JsonDocument.Parse(config!).RootElement.TryGetProperty("blocks", out var blocks) ? blocks.EnumerateArray().ToArray() : [])
             .Where(block => block.TryGetProperty("settingsElementTypeKey", out var key) && key.ValueKind == JsonValueKind.String)
             .Select(block => block.GetProperty("settingsElementTypeKey").GetGuid())
             .ToHashSet();
         var owned = schemas.SelectMany(schema => schema.Definitions("ContentTypes"))
-            .Where(type => type.Element("Info")?.Element("IsElement")?.Value == "true" && !settings.Contains(Guid.Parse(type.Attribute("Key")!.Value)))
-            .Select(type => type.Attribute("Alias")!.Value)
+            .Where(type => type.Element("Info")?.Element("IsElement")?.Value == "true" && !settings.Contains(PackageDefinitions.Key(type)))
+            .Select(type => PackageDefinitions.Alias(type))
             .Order(StringComparer.Ordinal)
             .ToArray();
 

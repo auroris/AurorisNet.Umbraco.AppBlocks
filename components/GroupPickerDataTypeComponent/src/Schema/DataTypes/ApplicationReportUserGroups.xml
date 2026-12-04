@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="3b496528-960e-4ce9-a451-1e7179a62a1f" Name="Application: Backoffice user groups" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.UserGroupPicker" Folders="AppBlocks/Interactive+Reports" Configuration="{}" />

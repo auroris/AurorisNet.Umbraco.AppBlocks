@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>11138a4f-ddc0-2af4-8d06-06fd79f3e268</Key>
+    <Alias>appDisplay</Alias>
+    <Name>Display value</Name>
+    <Icon>icon-layout</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description />
+    <AllowAtRoot>False</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>true</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure />
+  <GenericProperties>
+    <GenericProperty>
+      <Key>d89b9cda-1108-e06c-5915-72b8f23bc584</Key>
+      <Name>Default value</Name>
+      <Alias>defaultValue</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Fills the field when a new record leaves it empty. Text, or one of :USER_SID, :USER_NAME, :USER_KEY, :USER_EMAIL, :NOW, :NOW_UTC, :PARAM.name for a parameter of the page's address, or :APP.name for a value the application's bind variable provider computes, such as :APP.tenant.]]></Description>
+      <SortOrder>7</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>8e1d837e-4e15-6fdc-7970-811665ab56ee</Key>
+      <Name>Field binding</Name>
+      <Alias>field</Alias>
+      <Definition>0dbab308-d3ed-c7ee-2433-2163ba106c23</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>true</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>47970705-70d9-2a6a-1fb5-28e7aaf26fdc</Key>
+      <Name>Help</Name>
+      <Alias>helpText</Alias>
+      <Definition>306b51cd-102b-ad7d-459c-be97ee8778e7</Definition>
+      <Type>Umbraco.TextArea</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>2</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>df4fe6c8-5773-0417-1ecd-e876e50c9112</Key>
+      <Name>Hidden</Name>
+      <Alias>hidden</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Submits the field's value without showing the field, for keys and foreign keys. The browser still sends what the person could change, so a value that must be trusted belongs to the resource.]]></Description>
+      <SortOrder>6</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>68d463e8-5f0c-d8c5-4b9a-f99a0f55affa</Key>
+      <Name>Label</Name>
+      <Alias>label</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>10035c33-8881-410b-ab5c-e2f95f73747a</Key>
+      <Name>Link template</Name>
+      <Alias>linkTemplate</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Shows the value as a link to this address. A field of the form in braces becomes its value, such as /customers/?id={customerId} or mailto:{email}?subject=Order%20{orderId}; a field in braces alone, such as {website}, takes the whole address from it. A path, or an http, https, mailto or tel address.]]></Description>
+      <SortOrder>9</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>9161529b-3daf-80fd-44f8-f71f66d74ea3</Key>
+      <Name>Link page</Name>
+      <Alias>linkPage</Alias>
+      <Definition>ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b</Definition>
+      <Type>Umbraco.ContentPicker</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Optional internal page. With a page selected, use the link template for a query string or fragment, such as ?id={id}.]]></Description>
+      <SortOrder>10</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>eb77e9bb-4404-d52e-8264-44df4fd2946d</Key>
+      <Name>Placeholder</Name>
+      <Alias>placeholder</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Shown in the empty field. A select shows it as its empty choice.]]></Description>
+      <SortOrder>3</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>11aef03e-118f-90de-53a0-98dd80535435</Key>
+      <Name>Read only on this form</Name>
+      <Alias>readOnly</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>5</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>9ea74882-9e97-a9ee-a788-4394f1636d2a</Key>
+      <Name>Required on this form</Name>
+      <Alias>required</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>4</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>d9345d10-01fc-ae9f-47e9-16c4abe306c7</Key>
+      <Name>Width</Name>
+      <Alias>width</Alias>
+      <Definition>5ebc3073-fcda-7efe-d08d-cca045b8bf2d</Definition>
+      <Type>Umbraco.Integer</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid.]]></Description>
+      <SortOrder>8</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>f6355900-fe75-4052-e549-45c3c14a7dca</Key>
+      <Name>Visibility</Name>
+      <Alias>blockVisibility</Alias>
+      <Definition>d00f1187-e3cc-993f-3057-6c807d702691</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always visible by default. Add a condition to hide the block with display: none when the condition fails.</Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="blockConditions">Visibility and Security</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>83b46f43-7ad2-b9bb-c1dd-fe5b997e03e1</Key>
+      <Name>Security</Name>
+      <Alias>blockSecurity</Alias>
+      <Definition>6b0fedba-1682-137f-144e-073f73ba96ca</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always rendered by default. Add a condition to omit the block and its children when the condition fails.</Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="blockConditions">Visibility and Security</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+  </GenericProperties>
+  <Tabs>
+    <Tab>
+      <Key>fa9cbc80-8d3d-47fb-8c05-59775576b089</Key>
+      <Caption>Configuration</Caption>
+      <Alias>configuration</Alias>
+      <Type>Group</Type>
+      <SortOrder>0</SortOrder>
+    </Tab>
+    <Tab>
+      <Key>1c3491c4-3fce-3c4d-a1f7-7019c2cea72c</Key>
+      <Caption>Visibility and Security</Caption>
+      <Alias>blockConditions</Alias>
+      <Type>Group</Type>
+      <SortOrder>10</SortOrder>
+    </Tab>
+  </Tabs>
+</DocumentType>

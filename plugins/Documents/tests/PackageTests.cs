@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Setup;
 using System.Xml.Linq;
 using Microsoft.Extensions.FileProviders;
 using AurorisNet.AppBlocks.Documents.PaperReports;
@@ -15,10 +16,10 @@ public sealed class PackageTests
         Assert.DoesNotContain(assembly.GetReferencedAssemblies(), name => name.Name == "UmbracoAppHost"
             || name.Name!.StartsWith("InteractiveReport", StringComparison.Ordinal)
             || name.Name == "AppBlocks.InteractiveReports");
-        using var stream = new ManifestEmbeddedFileProvider(assembly).GetFileInfo("Schema/ContentTypes/paperreport.config").CreateReadStream();
+        using var stream = new ManifestEmbeddedFileProvider(assembly).GetFileInfo("Schema/ContentTypes/paperreport.xml").CreateReadStream();
         var xml = XElement.Load(stream);
-        Assert.Equal("paperReport", xml.Attribute("Alias")?.Value);
-        Assert.Equal("d37dd9c4-23b9-4299-ae83-5bf6a943a842", xml.Attribute("Key")?.Value);
+        Assert.Equal("paperReport", PackageDefinitions.Alias(xml));
+        Assert.Equal("d37dd9c4-23b9-4299-ae83-5bf6a943a842", PackageDefinitions.Key(xml).ToString());
         Assert.Empty(xml.Element("Info")!.Element("AllowedTemplates")!.Elements());
         Assert.Equal("True", xml.Element("Info")!.Element("AllowAtRoot")!.Value);
     }

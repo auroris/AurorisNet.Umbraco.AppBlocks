@@ -1,6 +1,6 @@
 # Versioned installers
 
-Keep a package's definitions, C# installation steps and SQL in `Migrations/<version>-Current/<component>/`. Supply the matching Base snapshot and subsequent transitions as described in the [release procedure](../Migrations/README.md). A site with one component directly under the snapshot can use `.` for the component.
+Keep the native CMS definitions under the owning project's `Schema/` folder. Keep versioned C# installation steps and SQL in `Migrations/<version>-Current/<component>/`. Supply the matching Base snapshot and subsequent transitions as described in the [release procedure](../Migrations/README.md). A site with one component directly under the snapshot can use `.` for the component.
 
 For a project at `src/Orders/Orders.csproj` with `Migrations` at the repository root, add the following to the project. Reference `Microsoft.Extensions.FileProviders.Embedded` so its build target generates the resource manifest.
 
@@ -10,17 +10,12 @@ For a project at `src/Orders/Orders.csproj` with `Migrations` at the repository 
   <MigrationsComponent>Orders</MigrationsComponent>
   <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
 </PropertyGroup>
-<!-- The AppBlocks targets set InstallRoot after selecting the snapshot. -->
-<Target Name="EmbedOrdersDefinitions" BeforeTargets="PrepareForBuild">
-  <ItemGroup>
-    <_OrdersDefinition Include="$(InstallRoot)$(MigrationsComponent)/Schema/**/*.config" />
-    <EmbeddedResource Include="@(_OrdersDefinition)"
-                      Link="Schema\%(_OrdersDefinition.RecursiveDir)%(_OrdersDefinition.Filename)%(_OrdersDefinition.Extension)" />
-  </ItemGroup>
-</Target>
+<ItemGroup>
+  <EmbeddedResource Include="Schema/**/*.xml" />
+</ItemGroup>
 ```
 
-`PackageDefinitions` reads the `.config` files from `Schema/ContentTypes` and `Schema/DataTypes` inside the assembly. The `Link` preserves those paths for the selected snapshot. The targets supplied by the AppBlocks NuGet package also compile the installer's C# and embed its SQL.
+`PackageDefinitions` reads native Umbraco XML from `Schema/ContentTypes` and `Schema/DataTypes` inside the assembly. The targets supplied by the AppBlocks NuGet package also compile the installer's C# and embed its SQL.
 
 For a project reference, import those targets explicitly after setting the properties. `AppBlocksRoot` below points from `src/Orders` to an AppBlocks checkout beside the Orders repository. Set it in a shared `Directory.Build.props` if several projects use it.
 

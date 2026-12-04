@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AurorisNet.AppBlocks.AccountPickers;
 using AurorisNet.AppBlocks.Blocks;
+using HtmlAgilityPack;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 
@@ -22,17 +23,17 @@ public sealed class AccountPickerHttpTests
         var memberKey = member.Key.ToString("D");
         var userKey = "backoffice:" + user.Key.ToString("D");
         var content = BlockPages.Empty();
-        (Guid Form, Guid Picker) Add(string scope, bool bindName = true)
+        (Guid Form, Guid Picker) Add(string scope, bool bindName = true, bool hiddenName = false)
         {
             var picker = BlockPages.Add(content, UmbracoAccountPickerBlock.AliasName,
                 ("identityField", "notes"), ("nameField", bindName ? "item" : ""), ("accountType", scope));
             var form = BlockPages.FormBlock(content, "orders.lines", [picker,
-                BlockPages.Add(content, "appText", ("field", "notes")), BlockPages.Add(content, "appText", ("field", "item"))], []);
+                BlockPages.Add(content, "appText", ("field", "notes")), BlockPages.Add(content, "appText", ("field", "item"), ("hidden", hiddenName ? "1" : "0"))], []);
             BlockPages.Layout(content).Add(form);
             return (Guid.Parse(form["contentKey"]!.ToString()), Guid.Parse(picker["contentKey"]!.ToString()));
         }
         var members = Add("Members");
-        var users = Add("Backoffice Users");
+        var users = Add("Backoffice Users", hiddenName: true);
         var both = Add("Both", bindName: false);
         using var scope = site.CreateScope();
         var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
@@ -48,8 +49,13 @@ public sealed class AccountPickerHttpTests
         Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync(Url(both.Picker) + "?s=Picker")).StatusCode);
         using var client = await site.SignInMemberAsync(member);
         var html = await client.GetStringAsync("/orders-form/");
-        Assert.Contains("data-app-account-picker", html);
-        Assert.Contains(Url(both.Picker), html);
+        var document = new HtmlDocument();
+        document.LoadHtml(html);
+        HtmlNode Picker(Guid key) => Assert.Single(document.DocumentNode.Descendants("div"),
+            node => node.Attributes.Contains("data-app-account-picker") && node.GetAttributeValue("data-endpoint", "").Contains(Url(key), StringComparison.Ordinal));
+        Assert.Null(Picker(members.Picker).SelectSingleNode(".//input[@data-current-name]"));
+        Assert.NotNull(Picker(users.Picker).SelectSingleNode(".//input[@data-current-name]"));
+        Assert.NotNull(Picker(both.Picker).SelectSingleNode(".//input[@data-current-name]"));
 
         async Task<string[]> Keys(Guid picker, string query)
         {

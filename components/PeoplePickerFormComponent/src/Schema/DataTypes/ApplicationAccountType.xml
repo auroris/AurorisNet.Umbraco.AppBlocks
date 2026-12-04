@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="02a15341-047a-5037-72cc-7a9ff0faa8ae" Name="Application: Account type" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Members&quot;,&#xA;    &quot;Backoffice Users&quot;,&#xA;    &quot;Both&quot;&#xA;  ]&#xA;}" />

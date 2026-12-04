@@ -28,8 +28,8 @@ public sealed partial class ListFieldRenderingTests
         Assert.Equal([false, true, true], fields.Select(block => block.StoresMultipleValues(multiple)));
         Assert.Equal(["text", "csv", "shuttle"], fields.Select(block => block.Kind(new("x", "X", "text"), multiple)));
         var definitions = new PackageDefinitions(typeof(BasicListFormComponentsExtensions).Assembly);
-        Assert.Equal(["appSearchSelect", "appSelect", "appShuttle"], definitions.Definitions("ContentTypes").Select(type => type.Attribute("Alias")!.Value).Order(StringComparer.Ordinal));
-        Assert.Equal(["Application: List of values"], definitions.Definitions("DataTypes").Select(type => type.Attribute("Alias")!.Value));
+        Assert.Equal(["appSearchSelect", "appSelect", "appShuttle"], definitions.Definitions("ContentTypes").Select(type => PackageDefinitions.Alias(type)).Order(StringComparer.Ordinal));
+        Assert.Equal(["Application: List of values"], definitions.Definitions("DataTypes").Select(type => PackageDefinitions.Alias(type)));
     }
 
     [Theory]

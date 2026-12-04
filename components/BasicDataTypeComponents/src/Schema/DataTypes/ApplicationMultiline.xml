@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="306b51cd-102b-ad7d-459c-be97ee8778e7" Name="Application: Multiline" Id="Umbraco.TextArea" EditorUiAlias="Umb.PropertyEditorUi.TextArea" Folders="AppBlocks" Configuration="{}" />

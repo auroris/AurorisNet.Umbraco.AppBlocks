@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>d02adb0f-3d99-4684-bc14-8f7c8e025aa1</Key>
+    <Alias>apiEndpoints</Alias>
+    <Name>API endpoints</Name>
+    <Icon>icon-plug</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description>Holds the API endpoints that serve data sources as JSON. It has no template and is never shown on the site; each endpoint answers at its own route.</Description>
+    <AllowAtRoot>True</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>false</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure>
+    <DocumentType Key="299d9d6d-c1f6-4391-914d-38141159a69b" SortOrder="0">apiEndpoint</DocumentType>
+  </Structure>
+  <GenericProperties />
+  <Tabs />
+</DocumentType>

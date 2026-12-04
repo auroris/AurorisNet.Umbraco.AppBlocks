@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="0dbab308-d3ed-c7ee-2433-2163ba106c23" Name="Application: Field binding" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.FieldPicker" Folders="AppBlocks/Forms" Configuration="{}" />

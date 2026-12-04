@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="03705fd9-cbb6-edb8-f386-f9b5071227ed" Name="AppBlocks: Field rule action" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Show&quot;,&#xA;    &quot;Hide&quot;,&#xA;    &quot;Require&quot;,&#xA;    &quot;Make read only&quot;,&#xA;    &quot;Validate&quot;&#xA;  ]&#xA;}" />

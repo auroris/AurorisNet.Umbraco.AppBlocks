@@ -1,6 +1,0 @@
-{"Kind":"DataType","Key":"6ca658dd-336e-13b9-ba6c-3316c6d6a010","Alias":"Application: Boolean","FirstRelease":"1.0.0-Current"}
-{"Kind":"DataType","Key":"3651cf3d-5f0f-ce7e-0e44-1a91ca7b8171","Alias":"Application: Integer","FirstRelease":"1.0.0-Current"}
-{"Kind":"DataType","Key":"b11c6fc7-5003-09af-5c9d-7dae42cd813b","Alias":"Application: Member groups","FirstRelease":"1.0.0-Current"}
-{"Kind":"DataType","Key":"306b51cd-102b-ad7d-459c-be97ee8778e7","Alias":"Application: Multiline","FirstRelease":"1.0.0-Current"}
-{"Kind":"DataType","Key":"ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b","Alias":"Application: Page picker","FirstRelease":"1.0.0-Current"}
-{"Kind":"DataType","Key":"90cb2487-adcb-2ec5-c4a0-840175ba5424","Alias":"Application: Text","FirstRelease":"1.0.0-Current"}

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="2b933dcf-6012-5023-9af1-b029078d7712" Name="Application: Open form" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.OpenForm" Folders="AppBlocks/Forms" Configuration="{}" />

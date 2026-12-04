@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="1859bbf4-05ca-5f08-83eb-aebcb569bd4c" Name="Application: Condition item" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.ConditionItem" Folders="AppBlocks/Forms" Configuration="{}" />

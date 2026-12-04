@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="e40346b8-4576-8645-4dff-f8032990c127" Name="Application: Form Interface" Id="Umbraco.SingleBlock" EditorUiAlias="Umb.PropertyEditorUi.BlockSingle" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;35e2a656-168d-e61b-fc2b-620ca2f59f99&quot;,&#xA;      &quot;label&quot;: &quot;Form Interface&quot;&#xA;    }&#xA;  ]&#xA;}" />
