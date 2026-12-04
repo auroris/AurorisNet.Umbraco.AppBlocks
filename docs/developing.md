@@ -45,6 +45,10 @@ The authoring HTTP, standalone Documents and installer wizard tests also boot si
 
 Umbraco test sites write an Information-level log under `umbraco/Logs/test-site.log` inside their temporary site. Test output includes the site path, server errors and the start of a failing HTTP response. The process releases its run directory on exit. The next run can reclaim directories left by interrupted processes.
 
+### Where a test goes
+
+A test that starts no site lives in `tests/AppBlocks.<Layer>.Tests`, in the project of the lowest layer that references every layer the test uses. Each of these projects references its own layer, so the compiler rejects a test that uses a higher one. A layer test project at or above Databases also references `tests/AppBlocks.TestFixtures`, which supplies connections, temporary folders, LocalDB checks and block grid values. A test that starts a site, or that needs the views, definitions or registrations of `src/AppBlocks`, lives in `tests/AppBlocks.Tests`, the site suite or a plugin's tests, which reference `tests/AppBlocks.TestSupport`.
+
 ## Dependencies from sibling checkouts
 
 The companions restore their dependencies from NuGet: `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` for reports, and `AurorisNet.Pressroom.Client` for documents. To build the reports companion against Interactive Reports' source, pass `-p:UseInteractiveReportsSource=true`. It reads the checkout at `../AurorisNet.InteractiveReports`; the `InteractiveReportsRoot` property names another location. The Pressroom client always comes from its NuGet package.
@@ -68,7 +72,7 @@ $env:APPBLOCKS_SQLSERVER_CONNECTION = "Server=HOST,1433;Database=TEST_DATABASE;U
 
 ```powershell
 $env:APPBLOCKS_ORACLE_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Data Source=HOST:1521/SERVICE_NAME;"
-& $dotnet test --project tests/AppBlocks.DataSources.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleLiveTests
+& $dotnet test --project tests/AppBlocks.DataSources.Published.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleLiveTests
 ```
 
 The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Oracle.ManagedDataAccess.Core` driver the test project references. They create uniquely named tables, views and sequences and drop them afterwards.
@@ -172,7 +176,8 @@ The core composes ten supporting assemblies. Each layer references the lower lay
 | `plugins/<Name>/src` and `plugins/<Name>/tests` | Feature package and tests | Plugin composer, feature implementation, public assets and browser tests |
 | `Migrations/Runtime/` | Databases, Definitions and Published | Release SQL, definition installers and owned-node factories |
 | `Migrations/<snapshot>/<package>/` | Owning package | Definition XML, SQL and installation ledgers |
-| `tests/AppBlocks.TestSupport` | Test fixtures | Shared Umbraco site and connection helpers |
+| `tests/AppBlocks.TestFixtures` | Test fixtures | Connections, temporary folders, LocalDB checks and block grid values for tests that start no site |
+| `tests/AppBlocks.TestSupport` | Test fixtures | `BlockSite`, the shared Umbraco test site |
 | `tests/AppBlocks.Site.Tests` and `tests/AppBlocks.Release.Tests` | Integration checks | Composed-site behavior and migration history |
 | `docs/business-rules.md` | AppBlocks | Embedded guide for the backoffice Business rules tab. `AntiSpamTests` also reads its examples. |
 
@@ -195,7 +200,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 1. Find the definition by alias in `Migrations/1.0.0-Current/<package>/Schema/ContentTypes/` or `DataTypes/`. Keep existing keys. For a new property on a field block, use the neighboring property's data type and tab as a guide. For a new `suffix` property on `appText`, for example, derive the key with `BlockDefinitionKeys.Key("appText:suffix")`.
 2. Copy the edited file to the matching path under `1.0.0-Base` while both snapshots represent the first release. For a new block, register its alias and preview entry in the owning package and add it to the appropriate Block Grid or Block List data type.
 3. For a field setting, add its alias to `AppBlockField.cs`. Read it in `Views/Partials/ApplicationBlocks/Block.cshtml` and update `ApplicationBlocks/preview-model.js`. Update `runtime.css` if its presentation changes and `AppBlocksValidator.cs` if publishing needs to enforce a constraint.
-4. Run `SchemaCheckTests` for snapshot drift, `NativeBlocksTests` for definition keys, `BlockConditionSchemaTests` for condition properties and `BlockPreviewTests` for the preview alias table. Exercise the changed output with a rendering test such as `ColorPickerTests`. Check the actual preview, tab order and feature guide by hand.
+4. Run `SchemaCheckTests` for snapshot drift, `PackageSchemaTests` for definition keys, `BlockConditionSchemaTests` for condition properties and `BlockPreviewTests` for the preview alias table. Exercise the changed output with a rendering test such as `ColorPickerTests`. Check the actual preview, tab order and feature guide by hand.
 5. Build and restart the demo. Use **Settings → AppBlocks → Definitions → Reinstall** on a disposable site or enable `AppBlocks:Definitions:UpdateAtStartup` for definitions the site owns in source.
 
 ### Add an application setting

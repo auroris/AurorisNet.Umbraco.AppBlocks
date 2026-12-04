@@ -1,16 +1,7 @@
 <Project>
-  <PropertyGroup>
-    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
-    <OutputType>Exe</OutputType>
-    <IsTestProject>true</IsTestProject>
-    <IsPackable>false</IsPackable>
-    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
-  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)LayerTestProject.props" />
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
-    <PackageReference Include="xunit.v3" Version="4.0.3" />
-    <Using Include="Xunit" />
     <Using Include="AurorisNet.AppBlocks.Testing" />
-    <Using Remove="Microsoft.AspNetCore.Http" />
   </ItemGroup>
 </Project>

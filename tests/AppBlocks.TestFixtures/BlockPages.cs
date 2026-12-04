@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
-using Microsoft.Extensions.FileProviders;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -53,7 +52,7 @@ public static class BlockPages
 
     private static JsonNode GridBlock(string alias)
     {
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
+        using var stream = typeof(BlockDefinitionKeys).Assembly.GetManifestResourceStream("AppBlocks.FormsContainerGrid.config")!;
         var configuration = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
         return configuration["blocks"]!.AsArray().Single(item => item!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(alias).ToString())!;
     }

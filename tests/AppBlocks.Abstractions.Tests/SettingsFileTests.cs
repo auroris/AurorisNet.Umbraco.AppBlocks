@@ -5,7 +5,7 @@ public sealed class SettingsFileTests
     [Fact]
     public async Task SettingsFile_WriteAsync_writes_atomically_and_invalidates_cache()
     {
-        var root = SiteDiagnostics.CreateTempSubdirectory("settings-file-").FullName;
+        var root = Directory.CreateTempSubdirectory("settings-file-").FullName;
         try
         {
             var path = Path.Combine(root, "nested", "settings.json");

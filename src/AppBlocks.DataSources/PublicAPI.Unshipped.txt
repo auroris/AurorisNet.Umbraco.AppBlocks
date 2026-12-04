@@ -186,7 +186,6 @@ AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Deconstruct(out Aur
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Equals(AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry? other) -> bool
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Expires.get -> System.DateTimeOffset
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Expires.init -> void
-AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.IsFresh(System.DateTimeOffset now) -> bool
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Plan.get -> AurorisNet.AppBlocks.DataSources.DataSourcePlan?
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.Plan.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.PlanEntry.PlanEntry(AurorisNet.AppBlocks.DataSources.DataSourcePlan? Plan, string? Problem, System.DateTimeOffset Expires, long SchemaRevision) -> void
