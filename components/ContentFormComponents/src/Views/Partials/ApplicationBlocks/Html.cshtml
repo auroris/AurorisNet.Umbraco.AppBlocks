@@ -1,0 +1,6 @@
+@using AurorisNet.AppBlocks.Blocks
+@model AppBlockView
+@{
+    @* Raw HTML renders as written: back-office access is the trust boundary. *@
+    @Html.Raw(Model.Block.Content.Value<string>("html"))
+}

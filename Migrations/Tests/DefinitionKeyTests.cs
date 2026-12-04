@@ -39,11 +39,12 @@ public sealed class DefinitionKeyTests
         var migrations = ReleaseCheck.FindMigrations();
         var guide = File.ReadAllText(Path.Combine(migrations, "../docs/fields.md")).Split("## ");
         var current = Assert.Single(Directory.GetDirectories(migrations, "*-Current"));
-        var types = Path.Combine(current, "AppBlocks/Schema/ContentTypes");
+        // The field blocks are defined by the field packs; every package's element types are searched.
+        var types = Directory.GetDirectories(current).Select(package => Path.Combine(package, "Schema", "ContentTypes")).Where(Directory.Exists).ToArray();
         foreach (var alias in new[] { "appText", "appTextArea", "appNumber", "appDate", "appCheckbox", "appSelect" })
         {
             var section = Assert.Single(guide, s => s.Split('\n')[0].Contains("(`" + alias + "`)"));
-            var definition = Directory.EnumerateFiles(types, "*.config").Select(XElement.Load).Single(x => (string?)x.Attribute("Alias") == alias);
+            var definition = types.SelectMany(directory => Directory.EnumerateFiles(directory, "*.config")).Select(XElement.Load).Single(x => (string?)x.Attribute("Alias") == alias);
             var rows = section.Split('\n').Where(line => line.StartsWith("| ") && line.Contains("`")).ToArray();
             var properties = definition.Descendants("GenericProperty").ToArray();
             Assert.Equal(properties.Length, rows.Length);

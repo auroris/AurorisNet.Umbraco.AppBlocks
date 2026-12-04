@@ -18,3 +18,17 @@ export {};
 /** @typedef {(element: HTMLElement) => void | (() => void)} BlockMount */
 /** @typedef {{prepare(): Promise<string|null>, reset(): void, dispose(): void}} FormPart */
 /** @typedef {(element: HTMLElement, form: HTMLFormElement) => FormPart} FormPartMount */
+/**
+ * A form part a field pack registers for its control. The form shows each field's value from the record and then calls display on
+ * the part that names that field; a part that names no field is called once every field is shown.
+ * @typedef {FormPart & {
+ *   field?: HTMLElement,
+ *   control?: HTMLElement,
+ *   root?: HTMLElement,
+ *   display?: (record: FormRecord) => void,
+ *   refresh?: () => void,
+ * }} FieldControl
+ * field: the [data-field] element the control shows. control: the element that carries the field's validity and that an error
+ * links to, in place of the field. root: an element whose data-required says whether the field is required, for a control that
+ * checks that itself; field rules change it. refresh: called when field rules change whether the field is required or enabled.
+ */

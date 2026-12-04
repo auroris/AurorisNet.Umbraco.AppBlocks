@@ -11,7 +11,7 @@ public sealed class FormClassTests
     {
         var orders = new Resource("orders");
         var registry = new FormResourceRegistry([orders], [new ContentSources(new Resource("orders.records"), new Resource("orders"))]);
-        var validator = new AppBlocksValidator(registry);
+        var validator = new AppBlocksValidator(registry, plugins: ShippedBlocks.All);
         await validator.LoadAsync();
         Assert.Empty(validator.Validate(Form("orders")));
         Assert.Empty(validator.Validate(Form("orders.records")));
@@ -23,7 +23,7 @@ public sealed class FormClassTests
     public void A_form_that_does_not_edit_a_required_field_publishes_with_a_warning_that_it_cannot_create()
     {
         var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("tasks", new FormField("title", "Title", "text", Required: true),
-            new FormField("owner", "Owner", "text", Required: true), new FormField("status", "Status", "text"), new FormField("code", "Code", "text", Required: true, HasServerDefault: true))], []));
+            new FormField("owner", "Owner", "text", Required: true), new FormField("status", "Status", "text"), new FormField("code", "Code", "text", Required: true, HasServerDefault: true))], []), plugins: ShippedBlocks.All);
         var page = BlockPages.Empty();
         BlockPages.Layout(page).Add(BlockPages.FormBlock(page, "tasks", [BlockPages.Add(page, "appText", ("field", "status")), BlockPages.Add(page, "appText", ("field", "owner"), ("readOnly", "1"))], []));
         var warnings = new List<string>();
@@ -39,7 +39,7 @@ public sealed class FormClassTests
     [Fact]
     public void Duplicate_bindings_link_to_every_copy_in_its_own_region()
     {
-        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("tasks", new FormField("title", "Title", "text"))], []));
+        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("tasks", new FormField("title", "Title", "text"))], []), plugins: ShippedBlocks.All);
         var grid = new AppBlockValues();
         var first = grid.Field("appText", "title", new { label = "Original title" });
         var second = grid.Field("appText", "title");
@@ -59,7 +59,7 @@ public sealed class FormClassTests
     [Fact]
     public void Form_validation_explains_when_a_saved_interface_still_uses_Block_List()
     {
-        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("orders")], []));
+        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("orders")], []), plugins: ShippedBlocks.All);
         var legacy = Form("orders").Replace("Umbraco.SingleBlock", "Umbraco.BlockList", StringComparison.Ordinal);
         Assert.Contains("Recreate the Form Interface using the Single Block editor.", validator.Validate(legacy));
     }
@@ -81,7 +81,7 @@ public sealed class FormClassTests
         var json = Build();
         Assert.Equal(json, Build());
         var warnings = new List<string>();
-        Assert.Empty(new AppBlocksValidator(new FormResourceRegistry([new SampleOrdersResource()], [])).Validate(json, warnings));
+        Assert.Empty(new AppBlocksValidator(new FormResourceRegistry([new SampleOrdersResource()], []), plugins: ShippedBlocks.All).Validate(json, warnings));
         Assert.Empty(warnings);
 
         // The areas are the ones the schema's grid gives a form, in its order, as the backoffice saves them.
@@ -127,7 +127,7 @@ public sealed class FormClassTests
     [Fact]
     public void A_date_time_field_default_may_be_NOW_UTC()
     {
-        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("events", new FormField("startsAt", "Starts at", "datetime"), new FormField("stamp", "Stamp", "text"))], []));
+        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("events", new FormField("startsAt", "Starts at", "datetime"), new FormField("stamp", "Stamp", "text"))], []), plugins: ShippedBlocks.All);
         string Page(string field, string block, string value)
         {
             var page = BlockPages.Empty();

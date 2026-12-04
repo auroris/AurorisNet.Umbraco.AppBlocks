@@ -2,15 +2,57 @@
 
 ## Unreleased
 
+### Components: one package for each kind of block
+
+Each block now ships in a *component* package with everything that reads it: its definitions, view, browser code, styles and backoffice preview. A *plugin* package holds the service a block calls and no block. Installing a component installs its plugin. Definition keys and aliases, routes, setting keys, view paths, browser file URLs and manifest aliases are unchanged.
+
+| To use | Install |
+|---|---|
+| Forms, fields, content blocks, layouts, conditions, tabular forms, data sources, API endpoints | `AurorisNet.Umbraco.AppBlocks`, which installs the default packs below |
+| Attachments | `AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent` (installs `AppBlocks.Attachments`) |
+| Schedule | `AurorisNet.Umbraco.AppBlocks.ScheduleFormComponent`, which replaces `AurorisNet.Umbraco.AppBlocks.Schedules` |
+| Anti-spam | `AurorisNet.Umbraco.AppBlocks.AntiSpamFormComponent` (installs `AppBlocks.AntiSpam`) |
+| Umbraco Account Picker | `AurorisNet.Umbraco.AppBlocks.PeoplePickerFormComponent` (installs `AppBlocks.AccountPickers`) |
+| Interactive Report | `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` (installs `AppBlocks.InteractiveReports` and `AppBlocks.GroupPickerDataTypeComponent`) |
+| C# editor, Documents | `AurorisNet.Umbraco.AppBlocks.Code`, `AurorisNet.Umbraco.AppBlocks.Documents`, as before |
+
+The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package's definitions are in its own `Migrations/<snapshot>/AppBlocks.<Name>/` folder, with the lines of its moved definitions copied to its ledger.
+
+**Types that moved to another assembly, namespace unchanged.** Recompile code that uses them; `using` lines stay.
+
+- To `AppBlocks.PeoplePickerFormComponent`: `AccountPickerBlock`, `AccountPickerSettings`, `AccountPickerDefinition`, `AccountPickerForm`, `AccountPickerLookup`, `UmbracoAccountPickerBlock`, `UmbracoAccountPickerSettings`.
+- To `AppBlocks.AttachmentsFormComponent`: `AttachmentAccess`, `AttachmentAdoption`, `AttachmentBlock`, `AttachmentEndpoints`, `AttachmentLimits`, `AttachmentRename`, `AttachmentScope`.
+- To `AppBlocks.AntiSpamFormComponent`: `AntiSpamBlock`, `AntiSpamGate`, `AntiSpamResult`.
+- To `AppBlocks.InteractiveReportsFormComponent`: `InteractiveReportBlock`.
+- To `AppBlocks.ScheduleFormComponent`: every public type of the former `AppBlocks.Schedules`, in `AurorisNet.AppBlocks.Schedules`.
+
+**Public members added, changed or removed.**
+
+- Added `IAccountPickerScope` and `UmbracoAccountScope`. `IAccountPickerProvider.SearchAsync` and `ResolveAsync` take an `IAccountPickerScope` in place of an `AccountPickerDefinition`. Added `AccountPickerSettings.Scope(Guid, Guid)`, which a settings type that is its own scope answers with itself.
+- Added `AntiSpamServices`. The constructors of `AntiSpamSettingsController` and `AntiSpamCatalogue` take it.
+- `ManagedReportCompiler` and `ReportBlocks.TargetRelationship` are public.
+- Added `IAppBlockPlugin.RequiresGridAllowance`, true by default. The blocks of the default packs answer false: a form renders them where they were saved, as it did when they were the core's.
+- Added `IAppFieldBlock`, the contract of a block that binds one resource field, with `Accepts`, `Writes`, `OffersChoices`, `StoresMultipleValues`, `AllowsFreeText`, `Check`, `Kind` and `ValueKind`, and `AppBlockSettings`, which reads a block's properties from a published element or a draft block value. Added `AppFieldControl`, the model a field block's view receives from the form's frame.
+- Added `AddBasicFormComponents`, `AddBasicListFormComponents` and the `Blocks` list of each, for a validator or form built without a site.
+- Removed `AppBlocksValidator.Compatible`. Ask the registered `IAppFieldBlock` for the alias with `Accepts`.
+- Removed `AppBlockField.UsesChoices`, `AllowsFreeText`, `StoresMultipleValues` and `MaxOptions`. The field blocks answer the first three through `IAppFieldBlock`. `AppBlockField.IsHidden` and `Width` read the `hidden` and `width` properties of any block, and `AppBlockLayout.OccupiesCell` asks the block's plugin, which for a hidden field answers false. `BlockDefinitionKeys.FieldAliases` stays as the list of shipped field aliases; the engine no longer consults it.
+- A form and the validator know the field blocks only through their registered `IAppFieldBlock`. Code that builds an `AppBlocksValidator` or calls `FormDefinition.ResolveAsync` with its own list of plugins includes the default packs' blocks.
+
+**Browser modules.**
+
+- `ApplicationBlocks/block-preview.js` exports `previewFrames`, through which a pack's preview frames its blocks. `ApplicationBlocks/preview-model.js` no longer exports `codeSize`, `fieldTypes` or `fieldPreview`; `fieldFrame(content, input)` draws a field's frame around the control a pack draws.
+- `ApplicationBlocks/forms.js` imports no field module. A field's control registers through `registerFormPart` as a part that names its field (`FieldControl` in `contracts.js`), and `formPartsFor` returns the form's parts as `all`. `mountFieldRules` takes the form, its fields, a function from a field to its control, and the value reader.
+- `mountColor` moved from `ApplicationBlocks/field-controls.js` to `App_Plugins/AppBlocks.BasicFormComponents/color-field.js`. The field views write the tags of their packs' page scripts: `color-field.js`, `display-link.js` and `email-link.js` of the basic pack, `shuttle-field.js` and `search-select-field.js` of the list pack. A page that renders a field's markup by hand loads that script.
+
 ### Installing the plugin packages
 
-- The `AurorisNet.Umbraco.AppBlocks` package brings in all ten supporting layers. Sites using attachments, schedules, anti-spam, account pickers or the C# editor must install the corresponding `AppBlocks.Attachments`, `AppBlocks.Schedules`, `AppBlocks.AntiSpam`, `AppBlocks.AccountPickers` or `AppBlocks.Code` package, each with the `AurorisNet.Umbraco.` prefix. Install the plugins before starting the upgraded site so their definitions and submission checks are available.
-- A published form that depends on a missing block plugin refuses reads and submissions. Restore the plugin, or remove the control and republish the form.
+- The `AurorisNet.Umbraco.AppBlocks` package brings in all ten supporting layers and the default packs. Sites using attachments, schedules, anti-spam, account pickers, interactive reports or the C# editor install the component or plugin in the table above, at the same version as the core. Install them before starting the upgraded site so their definitions and submission checks are available.
+- A published form that depends on a missing block's component refuses reads and submissions. Install the component, or remove the control and republish the form.
 - Recompile integrations that reference moved types. Namespaces and the main project path are preserved. Source references to InteractiveReports and Documents now point to `plugins/<Name>/src/AppBlocks.<Name>.csproj`.
 - `AppBlocksBuilder.AddApplicationDatabase` keeps fluent registration. Code calling the static `ApplicationDatabase.AddApplicationDatabase` method directly passes a `ConnectionRegistry`. When constructing layer services explicitly, supply the connection, definition or key-segment registry their constructor requests.
 - Use `form.BlocksOf("appAntiSpam")` in place of `FormDefinition.AntiSpam`. `BlocksOf(alias)` returns the matching blocks visible to the current caller. Submission gates implement `IFormSubmissionGate`. Duplicate Anti-spam block errors now appear before duplicate field, field rule, parent form and link errors.
 - List-of-values submission validation is now `FormChoices.ValidateAsync`. Form-specific condition checks are extension methods in `AurorisNet.AppBlocks.Forms`. Hosts that construct the registries and validators directly can use their new constructor signatures or resolve them through DI.
-- The attachment SQL is shipped by `AppBlocks.Attachments`. Existing databases keep their `AppBlocks:Attachments/Schema` history. Each installed block plugin contributes its block to the Forms container grid.
+- The attachment SQL is shipped by `AppBlocks.Attachments`. Existing databases keep their `AppBlocks:Attachments/Schema` history. Each installed component contributes its block to the Forms container grid.
 
 ### SQL planner contracts
 

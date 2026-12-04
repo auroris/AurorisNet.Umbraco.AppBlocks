@@ -91,7 +91,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj) {
+          foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj,components/*/tests/*.Tests.csproj) {
             ./tools/test-project.ps1 -Project $project.FullName
             if ($LASTEXITCODE -ne 0) { throw "$project failed." }
           }
@@ -109,12 +109,12 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          Get-ChildItem src/*/wwwroot/App_Plugins/*/umbraco-package.json,plugins/*/src/wwwroot/App_Plugins/*/umbraco-package.json | ForEach-Object {
+          Get-ChildItem src/*/wwwroot/App_Plugins/*/umbraco-package.json,plugins/*/src/wwwroot/App_Plugins/*/umbraco-package.json,components/*/src/wwwroot/App_Plugins/*/umbraco-package.json | ForEach-Object {
             $manifest = Get-Content -LiteralPath $_.FullName -Raw
             $manifest = [regex]::Replace($manifest, '(?m)^(  "version": )"[^"]+"', ('$1"' + $env:RELEASE_VERSION + '"'))
             [IO.File]::WriteAllText($_.FullName, $manifest)
           }
-          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
+          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
             dotnet pack $project.FullName -c Release "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -o artifacts/packages
             if ($LASTEXITCODE -ne 0) { throw "Could not pack $project." }
           }

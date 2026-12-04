@@ -22,6 +22,10 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
     /// <summary>Whether any submission gate protects this form with its current security conditions applied.</summary>
     public bool IsSubmissionGuarded => Registry?.IsGuarded(this) == true;
     private IReadOnlySet<string> QueryBlockAliases { get; init; } = FrozenSet<string>.Empty;
+    /// <summary>The registered field blocks by alias, which answer for the fields they bind.</summary>
+    private IReadOnlyDictionary<string, IAppFieldBlock> FieldBlocks { get; init; } = FrozenDictionary<string, IAppFieldBlock>.Empty;
+    /// <summary>The registered block that renders a field block of this form, or null when none is registered for its alias.</summary>
+    internal IAppFieldBlock? FieldBlockOf(BlockGridItem block) => FieldBlocks.GetValueOrDefault(block.Content.ContentType.Alias);
     public string Revision => $"{Page.UpdateDate.Ticks}:{Culture}{ListsRevision}:{Resource.ContractVersion}";
     public IReadOnlyList<FieldRule> Rules { get; init; } = [];
     private IReadOnlyList<BlockGridItem>? allFields;
@@ -44,7 +48,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
     /// <summary>Whether a field block on this form can accept submitted changes for this caller and record.</summary>
     internal bool CanWrite(BlockGridItem block)
         => Includes(block) && !IsReadOnly(block)
-            && block.Content.ContentType.Alias != "appDisplay"
+            && FieldBlockOf(block)?.Writes != false
             && !block.Content.Value<bool>("readOnly")
             && (block.Content.Value<string>("field") is not { } field || !IsFieldReadOnly(field));
     public IEnumerable<FieldRule> ClientRules => Rules.Where(rule => rule.Conditions.All(c => !ExcludedFields.Contains(c.Field) && !ExcludedFields.Contains(c.OtherField)));
@@ -102,13 +106,14 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
             return Invalid($"The form contains a {nested.Content.ContentType.Alias} block that must stand alone.");
         if (resources.Blocks.Problem(page, path, culture, installedPlugins) is { } compositionProblem)
             return Invalid(compositionProblem);
-        var fields = children.Where(b => BlockDefinitionKeys.FieldAliases.Contains(b.Content.ContentType.Alias)).ToArray();
+        var fieldBlocks = installedPlugins.OfType<IAppFieldBlock>().DistinctBy(plugin => plugin.Alias).ToFrozenDictionary(plugin => plugin.Alias, StringComparer.Ordinal);
+        var fields = children.Where(b => fieldBlocks.ContainsKey(b.Content.ContentType.Alias)).ToArray();
         var bindings = fields.Select(f => f.Content.Value<string>("field") ?? "").ToArray();
         if (bindings.GroupBy(b => b, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } duplicate) return Invalid($"Field {duplicate.Key} is bound more than once.");
         if (bindings.FirstOrDefault(binding => !resource.Fields.Any(f => f.Key == binding)) is { } missing) return Invalid($"The form selects '{alias}', which has no field '{missing}'.");
-        if (fields.Any(f => !AppBlocksValidator.Compatible(f.Content.ContentType.Alias, resource.Fields.First(r => r.Key == f.Content.Value<string>("field")),
-            !string.IsNullOrWhiteSpace(f.Content.Value<string>("listOfValues")), AppBlockField.StoresMultipleValues(f.Content), AppBlockField.AllowsFreeText(f.Content)))) return Invalid($"A field block is incompatible with its field on '{alias}'.");
-        var selected = fields.Where(f => AppBlockField.UsesChoices(f.Content.ContentType.Alias)).Select(f => f.Content.Value<string>("listOfValues")).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+        if (fields.Any(f => !fieldBlocks[f.Content.ContentType.Alias].Accepts(resource.Fields.First(r => r.Key == f.Content.Value<string>("field")),
+            AppBlockSettings.Of(f.Content)))) return Invalid($"A field block is incompatible with its field on '{alias}'.");
+        var selected = fields.Where(f => fieldBlocks[f.Content.ContentType.Alias].OffersChoices).Select(f => f.Content.Value<string>("listOfValues")).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
         if (selected.Length > 0 && definitions is not null) await definitions.LoadAsync();
         var lists = selected.Select(s => definitions?.FindList(s)).ToArray();
         var missingList = Array.FindIndex(lists, list => list is null);
@@ -116,7 +121,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         var rules = FieldRule.Published(block.Content, resource.Fields);
         if (FieldRule.Problems(rules, bindings).FirstOrDefault() is { } problem) return Invalid(problem);
         return new(page, block, configuration, resource, fields) { Ancestors = path.SkipLast(1).ToArray(),
-            Registry = resources, Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, QueryBlockAliases = installedPlugins.Where(plugin => plugin.RendersQueryValues).Select(plugin => plugin.Alias).ToFrozenSet(StringComparer.Ordinal), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + list.DataSource.ComputeFingerprint() + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
+            Registry = resources, Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, FieldBlocks = fieldBlocks, QueryBlockAliases = installedPlugins.Where(plugin => plugin.RendersQueryValues).Select(plugin => plugin.Alias).ToFrozenSet(StringComparer.Ordinal), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + list.DataSource.ComputeFingerprint() + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
     }
 
     public async Task<FormResult> LoadAsync(string? key, FormExecutionContext context, CancellationToken ct)
@@ -146,12 +151,12 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
                 errors[property.Name] = [VisitorText.Text["fieldLocked", "This field cannot be changed through this form."]]; continue;
             }
             var value = property.Value;
-            if (block.Content.ContentType.Alias == BlockDefinitionKeys.ColorAlias && value.ValueKind != JsonValueKind.Null
-                && (value.ValueKind != JsonValueKind.String || value.GetString() is { Length: > 0 } color
-                    && (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit)))) {
-                errors[field.Key] = [VisitorText.Text["fieldColor", "Enter a color in #RRGGBB format, such as #2a5d8f."]]; continue;
+            var fieldBlock = FieldBlockOf(block);
+            var settings = AppBlockSettings.Of(block.Content);
+            if (fieldBlock?.Check(value) is { } refusal) {
+                errors[field.Key] = [refusal]; continue;
             }
-            var multiple = AppBlockField.StoresMultipleValues(block.Content);
+            var multiple = fieldBlock?.StoresMultipleValues(settings) == true;
             IReadOnlyList<string> selected = [];
             if (multiple && value.ValueKind == JsonValueKind.String && !ShuttleValue.TryParse(value.GetString(), out selected)) {
                 errors[field.Key] = [VisitorText.Text["fieldCsv", "Use a single line of CSV with unique, non-empty values."]]; continue;
@@ -173,7 +178,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
             if (value.ValueKind == JsonValueKind.String && field.MaxLength is { } max && value.GetString()!.Length > max) errors[field.Key] = [VisitorText.Format("fieldLength", "Use at most {0} characters.", max)];
             if (field.Kind == "number" && Number(value, out var numeric)
                 && (field.Minimum is { } min && numeric < min || field.Maximum is { } upper && numeric > upper)) errors[field.Key] = [VisitorText.Text["fieldRange", "The number is outside the allowed range."]];
-            if (field.Choices is null || AppBlockField.AllowsFreeText(block.Content)) continue;
+            if (field.Choices is null || fieldBlock?.AllowsFreeText(settings) == true) continue;
             if (multiple) {
                 if (selected.Any(item => !field.Choices.Any(choice => choice.Value == item))) errors[field.Key] = [VisitorText.Text["fieldChoices", "Select available choices."]];
             }

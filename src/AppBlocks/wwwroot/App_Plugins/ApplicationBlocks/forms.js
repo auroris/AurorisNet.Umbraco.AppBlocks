@@ -1,17 +1,16 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t } from "./runtime-text.js";
-import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, plain, recordAddress, buildMailto, retiredOption, otherControls } from "./runtime-controls.js";
+import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
-import { mountShuttle, mountColor } from "./field-controls.js";
 import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
 
 export function mountForm(form, panel) {
     const fields = [...form.querySelectorAll("[data-field]")];
     const dateTimes = new Map();
-    const choiceControls = new Map([...form.querySelectorAll("[data-app-shuttle]")].map(root => [root.querySelector("[data-field]"), mountShuttle(root)]));
-    const searchSelects = form.querySelectorAll("[data-app-search-select]");
-    const colors = new Map([...form.querySelectorAll("[data-app-color]")].map(root => [root.querySelector("[data-field]"), mountColor(root)]));
-    const applyRules = mountFieldRules(form, fields, choiceControls, colors, field => {
+    // The parts the form's blocks registered, such as a field pack's controls, which name the field they show (contracts.js FieldControl).
+    const parts = formPartsFor(form);
+    const controlOf = field => parts.all.find(part => part.field === field);
+    const applyRules = mountFieldRules(form, fields, controlOf, field => {
         if (field.type === "checkbox") return field.checked;
         if (field.type === "datetime-local" && field.value) {
             const original = dateTimes.get(field);
@@ -26,34 +25,18 @@ export function mountForm(form, panel) {
     let state;
     let busy = false;
     let submissionKey = newSubmissionKey();
-    const emailLinks = [...form.querySelectorAll("[data-email-link]")];
-    function updateEmailLinks(record) {
-        if (!emailLinks.length || !record) return;
-        const current = { ...record.values };
-        for (const field of fields) current[field.dataset.field] = field.type === "checkbox" ? field.checked : field.value;
-        for (const link of emailLinks) {
-            const { href, text } = buildMailto({
-                to: link.dataset.to, cc: link.dataset.cc, bcc: link.dataset.bcc,
-                subject: link.dataset.subject, body: link.dataset.body,
-                linkText: link.dataset.linkText, emptyText: link.dataset.emptyText,
-            }, current);
-            link.textContent = text;
-            if (href) link.setAttribute("href", href); else link.removeAttribute("href");
-        }
-    }
-    const parts = formPartsFor(form);
     // A hidden field has no message element of its own.
     const errorOf = field => form.querySelector(`#${CSS.escape(field.id)}-error`);
     const requestUrl = (key = null) => endpointUrl(form.dataset.api, key ? [key] : [], {}, form.dataset.panelQuery);
     setSubmissionKey(form, () => submissionKey);
     function showErrors(values) {
         errors.replaceChildren(); errors.hidden = !values || !Object.keys(values).length;
-        for (const field of fields) { (choiceControls.get(field)?.control ?? field).removeAttribute("aria-invalid"); const error = errorOf(field); if (error) error.textContent = ""; }
+        for (const field of fields) { (controlOf(field)?.control ?? field).removeAttribute("aria-invalid"); const error = errorOf(field); if (error) error.textContent = ""; }
         if (errors.hidden) return;
         const list = document.createElement("ul");
         for (const [key, entries] of Object.entries(values)) {
             const field = fields.find(input => input.dataset.field === key);
-            const control = choiceControls.get(field)?.control ?? field;
+            const control = controlOf(field)?.control ?? field;
             if (control) { control.setAttribute("aria-invalid", "true"); const error = errorOf(field); if (error) error.textContent = entries.join(" "); }
             for (const text of entries) {
                 const item = document.createElement("li");
@@ -84,18 +67,10 @@ export function mountForm(form, panel) {
             if (field.type === "datetime-local") dateTimes.set(field, { shown: field.value, value: blank(value) ? null : value });
             field.disabled = field.dataset.readonly === "true" || !!record.readOnlyFields?.includes(field.dataset.field)
                 || !(record.key ? record.capabilities.update : record.capabilities.create);
-            choiceControls.get(field)?.display(record);
-            colors.get(field)?.display();
+            controlOf(field)?.display?.(record);
         }
-        // A Display value shown as a link: its text is the field's value, and it leads somewhere only when there is a value
-        // and the address built from the record is one a page may link to.
-        for (const link of form.querySelectorAll("[data-display-link]")) {
-            const shown = plain(fields.find(field => field.dataset.field === link.dataset.displayLink)?.value);
-            const address = shown ? recordAddress(link.dataset.linkTemplate, { ...record.values, [link.dataset.displayLink]: shown }) : null;
-            link.textContent = shown;
-            if (address) link.setAttribute("href", address); else link.removeAttribute("href");
-        }
-        updateEmailLinks(record);
+        // Parts that follow the record rather than show one field, such as a Display value's link or an Email link.
+        for (const part of parts.all) if (!part.field) part.display?.(record);
         for (const button of form.querySelectorAll("[data-save]")) button.hidden = !(record.key ? record.capabilities.update : record.capabilities.create);
         for (const button of form.querySelectorAll("[data-delete]")) button.hidden = !record.key || !record.capabilities.delete;
         for (const link of form.querySelectorAll("[data-print]")) {
@@ -112,15 +87,9 @@ export function mountForm(form, panel) {
     }
     async function load() {
         message.textContent = t("loading");
-        const searchSelectModule = searchSelects.length ? import("./search-select.js") : null;
         try {
             state = await request(requestUrl());
             if (!form.isConnected) return;
-            if (searchSelectModule) {
-                const { mountSearchSelect } = await searchSelectModule;
-                if (!form.isConnected) return;
-                for (const root of searchSelects) choiceControls.set(root.querySelector("[data-field]"), mountSearchSelect(root));
-            }
             display(state.record); message.textContent = "";
             // Blocks that follow the record, such as Attachments, learn which record is shown.
             form.dispatchEvent(new CustomEvent("app-form:loaded", { bubbles: true, detail: { record: state.record, definitionVersion: state.definitionVersion } }));
@@ -252,17 +221,9 @@ export function mountForm(form, panel) {
             else history.replaceState(null, "", url);
         }
     }
-    if (emailLinks.length) {
-        const refreshMail = () => { if (state?.record) updateEmailLinks(state.record); };
-        form.addEventListener("input", refreshMail);
-        form.addEventListener("change", refreshMail);
-    }
     form.addEventListener("submit", event => { event.preventDefault(); submit(); });
     form.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => submit(true)));
     load();
-    return () => {
-        parts.dispose();
-        for (const widget of choiceControls.values()) widget.dispose?.();
-    };
+    return () => parts.dispose();
 }
 // Opening an Attachments block's Upload dialog fetches the locally packaged Uppy modules and stylesheet once.

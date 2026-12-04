@@ -15,7 +15,7 @@ public sealed class PluginBlockTests
     {
         var services = new ServiceCollection();
         services.AddScoped<IFormResource, SampleOrdersResource>(); services.AddScoped<FormResourceRegistry>();
-        services.AddSingleton<IAppBlockPlugin>(new Plugin(requiresUser)); services.AddScoped<AppBlocksValidator>();
+        services.AddSingleton<IAppBlockPlugin>(new Plugin(requiresUser)); services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
         using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
         var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
         await validator.LoadAsync();

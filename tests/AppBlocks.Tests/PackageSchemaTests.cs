@@ -44,14 +44,15 @@ public sealed class PackageSchemaTests
             Assert.Equal("Umbraco.TextArea", picker.Element("Info")!.Element("EditorAlias")!.Value);
             Assert.Equal("AppBlocks.TablePicker", picker.Element("Info")!.Element("EditorUIAlias")!.Value);
         }
-        // The content blocks Block.cshtml renders. Raw HTML and script stay out of the Forms container's grid: a site offers them by adding them to its own.
+        // The content blocks of the ContentFormComponents pack. Raw HTML and script stay out of the Forms container's grid: a site offers them by adding them to its own.
+        var contentTypes = new AurorisNet.AppBlocks.Setup.PackageDefinitions(typeof(AurorisNet.AppBlocks.ContentFormComponents.ContentFormComponentsExtensions).Assembly).Definitions("ContentTypes").ToArray();
         var grid = files.GetDirectoryContents("Schema/DataTypes").Single(f => f.Name == "ApplicationApplicationBlocks.config");
         using (var gridStream = grid.CreateReadStream())
         {
             var gridConfig = XElement.Load(gridStream).Element("Config")!.Value;
             foreach (var alias in new[] { BlockDefinitionKeys.HtmlAlias, BlockDefinitionKeys.CssAlias, BlockDefinitionKeys.ScriptAlias })
             {
-                var type = types.Single(t => (string?)t.Attribute("Alias") == alias);
+                var type = contentTypes.Single(t => (string?)t.Attribute("Alias") == alias);
                 Assert.Equal("true", type.Element("Info")!.Element("IsElement")!.Value);
                 Assert.DoesNotContain(type.Attribute("Key")!.Value, gridConfig);
             }

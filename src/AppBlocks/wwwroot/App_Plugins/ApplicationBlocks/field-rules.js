@@ -43,13 +43,15 @@ export function matchesCondition(c, values) {
     }
 }
 
-export function mountFieldRules(form, fields, choiceControls, colors, readValue) {
+/** @param {(field: HTMLElement) => import("./contracts.js").FieldControl | undefined} controlOf The control a field pack mounted for a field. */
+export function mountFieldRules(form, fields, controlOf, readValue) {
     /** @type {import("./contracts.js").FieldRule[]} */
     const rules = JSON.parse(form.dataset.fieldRules || "[]");
     if (!rules.length) return () => {};
     const controls = new Map(fields.map(field => [field.dataset.field, field]));
     const groups = Map.groupBy(rules, rule => rule.field);
-    const choiceRoot = field => field.closest("[data-app-shuttle], [data-app-search-select]");
+    // A control that checks whether its field is required keeps that in its root's data-required.
+    const choiceRoot = field => controlOf(field)?.root;
     const fixed = new Map(fields.map(field => [field, field.required || choiceRoot(field)?.dataset.required === "true"]));
     let record;
     function apply(current) {
@@ -84,12 +86,12 @@ export function mountFieldRules(form, fields, choiceControls, colors, readValue)
             const required = fixed.get(field) || rules.some(r => r.action === "Require" && matches(r));
             field.required = required && field.type !== "checkbox";
             const root = choiceRoot(field);
-            if (root) { root.dataset.required = String(required); choiceControls.get(field)?.refresh(); }
-            colors.get(field)?.display();
+            if (root) root.dataset.required = String(required);
+            controlOf(field)?.refresh?.();
             const marker = field.closest(".app-form-field")?.querySelector("[data-required-mark]");
             if (marker) marker.hidden = !required;
             const message = !field.disabled && String(values.get(name) ?? "").trim() && rules.find(r => r.action === "Validate" && !matches(r))?.message;
-            if (!root || message) (choiceControls.get(field)?.control ?? field).setCustomValidity(message || "");
+            if (!root || message) (controlOf(field)?.control ?? field).setCustomValidity(message || "");
         }
     }
     form.addEventListener("input", () => apply(record));

@@ -10,45 +10,19 @@ namespace AurorisNet.AppBlocks.AccountPickers;
 
 public enum UmbracoAccountType { Members, BackofficeUsers, Both }
 
-public sealed record UmbracoAccountPickerSettings : AccountPickerSettings
-{
-    public UmbracoAccountType AccountType { get; init; }
-}
-
-public sealed class UmbracoAccountPickerBlock : AccountPickerBlock
-{
-    public const string AliasName = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.AppUmbracoAccountPicker;
-    public override string Alias => AliasName;
-
-    public override UmbracoAccountPickerSettings ReadSettings(Func<string, string> value)
-    {
-        var identity = value("identityField");
-        var name = value("nameField");
-        if (identity.Length == 0 || identity == name)
-            throw new AccountPickerException("Choose an account key field and a separate display name field if needed.");
-        return new() {
-            IdentityField = identity, NameField = name,
-            Label = value("label"),
-            AccountType = value("accountType") switch {
-                "" or "Members" => UmbracoAccountType.Members,
-                "Backoffice Users" => UmbracoAccountType.BackofficeUsers,
-                "Both" => UmbracoAccountType.Both,
-                _ => throw new AccountPickerException("Choose Members, Backoffice Users, or Both.")
-            }
-        };
-    }
-}
+/// <summary>The Umbraco accounts a picker offers.</summary>
+public sealed record UmbracoAccountScope(UmbracoAccountType AccountType) : IAccountPickerScope;
 
 internal sealed class UmbracoAccountPicker(IMemberService members, IUserService users, AppBlocksText text) : IAccountPickerProvider
 {
     private const int Limit = 20;
     private const string UserPrefix = ApplicationAccessPolicy.BackOfficeKeyPrefix;
 
-    public async Task<AccountPickerSearch> SearchAsync(AccountPickerDefinition picker, string? query, CancellationToken ct)
+    public async Task<AccountPickerSearch> SearchAsync(IAccountPickerScope scope, string? query, CancellationToken ct)
     {
         query = query?.Trim();
         if (query is not { Length: >= 2 and <= 256 }) throw new AccountPickerException("Enter between 2 and 256 characters.");
-        var type = ((UmbracoAccountPickerSettings)picker.Settings).AccountType;
+        var type = ((UmbracoAccountScope)scope).AccountType;
         var items = new List<AccountPickerItem>();
         ct.ThrowIfCancellationRequested();
         if (type is UmbracoAccountType.Members or UmbracoAccountType.Both)
@@ -68,10 +42,10 @@ internal sealed class UmbracoAccountPicker(IMemberService members, IUserService 
             .ThenBy(a => a.Detail, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.Key, StringComparer.Ordinal).Take(Limit).ToArray());
     }
 
-    public async Task<AccountPickerSelection?> ResolveAsync(AccountPickerDefinition picker, string key, FormExecutionContext? submission, CancellationToken ct)
+    public async Task<AccountPickerSelection?> ResolveAsync(IAccountPickerScope scope, string key, FormExecutionContext? submission, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var type = ((UmbracoAccountPickerSettings)picker.Settings).AccountType;
+        var type = ((UmbracoAccountScope)scope).AccountType;
         if (type != UmbracoAccountType.BackofficeUsers && Guid.TryParseExact(key, "D", out var id)
             && id.ToString("D") == key && members.GetById(id) is { IsApproved: true, IsLockedOut: false } member)
             return new(Member(member));

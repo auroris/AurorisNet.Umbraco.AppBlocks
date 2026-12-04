@@ -45,14 +45,11 @@ public static class InteractiveReportsExtensions
         builder.AddAppBlocks(blocks =>
         {
             blocks.AddKeySegmentContentType(PublishedReportCatalog.ReportAlias);
-            blocks.AllowInBlockGrid(BlockDefinitionKeys.FormsContainerGridKey, ReportBlocks.Alias, "Content");
         });
         services.TryAddScoped<IReportAccessPolicy, DefaultReportAccessPolicy>();
         services.AddControllersWithViews().AddApplicationPart(typeof(InteractiveReportsExtensions).Assembly);
         services.AddAppBlocksTranslations(typeof(InteractiveReportsExtensions).Assembly);
         services.AddSingleton(new PackageDefinitions(typeof(InteractiveReportsExtensions).Assembly));
-        services.AddScoped<IAppBlockPlugin, InteractiveReportBlock>();
-        services.AddScoped<IBlockPublishGuard, ReportBlockPublishGuard>();
         services.AddScoped<IAppBlocksCatalogueContributor, ReportCatalogueContributor>();
         services.AddSingleton<ReportPrintPreviews>();
         services.AddSingleton<ReportSourcePreviews>();

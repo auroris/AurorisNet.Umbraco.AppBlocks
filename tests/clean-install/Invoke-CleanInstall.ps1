@@ -62,7 +62,7 @@ try {
     Invoke-Checked 'template.log' { dotnet new install "Umbraco.Templates@$umbracoVersion" --force }
     $shared = Join-Path $repository '../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1'
     $packCommand = if (Test-Path -LiteralPath $shared) { $shared } else { 'dotnet' }
-    $plugins = @(Get-ChildItem plugins/*/src/*.csproj)
+    $plugins = @(Get-ChildItem plugins/*/src/*.csproj,components/*/src/*.csproj)
     # Pack the family as one build graph so each shared layer builds once.
     $packageSolution = [xml]'<Solution />'
     foreach ($project in (Get-ChildItem src/*/*.csproj) + $plugins) {

@@ -32,6 +32,12 @@ public sealed class DefinitionsTests
 {
     private const string Api = "/umbraco/management/api/v1/appblocks/definitions";
     private static readonly Guid FormsContainerGrid = Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99");
+    /// <summary>The packages whose definitions a site with the core alone installs: the core and its default packs.</summary>
+    private static readonly string[] CorePackages = ["AppBlocks", "AppBlocks.BasicDataTypeComponents", "AppBlocks.ConditionsDataTypeComponents", "AppBlocks.ContentFormComponents", "AppBlocks.LayoutFormComponents", "AppBlocks.BasicFormComponents", "AppBlocks.BasicListFormComponents"];
+
+    /// <summary>What the installer reports for all the packages together.</summary>
+    private static DefinitionsPackage Together(DefinitionsStatus status) => new("", "", "", status.Packages.Sum(p => p.Declared), status.Packages.Sum(p => p.Installed),
+        [.. status.Packages.SelectMany(p => p.Changed)], status.Packages.Sum(p => p.Unrecorded));
 
     [Fact]
     public async Task Definition_installation_reserves_the_SQLite_writer_before_reading_package_definitions()
@@ -134,14 +140,18 @@ public sealed class DefinitionsTests
         using var admin = await site.SignInAsAdministratorAsync();
         var status = await admin.GetFromJsonAsync<JsonElement>(Api);
         Assert.False(status.GetProperty("uninstalled").GetBoolean());
-        var package = Assert.Single(status.GetProperty("packages").EnumerateArray());
-        Assert.Equal("AppBlocks", package.GetProperty("id").GetString());
-        Assert.StartsWith("0.", package.GetProperty("version").GetString());
-        var declared = package.GetProperty("declared").GetInt32();
-        Assert.True(declared > 30);
-        Assert.Equal(declared, package.GetProperty("installed").GetInt32());
-        Assert.Equal(0, package.GetProperty("changed").GetArrayLength());
-        Assert.Equal(0, package.GetProperty("unrecorded").GetInt32());
+        // The core and the default packs it installs, each under its own name.
+        var packages = status.GetProperty("packages").EnumerateArray().ToArray();
+        Assert.Equal(CorePackages, packages.Select(package => package.GetProperty("id").GetString()));
+        Assert.True(Assert.Single(packages, package => package.GetProperty("id").GetString() == "AppBlocks").GetProperty("declared").GetInt32() > 30);
+        foreach (var package in packages)
+        {
+            Assert.StartsWith("0.", package.GetProperty("version").GetString());
+            Assert.Equal(package.GetProperty("declared").GetInt32(), package.GetProperty("installed").GetInt32());
+            Assert.Equal(0, package.GetProperty("changed").GetArrayLength());
+            Assert.Equal(0, package.GetProperty("unrecorded").GetInt32());
+        }
+        var declared = packages.Sum(package => package.GetProperty("declared").GetInt32());
 
         // What an editor might have done to the package's definitions in the backoffice.
         var types = services.GetRequiredService<IContentTypeService>();
@@ -225,9 +235,10 @@ public sealed class DefinitionsTests
         // The installer as a site that sets AppBlocks:Definitions:UpdateAtStartup has it.
         var updating = ActivatorUtilities.CreateInstance<SchemaInstaller>(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [SchemaInstaller.UpdateSetting] = "true" }).Build());
-        var schema = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).Single();
-        var declared = schema.Definitions("ContentTypes").Concat(schema.Definitions("DataTypes")).Count();
-        async Task<DefinitionsPackage> StatusAsync() => Assert.Single((await installer.StatusAsync(default)).Packages);
+        var schemas = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).ToArray();
+        var schema = schemas.Single(s => s.Assembly == typeof(AppBlocksExtensions).Assembly);
+        var declared = schemas.Sum(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes")).Count());
+        async Task<DefinitionsPackage> StatusAsync() => Together(await installer.StatusAsync(default));
         async Task RenameAsync(string alias, string name)
         {
             var type = types.Get(alias)!;
@@ -239,7 +250,7 @@ public sealed class DefinitionsTests
         var formDefinition = schema.Definitions("ContentTypes").Single(d => d.Attribute("Alias")!.Value == "appForm");
         var formRecord = SchemaInstaller.RecordKey(Guid.Parse(formDefinition.Attribute("Key")!.Value));
         Assert.Equal(SchemaInstaller.Fingerprint(formDefinition), keyValues.GetValue(formRecord));
-        foreach (var definition in schema.Definitions("ContentTypes"))
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes")))
             Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value))!.ListView);
 
         // Earlier installs stored uSync's empty-GUID sentinel as ListView; a start clears that invalid sentinel while keeping real list views.
@@ -255,7 +266,7 @@ public sealed class DefinitionsTests
         customEndpoints = types.Get("apiEndpoints")!;
         customEndpoints.ListView = null;
         Assert.True((await types.UpdateAsync(customEndpoints, Constants.Security.SuperUserKey)).Success);
-        foreach (var definition in schema.Definitions("ContentTypes").Concat(schema.Definitions("DataTypes")))
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes"))))
         {
             var indented = definition.ToString();
             Assert.Equal(SchemaInstaller.Fingerprint(definition), SchemaInstaller.Fingerprint(System.Xml.Linq.XElement.Parse(indented.Replace("\r\n", "\n"))));
@@ -344,8 +355,9 @@ public sealed class DefinitionsTests
             Assert.Contains($"({BlockSite.PageAlias})", detail);
             var status = await admin.GetFromJsonAsync<JsonElement>(Api);
             Assert.False(status.GetProperty("uninstalled").GetBoolean());
-            var package = Assert.Single(status.GetProperty("packages").EnumerateArray());
-            Assert.Equal(package.GetProperty("declared").GetInt32(), package.GetProperty("installed").GetInt32());
+            var packages = status.GetProperty("packages").EnumerateArray().ToArray();
+            Assert.Equal(CorePackages, packages.Select(package => package.GetProperty("id").GetString()));
+            foreach (var package in packages) Assert.Equal(package.GetProperty("declared").GetInt32(), package.GetProperty("installed").GetInt32());
         }
 
         await using var bare = await BlockSite.BootAsync();
@@ -356,19 +368,19 @@ public sealed class DefinitionsTests
         var contentFolders = services.GetRequiredService<IContentTypeContainerService>();
         var dataFolders = services.GetRequiredService<IDataTypeContainerService>();
         await WaitForInstallAsync(types);
-        var schema = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).Single();
-        var declared = schema.Definitions("ContentTypes").Concat(schema.Definitions("DataTypes")).Count();
+        var schemas = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).ToArray();
+        var declared = schemas.Sum(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes")).Count());
         using var administrator = await bare.SignInAsAdministratorAsync();
         var installer = services.GetRequiredService<SchemaInstaller>();
         var change = await installer.UninstallAsync(default);
         Assert.True(change.Deleted > declared, "The folders go too.");
-        foreach (var definition in schema.Definitions("ContentTypes")) Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
-        foreach (var definition in schema.Definitions("DataTypes")) Assert.Null(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.Null(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
         Assert.DoesNotContain(await contentFolders.GetAllAsync(), folder => folder.Name == "AppBlocks");
         Assert.DoesNotContain(await dataFolders.GetAllAsync(), folder => folder.Name == "AppBlocks");
         var gone = await administrator.GetFromJsonAsync<JsonElement>(Api);
         Assert.True(gone.GetProperty("uninstalled").GetBoolean());
-        Assert.Equal(0, Assert.Single(gone.GetProperty("packages").EnumerateArray()).GetProperty("installed").GetInt32());
+        Assert.All(gone.GetProperty("packages").EnumerateArray(), package => Assert.Equal(0, package.GetProperty("installed").GetInt32()));
 
         // A start installs nothing now.
         await installer.EnsureAsync(default);
@@ -377,11 +389,11 @@ public sealed class DefinitionsTests
         using var back = await administrator.PostAsJsonAsync(Api + "/reinstall", new { });
         Assert.Equal(HttpStatusCode.OK, back.StatusCode);
         Assert.Equal(declared, (await back.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created").GetInt32());
-        foreach (var definition in schema.Definitions("ContentTypes")) Assert.NotNull(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
-        foreach (var definition in schema.Definitions("DataTypes")) Assert.NotNull(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("ContentTypes"))) Assert.NotNull(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
+        foreach (var definition in schemas.SelectMany(s => s.Definitions("DataTypes"))) Assert.NotNull(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
         var again = await administrator.GetFromJsonAsync<JsonElement>(Api);
         Assert.False(again.GetProperty("uninstalled").GetBoolean());
-        Assert.Equal(declared, Assert.Single(again.GetProperty("packages").EnumerateArray()).GetProperty("installed").GetInt32());
+        Assert.Equal(declared, again.GetProperty("packages").EnumerateArray().Sum(package => package.GetProperty("installed").GetInt32()));
     }
 
     [Fact]

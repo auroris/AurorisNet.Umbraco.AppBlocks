@@ -189,7 +189,7 @@ public sealed class ContentBlocksTests
     {
         var services = new ServiceCollection();
         services.AddScoped<IFormResource, SampleOrdersResource>(); services.AddScoped<FormResourceRegistry>();
-        services.AddScoped<AppBlocksValidator>();
+        services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
         using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
         var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
         await validator.LoadAsync();

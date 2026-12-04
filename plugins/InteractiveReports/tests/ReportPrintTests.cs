@@ -143,7 +143,7 @@ public sealed class ReportPrintTests
     [Fact]
     public void The_print_dialog_takes_its_colours_from_the_site_tokens()
     {
-        var css = File.ReadAllText(Path.Combine(Root(), "plugins/InteractiveReports/src/wwwroot/App_Plugins/ApplicationBlocks/report-print.css"));
+        var css = File.ReadAllText(Path.Combine(Root(), "components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/report-print.css"));
         // Every colour is the fallback of an --app-* token, so a themed site themes the dialog.
         var bare = System.Text.RegularExpressions.Regex.Replace(css, @"var\(--app-[a-z0-9-]+,[^()]*(\([^()]*\))?[^()]*\)", "");
         Assert.DoesNotMatch(@"#[0-9a-fA-F]{3,8}\b", bare.Replace("background:#fff}", "}"));

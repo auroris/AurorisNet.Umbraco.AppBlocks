@@ -22,6 +22,8 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Security;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Attachments;
+using AurorisNet.AppBlocks.AttachmentsFormComponent;
+using AurorisNet.AppBlocks.InteractiveReportsFormComponent;
 using AurorisNet.AppBlocks.DataSources;
 
 namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
@@ -89,14 +91,19 @@ public sealed class ComposedStorageTests
         Assert.DoesNotContain(services, d => d.ServiceType.Namespace?.StartsWith("InteractiveReport") == true);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
         builder.AddAppBlocksInteractiveReports(reports => reports.AddConnection("Legacy", _ => new SqliteConnection("Data Source=:memory:")));
+        builder.AddInteractiveReportsFormComponent();
         builder.AddAttachments();
+        builder.AddAttachmentsFormComponent();
         var count = services.Count;
         builder.AddAppBlocksInteractiveReports();
+        builder.AddInteractiveReportsFormComponent();
         builder.AddAttachments();
+        builder.AddAttachmentsFormComponent();
         builder.AddAppBlocks(connections => connections.AddConnection("After", _ => new SqliteConnection("Data Source=:memory:"))
             .AddConnection("Declared", _ => new SqliteConnection("Data Source=:memory:"), DatabaseDialect.Oracle11g));
         Assert.Equal(count, services.Count);
-        Assert.Equal(3, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
+        // The core, the reports plugin with its definition node type, and the two faces.
+        Assert.Equal(4, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
         Assert.Single(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
         // This storage fixture has no running Umbraco host or virtual-path URL rewriting.
         services.AddSingleton(AurorisNet.AppBlocks.Tests.TestStubs.Stub<Umbraco.Cms.Core.Hosting.IHostingEnvironment>((method, _) => method.Name == "get_ApplicationVirtualPath" ? "/" : throw new NotSupportedException(method.Name)));

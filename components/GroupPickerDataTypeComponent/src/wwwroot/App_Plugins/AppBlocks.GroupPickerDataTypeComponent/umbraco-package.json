@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "id": "AppBlocks.GroupPickerDataTypeComponent",
+  "name": "AppBlocks backoffice user group picker",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.UserGroupPicker",
+      "name": "Application backoffice user group picker",
+      "element": "/App_Plugins/AppBlocks/user-group-picker.js",
+      "meta": {
+        "label": "Backoffice user groups",
+        "icon": "icon-users",
+        "group": "AppBlocks",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    }
+  ]
+}

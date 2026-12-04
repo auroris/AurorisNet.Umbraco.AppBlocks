@@ -70,20 +70,7 @@ public sealed class CompanionTests
         var assembly = typeof(InteractiveReportsExtensions).Assembly;
         Assert.Contains(assembly.GetReferencedAssemblies(), a => a.Name == "AppBlocks");
         var files = new ManifestEmbeddedFileProvider(assembly);
-        using var stream = files.GetFileInfo("Schema/ContentTypes/appreport.config").CreateReadStream();
-        var report = XElement.Load(stream);
-        Assert.Equal(BlockDefinitionKeys.Key("appReport"), Guid.Parse(report.Attribute("Key")!.Value));
-        Assert.Contains(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value == "dataSource");
-        Assert.DoesNotContain(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value is "reportName" or "sql");
-        // InteractiveReportBlock, AppReportDefinitionStore and the block's view read it; Print itself needs the Documents companion.
-        var paperReport = Assert.Single(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value == "paperReport");
-        Assert.Equal("19d44ea0-2fc1-9c96-2309-48b710df73a7", paperReport.Element("Key")!.Value);
-        Assert.Equal("ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b", paperReport.Element("Definition")!.Value);
         Assert.True(files.GetFileInfo("Schema/ContentTypes/reportdefinition.config").Exists);
-        Assert.True(files.GetFileInfo("Views/Partials/blockgrid/Components/appReport.cshtml").Exists);
-        Assert.True(files.GetFileInfo("Views/Partials/blocklist/Components/appReport.cshtml").Exists);
-        Assert.True(files.GetFileInfo("Views/Partials/ApplicationBlocks/InteractiveReport.cshtml").Exists);
-        Assert.True(files.GetFileInfo("Schema/DataTypes/ApplicationReportStartingView.config").Exists);
     }
 
     [Fact]

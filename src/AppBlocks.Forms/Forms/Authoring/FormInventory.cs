@@ -53,10 +53,14 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
         }
     }
 
+    /// <summary>The forms of one saved block value. Field blocks are those of <paramref name="plugins"/>, or of the site when none are given.</summary>
     internal static IReadOnlyList<DiscoveredForm> Parse(Guid page, string pageName, bool published, string? culture, string json,
-        FormResourceRegistry? resources = null, IContentTypeService? types = null)
+        FormResourceRegistry? resources = null, IContentTypeService? types = null, IEnumerable<IAppBlockPlugin>? plugins = null)
     {
         var result = new List<DiscoveredForm>();
+        // Shipped field blocks are known by their shipped keys, as publishing knows them.
+        var fieldBlocks = (plugins ?? resources?.InstalledPlugins ?? []).OfType<IAppFieldBlock>().DistinctBy(block => block.Alias)
+            .ToDictionary(block => BlockDefinitionKeys.Key(block.Alias));
         foreach (var set in BlockValueSets.Read(json, types))
         {
         var data = set.ContentData.ToDictionary(d => d.Key);
@@ -81,20 +85,15 @@ public sealed class FormInventory(IContentService content, FormResourceRegistry 
             {
                 if (!data.TryGetValue(key, out var field)) continue;
                 var typeKey = field.ContentTypeKey;
-                var kind = BlockDefinitionKeys.FieldAliases.FirstOrDefault(alias => BlockDefinitionKeys.Key(alias) == typeKey);
-                if (kind is null) continue;
+                if (!fieldBlocks.TryGetValue(typeKey, out var kind)) continue;
                 var binding = Text(field, "field");
                 if (binding.Length == 0) binding = "field" + (fields.Count + 1);
                 var known = contract.FirstOrDefault(f => f.Key == binding);
                 var label = Text(field, "label");
                 var required = Text(field, "required") is "true" or "True" or "1";
-                var readOnly = kind == "appDisplay" || Text(field, "readOnly") is "true" or "True" or "1";
+                var readOnly = !kind.Writes || Text(field, "readOnly") is "true" or "True" or "1";
                 fields.Add(known is not null ? known with { Required = known.Required || required, ReadOnly = known.ReadOnly || readOnly }
-                    : new(binding, label.Length > 0 ? label : binding, kind switch
-                {
-                    "appNumber" => "number", "appCheckbox" => "checkbox", "appDate" => "date", "appTime" => "time",
-                    "appDateTime" => "datetime", _ => "text",
-                }, Required: required, ReadOnly: readOnly));
+                    : new(binding, label.Length > 0 ? label : binding, kind.ValueKind, Required: required, ReadOnly: readOnly));
             }
             var name = Text(form, "heading");
             result.Add(new(page, formKey, culture, pageName, name.Length > 0 ? name : "Form", resourceAlias, published,

@@ -32,6 +32,13 @@ public interface IAppBlockPlugin
     /// <summary>Whether a form that holds the block is rendered again for another page query. Attachments and Schedule answer true.</summary>
     bool RendersQueryValues => false;
 
+    /// <summary>
+    /// Whether a published form refuses a saved block of this type that its grid no longer allows. A plugin may enforce submission rules
+    /// through its rendered blocks, so its allowance matters. The content, layout and field blocks AppBlocks ships answer false: a form
+    /// renders them where they were saved, and accepts them by their shipped keys as well as by their aliases.
+    /// </summary>
+    bool RequiresGridAllowance => true;
+
     /// <summary>Whether the grid wraps this block in a layout item. Answer false for a block that shows nothing, such as a honeypot.</summary>
     bool OccupiesCell(IPublishedElement block) => true;
 

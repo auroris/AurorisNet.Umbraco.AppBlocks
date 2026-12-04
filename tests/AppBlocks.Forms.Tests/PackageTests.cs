@@ -33,7 +33,7 @@ public sealed class PackageTests
             contentData = new[] { Block(first, "appForm"), Block(a, "appText", "title"), Block(second, "appForm"), Block(b, "appNumber", "amount") },
             layout = new Dictionary<string, object> { ["Umbraco.BlockGrid"] = new[] { Layout(first, a), Layout(second, b) } },
         });
-        var forms = FormInventory.Parse(Guid.NewGuid(), "Draft page", false, "fr", json);
+        var forms = FormInventory.Parse(Guid.NewGuid(), "Draft page", false, "fr", json, plugins: ShippedBlocks.All);
         Assert.Equal(2, forms.Count);
         Assert.Equal("title", Assert.Single(forms[0].Fields).Key);
         Assert.Equal("amount", Assert.Single(forms[1].Fields).Key);

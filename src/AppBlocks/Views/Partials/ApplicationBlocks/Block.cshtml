@@ -1,6 +1,5 @@
 @using Umbraco.Extensions
 @using Umbraco.Cms.Core.Models.PublishedContent
-@using Umbraco.Cms.Core.Strings
 @using AurorisNet.AppBlocks.Blocks
 @using AurorisNet.AppBlocks.Publishing
 @using AurorisNet.AppBlocks.Forms
@@ -10,7 +9,6 @@
 @inject FormResourceRegistry Resources
 @inject AppPageAssets Assets
 @inject PublishedDataCatalog Definitions
-@inject ListOfValuesService Lists
 @inject IVariationContextAccessor VariationContext
 @inject IEnumerable<IAppBlockPlugin> Plugins
 @inject AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy AccessPolicy
@@ -39,6 +37,48 @@
 else if (alias == "appForm" && !Model.Admitted)
 {
     <p class="app-block-signin" role="status">@Text["signInToUseForm", "Sign in to use this form."]</p>
+}
+else if (Plugins.FirstOrDefault(plugin => plugin.Alias == alias) is IAppFieldBlock fieldBlock)
+{
+    @* A field: the form renders its frame here, and the field's pack renders its control inside it. A field outside a form renders nothing. *@
+    var key = Model.Form is null ? null : block.Value<string>("field");
+    var field = Model.Form?.Resource.Fields.FirstOrDefault(f => f.Key == key);
+    if (Model.Form is not null && field is not null)
+    {
+        var settings = AppBlockSettings.Of(block);
+        var id = "field-" + item.ContentKey.ToString("N");
+        var readOnly = Model.Form.Relationship?.LinkField == key || field.ReadOnly || block.Value<bool>("readOnly") || !fieldBlock.Writes;
+        var locked = Model.Form.ReadOnlyFields.Contains(field.Key);
+        var required = field.Required || block.Value<bool>("required");
+        var label = Property("label") ?? field.Label;
+        var placeholder = Property(AppBlockField.PlaceholderAlias);
+        var multiple = fieldBlock.StoresMultipleValues(settings);
+        var kind = fieldBlock.Kind(field, settings);
+        // Resolved now and applied by the runtime to a new record's empty field; null leaves the field as the resource starts it.
+        var defaultValue = Model.Variables?.Resolve(Property(AppBlockField.DefaultValueAlias), field.Kind);
+        // Razor writes a data-* attribute even when its value is null, so this one is written whole, and only when there is a default.
+        var defaultAttribute = defaultValue is null ? HtmlString.Empty : new HtmlString("data-default=\"" + Html.Encode(defaultValue) + "\"");
+        if (AppBlockField.IsHidden(block))
+        {
+            @* Bound and submitted like any other field, but not shown; Items.cshtml gives it no grid cell. *@
+            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
+                data-label="@label" @defaultAttribute />
+        }
+        else
+        {
+            // The pack's view renders first, so it can name the element the label points at before the label is written.
+            var control = new AppFieldControl { View = Model, FieldBlock = fieldBlock, Field = field, Id = id, Binding = key!, Kind = kind, Label = label,
+                Placeholder = placeholder, ReadOnly = readOnly, Locked = locked, Required = required, Multiple = multiple, DefaultAttribute = defaultAttribute,
+                Culture = culture, LabelFor = id };
+            var controlMarkup = await Html.PartialAsync(fieldBlock.ViewPath, control);
+            <div class="app-form-field">
+                <label id="@id-label" for="@control.LabelFor">@(label)@if (required || Model.Form.Rules.Any(rule => rule.Field == key && rule.Action == "Require")) { <span data-required-mark aria-hidden="true" hidden="@(!required)"> *</span> }</label>
+                @controlMarkup
+                <small id="@id-help">@block.Value("helpText")</small>
+                <span id="@id-error" class="app-field-error"></span>
+            </div>
+        }
+    }
 }
 else if (Plugins.FirstOrDefault(plugin => plugin.Alias == alias) is { } plugin)
 {
@@ -111,65 +151,9 @@ else if (alias == "appForm")
         else { await RenderForm(); }
     }
 }
-else if (alias == "appFieldset")
-{
-    var help = Property("helpText");
-    <fieldset class="app-fieldset">
-        <legend>@heading</legend>
-        @if (help is not null) { <p class="app-fieldset-help">@help</p> }
-        @foreach (var area in item.Areas)
-        {
-            @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Items.cshtml", new AppBlockItems(Model.Page, area, area.ColumnSpan, Model.Form, Model.MemberId, Model.HeadingLevel, Model.Variables))
-        }
-    </fieldset>
-}
-else if (BlockDefinitionKeys.ColumnLayoutAliases.Contains(alias))
-{
-    @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Layout.cshtml", Model)
-}
-else if (alias is BlockDefinitionKeys.RegionAlias or BlockDefinitionKeys.FormRegionAlias)
-{
-    @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Region.cshtml", Model)
-}
-else if (alias == BlockDefinitionKeys.RichTextAlias)
-{
-    @* Rich text takes the theme's typography from the ah-rich-text hook. Umbraco's own views write the editor's
-       HTML unencoded; this partial is a plain Razor view, so it does that explicitly. *@
-    <div class="ah-rich-text">@Html.Raw(block.Value<IHtmlEncodedString>("text")?.ToHtmlString())</div>
-}
-else if (alias == BlockDefinitionKeys.HtmlAlias)
-{
-    @* Raw HTML renders as written: back-office access is the trust boundary. *@
-    @Html.Raw(block.Value<string>("html"))
-}
-else if (alias == BlockDefinitionKeys.CssAlias)
-{
-    @* Collected once into the head, so nothing renders here. *@
-    Assets.AddStyle(block.Value<string>("css"));
-}
-else if (alias == BlockDefinitionKeys.ScriptAlias)
-{
-    @* Collected for the end of the body, after the shell's own scripts. *@
-    Assets.AddScript(block.Value<string>("script"));
-}
 else if (alias == BlockDefinitionKeys.TabularAlias)
 {
     @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Tabular.cshtml", Model)
-}
-else if (alias == BlockDefinitionKeys.EmailLinkAlias && Model.Form is not null)
-{
-    var id = "email-" + item.ContentKey.ToString("N");
-    var label = Property("label") ?? Text["sendEmail", "Send email"];
-    var help = Property("helpText");
-    <div class="app-form-field">
-        <label id="@id-label">@label</label>
-        <a id="@id-link" class="app-email-link" data-email-link
-            data-to="@Property("to")" data-cc="@Property("cc")" data-bcc="@Property("bcc")"
-            data-subject="@Property("subject")" data-body="@Property("body")"
-            data-link-text="@Property("linkText")" data-empty-text="@Property("emptyText")"
-            aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
-        <small id="@id-help">@help</small>
-    </div>
 }
 else if (alias == "appActions" && Model.Form is not null)
 {
@@ -179,143 +163,4 @@ else if (alias == "appActions" && Model.Form is not null)
         <a href="@destination" data-app-cancel>@(Property("cancelLabel") ?? Text["cancel", "Cancel"])</a>
         <button type="button" data-delete hidden>@(Property("deleteLabel") ?? Text["delete", "Delete"])</button>
     </div>
-}
-else if (Model.Form is not null && BlockDefinitionKeys.FieldAliases.Contains(alias))
-{
-    var key = block.Value<string>("field");
-    var field = Model.Form.Resource.Fields.FirstOrDefault(f => f.Key == key);
-    if (field is not null)
-    {
-        var id = "field-" + item.ContentKey.ToString("N");
-        var readOnly = Model.Form.Relationship?.LinkField == key || field.ReadOnly || block.Value<bool>("readOnly") || alias == "appDisplay";
-        var locked = Model.Form.ReadOnlyFields.Contains(field.Key);
-        var required = field.Required || block.Value<bool>("required");
-        var label = Property("label") ?? field.Label;
-        var placeholder = Property(AppBlockField.PlaceholderAlias);
-        var multiple = AppBlockField.StoresMultipleValues(block);
-        var kind = alias == BlockDefinitionKeys.ShuttleAlias ? "shuttle" : multiple ? "csv" : field.Kind;
-        // Resolved now and applied by the runtime to a new record's empty field; null leaves the field as the resource starts it.
-        var defaultValue = Model.Variables?.Resolve(Property(AppBlockField.DefaultValueAlias), field.Kind);
-        // Razor writes a data-* attribute even when its value is null, so this one is written whole, and only when there is a default.
-        var defaultAttribute = defaultValue is null ? HtmlString.Empty : new HtmlString("data-default=\"" + Html.Encode(defaultValue) + "\"");
-        if (AppBlockField.IsHidden(block))
-        {
-            @* Bound and submitted like any other field, but not shown; Items.cshtml gives it no grid cell. *@
-            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
-                data-label="@label" @defaultAttribute />
-        }
-        else
-        {
-            // A Display value with a link template shows its value as a link, which no label can point at; the link names the label instead.
-            var linkTemplate = alias == "appDisplay" ? BlockLinkTemplate.Read(block, culture, Context.Request.PathBase) : null;
-            var labelTarget = alias switch { BlockDefinitionKeys.ShuttleAlias => id + "-available", BlockDefinitionKeys.SearchSelectAlias => id + "-picker", _ => id };
-            <div class="app-form-field">
-                <label id="@id-label" for="@(linkTemplate is not null ? null : labelTarget)">@(label)@if (required || Model.Form.Rules.Any(rule => rule.Field == key && rule.Action == "Require")) { <span data-required-mark aria-hidden="true" hidden="@(!required)"> *</span> }</label>
-                @if (alias == "appTextArea")
-                {
-                    <textarea id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
-                        rows="4" required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" placeholder="@placeholder" @defaultAttribute
-                        aria-describedby="@id-help @id-error"></textarea>
-                }
-                else if (alias == BlockDefinitionKeys.ColorAlias)
-                {
-                    <div class="app-color" data-app-color>
-                        @* {label} stands for the field's label, so a translation can put it where its language does. *@
-                        <input type="color" data-color-picker disabled="@(readOnly || locked)" aria-label="@Text["chooseColorFor", "Choose a color for {label}"].Replace("{label}", label)" aria-describedby="@id-help @id-error" />
-                        <input type="text" id="@id" name="@key" data-field="@key" data-kind="text" data-readonly="@readOnly.ToString().ToLowerInvariant()"
-                            required="@required" readonly="@readOnly" disabled="@locked" maxlength="@field.MaxLength" pattern="#[0-9a-fA-F]{6}"
-                            title="@Text["colorFormat", "Enter a color in #RRGGBB format, such as #2a5d8f."]" placeholder="@(placeholder ?? "#RRGGBB")" spellcheck="false" autocomplete="off"
-                            @defaultAttribute aria-describedby="@id-help @id-error" />
-                        <button type="button" data-color-clear disabled="@(readOnly || locked)" aria-label="@Text["clearColorFor", "Clear color for {label}"].Replace("{label}", label)">@Text["clear", "Clear"]</button>
-                    </div>
-                }
-                else if (AppBlockField.UsesChoices(alias))
-                {
-                    IReadOnlyList<FormChoice> choices = field.Choices ?? [];
-                    string? listProblem = null;
-                    if (Property("listOfValues") is { } selected)
-                    {
-                        try {
-                            // Bounded as the form endpoints bound them, so the page and the runtime's requests bind the same :PARAM values.
-                            var parameters = FormRequestValues.Parameters(Context.Request.Query);
-                            choices = await Lists.ChoicesAsync(selected, new FormExecutionContext(Context.User, Model.Page.Key, Model.Form.Block.ContentKey, Model.Form.Revision, Parameters: parameters), Context.RequestAborted);
-                        }
-                        catch (Exception error) when (error is not OperationCanceledException) { choices = []; listProblem = Text["choicesUnavailable", "The choices for this field are not available. Try reloading the page."]; }
-                    }
-                    @if (alias == BlockDefinitionKeys.SearchSelectAlias)
-                    {
-                        Assets.PrependStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/tom-select.css"));
-                        var freeText = AppBlockField.AllowsFreeText(block);
-                        <div class="app-search-select" data-app-search-select data-required="@required.ToString().ToLowerInvariant()">
-                            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
-                            <select id="@labelTarget" multiple="@multiple" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error"
-                                data-allow-free-text="@freeText.ToString().ToLowerInvariant()" data-max-options="@(AppBlockField.MaxOptions(block) ?? 0)"
-                                data-max-length="@field.MaxLength"
-                                data-placeholder="@(placeholder ?? (freeText ? Text["searchOrEnter", "Search or enter a value"] : Text["searchChoices", "Search choices"]))">
-                                @foreach (var choice in choices.Where(c => multiple ? ShuttleValue.IsItemValue(c.Value) : !string.IsNullOrWhiteSpace(c.Value)).DistinctBy(c => c.Value, StringComparer.Ordinal))
-                                { <option value="@choice.Value">@choice.Label</option> }
-                            </select>
-                        </div>
-                    }
-                    else if (alias == BlockDefinitionKeys.ShuttleAlias)
-                    {
-                        <div class="app-shuttle" data-app-shuttle data-required="@required.ToString().ToLowerInvariant()" role="group" aria-labelledby="@id-label">
-                            <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="shuttle" data-readonly="@readOnly.ToString().ToLowerInvariant()" data-label="@label" @defaultAttribute />
-                            <div class="app-shuttle-list">
-                                <label for="@id-available">@Text["shuttleAvailable", "Available"]</label>
-                                <select id="@id-available" data-shuttle-available multiple size="8" disabled="@(readOnly || locked)" aria-describedby="@id-help @id-error">
-                                    @foreach (var choice in choices.Where(choice => ShuttleValue.IsItemValue(choice.Value)).DistinctBy(choice => choice.Value, StringComparer.Ordinal))
-                                    { <option value="@choice.Value">@choice.Label</option> }
-                                </select>
-                            </div>
-                            <div class="app-shuttle-actions" aria-label="@Text["shuttleMoveItems", "Move items"]">
-                                <button type="button" data-shuttle-action="add" disabled="@(readOnly || locked)">@Text["shuttleAdd", "Add →"]</button>
-                                <button type="button" data-shuttle-action="add-all" disabled="@(readOnly || locked)">@Text["shuttleAddAll", "Add all →"]</button>
-                                <button type="button" data-shuttle-action="remove" disabled="@(readOnly || locked)">@Text["shuttleRemove", "← Remove"]</button>
-                                <button type="button" data-shuttle-action="remove-all" disabled="@(readOnly || locked)">@Text["shuttleRemoveAll", "← Remove all"]</button>
-                            </div>
-                            <div class="app-shuttle-list">
-                                <label for="@id-selected">@Text["shuttleSelectedHeading", "Selected (in order)"]</label>
-                                <select id="@id-selected" data-shuttle-selected multiple size="8" disabled="@(readOnly || locked)" aria-required="@required.ToString().ToLowerInvariant()" aria-describedby="@id-help @id-error"></select>
-                            </div>
-                            <div class="app-shuttle-actions" aria-label="@Text["shuttleReorder", "Reorder selected items"]">
-                                <button type="button" data-shuttle-action="top" disabled="@(readOnly || locked)">@Text["shuttleTop", "Top"]</button>
-                                <button type="button" data-shuttle-action="up" disabled="@(readOnly || locked)">@Text["shuttleUp", "Up"]</button>
-                                <button type="button" data-shuttle-action="down" disabled="@(readOnly || locked)">@Text["shuttleDown", "Down"]</button>
-                                <button type="button" data-shuttle-action="bottom" disabled="@(readOnly || locked)">@Text["shuttleBottom", "Bottom"]</button>
-                            </div>
-                            <span class="app-shuttle-status" role="status" aria-live="polite"></span>
-                        </div>
-                    }
-                    else
-                    {
-                    @* A select has no placeholder attribute; its empty choice carries the text instead. *@
-                    <select id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()" required="@required" disabled="@(readOnly || locked)"
-                        @defaultAttribute aria-describedby="@id-help @id-error">
-                        <option value="">@(placeholder ?? Text["selectValue", "Select a value"])</option>
-                        @foreach (var choice in choices) { <option value="@choice.Value">@choice.Label</option> }
-                    </select>
-                    }
-                    @if (listProblem is not null) { <p role="alert">@listProblem</p> }
-                }
-                else if (linkTemplate is not null)
-                {
-                    @* The hidden input holds the value as every field does. The runtime writes the link's text from it and its address
-                       from the template and the loaded record, and leaves the address out when the value is empty or the address unsafe. *@
-                    <input type="hidden" id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="true" data-label="@label" @defaultAttribute />
-                    <a id="@id-link" class="app-display-link" data-display-link="@key" data-link-template="@linkTemplate.Trim()" aria-labelledby="@id-label @id-link" aria-describedby="@id-help"></a>
-                }
-                else
-                {
-                    var inputType = alias switch { "appNumber" => "number", "appDate" => "date", "appTime" => "time", "appDateTime" => "datetime-local", "appCheckbox" => "checkbox", _ => "text" };
-                    <input id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
-                        type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
-                        required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"
-                        placeholder="@placeholder" @defaultAttribute aria-describedby="@id-help @id-error" />
-                }
-                <small id="@id-help">@block.Value("helpText")</small>
-                <span id="@id-error" class="app-field-error"></span>
-            </div>
-        }
-    }
 }

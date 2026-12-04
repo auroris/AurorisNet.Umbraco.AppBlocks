@@ -1,0 +1,47 @@
+using System.Text.RegularExpressions;
+using AurorisNet.AppBlocks.BasicListFormComponents;
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Setup;
+
+namespace AurorisNet.AppBlocks.Tests;
+
+/// <summary>
+/// The list field blocks as the pack registers them, and a Select inside the form's frame. SearchSelectTests and ShuttleTests cover
+/// the Searchable select and the Shuttle with their scripts.
+/// </summary>
+[Collection("Standalone Umbraco")]
+public sealed partial class ListFieldRenderingTests
+{
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    [Fact]
+    public void The_pack_registers_each_block_with_its_view_and_ships_its_definitions()
+    {
+        Assert.Equal([AppBlocksAliases.AppSelect, AppBlocksAliases.AppSearchSelect, AppBlocksAliases.AppShuttle],
+            BasicListFormComponentsExtensions.Blocks.Select(block => block.Alias));
+        Assert.All(BasicListFormComponentsExtensions.Blocks, block => Assert.False(block.RequiresGridAllowance));
+        var fields = BasicListFormComponentsExtensions.Blocks.Cast<IAppFieldBlock>().ToArray();
+        Assert.All(fields, block => Assert.True(block.OffersChoices && block.Writes));
+        var multiple = new TestSettings((AppBlockField.MultipleAlias, "1"));
+        Assert.Equal([false, true, true], fields.Select(block => block.StoresMultipleValues(multiple)));
+        Assert.Equal(["text", "csv", "shuttle"], fields.Select(block => block.Kind(new("x", "X", "text"), multiple)));
+        var definitions = new PackageDefinitions(typeof(BasicListFormComponentsExtensions).Assembly);
+        Assert.Equal(["appSearchSelect", "appSelect", "appShuttle"], definitions.Definitions("ContentTypes").Select(type => type.Attribute("Alias")!.Value).Order(StringComparer.Ordinal));
+        Assert.Equal(["Application: List of values"], definitions.Definitions("DataTypes").Select(type => type.Attribute("Alias")!.Value));
+    }
+
+    [Fact]
+    public async Task A_select_renders_its_choices_inside_the_forms_frame()
+    {
+        await using var site = await BlockSite.StartAsync();
+        using var member = await site.SignInMemberAsync(site.CreateMember("select.member", "select.member@example.invalid", "Select member"));
+        var html = Whitespace().Replace(await (await site.GetPageAsync(member, "/orders-form/")).Content.ReadAsStringAsync(), " ");
+        var region = BlockPages.Blocks(site.FormContent, AppBlocksAliases.AppSelect).Single(block => BlockPages.Value(block, "field")!.ToString() == "region");
+        var id = "field-" + Guid.Parse(region["key"]!.GetValue<string>()).ToString("N");
+        Assert.Contains($"<label id=\"{id}-label\" for=\"{id}\">", html);
+        Assert.Contains($"<select id=\"{id}\" name=\"region\" data-field=\"region\" data-kind=\"text\"", html);
+        Assert.Contains($"<small id=\"{id}-help\">", html);
+        Assert.Contains($"<span id=\"{id}-error\" class=\"app-field-error\"></span>", html);
+    }
+}

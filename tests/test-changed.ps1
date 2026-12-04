@@ -17,9 +17,40 @@ function Find-Files([string[]] $Patterns) {
     }
 }
 
-$projects = @(Find-Files @('tests/*/*.Tests.csproj', 'plugins/*/tests/*.Tests.csproj'))
-$browser = @(Find-Files @('tests/ui/*.browser.test.mjs', 'plugins/*/tests/ui/*.browser.test.mjs'))
+$projects = @(Find-Files @('tests/*/*.Tests.csproj', 'plugins/*/tests/*.Tests.csproj', 'components/*/tests/*.Tests.csproj'))
+$browser = @(Find-Files @('tests/ui/*.browser.test.mjs', 'plugins/*/tests/ui/*.browser.test.mjs', 'components/*/tests/ui/*.browser.test.mjs'))
 $selection = @{}
+
+function Read-References([string] $Path) {
+    $project = [xml](Get-Content -LiteralPath (Join-Path $repo $Path) -Raw)
+    @($project.SelectNodes('//ProjectReference') | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Include) })
+}
+
+# Plugins and components by project name. The project name is also the migration folder name, and differs
+# from the folder under plugins/ or components/. The project references say which plugin a component presents.
+$units = @{}
+foreach ($path in Find-Files @('plugins/*/src/*.csproj', 'components/*/src/*.csproj')) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($path)
+    $units[$name] = [pscustomobject]@{ Name = $name; Folder = $path.Substring(0, $path.IndexOf('/src/')); References = @(Read-References $path) }
+}
+# A default pack is a component that src/AppBlocks references, so the core package installs it.
+$defaultPacks = @(Read-References 'src/AppBlocks/AppBlocks.csproj' | Where-Object { $units.ContainsKey($_) -and $units[$_].Folder -like 'components/*' })
+# A core change leaves out the InteractiveReports plugin's tests, and those of a component that presents it.
+$reportFolders = @('plugins/InteractiveReports') + @($units.Values | Where-Object { $_.Folder -like 'components/*' -and $_.References -contains 'AppBlocks.InteractiveReports' } | ForEach-Object Folder)
+
+function Find-Unit([string] $Folder) { $units.Values | Where-Object Folder -eq $Folder | Select-Object -First 1 }
+
+# The tests of a plugin or component folder, with those of each component that references it: the face of a
+# plugin, or the form component whose definitions use a data type component.
+function Get-UnitChecks([string] $Folder) {
+    ($projects + $browser) -like "$Folder/*"
+    $unit = Find-Unit $Folder
+    if ($unit) {
+        foreach ($component in $units.Values | Where-Object { $_.Folder -like 'components/*' -and $_.References -contains $unit.Name }) {
+            ($projects + $browser) -like "$($component.Folder)/*"
+        }
+    }
+}
 
 function Add-Check([string] $Path, [string] $FilterClass = '') {
     if ($selection.ContainsKey($Path) -and !$selection[$Path].FilterClass) { return }
@@ -35,9 +66,11 @@ function Add-Project([string] $Name, [string] $FilterClass = '') {
     foreach ($path in $projects -like "*/$Name.csproj") { Add-Check $path $FilterClass }
 }
 
-function Add-Plugin([string] $Name) {
-    $checks = @(($projects + $browser) -like "plugins/$Name/*")
-    if (!$checks) { Add-Unrecognised; return }
+# A plugin or component folder. -Core adds what src/AppBlocks selects, for a default pack's code or definitions.
+function Add-Unit([string] $Folder, [switch] $Core) {
+    $checks = @(Get-UnitChecks $Folder)
+    if ($Core) { Add-Core -Release }
+    elseif (!$checks) { Add-Unrecognised; return }
     foreach ($path in $checks) { Add-Check $path }
     if ($Site) { Add-Project 'AppBlocks.Site.Tests' }
 }
@@ -46,8 +79,8 @@ function Add-Core([switch] $Release) {
     Add-Project 'AppBlocks.Tests'
     Add-Project 'AppBlocks.Site.Tests'
     if ($Release) { Add-Project 'AppBlocks.Release.Tests' }
-    foreach ($path in ($projects + $browser) -like 'plugins/*') {
-        if ($path -notlike 'plugins/InteractiveReports/*') { Add-Check $path }
+    foreach ($path in ($projects + $browser) -match '^(plugins|components)/') {
+        if (!($reportFolders | Where-Object { $path -like "$_/*" })) { Add-Check $path }
     }
     foreach ($path in $browser -like 'tests/ui/*') { Add-Check $path }
 }
@@ -129,7 +162,7 @@ if ($All) {
             }
             '^docs/business-rules\.md$' {
                 Add-Project 'AppBlocks.Tests'
-                foreach ($check in ($projects + $browser) -like 'plugins/AntiSpam/*') { Add-Check $check }
+                foreach ($check in Get-UnitChecks 'plugins/AntiSpam') { Add-Check $check }
                 break
             }
             '^docs/fields\.md$' {
@@ -137,11 +170,22 @@ if ($All) {
                 break
             }
             '^src/AppBlocks.Testing/(Attachments|Reports|PaperReports)Client\.cs$' {
-                Add-Plugin (@{ Attachments = 'Attachments'; Reports = 'InteractiveReports'; PaperReports = 'Documents' }[$Matches[1]])
+                Add-Unit ('plugins/' + @{ Attachments = 'Attachments'; Reports = 'InteractiveReports'; PaperReports = 'Documents' }[$Matches[1]])
                 break
             }
-            '^plugins/([^/]+)/' { Add-Plugin $Matches[1]; break }
-            '^Migrations/[^/]+/AppBlocks\.([^/]+)/' { Add-Plugin $Matches[1]; Add-Project 'AppBlocks.Release.Tests'; break }
+            '^(plugins|components)/([^/]+)/' {
+                $folder = "$($Matches[1])/$($Matches[2])"
+                $unit = Find-Unit $folder
+                Add-Unit $folder -Core:($unit -and $defaultPacks -contains $unit.Name -and $path -like "$folder/src/*")
+                break
+            }
+            '^Migrations/[^/]+/(AppBlocks\.[^/]+)/' {
+                $name = $Matches[1]
+                Add-Project 'AppBlocks.Release.Tests'
+                if ($units.ContainsKey($name)) { Add-Unit $units[$name].Folder -Core:($defaultPacks -contains $name) }
+                else { Add-Unrecognised }
+                break
+            }
             '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published'; break }
             '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions'; break }
             '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases'; break }

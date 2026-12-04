@@ -84,7 +84,7 @@ public sealed class AntiSpamSettings(IConfiguration configuration, IWebHostEnvir
         if (!string.IsNullOrEmpty(secret) && ConfiguredSecret(request.Service) is not null) throw new ArgumentException("This secret key is set in the site's configuration, so it cannot be changed here.");
         if (secret is { Length: > 1024 }) throw new ArgumentException("A secret key is at most 1024 characters.");
         var siteKey = request.SiteKey?.Trim();
-        if (siteKey is { Length: > 0 } && !AntiSpamBlock.IsSiteKey(siteKey)) throw new ArgumentException("A site key holds letters, digits, hyphens, underscores, dots and colons.");
+        if (siteKey is { Length: > 0 } && !AntiSpamServices.IsSiteKey(siteKey)) throw new ArgumentException("A site key holds letters, digits, hyphens, underscores, dots and colons.");
         if (siteKey is { Length: > 0 } && siteKey == (string.IsNullOrEmpty(secret) ? SecretKey(request.Service) : secret)) throw new ArgumentException("That is the secret key. Enter the public site key instead.");
         await gate.WaitAsync(ct);
         try

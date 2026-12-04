@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "id": "AppBlocks.LayoutFormComponents",
+  "name": "AppBlocks layout blocks",
+  "version": "0.1.0-alpha.1",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.LayoutFormComponents.NestedPreview",
+      "name": "Layout blocks nested preview",
+      "js": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appColumns",
+      "name": "Two columns preview",
+      "element": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js",
+      "forContentTypeAlias": "appColumns",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appFormColumns",
+      "name": "Form two columns preview",
+      "element": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js",
+      "forContentTypeAlias": "appFormColumns",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appFieldset",
+      "name": "Fieldset preview",
+      "element": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js",
+      "forContentTypeAlias": "appFieldset",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appRegion",
+      "name": "Region preview",
+      "element": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js",
+      "forContentTypeAlias": "appRegion",
+      "forBlockEditor": "block-grid"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appFormRegion",
+      "name": "Form region preview",
+      "element": "/App_Plugins/AppBlocks.LayoutFormComponents/block-preview.js",
+      "forContentTypeAlias": "appFormRegion",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

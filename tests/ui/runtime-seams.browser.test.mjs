@@ -7,7 +7,8 @@ const picker = (name, multiple, maxOptions, freeText = false, maxLength) => `<di
             <input type="hidden" id="${name}" data-field="${name}" data-kind="${multiple ? 'csv' : 'text'}">
             <select id="${name}-picker" ${multiple ? 'multiple' : ''} data-allow-free-text="${freeText}" ${maxOptions !== undefined ? `data-max-options="${maxOptions}"` : ''} ${maxLength !== undefined ? `data-max-length="${maxLength}"` : ''} aria-describedby="${name}-help">
               <option value="a,b">North East</option><option value="hasOwnProperty">West</option><option value="say &quot;yes&quot;">South</option>
-            </select></div><small id="${name}-help">Choose a region</small></div>`;
+            </select></div><small id="${name}-help">Choose a region</small></div>
+        <script type="module" src="/App_Plugins/AppBlocks.BasicListFormComponents/search-select-field.js"></script>`;
 
 test('searchable selects filter by label and save scalar and ordered CSV values', async () => {
     const { page, requests, errors } = await mount(form(picker('Primary', false, 2) + picker('Regions', true, 0)) + runtime(''),

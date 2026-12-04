@@ -1,0 +1,7 @@
+@using AurorisNet.AppBlocks.Blocks
+@model AppBlockView
+@inject AppPageAssets Assets
+@{
+    @* Collected for the end of the body, after the shell's own scripts. *@
+    Assets.AddScript(Model.Block.Content.Value<string>("script"));
+}

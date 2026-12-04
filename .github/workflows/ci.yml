@@ -59,7 +59,7 @@ jobs:
           "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
       - name: Pack every library
         run: |
-          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj) {
+          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
             dotnet pack $project.FullName -c Release --no-build -o artifacts/packages
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
@@ -93,10 +93,10 @@ jobs:
         run: dotnet build tests/AppBlocks.Tests/AppBlocks.Tests.csproj -c Release --no-restore
       - name: Build the AntiSpam browser host
         if: contains(needs.build.outputs.browser, 'anti-spam.browser.test.mjs')
-        run: dotnet build plugins/AntiSpam/tests/AppBlocks.AntiSpam.Tests.csproj -c Release
+        run: dotnet build components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj -c Release
       - run: npm ci
       - name: Read the Interactive Reports package version
-        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         id: reports
         run: |
           $project = [xml](Get-Content plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj -Raw)
@@ -104,14 +104,14 @@ jobs:
           if (!$package.Version) { throw "Missing Interactive Reports package version" }
           "ref=v$($package.Version)" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         with:
           repository: auroris/AurorisNet.InteractiveReports
           ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
       - name: Build the matching reports widget for the browser fixtures
-        if: contains(needs.build.outputs.browser, 'plugins/InteractiveReports/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         working-directory: test-dependencies/InteractiveReports
         run: |
           npm ci
@@ -181,8 +181,19 @@ jobs:
             src
             plugins/AccountPickers/src
             plugins/AntiSpam/src
+            components/AntiSpamFormComponent/src
             plugins/Attachments/src
+            components/AttachmentsFormComponent/src
+            components/BasicDataTypeComponents/src
+            components/BasicFormComponents/src
+            components/BasicListFormComponents/src
             plugins/Code/src
+            components/ConditionsDataTypeComponents/src
+            components/ContentFormComponents/src
             plugins/Documents/src
+            components/GroupPickerDataTypeComponent/src
             plugins/InteractiveReports/src
-            plugins/Schedules/src
+            components/InteractiveReportsFormComponent/src
+            components/LayoutFormComponents/src
+            components/PeoplePickerFormComponent/src
+            components/ScheduleFormComponent/src

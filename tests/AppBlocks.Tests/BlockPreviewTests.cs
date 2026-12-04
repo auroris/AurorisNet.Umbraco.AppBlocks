@@ -30,15 +30,18 @@ public sealed partial class BlockPreviewTests
     public void The_preview_block_table_lists_every_owned_element_type_under_its_schema_key()
     {
         // The previews resolve a nested grid's content type keys synchronously from a static table, so it must not drift from the schema.
-        var schema = new PackageDefinitions(typeof(AppBlocksExtensions).Assembly);
-        var settings = schema.Definitions("DataTypes")
+        // The core's definitions are those of src/AppBlocks and of the default packs it references.
+        var core = typeof(AppBlocksExtensions).Assembly;
+        var schemas = core.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Prepend(core)
+            .Where(assembly => assembly.GetManifestResourceInfo("AppBlocks.DefinitionFiles") is not null).Select(assembly => new PackageDefinitions(assembly)).ToArray();
+        var settings = schemas.SelectMany(schema => schema.Definitions("DataTypes"))
             .Select(type => type.Element("Config")?.Value)
             .Where(config => !string.IsNullOrWhiteSpace(config))
             .SelectMany(config => JsonDocument.Parse(config!).RootElement.TryGetProperty("blocks", out var blocks) ? blocks.EnumerateArray().ToArray() : [])
             .Where(block => block.TryGetProperty("settingsElementTypeKey", out var key) && key.ValueKind == JsonValueKind.String)
             .Select(block => block.GetProperty("settingsElementTypeKey").GetGuid())
             .ToHashSet();
-        var owned = schema.Definitions("ContentTypes")
+        var owned = schemas.SelectMany(schema => schema.Definitions("ContentTypes"))
             .Where(type => type.Element("Info")?.Element("IsElement")?.Value == "true" && !settings.Contains(Guid.Parse(type.Attribute("Key")!.Value)))
             .Select(type => type.Attribute("Alias")!.Value)
             .Order(StringComparer.Ordinal)

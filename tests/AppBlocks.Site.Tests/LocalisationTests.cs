@@ -35,7 +35,8 @@ public sealed partial class LocalisationTests
 
     private static IEnumerable<string> ProductDirectories() =>
         Directory.GetDirectories(Path.Combine(Repository(), "src")).Concat(
-            Directory.GetDirectories(Path.Combine(Repository(), "plugins")).Select(folder => Path.Combine(folder, "src")))
+            Directory.GetDirectories(Path.Combine(Repository(), "plugins")).Select(folder => Path.Combine(folder, "src"))).Concat(
+            Directory.GetDirectories(Path.Combine(Repository(), "components")).Select(folder => Path.Combine(folder, "src")))
             .Where(folder => Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.csproj").Any());
 
     private static AppBlocksTranslations Shipped(params AppBlocksTranslationResources[] more)

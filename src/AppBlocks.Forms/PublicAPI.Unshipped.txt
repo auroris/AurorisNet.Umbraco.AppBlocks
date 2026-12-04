@@ -504,7 +504,6 @@ static AurorisNet.AppBlocks.Blocks.AppBlockView.operator !=(AurorisNet.AppBlocks
 static AurorisNet.AppBlocks.Blocks.AppBlockView.operator ==(AurorisNet.AppBlocks.Blocks.AppBlockView? left, AurorisNet.AppBlocks.Blocks.AppBlockView? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlocksPage.operator !=(AurorisNet.AppBlocks.Blocks.AppBlocksPage? left, AurorisNet.AppBlocks.Blocks.AppBlocksPage? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlocksPage.operator ==(AurorisNet.AppBlocks.Blocks.AppBlocksPage? left, AurorisNet.AppBlocks.Blocks.AppBlocksPage? right) -> bool
-static AurorisNet.AppBlocks.Blocks.AppBlocksValidator.Compatible(string! alias, AurorisNet.AppBlocks.Forms.FormField! field, bool hasListOfValues = false) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlocksValidator.PaperReport(Umbraco.Cms.Core.Services.IContentService? contents, string! picked, System.Collections.Generic.List<string!>! errors) -> void
 static AurorisNet.AppBlocks.Blocks.BlockLocation.operator !=(AurorisNet.AppBlocks.Blocks.BlockLocation? left, AurorisNet.AppBlocks.Blocks.BlockLocation? right) -> bool
 static AurorisNet.AppBlocks.Blocks.BlockLocation.operator ==(AurorisNet.AppBlocks.Blocks.BlockLocation? left, AurorisNet.AppBlocks.Blocks.BlockLocation? right) -> bool
@@ -567,3 +566,37 @@ static AurorisNet.AppBlocks.Tabular.TabularScope.operator !=(AurorisNet.AppBlock
 static AurorisNet.AppBlocks.Tabular.TabularScope.operator ==(AurorisNet.AppBlocks.Tabular.TabularScope? left, AurorisNet.AppBlocks.Tabular.TabularScope? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularSubmission.operator !=(AurorisNet.AppBlocks.Tabular.TabularSubmission? left, AurorisNet.AppBlocks.Tabular.TabularSubmission? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularSubmission.operator ==(AurorisNet.AppBlocks.Tabular.TabularSubmission? left, AurorisNet.AppBlocks.Tabular.TabularSubmission? right) -> bool
+AurorisNet.AppBlocks.Forms.AppFieldControl
+AurorisNet.AppBlocks.Forms.AppFieldControl.AppFieldControl() -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Binding.get -> string!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Binding.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Content.get -> Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Culture.get -> string?
+AurorisNet.AppBlocks.Forms.AppFieldControl.Culture.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.DefaultAttribute.get -> Microsoft.AspNetCore.Html.IHtmlContent!
+AurorisNet.AppBlocks.Forms.AppFieldControl.DefaultAttribute.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Field.get -> AurorisNet.AppBlocks.Forms.FormField!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Field.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.FieldBlock.get -> AurorisNet.AppBlocks.Blocks.IAppFieldBlock!
+AurorisNet.AppBlocks.Forms.AppFieldControl.FieldBlock.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Form.get -> AurorisNet.AppBlocks.Forms.FormDefinition!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Id.get -> string!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Id.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Kind.get -> string!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Kind.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Label.get -> string!
+AurorisNet.AppBlocks.Forms.AppFieldControl.Label.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.LabelFor.get -> string?
+AurorisNet.AppBlocks.Forms.AppFieldControl.LabelFor.set -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Locked.get -> bool
+AurorisNet.AppBlocks.Forms.AppFieldControl.Locked.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Multiple.get -> bool
+AurorisNet.AppBlocks.Forms.AppFieldControl.Multiple.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Placeholder.get -> string?
+AurorisNet.AppBlocks.Forms.AppFieldControl.Placeholder.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Forms.AppFieldControl.ReadOnly.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.Required.get -> bool
+AurorisNet.AppBlocks.Forms.AppFieldControl.Required.init -> void
+AurorisNet.AppBlocks.Forms.AppFieldControl.View.get -> AurorisNet.AppBlocks.Blocks.AppBlockView!
+AurorisNet.AppBlocks.Forms.AppFieldControl.View.init -> void

@@ -13,9 +13,11 @@ public sealed class FormChoices(ListOfValuesService lists, ILogger<ListOfValuesS
     {
         var errors = new Dictionary<string, string[]>();
         if (input.ValueKind != JsonValueKind.Object) return errors;
-        foreach (var block in form.Fields.Where(block => AppBlockField.UsesChoices(block.Content.ContentType.Alias)))
+        foreach (var block in form.Fields.Where(block => form.FieldBlockOf(block)?.OffersChoices == true))
         {
-            if (AppBlockField.AllowsFreeText(block.Content)) continue;
+            var fieldBlock = form.FieldBlockOf(block)!;
+            var settings = AppBlockSettings.Of(block.Content);
+            if (fieldBlock.AllowsFreeText(settings)) continue;
             var selection = block.Content.Value<string>("listOfValues");
             var field = block.Content.Value<string>("field")!;
             if (string.IsNullOrWhiteSpace(selection) || !input.TryGetProperty(field, out var value) || value.ValueKind == JsonValueKind.Null || value.ToString().Length == 0) continue;
@@ -23,7 +25,7 @@ public sealed class FormChoices(ListOfValuesService lists, ILogger<ListOfValuesS
             try
             {
                 var choices = await lists.ChoicesAsync(selection, context, ct);
-                if (AppBlockField.StoresMultipleValues(block.Content))
+                if (fieldBlock.StoresMultipleValues(settings))
                 {
                     // Retired items already on this record may be reordered or removed, but cannot be added to another record.
                     ShuttleValue.TryParse(stored?.GetValueOrDefault(field)?.ToString(), out var previousItems);

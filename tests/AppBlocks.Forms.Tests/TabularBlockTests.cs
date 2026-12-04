@@ -210,7 +210,7 @@ public sealed class TabularBlockTests
             new SqlDataSource(OrderLinesDataSource(), sp.GetRequiredService<DataSourceRuntime>(), new NoUsers(), []),
             new SqlDataSource(OrderLinesDataSource(("alias", "orders.broken"), ("source", "NO_SUCH_TABLE")),
                 sp.GetRequiredService<DataSourceRuntime>(), new NoUsers(), [])));
-        services.AddScoped<AppBlocksValidator>();
+        services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
         return services.BuildServiceProvider();
     }
 

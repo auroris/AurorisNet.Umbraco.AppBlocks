@@ -19,23 +19,6 @@ public static class AppBlockField
     public const string FreeTextAlias = "allowFreeText";
     public const string MaxOptionsAlias = "maxOptions";
     public const int DefaultMaxOptions = 50;
-    public static bool UsesChoices(string alias) => alias is "appSelect" or BlockDefinitionKeys.SearchSelectAlias or BlockDefinitionKeys.ShuttleAlias;
-    public static bool AllowsFreeText(IPublishedElement block) => block.ContentType.Alias == BlockDefinitionKeys.SearchSelectAlias && block.Value<bool>(FreeTextAlias);
-    public static bool StoresMultipleValues(IPublishedElement block) => block.ContentType.Alias == BlockDefinitionKeys.ShuttleAlias
-        || block.ContentType.Alias == BlockDefinitionKeys.SearchSelectAlias && block.Value<bool>(MultipleAlias);
-
-    /// <summary>
-    /// Maximum matching choices shown in a Searchable select dropdown: <see cref="DefaultMaxOptions"/> when unset,
-    /// <see langword="null"/> when explicitly 0 (show all loaded choices), or the configured positive count.
-    /// </summary>
-    public static int? MaxOptions(IPublishedElement block)
-    {
-        var raw = block.GetProperty(MaxOptionsAlias)?.GetSourceValue()?.ToString()?.Trim();
-        if (string.IsNullOrEmpty(raw)) return DefaultMaxOptions;
-        return int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var count) && count >= 0
-            ? count == 0 ? null : count
-            : DefaultMaxOptions;
-    }
     /// <summary>A Display value's own setting: the address its value links to, with the record's fields in braces.</summary>
     public const string LinkTemplateAlias = "linkTemplate";
 
@@ -79,17 +62,16 @@ public static class AppBlockField
     /// <summary>
     /// A hidden field renders as a hidden input that is bound and submitted like any other, for keys and foreign
     /// keys. The person can still change what their browser submits, so a value that must be trusted belongs to the
-    /// resource, not to a hidden field.
+    /// resource, not to a hidden field. The field blocks AppBlocks ships have the <c>hidden</c> property; a block without it is shown.
     /// </summary>
     public static bool IsHidden(IPublishedElement block)
-        => BlockDefinitionKeys.FieldAliases.Contains(block.ContentType.Alias) && block.Value<bool>(HiddenAlias);
+        => block.Value<bool>(HiddenAlias);
 
     /// <summary>
     /// The columns of the twelve-column grid the field spans, or null to keep the span the backoffice gives the
     /// block. A value outside 1 to 12 is ignored rather than trusted, so a hand-edited export cannot push a field
-    /// off the grid.
+    /// off the grid. The field blocks AppBlocks ships have the <c>width</c> property; a block without it keeps its span.
     /// </summary>
     public static int? Width(IPublishedElement block)
-        => BlockDefinitionKeys.FieldAliases.Contains(block.ContentType.Alias) && block.Value<int?>(WidthAlias) is >= 1 and <= 12 and var width
-            ? width : null;
+        => block.Value<int?>(WidthAlias) is >= 1 and <= 12 and var width ? width : null;
 }

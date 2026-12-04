@@ -1,0 +1,4 @@
+{"Kind":"ContentType","Key":"8ca20eb0-0547-d09b-9fab-f28c720955ba","Alias":"appSearchSelect","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"efd4bb91-7c06-4d1d-0dca-0fa25fe67ef4","Alias":"appSelect","FirstRelease":"1.0.0-Current"}
+{"Kind":"ContentType","Key":"a847a825-df14-a3ed-8cbe-a3f986bdb2eb","Alias":"appShuttle","FirstRelease":"1.0.0-Current"}
+{"Kind":"DataType","Key":"faf93c1d-11df-4535-5cf9-55141afe89b7","Alias":"Application: List of values","FirstRelease":"1.0.0-Current"}

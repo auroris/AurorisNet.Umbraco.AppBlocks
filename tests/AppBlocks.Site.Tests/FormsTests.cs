@@ -35,7 +35,7 @@ public sealed class FormsTests
         services.AddSingleton<DataSourceRuntime>();
         services.AddScoped<IFormResourceProvider>(sp => new FixedResources(
             new SqlDataSource(OrdersDataSource(), sp.GetRequiredService<DataSourceRuntime>(), new NoUsers(), [])));
-        services.AddScoped<AppBlocksValidator>();
+        services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
         using var provider = services.AddReportBlockSupport().BuildServiceProvider(); using var scope = provider.CreateScope();
         var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
         await validator.LoadAsync();

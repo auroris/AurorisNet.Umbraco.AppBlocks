@@ -18,9 +18,9 @@ public sealed record AntiSpamServiceStatus(string Alias, string Name, string Sec
 [VersionedApiBackOfficeRoute("appblocks")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
 [Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
-public sealed class AntiSpamSettingsController(AntiSpamGate gate, AntiSpamSettings settings, AntiSpamHealth health) : ManagementApiControllerBase
+public sealed class AntiSpamSettingsController(AntiSpamServices services, AntiSpamSettings settings, AntiSpamHealth health) : ManagementApiControllerBase
 {
-    private AntiSpamServiceStatus[] Statuses() => gate.Services.Select(service =>
+    private AntiSpamServiceStatus[] Statuses() => services.All.Select(service =>
     {
         var problem = health.Current(service.Alias);
         return new AntiSpamServiceStatus(service.Alias, service.Name, settings.SecretState(service.Alias).ToString().ToLowerInvariant(), settings.SiteKey(service.Alias),
@@ -39,7 +39,7 @@ public sealed class AntiSpamSettingsController(AntiSpamGate gate, AntiSpamSettin
     public async Task<IActionResult> Save(SaveAntiSpamKeys request, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        if (gate.Find(request.Service) is not { } service) return Problem("Choose one of the services this site offers.", statusCode: 422);
+        if (services.Find(request.Service) is not { } service) return Problem("Choose one of the services this site offers.", statusCode: 422);
         try { await settings.SaveAsync(request with { Service = service.Alias }, ct); }
         catch (ArgumentException error) { return Problem(error.Message, statusCode: 422); }
         // New keys deserve a fresh look; if they are wrong too, the next submission says so.

@@ -116,10 +116,10 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 }
                 ValidateConditions(block, null, errors);
                 if (!visited.Add(key)) throw new InvalidOperationException("Blocks cannot be repeated or cyclic.");
+                // A field block or an Email link block refuses its place outside a form itself.
                 if (Plugin(alias) is { } plugin) plugin.Validate(new ValidationBlock(this, block, null, errors, warnings, target));
                 else if (alias == BlockDefinitionKeys.TabularAlias) Tabular(block, null, errors);
-                else if (alias == BlockDefinitionKeys.EmailLinkAlias) errors.Add("Place the Email link block inside a form.");
-                else if (alias == "appActions" || BlockDefinitionKeys.FieldAliases.Contains(alias)) errors.Add("Fields and form actions must be placed inside a form.");
+                else if (alias == "appActions") errors.Add("Fields and form actions must be placed inside a form.");
                 Locate(start, errors.Count, locations, target);
                 var child = 0;
                 foreach (var nested in BlockValueSets.Children(item)) VisitContent(nested, target.Label, ++child);
@@ -207,8 +207,6 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         // A data source's fields come from its database; without them every binding would look wrong.
         if (resource is SqlDataSource { Problem: { } problem }) { errors.Add($"The data source {resource.Alias} is not available: {problem}"); return; }
         var fields = new Dictionary<string, (BlockItemData Block, BlockLocation Location)>(StringComparer.Ordinal);
-        var links = new List<(string Binding, string Template, BlockLocation Target)>();
-        var emailLinks = new List<(BlockItemData Block, BlockLocation Target)>();
         var duplicates = new Dictionary<string, List<BlockLocation>>(StringComparer.Ordinal);
         var actionBlocks = new List<BlockLocation>();
         var pluginBlocks = new Dictionary<IAppBlockPlugin, List<ValidationBlock>>();
@@ -221,9 +219,8 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             ValidateConditions(child, resource, errors, formBlock: depth == 0);
             if (depth > 0 && (alias == "appForm" || Plugin(alias)?.CanNestInForm == false)) errors.Add("Forms and reports cannot be nested inside a form.");
             if (alias == "appActions") actionBlocks.Add(target);
-            if (alias == BlockDefinitionKeys.EmailLinkAlias) emailLinks.Add((child, target));
-            else if (alias == BlockDefinitionKeys.TabularAlias) Tabular(child, resource, errors);
-            else if (BlockDefinitionKeys.FieldAliases.Contains(alias)) {
+            if (alias == BlockDefinitionKeys.TabularAlias) Tabular(child, resource, errors);
+            else if (Plugin(alias) is IAppFieldBlock fieldBlock) {
                 var binding = Text(child, "field");
                 if (!fields.TryAdd(binding, (child, target))) {
                     if (!duplicates.TryGetValue(binding, out var copies)) duplicates[binding] = copies = [fields[binding].Location];
@@ -235,18 +232,15 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                     warnings?.Add($"The default of '{binding}': {undeclared}");
                 var field = resource.Fields.FirstOrDefault(f => f.Key == binding);
                 if (field is null) errors.Add($"'{binding}' is not a field of {resource.Alias}.");
-                else if (!Compatible(alias, field, Text(child, "listOfValues").Length > 0, Flag(child, AppBlockField.MultipleAlias), Flag(child, AppBlockField.FreeTextAlias)))
+                else if (!fieldBlock.Accepts(field, AppBlockSettings.Of(child)))
                     errors.Add($"The block for '{binding}' does not match its {field.Kind} type.");
-                if (definitions is not null && AppBlockField.UsesChoices(alias) && Text(child, "listOfValues") is { Length: > 0 } selected && definitions.FindList(selected) is null)
+                if (definitions is not null && fieldBlock.OffersChoices && Text(child, "listOfValues") is { Length: > 0 } selected && definitions.FindList(selected) is null)
                     errors.Add($"Select a published list of values for '{binding}'.");
-                if (alias == BlockDefinitionKeys.SearchSelectAlias && Text(child, AppBlockField.MaxOptionsAlias).Trim() is { Length: > 0 } maxOptions
-                    && (!int.TryParse(maxOptions, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var maxCount) || maxCount < 0))
-                    errors.Add($"The maximum visible choices for '{binding}' must be a whole number of 0 or more.");
-                if (alias == "appDisplay" && Text(child, AppBlockField.LinkTemplateAlias).Trim() is { Length: > 0 } template)
-                {
-                    ValidateLinkPage(child, template, errors);
-                    links.Add((binding, template, target));
-                }
+                // The block's own settings, such as a Searchable select's maximum visible choices or a Display value's link page.
+                var validation = new ValidationBlock(this, child, resource, errors, warnings, target);
+                fieldBlock.Validate(validation);
+                if (!pluginBlocks.TryGetValue(fieldBlock, out var blocks)) pluginBlocks.Add(fieldBlock, blocks = []);
+                blocks.Add(validation);
             }
             else if (Plugin(alias) is { } plugin) {
                 var validation = new ValidationBlock(this, child, resource, errors, warnings, target);
@@ -263,8 +257,8 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         var claimed = new HashSet<string>(StringComparer.Ordinal);
         AppFormFieldBlock? Field(string field) => fields.TryGetValue(field, out var item)
             ? new(Alias(item.Block), Flag(item.Block, "readOnly")) : null;
-        foreach (var (plugin, blocks) in pluginBlocks)
-            plugin.ValidateForm(new ValidationForm(resource, blocks, claimed, Field, errors, locations));
+        ValidationForm FormOf(IAppBlockPlugin plugin) => new(resource, pluginBlocks[plugin], claimed, Field, errors, locations);
+        foreach (var plugin in pluginBlocks.Keys.Where(plugin => plugin.RequiresGridAllowance)) plugin.ValidateForm(FormOf(plugin));
         foreach (var (binding, copies) in duplicates) {
             locations?.Add(errors.Count, copies);
             errors.Add($"Field '{binding}' appears more than once.");
@@ -283,30 +277,16 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             }
         }
         if (actionBlocks.Count > 1) { locations?.Add(errors.Count, actionBlocks); errors.Add("Use one Form actions block per form."); }
-        // A link is built in the browser from the record the form loaded, which holds the form's own fields and no others.
-        foreach (var (binding, template, target) in links) {
-            var start = errors.Count;
-            if (AppBlockField.LinkProblem(template) is { } unsafeLink) errors.Add($"The link template of '{binding}' is not one a page may link to. {unsafeLink}");
-            foreach (var name in AppBlockField.LinkFields(template).Where(name => !fields.ContainsKey(name)))
-                errors.Add($"The link template of '{binding}' names {{{name}}}, which is not a field on this form. Add a field block for it; it may be hidden.");
-            Locate(start, errors.Count, locations, target);
-        }
-        foreach (var (emailBlock, target) in emailLinks) {
-            var start = errors.Count;
-            if (string.IsNullOrWhiteSpace(Text(emailBlock, "to")))
-                errors.Add("Enter a To address or template for the Email link block.");
-            var referenced = new[] { "to", "cc", "bcc", "subject", "body", "linkText" }
-                .SelectMany(property => AppBlockField.LinkFields(Text(emailBlock, property)))
-                .Distinct(StringComparer.Ordinal);
-            foreach (var name in referenced.Where(name => !fields.ContainsKey(name)))
-                errors.Add($"The Email link template names {{{name}}}, which is not a field on this form. Add a field block for it; it may be hidden.");
-            Locate(start, errors.Count, locations, target);
-        }
+        // The blocks AppBlocks ships that render where they were saved check the form together last, in the order their packs
+        // register them, such as the links of Display values and Email link blocks against the form's fields.
+        foreach (var plugin in (plugins ?? []).Where(plugin => !plugin.RequiresGridAllowance && pluginBlocks.ContainsKey(plugin)).Distinct())
+            plugin.ValidateForm(FormOf(plugin));
         // A form that edits some fields of existing records is a real use, so a required field it does not edit is a warning: the form
         // still updates, and a create is refused at run time, where FormDefinition.Validate asks for every required field.
         if (!Flag(configuration, "viewOnly")) {
             var missing = resource.Fields.Where(f => f.Required && !f.ReadOnly && !f.HasServerDefault)
-                .Where(f => f.Key != linkField).Where(f => !fields.TryGetValue(f.Key, out var item) || Flag(item.Block, "readOnly") || Alias(item.Block) == "appDisplay").Select(f => f.Key).ToArray();
+                .Where(f => f.Key != linkField).Where(f => !fields.TryGetValue(f.Key, out var item) || Flag(item.Block, "readOnly")
+                    || Plugin(Alias(item.Block)) is IAppFieldBlock { Writes: false }).Select(f => f.Key).ToArray();
             if (missing.Length > 0) warnings?.Add($"This form cannot create records: the required field{(missing.Length == 1 ? "" : "s")} {string.Join(", ", missing.Select(m => "'" + m + "'"))} {(missing.Length == 1 ? "is" : "are")} not editable in it.");
         }
     }
@@ -418,20 +398,6 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
             errors.Add("With a link page selected, start the link template with ? for a query string or # for a fragment.");
     }
 
-    internal static bool Compatible(string alias, FormField field, bool hasListOfValues, bool multiple, bool allowFreeText = false)
-    {
-        if (alias == BlockDefinitionKeys.SearchSelectAlias && allowFreeText)
-            return field.Kind == "text" || !multiple && field.Kind == "number";
-        return Compatible(alias == BlockDefinitionKeys.SearchSelectAlias && multiple ? BlockDefinitionKeys.ShuttleAlias : alias, field, hasListOfValues);
-    }
-
-    public static bool Compatible(string alias, FormField field, bool hasListOfValues = false) => alias == "appDisplay" || alias switch {
-        "appText" or "appTextArea" or BlockDefinitionKeys.ColorAlias => field.Kind == "text",
-        BlockDefinitionKeys.ShuttleAlias => field.Kind == "text" && (hasListOfValues || field.Choices is { Count: > 0 }),
-        "appSelect" or BlockDefinitionKeys.SearchSelectAlias => hasListOfValues ? field.Kind is "text" or "number" : field.Kind == "text" && field.Choices is { Count: > 0 },
-        "appNumber" => field.Kind == "number", "appDate" => field.Kind == "date", "appTime" => field.Kind == "time",
-        "appDateTime" => field.Kind == "datetime", "appCheckbox" => field.Kind == "checkbox", _ => false,
-    };
     private IAppBlockPlugin? Plugin(string alias) => plugins?.FirstOrDefault(p => p.Alias == alias);
     private Dictionary<Guid, string>? aliasesByKey;
     /// <summary>Package block keys are stable. Umbraco assigns its own keys to element types created on the site.</summary>
@@ -440,9 +406,12 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         if (aliasesByKey is null)
         {
             var keys = new Dictionary<Guid, string>();
-            foreach (var alias in Aliases) keys.TryAdd(BlockDefinitionKeys.Key(alias), alias);
+            // Shipped blocks that need no grid allowance, such as content and layouts, are known by their shipped keys, as the core's are.
+            var shipped = (plugins ?? []).Where(plugin => !plugin.RequiresGridAllowance).Select(plugin => plugin.Alias).ToHashSet(StringComparer.Ordinal);
+            foreach (var alias in Aliases.Concat(shipped)) keys.TryAdd(BlockDefinitionKeys.Key(alias), alias);
             foreach (var plugin in plugins ?? [])
             {
+                if (shipped.Contains(plugin.Alias)) continue;
                 var key = contentTypes?.Get(plugin.Alias)?.Key ?? BlockDefinitionKeys.Key(plugin.Alias);
                 keys[key] = plugin.Alias;
             }

@@ -93,7 +93,7 @@ public sealed class PageLevelBlocksTests
         services.AddSingleton<IWebHostEnvironment>(new TestEnvironment());
         services.AddScoped<IFormResource, SampleOrdersResource>();
         services.AddScoped<FormResourceRegistry>();
-        services.AddScoped<AppBlocksValidator>();
+        services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
         return services.AddReportBlockSupport().BuildServiceProvider();
     }
 

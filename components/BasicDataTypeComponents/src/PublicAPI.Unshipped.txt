@@ -1,0 +1,3 @@
+#nullable enable
+AurorisNet.AppBlocks.BasicDataTypeComponents.BasicDataTypeComponentsExtensions
+static AurorisNet.AppBlocks.BasicDataTypeComponents.BasicDataTypeComponentsExtensions.AddBasicDataTypeComponents(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
