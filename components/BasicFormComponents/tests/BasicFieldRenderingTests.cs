@@ -38,7 +38,7 @@ public sealed partial class BasicFieldRenderingTests
         Assert.DoesNotContain(BasicFormComponentsExtensions.Blocks.OfType<IAppFieldBlock>(), block => block.OffersChoices);
         var definitions = new PackageDefinitions(typeof(BasicFormComponentsExtensions).Assembly);
         Assert.Equal(["appCheckbox", "appColor", "appDate", "appDateTime", "appDisplay", "appEmailLink", "appNumber", "appText", "appTextArea", "appTime"],
-            definitions.Definitions("ContentTypes").Select(type => type.Attribute("Alias")!.Value).Order(StringComparer.Ordinal));
+            definitions.Definitions("ContentTypes").Select(type => PackageDefinitions.Alias(type)).Order(StringComparer.Ordinal));
         Assert.Empty(definitions.Definitions("DataTypes"));
     }
 

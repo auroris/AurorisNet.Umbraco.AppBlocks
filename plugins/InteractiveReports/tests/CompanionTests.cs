@@ -70,7 +70,7 @@ public sealed class CompanionTests
         var assembly = typeof(InteractiveReportsExtensions).Assembly;
         Assert.Contains(assembly.GetReferencedAssemblies(), a => a.Name == "AppBlocks");
         var files = new ManifestEmbeddedFileProvider(assembly);
-        Assert.True(files.GetFileInfo("Schema/ContentTypes/reportdefinition.config").Exists);
+        Assert.True(files.GetFileInfo("Schema/ContentTypes/reportdefinition.xml").Exists);
     }
 
     [Fact]

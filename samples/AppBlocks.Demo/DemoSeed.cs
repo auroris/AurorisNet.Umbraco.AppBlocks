@@ -104,8 +104,8 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         var form = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-form"), BlockDefinitionKeys.Key("appForm"), ("heading", JsonValue.Create("Task")), ("sidePanel", JsonValue.Create(1)), ("formInterface", iface));
         var field = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-title"), BlockDefinitionKeys.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Task title")));
         fields["layout"]!["Umbraco.BlockGrid"]!.AsArray().Remove(field);
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
-        var config = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
+        using var stream = new ManifestEmbeddedFileProvider(typeof(AurorisNet.AppBlocks.AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.xml").CreateReadStream();
+        var config = JsonNode.Parse(XElement.Load(stream).Attribute("Configuration")!.Value)!;
         var formConfig = config["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         form["areas"]!.AsArray().Add(new JsonObject { ["key"] = formConfig["areas"]![0]!["key"]!.DeepClone(), ["items"] = new JsonArray(field) });
         // ContentService.SetValue expects storage values; nested Block Grid properties store serialized JSON.

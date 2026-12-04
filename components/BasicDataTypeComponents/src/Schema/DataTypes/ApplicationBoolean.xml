@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="6ca658dd-336e-13b9-ba6c-3316c6d6a010" Name="Application: Boolean" Id="Umbraco.TrueFalse" EditorUiAlias="Umb.PropertyEditorUi.Toggle" Folders="AppBlocks" Configuration="{}" />

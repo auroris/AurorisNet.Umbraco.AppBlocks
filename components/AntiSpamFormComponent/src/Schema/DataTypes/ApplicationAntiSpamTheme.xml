@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="fb58028e-98a3-6891-8534-f80a62884bbe" Name="Application: Anti-spam theme" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;auto&quot;,&#xA;    &quot;light&quot;,&#xA;    &quot;dark&quot;&#xA;  ]&#xA;}" />

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="a815d7ec-dfd1-e0f8-382b-e8681d48315a" Name="Application: Column split" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;4/8&quot;,&#xA;    &quot;6/6&quot;,&#xA;    &quot;8/4&quot;&#xA;  ]&#xA;}" />

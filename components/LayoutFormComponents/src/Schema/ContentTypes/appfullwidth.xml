@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>486f1587-ae2d-92fb-a699-2062321afd38</Key>
+    <Alias>appFullWidth</Alias>
+    <Name>Full width</Name>
+    <Icon>icon-layout</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description />
+    <AllowAtRoot>False</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>true</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure />
+  <GenericProperties>
+    <GenericProperty>
+      <Key>5ce54fd2-d9bb-d88a-4605-ff8b91402a0d</Key>
+      <Name>Visibility</Name>
+      <Alias>blockVisibility</Alias>
+      <Definition>d00f1187-e3cc-993f-3057-6c807d702691</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always visible by default. Add a condition to hide the block with display: none when the condition fails.</Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>174ae990-8f1c-400b-848c-25326fa17b69</Key>
+      <Name>Security</Name>
+      <Alias>blockSecurity</Alias>
+      <Definition>6b0fedba-1682-137f-144e-073f73ba96ca</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always rendered by default. Add a condition to omit the block and its children when the condition fails.</Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>3ae5a2b8-3360-e0f6-2573-cb95fc7db913</Key>
+      <Name>Read Only</Name>
+      <Alias>blockReadOnly</Alias>
+      <Definition>d109555d-4f7c-3088-7b9a-4f5238f8f12f</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block.</Description>
+      <SortOrder>2</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+  </GenericProperties>
+  <Tabs>
+    <Tab>
+      <Key>827eec94-1778-5040-24e6-b88b130f6728</Key>
+      <Caption>Visibility, Security and Read Only</Caption>
+      <Alias>blockConditions</Alias>
+      <Type>Group</Type>
+      <SortOrder>10</SortOrder>
+    </Tab>
+  </Tabs>
+</DocumentType>

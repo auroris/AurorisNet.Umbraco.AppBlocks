@@ -239,8 +239,8 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     /// <summary>A forms container holding these blocks at its root, and a form's blocks in the form's first area.</summary>
     private static JsonObject Container(params Item[] items)
     {
-        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.config").CreateReadStream();
-        var grid = JsonNode.Parse(XElement.Load(stream).Element("Config")!.Value)!;
+        using var stream = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly).GetFileInfo("Schema/DataTypes/ApplicationApplicationBlocks.xml").CreateReadStream();
+        var grid = JsonNode.Parse(XElement.Load(stream).Attribute("Configuration")!.Value)!;
         var formBlock = grid["blocks"]!.AsArray().Single(b => b!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key("appForm").ToString())!;
         var area = formBlock["areas"]![0]!["key"]!.GetValue<string>();
         var fields = Set("Umbraco.BlockGrid");

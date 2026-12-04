@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="bfc7746c-600e-4be7-a211-073342196a38" Name="Application: API shape" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Data sources" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Collection&quot;,&#xA;    &quot;Single&quot;&#xA;  ]&#xA;}" />

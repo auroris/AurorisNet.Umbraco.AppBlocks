@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="6b0fedba-1682-137f-144e-073f73ba96ca" Name="Application: Security conditions" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;46f8f34c-d11c-8781-1b90-97244308f074&quot;,&#xA;      &quot;label&quot;: &quot;{=item} {=comparison} {=literal}&quot;&#xA;    }&#xA;  ]&#xA;}" />

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DocumentType Folders="AppBlocks">
+  <Info>
+    <Key>3bb4998d-9a1a-e732-d6a0-2d6015596419</Key>
+    <Alias>appFieldset</Alias>
+    <Name>Fieldset</Name>
+    <Icon>icon-layout</Icon>
+    <Thumbnail>folder.png</Thumbnail>
+    <Description />
+    <AllowAtRoot>False</AllowAtRoot>
+    <Variations>Nothing</Variations>
+    <IsElement>true</IsElement>
+    <HistoryCleanup>
+      <PreventCleanup>False</PreventCleanup>
+      <KeepAllVersionsNewerThanDays />
+      <KeepLatestVersionPerDayForDays />
+    </HistoryCleanup>
+    <Compositions />
+    <DefaultTemplate />
+    <AllowedTemplates />
+    <AllowedInLibrary>false</AllowedInLibrary>
+  </Info>
+  <Structure />
+  <GenericProperties>
+    <GenericProperty>
+      <Key>93d53e1c-01a6-0827-dbbf-b0aa7e7c044d</Key>
+      <Name>Legend</Name>
+      <Alias>heading</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>true</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>2e9d35d0-f9a5-6da3-b168-4512baea87b1</Key>
+      <Name>Description</Name>
+      <Alias>helpText</Alias>
+      <Definition>306b51cd-102b-ad7d-459c-be97ee8778e7</Definition>
+      <Type>Umbraco.TextArea</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[]]></Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>2f340662-3538-68a9-a931-c03c06713ecf</Key>
+      <Name>Visibility</Name>
+      <Alias>blockVisibility</Alias>
+      <Definition>d00f1187-e3cc-993f-3057-6c807d702691</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always visible by default. Add a condition to hide the block with display: none when the condition fails.</Description>
+      <SortOrder>0</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>76cbc782-95c4-f580-34e1-99b6a86f6a55</Key>
+      <Name>Security</Name>
+      <Alias>blockSecurity</Alias>
+      <Definition>6b0fedba-1682-137f-144e-073f73ba96ca</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Always rendered by default. Add a condition to omit the block and its children when the condition fails.</Description>
+      <SortOrder>1</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>dbe7ea8a-10ca-5d39-ffea-17a25ac82d1d</Key>
+      <Name>Read Only</Name>
+      <Alias>blockReadOnly</Alias>
+      <Definition>d109555d-4f7c-3088-7b9a-4f5238f8f12f</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Description>Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block.</Description>
+      <SortOrder>2</SortOrder>
+      <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
+      <Variations>Nothing</Variations>
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+  </GenericProperties>
+  <Tabs>
+    <Tab>
+      <Key>be5c5f53-1252-4ffa-adaa-55d71ea15d87</Key>
+      <Caption>Configuration</Caption>
+      <Alias>configuration</Alias>
+      <Type>Group</Type>
+      <SortOrder>0</SortOrder>
+    </Tab>
+    <Tab>
+      <Key>e2f48812-5d10-6e10-0e8c-2e0c500adfb4</Key>
+      <Caption>Visibility, Security and Read Only</Caption>
+      <Alias>blockConditions</Alias>
+      <Type>Group</Type>
+      <SortOrder>10</SortOrder>
+    </Tab>
+  </Tabs>
+</DocumentType>

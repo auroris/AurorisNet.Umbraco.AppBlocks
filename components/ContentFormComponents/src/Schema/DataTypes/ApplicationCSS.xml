@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="784d14b6-59c0-772d-2ce7-83795c32ac32" Name="Application: CSS" Id="Umbraco.Plain.String" EditorUiAlias="Umb.PropertyEditorUi.CodeEditor" Folders="AppBlocks" Configuration="{&#xA;  &quot;height&quot;: 300,&#xA;  &quot;language&quot;: &quot;css&quot;,&#xA;  &quot;lineNumbers&quot;: true,&#xA;  &quot;minimap&quot;: false,&#xA;  &quot;wordWrap&quot;: true&#xA;}" />

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="d3203e61-c42d-4346-a688-9c5ff85b3a24" Name="Application: Report link visibility" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Interactive+Reports" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Public&quot;,&#xA;    &quot;Form page decides&quot;,&#xA;    &quot;Groups&quot;,&#xA;    &quot;Hidden&quot;&#xA;  ]&#xA;}" />

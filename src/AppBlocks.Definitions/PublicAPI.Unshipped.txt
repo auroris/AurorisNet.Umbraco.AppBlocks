@@ -121,13 +121,18 @@ AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.Install(AurorisNet.AppBlocks.Setup
 AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.Install(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.OwnedNode!>! nodes, bool recreateDeleted = true) -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Setup.OwnedNodeChange>!
 AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.OwnedNodeInstaller(Umbraco.Cms.Core.Services.IContentService! contents, Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.OwnedNodeInstaller!>! logger) -> void
 AurorisNet.AppBlocks.Setup.PackageDefinitions
-AurorisNet.AppBlocks.Setup.PackageDefinitions.<Clone>$() -> AurorisNet.AppBlocks.Setup.PackageDefinitions!
+virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.<Clone>$() -> AurorisNet.AppBlocks.Setup.PackageDefinitions!
 AurorisNet.AppBlocks.Setup.PackageDefinitions.Assembly.get -> System.Reflection.Assembly!
 AurorisNet.AppBlocks.Setup.PackageDefinitions.Assembly.init -> void
 AurorisNet.AppBlocks.Setup.PackageDefinitions.Deconstruct(out System.Reflection.Assembly! Assembly) -> void
-AurorisNet.AppBlocks.Setup.PackageDefinitions.Definitions(string! kind) -> System.Collections.Generic.IEnumerable<System.Xml.Linq.XElement!>!
-AurorisNet.AppBlocks.Setup.PackageDefinitions.Equals(AurorisNet.AppBlocks.Setup.PackageDefinitions? other) -> bool
+virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.Definitions(string! kind) -> System.Collections.Generic.IEnumerable<System.Xml.Linq.XElement!>!
+virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.Equals(AurorisNet.AppBlocks.Setup.PackageDefinitions? other) -> bool
 AurorisNet.AppBlocks.Setup.PackageDefinitions.Files() -> System.Collections.Generic.IEnumerable<string!>!
+static AurorisNet.AppBlocks.Setup.PackageDefinitions.Key(System.Xml.Linq.XElement! definition) -> System.Guid
+static AurorisNet.AppBlocks.Setup.PackageDefinitions.Alias(System.Xml.Linq.XElement! definition) -> string!
+virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.EqualityContract.get -> System.Type!
+virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.PrintMembers(System.Text.StringBuilder! builder) -> bool
+AurorisNet.AppBlocks.Setup.PackageDefinitions.PackageDefinitions(AurorisNet.AppBlocks.Setup.PackageDefinitions! original) -> void
 AurorisNet.AppBlocks.Setup.PackageDefinitions.PackageDefinitions(System.Reflection.Assembly! Assembly) -> void
 AurorisNet.AppBlocks.Setup.SchemaChange
 AurorisNet.AppBlocks.Setup.SchemaChange.<Clone>$() -> AurorisNet.AppBlocks.Setup.SchemaChange!
@@ -148,7 +153,7 @@ AurorisNet.AppBlocks.Setup.SchemaInUseException.SchemaInUseException(System.Coll
 AurorisNet.AppBlocks.Setup.SchemaInstaller
 AurorisNet.AppBlocks.Setup.SchemaInstaller.EnsureAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Setup.SchemaInstaller.ReinstallAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.SchemaChange!>!
-AurorisNet.AppBlocks.Setup.SchemaInstaller.SchemaInstaller(Umbraco.Cms.Core.Services.IContentTypeService! contentTypes, Umbraco.Cms.Core.Services.IDataTypeService! dataTypes, Umbraco.Cms.Core.Services.IContentTypeContainerService! contentFolders, Umbraco.Cms.Core.Services.IDataTypeContainerService! dataFolders, Umbraco.Cms.Core.PropertyEditors.PropertyEditorCollection! editors, Umbraco.Cms.Core.Serialization.IConfigurationEditorJsonSerializer! serializer, Umbraco.Cms.Core.Services.IPackagingService! packaging, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.SchemaInstaller!>! logger, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.PackageDefinitions!>! schemas, AurorisNet.AppBlocks.Setup.SchemaProperties! properties, Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.PackageMigrationSettings!>! migrationSettings, Umbraco.Cms.Core.Cache.AppCaches! caches, Umbraco.Cms.Core.Services.IIdKeyMap! keys, Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Services.IMediaTypeService! mediaTypes, Umbraco.Cms.Core.Services.IMemberTypeService! memberTypes, AurorisNet.AppBlocks.Setup.SchemaUsage! usage, Microsoft.Extensions.Configuration.IConfiguration! configuration, AurorisNet.AppBlocks.Setup.DefinitionRegistry! registrations, AurorisNet.AppBlocks.Setup.BlockGridAllowances! allowances) -> void
+AurorisNet.AppBlocks.Setup.SchemaInstaller.SchemaInstaller(Umbraco.Cms.Core.Services.IContentTypeService! contentTypes, Umbraco.Cms.Core.Services.IDataTypeService! dataTypes, Umbraco.Cms.Core.Services.IContentTypeContainerService! contentFolders, Umbraco.Cms.Core.Services.IDataTypeContainerService! dataFolders, Umbraco.Cms.Core.PropertyEditors.PropertyEditorCollection! editors, Umbraco.Cms.Core.Serialization.IConfigurationEditorJsonSerializer! serializer, Umbraco.Cms.Core.Services.IPackagingService! packaging, Umbraco.Cms.Core.Scoping.ICoreScopeProvider! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Setup.SchemaInstaller!>! logger, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Setup.PackageDefinitions!>! schemas, AurorisNet.AppBlocks.Setup.SchemaProperties! properties, Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.PackageMigrationSettings!>! migrationSettings, Umbraco.Cms.Core.Cache.AppCaches! caches, Umbraco.Cms.Core.Services.IIdKeyMap! keys, Umbraco.Cms.Core.Services.IKeyValueService! keyValues, Umbraco.Cms.Core.Services.IMediaTypeService! mediaTypes, Umbraco.Cms.Core.Services.IMemberTypeService! memberTypes, AurorisNet.AppBlocks.Setup.SchemaUsage! usage, Umbraco.Cms.Core.Services.IEntityXmlSerializer! xml, AurorisNet.AppBlocks.Setup.DefinitionRegistry! registrations, AurorisNet.AppBlocks.Setup.BlockGridAllowances! allowances) -> void
 AurorisNet.AppBlocks.Setup.SchemaInstaller.StatusAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.DefinitionsStatus!>!
 AurorisNet.AppBlocks.Setup.SchemaInstaller.UninstallAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Setup.SchemaChange!>!
 AurorisNet.AppBlocks.Setup.SchemaInstaller.Uninstalled.get -> bool
@@ -161,7 +166,6 @@ AurorisNet.AppBlocks.Setup.SchemaUsage.SchemaUsage(Umbraco.Cms.Core.Services.IEn
 const AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.KeyPrefix = "AppBlocks:OwnedNode:" -> string!
 const AurorisNet.AppBlocks.Setup.SchemaInstaller.RecordPrefix = "AppBlocks:Definition:" -> string!
 const AurorisNet.AppBlocks.Setup.SchemaInstaller.UninstalledKey = "AppBlocks.Definitions.Uninstalled" -> string!
-const AurorisNet.AppBlocks.Setup.SchemaInstaller.UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup" -> string!
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.GetHashCode() -> int
 override AurorisNet.AppBlocks.Setup.BlockGridAllowance.ToString() -> string!

@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Setup;
 using System.Xml.Linq;
 using AurorisNet.AppBlocks.Blocks;
 using Microsoft.Extensions.FileProviders;
@@ -12,9 +13,9 @@ public sealed class ReportBlockComponentTests
         var assembly = typeof(InteractiveReportsFormComponentExtensions).Assembly;
         Assert.Contains(assembly.GetReferencedAssemblies(), a => a.Name == "AppBlocks.InteractiveReports");
         var files = new ManifestEmbeddedFileProvider(assembly);
-        using var stream = files.GetFileInfo("Schema/ContentTypes/appreport.config").CreateReadStream();
+        using var stream = files.GetFileInfo("Schema/ContentTypes/appreport.xml").CreateReadStream();
         var report = XElement.Load(stream);
-        Assert.Equal(BlockDefinitionKeys.Key("appReport"), Guid.Parse(report.Attribute("Key")!.Value));
+        Assert.Equal(BlockDefinitionKeys.Key("appReport"), PackageDefinitions.Key(report));
         Assert.Contains(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value == "dataSource");
         Assert.DoesNotContain(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value is "reportName" or "sql");
         // InteractiveReportBlock, AppReportDefinitionStore and the block's view read it; Print itself needs the Documents companion.
@@ -24,7 +25,7 @@ public sealed class ReportBlockComponentTests
         Assert.True(files.GetFileInfo("Views/Partials/blockgrid/Components/appReport.cshtml").Exists);
         Assert.True(files.GetFileInfo("Views/Partials/blocklist/Components/appReport.cshtml").Exists);
         Assert.True(files.GetFileInfo("Views/Partials/ApplicationBlocks/InteractiveReport.cshtml").Exists);
-        Assert.True(files.GetFileInfo("Schema/DataTypes/ApplicationReportStartingView.config").Exists);
-        Assert.False(files.GetFileInfo("Schema/ContentTypes/reportdefinition.config").Exists);
+        Assert.True(files.GetFileInfo("Schema/DataTypes/ApplicationReportStartingView.xml").Exists);
+        Assert.False(files.GetFileInfo("Schema/ContentTypes/reportdefinition.xml").Exists);
     }
 }

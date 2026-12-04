@@ -14,7 +14,7 @@
     <ProjectReference Include="../../../src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
     <Content Update="appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" Pack="false" />
-    <AppBlocksDefinition Include="$(InstallRoot)AppBlocks.GroupPickerDataTypeComponent/Schema/**/*.config" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
     <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

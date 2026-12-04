@@ -33,6 +33,7 @@ public static class PeoplePickerFormComponentExtensions
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
         services.AddScoped<IAppBlockPlugin, UmbracoAccountPickerBlock>();
+        services.AddScoped<AccountPickerPresenter>();
         services.AddScoped<AccountPickerLookup>();
         services.AddScoped<IFormSubmissionProcessor>(AccountPickerForm.FromServices);
         services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks.AccountPickers")

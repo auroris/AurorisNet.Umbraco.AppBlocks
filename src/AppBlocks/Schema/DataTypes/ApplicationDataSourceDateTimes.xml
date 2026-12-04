@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="0c6ac9d2-361a-4459-896c-4ea69116b7be" Name="Application: Data source date-times" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Data sources" Configuration="{&#xA;    &quot;items&quot;: [&quot;ServerLocal&quot;, &quot;Utc&quot;]&#xA;  }" />

@@ -12,7 +12,7 @@
     <InternalsVisibleTo Include="AppBlocks.Abstractions.Tests" />
     <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
     <!-- AppBlockValues can construct a grid without starting Umbraco. The installer owns the definition in AppBlocks. -->
-    <EmbeddedResource Include="$(InstallRoot)AppBlocks/Schema/DataTypes/ApplicationApplicationBlocks.config" LogicalName="AppBlocks.FormsContainerGrid.config" />
+    <EmbeddedResource Include="../AppBlocks/Schema/DataTypes/ApplicationApplicationBlocks.xml" LogicalName="AppBlocks.FormsContainerGrid.xml" />
     <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
   </ItemGroup>
 </Project>

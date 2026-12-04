@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="0cd31ca8-bfb8-4728-14bb-f89dc2b72afc" Name="Application: Writable text field" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.WritableTextFieldPicker" Folders="AppBlocks/Forms" Configuration="{}" />

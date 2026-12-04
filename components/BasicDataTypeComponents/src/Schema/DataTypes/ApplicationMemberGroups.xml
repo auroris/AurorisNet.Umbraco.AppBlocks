@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="b11c6fc7-5003-09af-5c9d-7dae42cd813b" Name="Application: Member groups" Id="Umbraco.MemberGroupPicker" EditorUiAlias="Umb.PropertyEditorUi.MemberGroupPicker" Folders="AppBlocks/Data+sources" Configuration="{}" />

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
+using static AurorisNet.AppBlocks.Setup.PackageDefinitions;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Cache;
@@ -23,9 +24,7 @@ namespace AurorisNet.AppBlocks.Setup;
 /// the schema or removes them all. Automatic installation respects Umbraco’s package schema setting.
 /// </summary>
 /// <remarks>
-/// Each definition the installer creates or resets is recorded in Umbraco's key-value table, under <c>AppBlocks:Definition:&lt;key&gt;</c>,
-/// as the SHA-256 of the definition the build had. A later build whose definition differs from the record has changed it: a start
-/// says so and leaves the site's definition alone, or resets it when <see cref="UpdateSetting"/> is true.
+/// The installed package records identify the definitions AppBlocks manages. Umbraco's live definitions determine which require repair.
 /// </remarks>
 public sealed partial class SchemaInstaller(IContentTypeService contentTypes, IDataTypeService dataTypes,
     IContentTypeContainerService contentFolders, IDataTypeContainerService dataFolders,
@@ -33,11 +32,8 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     ICoreScopeProvider scopes, ILogger<SchemaInstaller> logger, IEnumerable<PackageDefinitions> schemas,
     SchemaProperties properties, IOptions<PackageMigrationSettings> migrationSettings, AppCaches caches, IIdKeyMap keys, IKeyValueService keyValues,
     IMediaTypeService mediaTypes, IMemberTypeService memberTypes,
-    SchemaUsage usage, IConfiguration configuration, DefinitionRegistry registrations, BlockGridAllowances allowances)
+    SchemaUsage usage, IEntityXmlSerializer xml, DefinitionRegistry registrations, BlockGridAllowances allowances)
 {
-    /// <summary>The setting that has a start reset each definition whose record differs from this build's. It is false unless the site sets it.</summary>
-    public const string UpdateSetting = "AppBlocks:Definitions:UpdateAtStartup";
-
     /// <summary>The prefix of the key-value entries that record each definition as the installer last wrote it on this site.</summary>
     public const string RecordPrefix = "AppBlocks:Definition:";
 
@@ -62,10 +58,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     /// <summary>Whether <see cref="UninstallAsync"/> removed the definitions and nothing has installed them since.</summary>
     public bool Uninstalled => keyValues.GetValue(UninstalledKey) == "true";
 
-    /// <summary>
-    /// Installs what is missing, and logs which installed definitions this build has changed since. When <see cref="UpdateSetting"/>
-    /// is true it resets those as <see cref="UpdateAsync"/> does. After an uninstall it does nothing, and says so, until a reinstall.
-    /// </summary>
+    /// <summary>Creates missing package definitions and repairs changed definitions during Umbraco startup.</summary>
     public async Task EnsureAsync(CancellationToken ct)
     {
         if (!migrationSettings.Value.RunSchemaAndContentMigrations) return;
@@ -74,15 +67,10 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             logger.LogInformation("The AppBlocks definitions were uninstalled from this site. Nothing installs until they are reinstalled from Settings > AppBlocks > Definitions.");
             return;
         }
-        var mode = configuration.GetValue<bool>(UpdateSetting) ? Reset.Changed : Reset.None;
-        await RunAsync(() => InstallAsync(mode, ct), ct);
+        await RunAsync(() => InstallAsync(Reset.Changed, ct), ct);
     }
 
-    /// <summary>
-    /// Installs what is missing and resets each installed definition whose record differs from this build's: one the build changed
-    /// since the installer last wrote it here, and one installed before records were kept. A definition whose record matches stays
-    /// as the site has it, with any change an administrator made to it. After an uninstall it does nothing, and says so in a note.
-    /// </summary>
+    /// <summary>Restores missing and changed package definitions in place.</summary>
     public async Task<SchemaChange> UpdateAsync(CancellationToken ct)
     {
         if (Uninstalled) return new SchemaChange(0, 0, 0, ["The definitions were uninstalled from this site, so nothing was updated."]);
@@ -127,19 +115,27 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             var installed = 0;
             var unrecorded = 0;
             var changed = new List<string>();
-            void Count(XElement definition, bool present)
+            foreach (var definition in schema.Definitions("DataTypes").Concat(schema.Definitions("ContentTypes")))
             {
+                ct.ThrowIfCancellationRequested();
                 declared++;
-                if (!present) return;
+                var key = Key(definition);
+                bool matches;
+                if (definition.Name == "DataType")
+                {
+                    if (await dataTypes.GetAsync(key) is not { } data) continue;
+                    matches = registrations.SiteOwnedDefinitions.Contains(key) || await DataMatchesAsync(definition, data);
+                }
+                else
+                {
+                    if (contentTypes.Get(key) is not { } type) continue;
+                    matches = registrations.SiteOwnedDefinitions.Contains(key) || await ContentMatchesAsync(definition, type);
+                }
                 installed++;
-                // A definition the site keeps its own version of is the site's to compare.
-                if (registrations.SiteOwnedDefinitions.Contains(Key(definition))) return;
-                var stored = recorded.GetValueOrDefault(RecordKey(Key(definition)));
-                if (stored is null) unrecorded++;
-                else if (stored != Fingerprint(definition)) changed.Add(Name(definition));
+                if (registrations.SiteOwnedDefinitions.Contains(key)) continue;
+                if (!recorded.ContainsKey(RecordKey(key))) unrecorded++;
+                if (!matches) changed.Add(Name(definition));
             }
-            foreach (var definition in schema.Definitions("ContentTypes")) Count(definition, contentTypes.Get(Key(definition)) is not null);
-            foreach (var definition in schema.Definitions("DataTypes")) Count(definition, await dataTypes.GetAsync(Key(definition)) is not null);
             packages.Add(new DefinitionsPackage(name, name, Version(schema.Assembly), declared, installed, changed, unrecorded));
         }
         return new DefinitionsStatus(Uninstalled, packages);
@@ -164,9 +160,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     /// <summary>Which of the definitions a site already has an install resets to the schema.</summary>
     private enum Reset
     {
-        /// <summary>None of them: a start that installs what is missing.</summary>
-        None,
-        /// <summary>Those whose record differs from this build's definition, and those with no record.</summary>
+        /// <summary>Definitions whose live settings differ from the package.</summary>
         Changed,
         /// <summary>Every one: a reinstall.</summary>
         All,
@@ -181,137 +175,117 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         using var scope = scopes.CreateCoreScope();
         // Acquire the writer before inspecting definitions. A concurrent login can otherwise invalidate SQLite's read snapshot.
         scope.EagerWriteLock(Constants.Locks.KeyValues);
-        var recorded = Recorded();
-        var change = new Change();
-        var created = await ImportMissingAsync(change, ct);
-        var records = new Dictionary<Guid, string>();
-        var behind = new List<string>();
-        var unrecorded = 0;
-        // Whether to reset a definition the site has. One created or reset now is recorded as this build has it. One left alone is
-        // counted when the build has changed it since, or when nothing recorded it.
-        bool Resets(XElement definition)
-        {
-            var key = Key(definition);
-            var fingerprint = Fingerprint(definition);
-            var stored = recorded.GetValueOrDefault(RecordKey(key));
-            var isNew = created.Contains(key);
-            // A definition the site keeps its own version of is installed when missing and never reset.
-            var sites = registrations.SiteOwnedDefinitions.Contains(key);
-            var resets = !isNew && !sites && (mode == Reset.All || mode == Reset.Changed && stored != fingerprint);
-            if ((isNew || resets) && stored != fingerprint) records[key] = fingerprint;
-            if (resets && mode == Reset.Changed) change.Notes.Add($"Updated '{Name(definition)}' to this build's definition.");
-            if (sites && !isNew && mode == Reset.All) change.Notes.Add($"Left '{Name(definition)}' as it is, because the site keeps its own version of it.");
-            if (!isNew && !resets && !sites && stored is null) unrecorded++;
-            if (!isNew && !resets && !sites && stored is not null && stored != fingerprint) behind.Add(Name(definition));
-            return resets;
-        }
-        var installedGrids = new Dictionary<Guid, string>();
-        foreach (var definition in Definitions("DataTypes"))
-        {
-            ct.ThrowIfCancellationRequested();
-            var key = Key(definition);
-            var existing = await dataTypes.GetAsync(key);
-            if (existing is null) continue;
-            var reset = Resets(definition);
-            if (reset)
-            {
-                var (info, editor, storage, configuration) = Editor(definition, editors, serializer);
-                var folder = await FolderAsync(dataFolders, Value(info, "Folder"));
-                existing.Name = Value(info, "Name");
-                existing.Editor = editor;
-                existing.EditorUiAlias = Value(info, "EditorUIAlias");
-                existing.DatabaseType = storage;
-                existing.ConfigurationData = configuration;
-                if (existing.ParentId != folder) existing.ParentId = folder;
-                var result = await dataTypes.UpdateAsync(existing, Constants.Security.SuperUserKey);
-                if (!result.Success) throw new InvalidOperationException($"AppBlocks could not reset data type '{existing.Name}' ({key}): {result.Status}.");
-                change.Updated++;
-            }
-            if ((reset || created.Contains(key)) && existing.EditorAlias is (Constants.PropertyEditors.Aliases.BlockGrid or Constants.PropertyEditors.Aliases.BlockList))
-                installedGrids.Add(key, existing.Name!);
-        }
-
-        var touched = new List<(XElement Definition, IContentType Type, bool Reset)>();
-        foreach (var definition in Definitions("ContentTypes"))
-        {
-            ct.ThrowIfCancellationRequested();
-            var key = Key(definition);
-            var alias = definition.Attribute("Alias")!.Value;
-            var existing = contentTypes.Get(key);
-            if (existing is null)
-            {
-                if (contentTypes.Get(alias) is { } taken)
-                {
-                    // The site's, by its key, and left alone whatever the schema says, so the package's type goes uninstalled.
-                    if (mode == Reset.All) change.Notes.Add($"Left the site's own '{taken.Name}' ({alias}) alone, so the package's {alias} is not installed.");
-                    continue;
-                }
-                throw new InvalidOperationException($"The package importer did not install content type '{alias}' ({key}).");
-            }
-            var resets = Resets(definition);
-            if (created.Contains(key)) { touched.Add((definition, existing, false)); continue; }
-            if (!resets)
-            {
-                // Earlier installs passed uSync's empty-GUID sentinel straight to Umbraco's package importer, leaving
-                // ListView = Guid.Empty instead of null and breaking backoffice workspaces with a 404 on data-type/00000000-....
-                if (existing.ListView == Guid.Empty)
-                {
-                    existing.ListView = null;
-                    var repaired = await contentTypes.UpdateAsync(existing, Constants.Security.SuperUserKey);
-                    if (!repaired.Success) throw new InvalidOperationException($"AppBlocks could not repair content type '{alias}' ({key}): {repaired.Result}.");
-                }
-                continue;
-            }
-            await ResetAsync(existing, definition, change);
-            var reset = await contentTypes.UpdateAsync(existing, Constants.Security.SuperUserKey);
-            if (!reset.Success) throw new InvalidOperationException($"AppBlocks could not reset content type '{alias}' ({key}): {reset.Result}.");
-            touched.Add((definition, existing, true));
-            change.Updated++;
-        }
-
-        // All referenced types now exist. Only types created or reset in this transaction may be changed.
-        foreach (var (definition, type, reset) in touched)
-        {
-            ct.ThrowIfCancellationRequested();
-            var children = definition.Element("Structure")!.Elements("ContentType").ToArray();
-            if (children.Length == 0 && !reset) continue;
-            var allowed = new List<ContentTypeSort>();
-            foreach (var child in children.OrderBy(child => (int)child.Attribute("SortOrder")!))
-            {
-                var key = Guid.Parse(child.Attribute("Key")!.Value);
-                var target = contentTypes.Get(key) ?? contentTypes.Get(child.Value.Trim());
-                // A fresh site can install the base package without its optional companions.
-                if (target is null && (bool?)child.Attribute("Optional") == true) continue;
-                if (target is null) throw new InvalidOperationException($"AppBlocks content type '{type.Alias}' requires missing child type '{child.Value}'.");
-                allowed.Add(new ContentTypeSort(target.Key, allowed.Count, target.Alias));
-            }
-            type.AllowedContentTypes = allowed;
-            var result = await contentTypes.UpdateAsync(type, Constants.Security.SuperUserKey);
-            if (!result.Success) throw new InvalidOperationException($"AppBlocks could not install child types for '{type.Alias}': {result.Result}.");
-        }
+        var run = new Installation(mode == Reset.All, Recorded());
+        var packages = schemas.DistinctBy(schema => schema.Assembly).ToArray();
+        foreach (var package in packages) await package.InstallDataTypesAsync(this, run, ct);
+        // All content types must exist before a component assigns allowed children from another package.
+        foreach (var package in packages) await package.CreateContentTypesAsync(this, run, ct);
+        foreach (var package in packages) await package.ReconcileContentTypesAsync(this, run, ct);
 
         ct.ThrowIfCancellationRequested();
-        if (installedGrids.Count > 0) await allowances.RestoreAsync(installedGrids, ct);
-        foreach (var (key, fingerprint) in records) keyValues.SetValue(RecordKey(key), fingerprint);
+        if (run.Grids.Count > 0) await allowances.RestoreAsync(run.Grids, ct);
+        foreach (var (key, fingerprint) in run.Records) keyValues.SetValue(RecordKey(key), fingerprint);
+        var change = run.Change;
         if (mode == Reset.All) keyValues.SetValue(UninstalledKey, "false");
         scope.Complete();
         if (change.Created > 0 && mode != Reset.All) logger.LogInformation("Installed {Count} missing AppBlocks definitions.", change.Created);
         if (change.Updated > 0 && mode == Reset.Changed)
             logger.LogInformation("Updated {Count} AppBlocks definitions to this build's. {Notes}", change.Updated, string.Join(" ", change.Notes));
-        if (behind.Count > 0)
-            logger.LogWarning("This build changed {Count} AppBlocks definitions since they were installed on this site, and they stay as installed: {Names}. "
-                + "Reinstall them from Settings > AppBlocks > Definitions, or set {Setting} to true so that a start updates them.", behind.Count, string.Join(", ", behind), UpdateSetting);
-        if (unrecorded > 0)
-            logger.LogInformation("{Count} AppBlocks definitions on this site have no record of the build that installed them, so a build that changes them "
-                + "goes unnoticed. A reinstall from Settings > AppBlocks > Definitions records them.", unrecorded);
         return change.Result();
     }
 
-    /// <summary>Makes an existing type the schema's, keeping each property the site's content already has values for, by alias.</summary>
-    private async Task ResetAsync(IContentType type, XElement definition, Change change)
+    // The component owns its definitions. This session shares the Umbraco transaction and the result across the registered components.
+    internal sealed class Installation(bool force, IReadOnlyDictionary<string, string?> recorded)
     {
+        internal bool Force { get; } = force;
+        internal IReadOnlyDictionary<string, string?> Recorded { get; } = recorded;
+        internal Dictionary<Guid, string> Records { get; } = [];
+        internal Dictionary<Guid, string> Grids { get; } = [];
+        internal HashSet<Guid> Created { get; } = [];
+        internal Change Change { get; } = new();
+    }
+
+    private bool ResetDefinition(Installation run, XElement definition, bool matches)
+    {
+        var key = Key(definition);
+        var siteOwned = registrations.SiteOwnedDefinitions.Contains(key);
+        if (!siteOwned || run.Created.Contains(key))
+        {
+            var fingerprint = Fingerprint(definition);
+            if (run.Recorded.GetValueOrDefault(RecordKey(key)) != fingerprint) run.Records[key] = fingerprint;
+        }
+        if (siteOwned && !run.Created.Contains(key) && run.Force)
+            run.Change.Notes.Add($"Left '{Name(definition)}' as it is, because the site keeps its own version of it.");
+        return !run.Created.Contains(key) && !siteOwned && (run.Force || !matches);
+    }
+
+    internal async Task ReconcileDataTypeAsync(XElement definition, Installation run, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var key = Key(definition);
+        var existing = await dataTypes.GetAsync(key);
+        if (existing is null) throw new InvalidOperationException($"The package importer did not install data type '{key}'.");
+        var reset = ResetDefinition(run, definition, run.Created.Contains(key) || registrations.SiteOwnedDefinitions.Contains(key) ||
+            !run.Force && await DataMatchesAsync(definition, existing));
+        if (reset)
+        {
+            var (editor, storage, configuration) = Editor(definition, editors, serializer);
+            var folder = await FolderAsync(dataFolders, Folder(definition));
+            existing.Name = Name(definition);
+            existing.Editor = editor;
+            existing.EditorUiAlias = (string?)definition.Attribute("EditorUiAlias");
+            existing.DatabaseType = storage;
+            existing.ConfigurationData = configuration;
+            if (existing.ParentId != folder) existing.ParentId = folder;
+            var result = await dataTypes.UpdateAsync(existing, Constants.Security.SuperUserKey);
+            if (!result.Success) throw new InvalidOperationException($"AppBlocks could not reset data type '{existing.Name}' ({key}): {result.Status}.");
+            run.Change.Updated++;
+        }
+        if ((reset || run.Created.Contains(key)) && existing.EditorAlias is (Constants.PropertyEditors.Aliases.BlockGrid or Constants.PropertyEditors.Aliases.BlockList))
+            run.Grids.Add(key, existing.Name!);
+    }
+
+    internal async Task ReconcileContentTypeAsync(XElement definition, Installation run, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var key = Key(definition);
+        var alias = Alias(definition);
+        var existing = contentTypes.Get(key);
+        if (existing is null)
+        {
+            if (contentTypes.Get(alias) is { } taken)
+            {
+                // The site's, by its key, and left alone whatever the schema says, so the package's type goes uninstalled.
+                if (run.Force) run.Change.Notes.Add($"Left the site's own '{taken.Name}' ({alias}) alone, so the package's {alias} is not installed.");
+                return;
+            }
+            throw new InvalidOperationException($"The package importer did not install content type '{alias}' ({key}).");
+        }
+        var created = run.Created.Contains(key);
+        var siteOwned = registrations.SiteOwnedDefinitions.Contains(key);
+        var candidate = existing;
+        var matches = true;
+        if (created || !siteOwned)
+        {
+            var folder = await FolderAsync(contentFolders, Folder(definition));
+            candidate = await ExpectedContentTypeAsync(existing, definition, folder, run.Change);
+            matches = ContentMatches(existing, candidate);
+        }
+        var resetExisting = ResetDefinition(run, definition, matches);
+        // The native importer assigns defaults. Apply the declared settings and cross-package children once all types exist.
+        if (!resetExisting && (!created || matches)) return;
+        if (!created && !run.Force) run.Change.Notes.Add($"Updated '{Name(definition)}'.");
+        var reset = await contentTypes.UpdateAsync(candidate, Constants.Security.SuperUserKey);
+        if (!reset.Success) throw new InvalidOperationException($"AppBlocks could not reset content type '{alias}' ({key}): {reset.Result}.");
+        if (!run.Created.Contains(key)) run.Change.Updated++;
+    }
+
+    /// <summary>Makes an existing type the schema's, keeping each property the site's content already has values for, by alias.</summary>
+    private async Task<IContentType> ExpectedContentTypeAsync(IContentType existing, XElement definition, int folder, Change change)
+    {
+        var type = (IContentType)existing.DeepClone();
         var info = Info(definition);
-        var alias = (string)definition.Attribute("Alias")!;
+        var alias = Alias(definition);
         if (type.Alias != alias)
         {
             if (contentTypes.Get(alias) is { } taken && taken.Key != type.Key)
@@ -324,11 +298,12 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         type.Description = Value(info, "Description");
         type.AllowedAsRoot = (bool)info.Element("AllowAtRoot")!;
         type.IsElement = (bool)info.Element("IsElement")!;
-        type.AllowedInLibrary = (bool)info.Element("AllowedInLibrary")!;
+        if ((bool?)info.Element("AllowedInLibrary") is { } allowedInLibrary) type.AllowedInLibrary = allowedInLibrary;
         type.Variations = Enum.Parse<ContentVariation>(Value(info, "Variations"));
         type.ListView = OptionalGuid(info, "ListView");
         type.HistoryCleanup = Cleanup(info);
-        var folder = await FolderAsync(contentFolders, Value(info, "Folder"));
+        foreach (var template in type.AllowedTemplates?.ToArray() ?? []) type.RemoveTemplate(template);
+        foreach (var composition in type.ContentTypeComposition.ToArray()) type.RemoveContentType(composition.Key);
         if (type.ParentId != folder) type.ParentId = folder;
 
         var tabs = definition.Element("Tabs")!.Elements("Tab").ToArray();
@@ -381,6 +356,8 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         }
         foreach (var group in type.PropertyGroups.Where(g => !tabs.Any(tab => Value(tab, "Alias") == g.Alias)).Select(g => g.Alias).ToArray())
             type.RemovePropertyGroup(group);
+        type.AllowedContentTypes = AllowedChildren(definition);
+        return type;
     }
 
     private async Task<SchemaChange> RemoveAsync(CancellationToken ct)
@@ -448,7 +425,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
 
     private static async Task RemoveFoldersAsync<T>(IEntityTypeContainerService<T> folders, IEnumerable<XElement> definitions, Func<int, bool> hasTypes, Change change) where T : ITreeEntity
     {
-        var paths = definitions.Select(d => Value(d.Element("Info")!, "Folder")).Distinct().OrderByDescending(path => path.Count(c => c == '/')).ToArray();
+        var paths = definitions.Select(Folder).Distinct().OrderByDescending(path => path.Count(c => c == '/')).ToArray();
         foreach (var path in paths)
         {
             var folder = await FindFolderAsync(folders, path);
@@ -460,46 +437,49 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
 
     private IEnumerable<XElement> Definitions(string kind) => schemas.DistinctBy(s => s.Assembly).SelectMany(schema => schema.Definitions(kind));
 
+    private static string Folder(XElement definition) => (string?)definition.Attribute("Folders") ?? "";
+
     /// <summary>A data type definition's editor, and its storage and settings as that editor keeps them.</summary>
-    private static (XElement Info, IDataEditor Editor, ValueStorageType Storage, IDictionary<string, object> Configuration) Editor(XElement definition,
+    private static (IDataEditor Editor, ValueStorageType Storage, IDictionary<string, object> Configuration) Editor(XElement definition,
         PropertyEditorCollection editors, IConfigurationEditorJsonSerializer serializer)
     {
-        var info = definition.Element("Info")!;
-        var editorAlias = Value(info, "EditorAlias");
+        var editorAlias = definition.Attribute("Id")!.Value;
         var editor = editors.FirstOrDefault(e => e.Alias == editorAlias)
-            ?? throw new InvalidOperationException($"AppBlocks data type '{Value(info, "Name")}' requires missing editor '{editorAlias}'.");
+            ?? throw new InvalidOperationException($"AppBlocks data type '{Name(definition)}' requires missing editor '{editorAlias}'.");
         // Stored as the editor stores it, as a site's own data types are; the type's default is long text whatever the editor.
-        return (info, editor, ValueTypes.ToStorageType(editor.GetValueEditor().ValueType), editor.GetConfigurationEditor().FromDatabase(Value(definition, "Config"), serializer));
+        return (editor, ValueTypes.ToStorageType(editor.GetValueEditor().ValueType), editor.GetConfigurationEditor().FromDatabase(definition.Attribute("Configuration")!.Value, serializer));
     }
 
-    // The embedded files also serve uSync hosts. Adapt that format at this boundary, letting Umbraco own initial creation.
+    // Build Umbraco's native package document from the registered schema definitions.
     // Only missing definitions are passed: the native importer otherwise merges existing types and moves existing data types.
-    private async Task<HashSet<Guid>> ImportMissingAsync(Change change, CancellationToken ct)
+    internal async Task<HashSet<Guid>> ImportDataTypesAsync(IEnumerable<XElement> definitions, Change change, CancellationToken ct)
     {
-        var created = new HashSet<Guid>();
         var data = new XElement("DataTypes");
-        foreach (var definition in Definitions("DataTypes"))
+        foreach (var definition in definitions)
         {
             ct.ThrowIfCancellationRequested();
             if (await dataTypes.GetAsync(Key(definition)) is not null) continue;
-            var (info, editor, storage, _) = Editor(definition, editors, serializer);
-            data.Add(new XElement("DataType", new XAttribute("Definition", Key(definition)), new XAttribute("Name", Value(info, "Name")),
-                new XAttribute("Id", editor.Alias), new XAttribute("EditorUiAlias", Value(info, "EditorUIAlias")),
-                new XAttribute("DatabaseType", storage), new XAttribute("Folders", Value(info, "Folder")),
-                new XAttribute("Configuration", Value(definition, "Config"))));
-            created.Add(Key(definition));
+            var (_, storage, _) = Editor(definition, editors, serializer);
+            var native = new XElement(definition);
+            native.SetAttributeValue("DatabaseType", storage);
+            data.Add(native);
         }
+        var created = Import(data, "Definition", change);
+        foreach (var key in created)
+            if (await dataTypes.GetAsync(key) is null)
+                throw new InvalidOperationException($"The package importer did not install data type '{key}'.");
+        return created;
+    }
+
+    internal async Task<HashSet<Guid>> ImportContentTypesAsync(IEnumerable<XElement> definitions, Change change, CancellationToken ct)
+    {
         var types = new XElement("DocumentTypes");
-        foreach (var definition in Definitions("ContentTypes"))
+        foreach (var definition in definitions)
         {
             ct.ThrowIfCancellationRequested();
-            if (contentTypes.Get(Key(definition)) is not null || contentTypes.Get(definition.Attribute("Alias")!.Value) is not null) continue;
+            if (contentTypes.Get(Key(definition)) is not null || contentTypes.Get(Alias(definition)) is not null) continue;
             var native = new XElement(definition);
-            native.Name = "DocumentType";
-            var info = Info(native);
-            if (OptionalGuid(info, "ListView") is null) info.Element("ListView")?.Remove();
-            info.Add(new XElement("Key", Key(definition)), new XElement("Alias", definition.Attribute("Alias")!.Value));
-            native.SetAttributeValue("Folders", Value(info, "Folder"));
+            Info(native);
             foreach (var property in native.Element("GenericProperties")!.Elements("GenericProperty"))
                 if (await dataTypes.GetAsync(Guid.Parse(Value(property, "Definition"))) is { } existingData)
                     // Preserve a host's editor customization on this exact data type instead of the importer's alias fallback.
@@ -507,18 +487,21 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             // Structure is applied after all packages' types exist, retaining the optional companion references.
             native.Element("Structure")!.RemoveNodes();
             types.Add(native);
-            created.Add(Key(definition));
         }
+        var created = Import(types, null, change);
+        foreach (var key in created)
+            if (contentTypes.Get(key) is null)
+                throw new InvalidOperationException($"The package importer did not install content type '{key}'.");
+        return created;
+    }
+
+    private HashSet<Guid> Import(XElement items, string? keyAttribute, Change change)
+    {
+        var created = items.Elements().Select(item => keyAttribute is null
+            ? Guid.Parse(Value(item.Element("Info")!, "Key")) : (Guid)item.Attribute(keyAttribute)!).ToHashSet();
         if (created.Count == 0) return created;
         packaging.InstallCompiledPackageData(new XDocument(new XElement("umbPackage",
-            new XElement("info", new XElement("package", new XElement("name", "AppBlocks"))), data, types)));
-        // Cancelable Umbraco notifications can refuse individual saves. Roll back the import if any definition is missing.
-        foreach (var definition in data.Elements())
-            if (await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Definition")!.Value)) is null)
-                throw new InvalidOperationException($"The package importer did not install data type '{definition.Attribute("Name")!.Value}'.");
-        foreach (var definition in types.Elements())
-            if (contentTypes.Get(Key(definition)) is null)
-                throw new InvalidOperationException($"The package importer did not install content type '{definition.Attribute("Alias")!.Value}'.");
+            new XElement("info", new XElement("package", new XElement("name", "AppBlocks"))), items)));
         change.Created += created.Count;
         return created;
     }
@@ -529,7 +512,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         var info = definition.Element("Info")!;
         // Reject unsupported definitions instead of silently installing an incomplete type.
         if (info.Element("Compositions")!.HasElements || info.Element("AllowedTemplates")!.HasElements || Value(info, "DefaultTemplate").Length > 0)
-            throw new InvalidOperationException($"AppBlocks schema '{definition.Attribute("Alias")!.Value}' must not declare site templates or compositions.");
+            throw new InvalidOperationException($"AppBlocks schema '{Alias(definition)}' must not declare site templates or compositions.");
         return info;
     }
 
@@ -579,13 +562,12 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
     private static string Version(Assembly assembly)
         => (assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? assembly.GetName().Version?.ToString() ?? "").Split('+')[0];
 
-    private static Guid Key(XElement definition) => Guid.Parse(definition.Attribute("Key")!.Value);
-    private static string Name(XElement definition) => Value(definition.Element("Info")!, "Name");
+    private static string Name(XElement definition) => definition.Name == "DataType" ? Alias(definition) : Value(Info(definition), "Name");
     private static string Value(XElement element, string name) => SchemaProperties.Value(element, name);
     private static Guid? OptionalGuid(XElement element, string name) => Guid.TryParse(Value(element, name), out var value) && value != Guid.Empty ? value : null;
     private static int? OptionalInt(XElement element, string name) => Value(element, name) is { Length: > 0 } value ? int.Parse(value) : null;
 
-    private sealed class Change
+    internal sealed class Change
     {
         public int Created;
         public int Updated;

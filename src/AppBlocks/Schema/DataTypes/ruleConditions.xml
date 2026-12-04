@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="0ee02c0a-e8a7-9ff1-d829-86ca80c1ec74" Name="AppBlocks: Field conditions" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;ef6200cb-540c-ab5a-e31f-fe04c2f8d10b&quot;,&#xA;      &quot;label&quot;: &quot;{=field} {=comparison} {=otherField} {=literal}&quot;&#xA;    }&#xA;  ]&#xA;}" />

@@ -1,4 +1,5 @@
 using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Setup;
 
 namespace AurorisNet.AppBlocks.BasicListFormComponents;
@@ -22,6 +23,8 @@ public static class BasicListFormComponentsExtensions
         var assembly = typeof(BasicListFormComponentsExtensions).Assembly;
         services.AddSingleton(new PackageDefinitions(assembly));
         services.AddControllersWithViews().AddApplicationPart(assembly);
+        services.AddScoped(sp => new ListFieldPresenter(sp.GetRequiredService<ListOfValuesService>().ChoicesAsync,
+            sp.GetRequiredService<AppBlocksText>()));
         foreach (var block in Blocks) services.AddSingleton(block);
         return builder;
     }

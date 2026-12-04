@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="ae149b4b-f7e2-c6be-9ea4-58e0c3574f6b" Name="Application: Page picker" Id="Umbraco.ContentPicker" EditorUiAlias="Umb.PropertyEditorUi.DocumentPicker" Folders="AppBlocks" Configuration="{}" />

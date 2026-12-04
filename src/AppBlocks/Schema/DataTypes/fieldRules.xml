@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="2b4d5fa5-aac5-d04b-aa6a-45d33f0b7d78" Name="AppBlocks: Field rules" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks/Forms" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;9a62a61f-6af7-f0b5-f891-4d4ee9da03a7&quot;,&#xA;      &quot;label&quot;: &quot;{=action} {=field}&quot;&#xA;    }&#xA;  ]&#xA;}" />

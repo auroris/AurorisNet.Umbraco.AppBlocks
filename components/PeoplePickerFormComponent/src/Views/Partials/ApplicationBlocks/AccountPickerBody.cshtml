@@ -1,0 +1,17 @@
+@using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.PeoplePickerFormComponent
+@model AccountPickerViewModel
+@inject AppPageAssets Assets
+@inject AppBlocksText Text
+@if (Model.Message is { } message) { <p role="status">@message</p> }
+@if (Model.Control is { } picker)
+{
+    Assets.AddStylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/account-picker.css"));
+    <div class="app-people" data-app-account-picker data-block-alias="@picker.Alias" data-endpoint="@picker.Endpoint" data-settings="@picker.Options">
+        @if (picker.ShowCurrentName) { <input type="text" data-current-name readonly aria-label="@Text["pickerSelectedAccount", "Selected account"]" /> }
+        <button type="button" data-find disabled="@picker.ReadOnly">@picker.FindLabel</button>
+        <button type="button" data-manual hidden>@picker.ManualLabel</button>
+        <span data-status role="status" aria-live="polite"></span>
+    </div>
+    <script type="module" src="@Assets.Module(Url.Content("~/App_Plugins/ApplicationBlocks/account-picker.js"))" nonce="@AppPageAssets.Nonce(Context)"></script>
+}

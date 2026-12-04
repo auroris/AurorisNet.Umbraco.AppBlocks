@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="4d5a03ab-16ab-4e7c-9d81-282fe72fc35a" Name="Application: Data source test" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.DataSourceTest" Folders="AppBlocks/Data sources" Configuration="{}" />

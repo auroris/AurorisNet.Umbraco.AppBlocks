@@ -18,6 +18,6 @@
     <InternalsVisibleTo Include="AppBlocks.AntiSpam.Tests" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <Content Update="**/*.cshtml;appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
-    <Content Update="Schema/**/*.config;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
+    <Content Update="Schema/**/*.xml;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="5ebc3073-fcda-7efe-d08d-cca045b8bf2d" Name="Application: Field width" Id="Umbraco.Integer" EditorUiAlias="Umb.PropertyEditorUi.Integer" Folders="AppBlocks" Configuration="{&#xA;  &quot;max&quot;: 12,&#xA;  &quot;min&quot;: 1,&#xA;  &quot;step&quot;: 1&#xA;}" />

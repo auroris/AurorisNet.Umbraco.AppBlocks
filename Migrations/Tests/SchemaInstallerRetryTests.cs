@@ -145,14 +145,14 @@ public sealed class SchemaInstallerRetryTests
         var dataTypes = services.GetRequiredService<IDataTypeService>();
         foreach (var schema in Schemas(services))
         {
-            foreach (var definition in schema.Definitions("ContentTypes")) Assert.Null(types.Get(Guid.Parse(definition.Attribute("Key")!.Value)));
-            foreach (var definition in schema.Definitions("DataTypes")) Assert.Null(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+            foreach (var definition in schema.Definitions("ContentTypes")) Assert.Null(types.Get(PackageDefinitions.Key(definition)));
+            foreach (var definition in schema.Definitions("DataTypes")) Assert.Null(await dataTypes.GetAsync(PackageDefinitions.Key(definition)));
         }
         // Not in what the caches say, and not in the database, whose rows the caches could hide.
         var entities = services.GetRequiredService<IEntityService>();
         foreach (var schema in Schemas(services))
             foreach (var definition in schema.Definitions("ContentTypes"))
-                Assert.False(entities.Exists(Guid.Parse(definition.Attribute("Key")!.Value)), definition.Attribute("Alias")!.Value);
+                Assert.False(entities.Exists(PackageDefinitions.Key(definition)), PackageDefinitions.Alias(definition));
     }
 
     private static async Task AssertInstalledAsync(IServiceProvider services)
@@ -161,10 +161,10 @@ public sealed class SchemaInstallerRetryTests
         var dataTypes = services.GetRequiredService<IDataTypeService>();
         foreach (var schema in Schemas(services))
         {
-            foreach (var definition in schema.Definitions("DataTypes")) Assert.NotNull(await dataTypes.GetAsync(Guid.Parse(definition.Attribute("Key")!.Value)));
+            foreach (var definition in schema.Definitions("DataTypes")) Assert.NotNull(await dataTypes.GetAsync(PackageDefinitions.Key(definition)));
             foreach (var definition in schema.Definitions("ContentTypes"))
             {
-                var type = types.Get(Guid.Parse(definition.Attribute("Key")!.Value));
+                var type = types.Get(PackageDefinitions.Key(definition));
                 Assert.NotNull(type);
                 Assert.All(definition.Element("GenericProperties")!.Elements("GenericProperty"), property => Assert.True(type.PropertyTypeExists(property.Element("Alias")!.Value), property.Element("Alias")!.Value));
             }

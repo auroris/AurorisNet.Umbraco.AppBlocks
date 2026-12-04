@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="c6032f9b-a6bd-fee2-197b-56e0be5078a4" Name="AppBlocks: Rule field" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.RuleFieldPicker" Folders="AppBlocks/Forms" Configuration="{}" />

@@ -1,3 +1,4 @@
+using AurorisNet.AppBlocks.Setup;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
@@ -86,9 +87,9 @@ public sealed class AntiSpamBlockTests
     [Fact]
     public void The_block_has_its_stable_key_and_nowhere_for_a_secret()
     {
-        var definition = XElement.Parse(Config("Schema/ContentTypes/appantispam.config"));
-        Assert.Equal(BlockDefinitionKeys.Key(BlockDefinitionKeys.AntiSpamAlias).ToString(), definition.Attribute("Key")!.Value);
-        Assert.Equal("bb529b16-87cc-a2f5-2806-165bb5edcd8c", definition.Attribute("Key")!.Value);
+        var definition = XElement.Parse(Config("Schema/ContentTypes/appantispam.xml"));
+        Assert.Equal(BlockDefinitionKeys.Key(BlockDefinitionKeys.AntiSpamAlias).ToString(), PackageDefinitions.Key(definition).ToString());
+        Assert.Equal("bb529b16-87cc-a2f5-2806-165bb5edcd8c", PackageDefinitions.Key(definition).ToString());
         var aliases = definition.Element("GenericProperties")!.Elements("GenericProperty").Select(property => property.Element("Alias")!.Value).ToArray();
         Assert.Equal(new[] { "service", "siteKey", "scoreThreshold", "theme", "size", BlockConditions.Visibility, BlockConditions.Security }, aliases);
         // The schema offers no property a secret could be typed into.

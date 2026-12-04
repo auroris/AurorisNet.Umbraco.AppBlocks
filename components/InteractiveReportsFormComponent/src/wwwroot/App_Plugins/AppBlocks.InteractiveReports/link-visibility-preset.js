@@ -1,6 +1,6 @@
 import { UmbControllerBase } from "@umbraco-cms/backoffice/class-api";
 
-// The choices of the "Application: Report link visibility" data type (Schema/DataTypes/ApplicationReportLinkVisibility.config).
+// The choices of the "Application: Report link visibility" data type (Schema/DataTypes/ApplicationReportLinkVisibility.xml).
 const choices = ["Public", "Form page decides", "Groups", "Hidden"];
 
 /**

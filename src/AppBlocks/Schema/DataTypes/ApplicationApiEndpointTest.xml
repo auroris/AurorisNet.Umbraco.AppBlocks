@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="71ccaa02-c4e2-47fc-aada-f3919562a0c4" Name="Application: API endpoint test" Id="Umbraco.TextBox" EditorUiAlias="AppBlocks.ApiEndpointTest" Folders="AppBlocks/Data sources" Configuration="{}" />

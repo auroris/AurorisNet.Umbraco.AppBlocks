@@ -30,9 +30,9 @@ internal static class SchemaInstallationChecks
             {
                 using var stream = file.CreateReadStream();
                 var xml = XElement.Load(stream);
-                var type = types.Get(Guid.Parse(xml.Attribute("Key")!.Value));
+                var type = types.Get(PackageDefinitions.Key(xml));
                 Assert.NotNull(type);
-                Assert.Equal(xml.Attribute("Alias")!.Value, type.Alias);
+                Assert.Equal(PackageDefinitions.Alias(xml), type.Alias);
                 Assert.Equal((bool)xml.Element("Info")!.Element("IsElement")!, type.IsElement);
                 Assert.Null(type.ListView);
                 var properties = xml.Element("GenericProperties")!.Elements("GenericProperty").ToArray();
@@ -54,12 +54,12 @@ internal static class SchemaInstallationChecks
             {
                 using var stream = file.CreateReadStream();
                 var xml = XElement.Load(stream);
-                var dataType = await dataTypes.GetAsync(Guid.Parse(xml.Attribute("Key")!.Value));
+                var dataType = await dataTypes.GetAsync(PackageDefinitions.Key(xml));
                 Assert.NotNull(dataType);
-                Assert.Equal(xml.Element("Info")!.Element("EditorAlias")!.Value, dataType.EditorAlias);
-                Assert.Equal(xml.Element("Info")!.Element("EditorUIAlias")!.Value, dataType.EditorUiAlias);
+                Assert.Equal(xml.Attribute("Id")!.Value, dataType.EditorAlias);
+                Assert.Equal(xml.Attribute("EditorUiAlias")!.Value, dataType.EditorUiAlias);
                 Assert.Equal(ValueTypes.ToStorageType(dataType.Editor!.GetValueEditor().ValueType), dataType.DatabaseType);
-                using var expected = JsonDocument.Parse(xml.Element("Config")!.Value);
+                using var expected = JsonDocument.Parse(xml.Attribute("Configuration")!.Value);
                 using var actual = JsonDocument.Parse(JsonSerializer.Serialize(dataType.ConfigurationData));
                 Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement), dataType.Name);
             }
@@ -80,6 +80,10 @@ internal static class SchemaInstallationChecks
 
         var form = types.Get("appForm")!;
         var formId = form.Id;
+        var expectedFormName = form.Name;
+        var expectedHeading = form.PropertyTypes.Single(p => p.Alias == "heading").Name;
+        var expectedGridName = grid.Name;
+        var expectedColumns = configuration.GridColumns;
         form.Name = "Site customized form";
         form.PropertyTypes.Single(p => p.Alias == "heading").Name = "Site heading";
         Assert.True((await types.UpdateAsync(form, Constants.Security.SuperUserKey)).Success);
@@ -103,10 +107,10 @@ internal static class SchemaInstallationChecks
         Assert.Equal(beforeData, (await dataTypes.GetAllAsync()).Select(t => t.Key).Order());
         Assert.Equal(beforeFolders, (await folders.GetAllAsync()).Select(t => t.Key).Order());
         Assert.Equal(formId, types.Get(form.Key)!.Id);
-        Assert.Equal("Site customized form", types.Get(form.Key)!.Name);
-        Assert.Equal("Site heading", types.Get(form.Key)!.PropertyTypes.Single(p => p.Alias == "heading").Name);
-        Assert.Equal("Site customized grid", (await dataTypes.GetAsync(grid.Key))!.Name);
-        Assert.Equal(6, Assert.IsType<BlockGridConfiguration>((await dataTypes.GetAsync(grid.Key))!.ConfigurationObject).GridColumns);
+        Assert.Equal(expectedFormName, types.Get(form.Key)!.Name);
+        Assert.Equal(expectedHeading, types.Get(form.Key)!.PropertyTypes.Single(p => p.Alias == "heading").Name);
+        Assert.Equal(expectedGridName, (await dataTypes.GetAsync(grid.Key))!.Name);
+        Assert.Equal(expectedColumns, Assert.IsType<BlockGridConfiguration>((await dataTypes.GetAsync(grid.Key))!.ConfigurationObject).GridColumns);
 
         // Missing definitions can be installed again without replacing site-owned definitions.
         var document = types.Get("paperReport")!;

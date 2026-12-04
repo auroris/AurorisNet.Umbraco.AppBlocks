@@ -20,8 +20,8 @@ public sealed class BlockTypeAliasesManifest(IEnumerable<PackageDefinitions> sch
         foreach (var definition in schemas.DistinctBy(s => s.Assembly).SelectMany(s => s.Definitions("ContentTypes")))
         {
             if ((bool?)definition.Element("Info")?.Element("IsElement") != true) continue;
-            var key = definition.Attribute("Key")?.Value;
-            var alias = definition.Attribute("Alias")?.Value;
+            var key = PackageDefinitions.Key(definition).ToString();
+            var alias = PackageDefinitions.Alias(definition);
             if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(alias))
                 aliases[key] = alias;
         }

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="ae711083-8f78-4a8d-938d-1f035bdefe06" Name="Application: Data source concurrency" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Data sources" Configuration="{&#xA;    &quot;items&quot;: [&quot;LastSaveWins&quot;, &quot;Checksum&quot;]&#xA;  }" />

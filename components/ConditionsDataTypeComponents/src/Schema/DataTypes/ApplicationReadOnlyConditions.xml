@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="d109555d-4f7c-3088-7b9a-4f5238f8f12f" Name="Application: Read only conditions" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;a17e0688-0ad2-3b6d-c2ce-7ebed04d2a27&quot;,&#xA;      &quot;label&quot;: &quot;{=item} {=comparison} {=literal}&quot;&#xA;    }&#xA;  ]&#xA;}" />

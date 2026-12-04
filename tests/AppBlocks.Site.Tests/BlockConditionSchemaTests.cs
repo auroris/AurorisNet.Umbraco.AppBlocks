@@ -19,7 +19,7 @@ public sealed class BlockConditionSchemaTests
         var core = typeof(AppBlocksExtensions).Assembly;
         var schemas = core.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Prepend(core)
             .Where(assembly => assembly.GetManifestResourceInfo("AppBlocks.DefinitionFiles") is not null).Select(assembly => new PackageDefinitions(assembly)).ToArray();
-        string List(string alias) => schemas.SelectMany(schema => schema.Definitions("DataTypes")).Single(type => type.Attribute("Alias")!.Value == alias).Attribute("Key")!.Value;
+        string List(string alias) => PackageDefinitions.Key(schemas.SelectMany(schema => schema.Definitions("DataTypes")).Single(type => PackageDefinitions.Alias(type) == alias)).ToString();
         var lists = new Dictionary<string, string> {
             [BlockConditions.Visibility] = List("Application: Visibility conditions"), [BlockConditions.Security] = List("Application: Security conditions"),
             [BlockConditions.ReadOnly] = List("Application: Read only conditions"),
@@ -27,7 +27,7 @@ public sealed class BlockConditionSchemaTests
         var assemblies = new[] { typeof(AttachmentsFormComponent.AttachmentsFormComponentComposer).Assembly, typeof(Schedules.SchedulesComposer).Assembly,
             typeof(PeoplePickerFormComponent.PeoplePickerFormComponentComposer).Assembly, typeof(AntiSpamFormComponent.AntiSpamFormComponentComposer).Assembly };
         var types = schemas.Concat(assemblies.Select(assembly => new PackageDefinitions(assembly))).SelectMany(schema => schema.Definitions("ContentTypes"))
-            .ToDictionary(type => type.Attribute("Alias")!.Value);
+            .ToDictionary(type => PackageDefinitions.Alias(type));
         foreach (var (alias, type) in types)
         {
             if (Tab(type) is not { } tab) continue;

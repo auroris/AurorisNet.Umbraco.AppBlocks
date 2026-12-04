@@ -123,6 +123,20 @@ public sealed class BlockGridAllowances(DefinitionRegistry builder, IRuntimeStat
         var isGrid = dataType.EditorAlias == Constants.PropertyEditors.Aliases.BlockGrid;
         var configurationEditor = editor.GetConfigurationEditor();
         var configuration = JsonNode.Parse(configurationEditor.ToDatabase(dataType.ConfigurationData, serializer))?.AsObject() ?? [];
+        if (!Configure(configuration, allowances, isGrid, name, reportMissing)) return;
+        dataType.ConfigurationData = configurationEditor.FromDatabase(configuration.ToJsonString(), serializer);
+        var result = await dataTypes.UpdateAsync(dataType, Constants.Security.SuperUserKey);
+        if (!result.Success) throw new InvalidOperationException($"The data type could not be saved: {result.Status}.");
+        logger.LogInformation("Allowed {Aliases} in the {Kind} data type {DataType}.",
+            string.Join(", ", allowances.Select(a => a.ElementType)), isGrid ? "Block Grid" : "Block List", name);
+    }
+
+    internal void ConfigureExpected(JsonObject configuration, Guid key, string name, bool isGrid)
+        => Configure(configuration, AllAllowances().Where(a => a.DataTypeKey is { } id ? id == key : a.DataType.Equals(name, StringComparison.OrdinalIgnoreCase)),
+            isGrid, name, reportMissing: false);
+
+    private bool Configure(JsonObject configuration, IEnumerable<BlockGridAllowance> allowances, bool isGrid, string name, bool reportMissing)
+    {
         if (configuration["blocks"] is not JsonArray blocks) configuration["blocks"] = blocks = [];
         var changed = false;
         foreach (var allowance in allowances)
@@ -186,12 +200,7 @@ public sealed class BlockGridAllowances(DefinitionRegistry builder, IRuntimeStat
                 changed = true;
             }
         }
-        if (!changed) return;
-        dataType.ConfigurationData = configurationEditor.FromDatabase(configuration.ToJsonString(), serializer);
-        var result = await dataTypes.UpdateAsync(dataType, Constants.Security.SuperUserKey);
-        if (!result.Success) throw new InvalidOperationException($"The data type could not be saved: {result.Status}.");
-        logger.LogInformation("Allowed {Aliases} in the {Kind} data type {DataType}.",
-            string.Join(", ", allowances.Select(a => a.ElementType)), isGrid ? "Block Grid" : "Block List", name);
+        return changed;
     }
 
     private static void AddDefaultDimensions(JsonObject block, BlockGridAllowance allowance)

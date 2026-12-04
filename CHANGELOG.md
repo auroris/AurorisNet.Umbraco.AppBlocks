@@ -16,7 +16,7 @@ Each block now ships in a *component* package with everything that reads it: its
 | Interactive Report | `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` (installs `AppBlocks.InteractiveReports` and `AppBlocks.GroupPickerDataTypeComponent`) |
 | C# editor, Documents | `AurorisNet.Umbraco.AppBlocks.Code`, `AurorisNet.Umbraco.AppBlocks.Documents`, as before |
 
-The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.TabularFormComponent` (tabular rows), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package's definitions are in its own `Migrations/<snapshot>/AppBlocks.<Name>/` folder, with the lines of its moved definitions copied to its ledger.
+The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.TabularFormComponent` (tabular rows), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package embeds native Umbraco definitions from its own `Schema/` folder. During startup each registered package restores its owned data types and content types to their declared settings, including backoffice changes.
 
 **Types that moved to another assembly, namespace unchanged.** Recompile code that uses them; `using` lines stay.
 
@@ -63,7 +63,7 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 
 - Member account keys now use the member’s GUID key in `:USER_KEY`, account pickers, saved-view owners and report administrators. Convert stored numeric member keys before upgrading.
 - `InteractiveReport:IdentityClaim` now defaults to `urn:appblocks:account-key`.
-- Removed `SchemaInstaller.ContentUpgrades`, `ContentStepRunner`, and the associated step and result types. Ship page changes through the release’s uSync export. `ContentPatcher` remains available for changes that preserve editor drafts.
+- Removed `SchemaInstaller.ContentUpgrades`, `ContentStepRunner`, and the associated step and result types. Applications supply page changes through their own release process. `ContentPatcher` remains available for changes that preserve editor drafts.
 
 - The package namespaces now start with `AurorisNet.AppBlocks`. See the [namespace migration guide](docs/site-integration.md#migrating-c-namespaces).
 - Register form classes, policies and bind variables explicitly. The assembly-scanning helpers have been removed. Plugins that install Umbraco definitions register `PackageDefinitions` for their assembly. This replaces `AppBlocksPackagePlan` and `InstallPackageDefinitions`.

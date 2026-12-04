@@ -32,8 +32,8 @@ internal static class SchemaFolderChecks
         Assert.Equal(folderKeys, (await dataFolders.GetAllAsync()).Concat(await contentFolders.GetAllAsync()).Select(folder => folder.Key).Order());
     }
 
-    private static Guid Key(XElement definition) => Guid.Parse(definition.Attribute("Key")!.Value);
-    private static string Folder(XElement definition) => definition.Element("Info")!.Element("Folder")!.Value;
+    private static Guid Key(XElement definition) => PackageDefinitions.Key(definition);
+    private static string Folder(XElement definition) => definition.Attribute("Folders")!.Value;
     private static async Task AssertFolderAsync<T>(IEntityTypeContainerService<T> folders, T entity, string expected) where T : ITreeEntity
     {
         Assert.True(expected == "AppBlocks" || expected.StartsWith("AppBlocks/", StringComparison.Ordinal));

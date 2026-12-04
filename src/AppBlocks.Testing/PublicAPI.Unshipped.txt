@@ -161,6 +161,7 @@ static AurorisNet.AppBlocks.Testing.FormResponse.operator !=(AurorisNet.AppBlock
 static AurorisNet.AppBlocks.Testing.FormResponse.operator ==(AurorisNet.AppBlocks.Testing.FormResponse? left, AurorisNet.AppBlocks.Testing.FormResponse? right) -> bool
 static AurorisNet.AppBlocks.Testing.ReleaseCheck.CheckBaseline(string! migrations) -> void
 static AurorisNet.AppBlocks.Testing.ReleaseCheck.CheckSqlDialects(string! migrations, string! component, params string![]! dialects) -> void
+static AurorisNet.AppBlocks.Testing.ReleaseCheck.DefinitionFiles(string! kind) -> System.Collections.Generic.IEnumerable<string!>!
 static AurorisNet.AppBlocks.Testing.ReleaseCheck.FindMigrations(string! source = "") -> string!
 static AurorisNet.AppBlocks.Testing.ReleaseCheck.Snapshot(string! migrations, System.Reflection.Assembly! assembly) -> string!
 static AurorisNet.AppBlocks.Testing.SchemaCheck.SameScriptsInEveryDialect(string! schemaRoot) -> void
