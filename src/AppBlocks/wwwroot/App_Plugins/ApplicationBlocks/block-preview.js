@@ -4,7 +4,7 @@ import { DOMPurify } from "@umbraco-cms/backoffice/external/dompurify";
 import { UMB_PROPERTY_DATASET_CONTEXT } from "@umbraco-cms/backoffice/property";
 import { UmbMediaDetailRepository } from "@umbraco-cms/backoffice/media";
 import { escape, json, values, note, renderAppBlock } from "./preview-model.js";
-import { appBlockTypes } from "./block-types.js";
+import { blockAlias } from "./block-types.js";
 import { pathBase } from "./data-api.js";
 import "@umbraco-cms/backoffice/block-grid";
 import { UMB_BLOCK_LIST } from "@umbraco-cms/backoffice/block-list";
@@ -23,7 +23,7 @@ export const previewStyles = [];
 // A companion's blocks can also occur inside the Forms container's nested grid: content type key OR alias -> (content, settings) => markup.
 export const nestedBlockPreviews = new Map();
 // Maps element content type key (lowercase GUID) -> element alias, populated from AppBlocks.BlockTypeAliases.
-export const nestedBlockAliases = new Map();
+export { nestedBlockAliases } from "./block-types.js";
 // How a pack's preview frames its blocks, by element alias: areaColumns, the columns of each of the block's areas (12 when unset);
 // split, whether the block's split setting such as 4/8 divides its two areas; folds, whether a button folds the block's areas away;
 // code(content), a size such as "3 lines" that the header shows in place of the block's content; name, the header's or fold button's
@@ -64,8 +64,7 @@ export class BlockPreview extends UmbLitElement {
         const items = grid?.layout?.["Umbraco.BlockGrid"] ?? [];
         const render = (entries, columns = 12) => entries.map(entry => {
             const data = grid.contentData?.find(item => item.key === entry.contentKey);
-            const type = appBlockTypes.find(type => type.key === data?.contentTypeKey);
-            const alias = type?.alias ?? (typeof data?.contentTypeKey === "string" ? nestedBlockAliases.get(data.contentTypeKey.toLowerCase()) : undefined);
+            const alias = blockAlias(data?.contentTypeKey);
             const companion = nestedBlockPreviews.get(data?.contentTypeKey) ?? (alias ? nestedBlockPreviews.get(alias) : undefined);
             const settings = values(grid.settingsData?.find(item => item.key === entry.settingsKey), this.culture);
             const areas = entry.areas ?? [];

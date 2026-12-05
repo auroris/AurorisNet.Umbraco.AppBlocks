@@ -19,7 +19,7 @@ internal static class TabularOperations
     /// The runtime's changes as the engine takes them: only the block's own columns, as a form sends only its bound fields, without
     /// the link field, which is the server's; no new rows, changed rows or deletions where the block offers none. A refusal names the change.
     /// </summary>
-    internal static TabularRefusal? Changes(TabularBlock block, SqlDataSource source, IReadOnlyList<TabularChange> sent, out List<DataSourceChange>? changes)
+    internal static TabularRefusal? Changes(TabularBlock block, SqlDataSource source, IReadOnlyList<FormRowChange> sent, out List<DataSourceChange>? changes)
     {
         changes = null;
         var columns = block.Columns(source.Fields);

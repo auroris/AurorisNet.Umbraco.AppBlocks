@@ -6,7 +6,7 @@ function renderBlock(content) {
 }
 
 export function onInit() {
-    nestedBlockPreviews.set("bb529b16-87cc-a2f5-2806-165bb5edcd8c", renderBlock);
+    nestedBlockPreviews.set("appAntiSpam", renderBlock);
 }
 
 export default class AntiSpamPreview extends BlockPreview {

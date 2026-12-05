@@ -13,14 +13,11 @@ internal sealed record ReportWidget(string Name, string Title, string Api, strin
     string PanelAnchors, string? ParentParameter, string StateKey, string? PrintUrl, string? KeyColumn, string KeyParameter, bool Anonymous, string? SetupNote);
 
 internal sealed class InteractiveReportPresenter(IVariationContextAccessor variation, IConfiguration configuration, PublishedReportCatalog catalog,
-    IReportAccessPolicy access, AppPageAssets assets, AppBlocksText text, IAppDocumentLinks? documents = null, SavedViewStore? savedViews = null)
+    IReportAccessPolicy access, AppBlocksText text, IAppDocumentLinks? documents = null, SavedViewStore? savedViews = null)
 {
     public async Task<InteractiveReportView> PrepareAsync(AppBlockView view, HttpContext http)
     {
         var path = http.Request.PathBase;
-        assets.AddStylesheet(path + "/App_Plugins/ApplicationBlocks/report.css");
-        assets.AddStylesheet(path + "/App_Plugins/ApplicationBlocks/report-print.css");
-        assets.AddModule(path + "/App_Plugins/ApplicationBlocks/reports.js");
         if (!view.Admitted) return new(null);
         var block = view.Block.Content;
         var name = ReportBlocks.Name(view.Page.Key, view.Block.ContentKey);

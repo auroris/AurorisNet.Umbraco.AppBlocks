@@ -40,6 +40,10 @@ AurorisNet.AppBlocks.Tabular.TabularBlock.ReadOnly.init -> void
 AurorisNet.AppBlocks.Tabular.TabularBlock.SaveLabel.get -> string!
 AurorisNet.AppBlocks.Tabular.TabularBlock.SaveLabel.init -> void
 AurorisNet.AppBlocks.Tabular.TabularBlock.TabularBlock(string? Heading, string? Help, string! DataSource, string! LinkField, System.Collections.Generic.IReadOnlyList<string!>! Fields, string? OwnerResource, string? OwnerKey, bool HideAdd, bool HideEdit, bool HideDelete, bool ReadOnly, int MaxRows, string? EmptyMessage, string! AddLabel, string! SaveLabel) -> void
+AurorisNet.AppBlocks.Tabular.TabularChange
+AurorisNet.AppBlocks.Tabular.TabularChange.Deconstruct(out string! Operation, out string? Key, out string? Checksum, out System.Text.Json.JsonElement? Values) -> void
+AurorisNet.AppBlocks.Tabular.TabularChange.Equals(AurorisNet.AppBlocks.Tabular.TabularChange? other) -> bool
+AurorisNet.AppBlocks.Tabular.TabularChange.TabularChange(string! Operation, string? Key, string? Checksum, System.Text.Json.JsonElement? Values) -> void
 AurorisNet.AppBlocks.Tabular.TabularEndpoints
 AurorisNet.AppBlocks.Tabular.TabularExtensions
 AurorisNet.AppBlocks.Tabular.TabularOptions
@@ -100,17 +104,24 @@ const AurorisNet.AppBlocks.Tabular.TabularOptions.Section = "AppBlocks:Tabular" 
 override AurorisNet.AppBlocks.Tabular.TabularBlock.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Tabular.TabularBlock.GetHashCode() -> int
 override AurorisNet.AppBlocks.Tabular.TabularBlock.ToString() -> string!
+override AurorisNet.AppBlocks.Tabular.TabularChange.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularChange!
+override AurorisNet.AppBlocks.Tabular.TabularChange.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Tabular.TabularChange.GetHashCode() -> int
+override AurorisNet.AppBlocks.Tabular.TabularChange.ToString() -> string!
 override AurorisNet.AppBlocks.Tabular.TabularScope.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Tabular.TabularScope.GetHashCode() -> int
 override AurorisNet.AppBlocks.Tabular.TabularScope.ToString() -> string!
 override AurorisNet.AppBlocks.Tabular.TabularSubmission.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Tabular.TabularSubmission.GetHashCode() -> int
 override AurorisNet.AppBlocks.Tabular.TabularSubmission.ToString() -> string!
+override sealed AurorisNet.AppBlocks.Tabular.TabularChange.Equals(AurorisNet.AppBlocks.Forms.FormRowChange? other) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularBlock.ParseFields(string? text) -> System.Collections.Generic.IReadOnlyList<string!>!
 static AurorisNet.AppBlocks.Tabular.TabularBlock.Read(System.Func<string!, string?>! text, int maxRowsLimit = 1000) -> AurorisNet.AppBlocks.Tabular.TabularBlock!
 static AurorisNet.AppBlocks.Tabular.TabularBlock.Read(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, int maxRowsLimit = 1000) -> AurorisNet.AppBlocks.Tabular.TabularBlock!
 static AurorisNet.AppBlocks.Tabular.TabularBlock.operator !=(AurorisNet.AppBlocks.Tabular.TabularBlock? left, AurorisNet.AppBlocks.Tabular.TabularBlock? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularBlock.operator ==(AurorisNet.AppBlocks.Tabular.TabularBlock? left, AurorisNet.AppBlocks.Tabular.TabularBlock? right) -> bool
+static AurorisNet.AppBlocks.Tabular.TabularChange.operator !=(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
+static AurorisNet.AppBlocks.Tabular.TabularChange.operator ==(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
 static AurorisNet.AppBlocks.Tabular.TabularEndpoints.MapTabular(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
 static AurorisNet.AppBlocks.Tabular.TabularEndpoints.Route(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
 static AurorisNet.AppBlocks.Tabular.TabularExtensions.AddTabular(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

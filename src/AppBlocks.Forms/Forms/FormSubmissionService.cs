@@ -44,7 +44,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         }
         var errors = form.Validate(submission.Values, key is null);
         if (errors.Count > 0) return Result(new(422, Errors: errors));
-        // The rows sent with the record, checked as the tabular endpoint checks a batch before anything is written.
+        // Each detail handler checks its rows before anything is written.
         IReadOnlyList<FormDetail>? details = null;
         if (submission.Details is { Count: > 0 } sent)
         {
@@ -152,7 +152,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             if (details.Any(d => d.Batch.Block == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "The rows of a block are sent once."]));
             if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item ||
                 detailHandlers.FirstOrDefault(handler => handler.Alias == item.Content.ContentType.Alias) is not { } handler)
-                return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no such Tabular form block."]));
+                return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no detail block for these rows."]));
             var (prepared, refusal) = await handler.PrepareAsync(form, item, detail, context, ct);
             if (refusal is not null)
                 return (null, refusal.Status == 400 && refusal.Errors is null ? new(400) : DetailRefusal(detail.Block, refusal.Status, refusal.Index, refusal.Errors));

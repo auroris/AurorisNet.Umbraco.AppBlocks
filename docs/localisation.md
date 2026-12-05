@@ -356,7 +356,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `formUnknownProperty` | The form does not accept the property '{0}' at {1}. |
 | `formInvalidProperty` | The value at {0} has an invalid type or format. |
 | `rowsOnce` | The rows of a block are sent once. |
-| `rowsUnknownBlock` | This form has no such Tabular form block. |
+| `rowsUnknownBlock` | This form has no detail block for these rows. |
 | `rowsOwnOwner` | This Tabular form block names its own owner, so its rows save on their own. |
 | `rowsSourceUnpublished` | The data source {0} is not a published data source. |
 | `rowsSourceUnavailable` | The data source {0} is not available: {1} |

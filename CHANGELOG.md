@@ -24,11 +24,13 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 - To `AppBlocks.AttachmentsFormComponent`: `AttachmentAccess`, `AttachmentAdoption`, `AttachmentBlock`, `AttachmentEndpoints`, `AttachmentLimits`, `AttachmentRename`, `AttachmentScope`.
 - To `AppBlocks.AntiSpamFormComponent`: `AntiSpamBlock`, `AntiSpamGate`, `AntiSpamResult`.
 - To `AppBlocks.InteractiveReportsFormComponent`: `InteractiveReportBlock`, `ReportBlocks`, `ReportLinkRule` and `ReportLinkVisibility`. The report engine resolves page-owned definitions through `IReportBlockSource`.
-- To `AppBlocks.TabularFormComponent`: `TabularBlock`, `TabularOptions`, `TabularAccess`, `TabularExtensions`, `TabularEndpoints`, `TabularScope` and `TabularSubmission`. `TabularChange` remains available to callers of `FormDetailSubmission` in Forms. Sites using `AddTabular` and `MapTabular` can keep those calls.
+- To `AppBlocks.TabularFormComponent`: `TabularBlock`, `TabularOptions`, `TabularAccess`, `TabularExtensions`, `TabularEndpoints`, `TabularScope`, `TabularSubmission` and `TabularChange`. Sites using `AddTabular` and `MapTabular` can keep those calls.
 - To `AppBlocks.ScheduleFormComponent`: every public type of the former `AppBlocks.Schedules`, in `AurorisNet.AppBlocks.Schedules`.
 
 **Public members added, changed or removed.**
 
+- `FormDetailSubmission.Changes` takes a list of `FormRowChange` in Forms. The Tabular endpoint's `TabularChange` derives from it, so a caller can submit the same rows alone or with their parent record.
+- The Layout component now interprets authored column splits and region settings. Removed its former helpers from `AppBlockLayout` (`AreaSpans`, `IsTwoColumns`, `Modifier`, `Split`, `SplitAlias` and `CollapsibleAlias`).
 - Added `IAccountPickerScope` and `UmbracoAccountScope`. `IAccountPickerProvider.SearchAsync` and `ResolveAsync` take an `IAccountPickerScope` in place of an `AccountPickerDefinition`. Added `AccountPickerSettings.Scope(Guid, Guid)`, which a settings type that is its own scope answers with itself.
 - Added `AntiSpamServices`. The constructors of `AntiSpamSettingsController` and `AntiSpamCatalogue` take it.
 - `ManagedReportCompiler` and `ReportBlocks.TargetRelationship` are public.

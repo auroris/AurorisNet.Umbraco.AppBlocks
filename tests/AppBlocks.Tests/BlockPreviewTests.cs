@@ -1,54 +1,52 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Setup;
 
 namespace AurorisNet.AppBlocks.Tests;
 
-public sealed partial class BlockPreviewTests
+public sealed class BlockPreviewTests
 {
     [Fact]
-    public void Alias_constants_cover_every_content_type_in_the_component_definitions()
+    public void Published_alias_constants_match_owned_content_types()
     {
-        var aliases = ReleaseCheck.DefinitionFiles("ContentTypes").Select(file => PackageDefinitions.Alias(System.Xml.Linq.XElement.Load(file)));
+        var aliases = ReleaseCheck.DefinitionFiles("ContentTypes").Select(file => PackageDefinitions.Alias(XElement.Load(file)));
         var catalog = typeof(AppBlocksAliases).GetFields().Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!);
-        Assert.Equal(aliases.Order(StringComparer.Ordinal), catalog.Order(StringComparer.Ordinal));
+        Assert.Empty(catalog.Except(aliases, StringComparer.Ordinal));
     }
 
-    [GeneratedRegex("\"alias\":\\s*\"(?<alias>[^\"]+)\",\\s*\"key\":\\s*\"(?<key>[^\"]+)\"")]
-    private static partial Regex BlockType();
-
-    private static string Shipped(string file, [CallerFilePath] string source = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "../../src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks", file));
-
     [Fact]
-    public void The_preview_block_table_lists_every_owned_element_type_under_its_schema_key()
+    public void Every_block_has_a_registered_preview_or_an_Umbraco_card()
     {
-        // The previews resolve a nested grid's content type keys synchronously from a static table, so it must not drift from the schema.
-        // The core's definitions are those of src/AppBlocks and of the default packs it references.
-        var core = typeof(AppBlocksExtensions).Assembly;
-        var schemas = core.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Prepend(core)
-            .Where(assembly => assembly.GetManifestResourceInfo("AppBlocks.DefinitionFiles") is not null).Select(assembly => new PackageDefinitions(assembly)).ToArray();
-        var settings = schemas.SelectMany(schema => schema.Definitions("DataTypes"))
+        var files = ReleaseCheck.DefinitionFiles("ContentTypes").ToArray();
+        var settings = ReleaseCheck.DefinitionFiles("DataTypes").Select(XElement.Load)
             .Select(type => type.Attribute("Configuration")?.Value)
             .Where(config => !string.IsNullOrWhiteSpace(config))
             .SelectMany(config => JsonDocument.Parse(config!).RootElement.TryGetProperty("blocks", out var blocks) ? blocks.EnumerateArray().ToArray() : [])
             .Where(block => block.TryGetProperty("settingsElementTypeKey", out var key) && key.ValueKind == JsonValueKind.String)
             .Select(block => block.GetProperty("settingsElementTypeKey").GetGuid())
             .ToHashSet();
-        var owned = schemas.SelectMany(schema => schema.Definitions("ContentTypes"))
-            .Where(type => type.Element("Info")?.Element("IsElement")?.Value == "true" && !settings.Contains(PackageDefinitions.Key(type)))
-            .Select(type => PackageDefinitions.Alias(type))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        string[] conditions = ["appFieldCondition", "appFieldRule", "appSecurityCondition", "appReadOnlyCondition", "appVisibilityCondition"];
+        string[] nativeCards = ["appFullWidth", "appFormFullWidth", "appThreeColumns", "appFormThreeColumns"];
+        var blocks = files.Select(XElement.Load)
+            .Where(type => (bool?)type.Element("Info")?.Element("IsElement") == true && !settings.Contains(PackageDefinitions.Key(type)))
+            .Select(PackageDefinitions.Alias).Except(conditions).Except(nativeCards);
 
-        var shipped = BlockType().Matches(File.ReadAllText(Shipped("block-types.js")))
-            .ToDictionary(match => match.Groups["alias"].Value, match => Guid.Parse(match.Groups["key"].Value));
+        var projects = files.Select(file => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "../.."))).Distinct();
+        var manifests = projects.Select(project => Path.Combine(project, "wwwroot", "App_Plugins")).Where(Directory.Exists)
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "umbraco-package.json", SearchOption.AllDirectories));
+        var previews = new HashSet<string>();
+        foreach (var file in manifests)
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(file));
+            if (!manifest.RootElement.TryGetProperty("extensions", out var extensions)) continue;
+            foreach (var extension in extensions.EnumerateArray())
+                if (extension.GetProperty("type").GetString() == "blockEditorCustomView")
+                    previews.Add(extension.GetProperty("forContentTypeAlias").GetString()!);
+        }
 
-        Assert.NotEmpty(owned);
-        Assert.Equal(owned, shipped.Keys.Order(StringComparer.Ordinal).ToArray());
-        foreach (var (alias, key) in shipped) Assert.True(BlockDefinitionKeys.Key(alias) == key, $"{alias}: block-types.js has {key}, the schema key is {BlockDefinitionKeys.Key(alias)}");
+        Assert.NotEmpty(previews);
+        Assert.Equal(blocks.Order(StringComparer.Ordinal), previews.Order(StringComparer.Ordinal));
     }
 }

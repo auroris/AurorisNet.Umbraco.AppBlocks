@@ -52,6 +52,7 @@ AurorisNet.AppBlocks.Blocks.AppPageAssets.RegisterPage(Umbraco.Cms.Core.Models.P
 AurorisNet.AppBlocks.Blocks.AppPageAssets.RenderPanelAsync(Microsoft.AspNetCore.Http.HttpContext! context, string! panelId, System.Func<System.Threading.Tasks.Task!>! render) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.Scripts.get -> System.Collections.Generic.IReadOnlyList<string!>!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.Styles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Blocks.AppPageAssets.Stylesheet(string! href) -> string!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.Stylesheets.get -> System.Collections.Generic.IReadOnlyList<string!>!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.WidgetScript(string! src) -> string!
 AurorisNet.AppBlocks.Blocks.AppPageAssetsTagHelperComponent
@@ -118,8 +119,6 @@ const AurorisNet.AppBlocks.Blocks.AppBlockField.MaxOptionsAlias = "maxOptions" -
 const AurorisNet.AppBlocks.Blocks.AppBlockField.MultipleAlias = "allowMultiple" -> string!
 const AurorisNet.AppBlocks.Blocks.AppBlockField.PlaceholderAlias = "placeholder" -> string!
 const AurorisNet.AppBlocks.Blocks.AppBlockField.WidthAlias = "width" -> string!
-const AurorisNet.AppBlocks.Blocks.AppBlockLayout.CollapsibleAlias = "collapsible" -> string!
-const AurorisNet.AppBlocks.Blocks.AppBlockLayout.SplitAlias = "split" -> string!
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.ApiRootMetaName = "appblocks-api-root" -> string!
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.CspNonceItem = "CspNonce" -> string!
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.DefaultCssAlias = "css" -> string!
@@ -157,14 +156,10 @@ static AurorisNet.AppBlocks.Blocks.AppBlockField.IsSafeLink(string? link) -> boo
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkFields(string? template) -> System.Collections.Generic.IReadOnlyList<string!>!
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkProblem(string? template) -> string?
 static AurorisNet.AppBlocks.Blocks.AppBlockField.Width(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> int?
-static AurorisNet.AppBlocks.Blocks.AppBlockLayout.AreaSpans(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item) -> System.Collections.Generic.IReadOnlyList<int>!
-static AurorisNet.AppBlocks.Blocks.AppBlockLayout.IsTwoColumns(string! alias) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.ItemSpan(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, int columns) -> int
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.ItemSpan(int columnSpan, int? width, int columns) -> int
-static AurorisNet.AppBlocks.Blocks.AppBlockLayout.Modifier(string! alias) -> string!
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.OccupiesCell(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.OccupiesCell(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>! plugins) -> bool
-static AurorisNet.AppBlocks.Blocks.AppBlockLayout.Split(string? value, int columns = 12) -> (int Left, int Right)?
 static AurorisNet.AppBlocks.Blocks.AppPageAccess.Anonymous.get -> System.Security.Claims.ClaimsPrincipal!
 static AurorisNet.AppBlocks.Blocks.AppPageAssets.Nonce(Microsoft.AspNetCore.Http.HttpContext? context) -> string?
 static AurorisNet.AppBlocks.Blocks.AppPagePolicyProvider.Name(System.Guid page, string? sourcePolicy) -> string!

@@ -292,7 +292,7 @@ Forms uses the Blocks layer’s tree traversal, condition classification and rea
 | Blocks | `Children`, `PathTo`, `ConditionAlias`, `ConstantResult`, `VariesByRequest`, `ReadOnlyOnPathAsync`, `IsComparison`, `Compare`, `BlockTypeAliasesManifest` | Form visibility, validation, page rendering and backoffice composition |
 | Forms, TabularFormComponent and Api | `ReadOnlyFields`, `AddApplicationForms`, `AddTabular`, `MapApplicationForms`, `MapTabular`, `AddApiEndpoints`, `MapApiEndpoints` | Core Razor views and startup |
 | Forms | `IFormDetailHandler`, `FormDetail` | `FormSubmissionService` prepares and commits the detail batches. `TabularDetailHandler` supplies their row checks, audit and response. |
-| Forms and Blocks | `AppBlockView.CultureQuery`, `AppBlockView.Heading`, `AppPageAssets.AddModule` | Block presenters build culture-aware URLs and headings. Interactive Report registers its browser module. |
+| Forms and Blocks | `AppBlockView.CultureQuery`, `AppBlockView.Heading`, `AppPageAssets.Module`, `AppPageAssets.Stylesheet` | Block presenters build culture-aware URLs and headings. The Interactive Report view declares the assets needed to render reports on a page or in a refreshed panel. |
 | InteractiveReports | `IReportBlockSource`, `ReadSourceReport`, `DataSourceReportParameters.From` | The report store, row-access service and administration controller find page reports through `PublishedReportBlocks`. The component and preview controller share source compilation. |
 | Abstractions and Forms | `IAppBlockPlugin`, `IAppFieldBlock`, `AppBlockSettings`, `AppFieldControl`, `AppBlockValidation`, `AppFormValidation` | Components' block classes and views |
 
