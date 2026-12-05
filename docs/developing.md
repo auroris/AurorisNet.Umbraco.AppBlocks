@@ -84,6 +84,21 @@ $env:APPBLOCKS_ORACLE_CONNECTION = "User Id=TEST_USER;Password=TEST_PASSWORD;Dat
 
 The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Oracle.ManagedDataAccess.Core` driver the test project references. They create uniquely named tables, views and sequences and drop them afterwards.
 
+`OracleReviewLiveTests` reads the same variable and runs on Oracle 11.2 or later: wide numbers, date parameters, time zones, byte-length columns, comments and application schema scripts with CRLF line endings.
+
+```powershell
+& $dotnet test --project tests/AppBlocks.DataSources.Published.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.OracleReviewLiveTests
+```
+
+**PostgreSQL.** Supply a disposable database and an account with permission to create a schema. The tests cover form data sources: keys, column types, paging, row restrictions and bind variables.
+
+```powershell
+$env:APPBLOCKS_POSTGRES_CONNECTION = "Host=HOST;Database=TEST_DATABASE;Username=TEST_USER;Password=TEST_PASSWORD"
+& $dotnet test --project tests/AppBlocks.DataSources.Published.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.PostgresLiveTests
+```
+
+Each test creates its own uniquely named schema, refuses to run when it already exists, and drops it afterwards.
+
 **Oracle attachment storage.** Use a separate disposable Oracle 12c or newer schema with permission and quota to create tables. The attachment test checks for existing objects, exercises the store and drops its test tables.
 
 ```powershell

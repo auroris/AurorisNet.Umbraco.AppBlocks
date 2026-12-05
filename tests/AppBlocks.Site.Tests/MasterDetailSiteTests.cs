@@ -107,6 +107,50 @@ public sealed class MasterDetailSiteTests
     }
 
     [Fact]
+    public async Task A_save_that_makes_its_detail_block_read_only_is_refused_whole_on_the_shared_connection()
+    {
+        await using var site = await PublicSite.StartAsync();
+        IMember member = null!;
+        await site.WithServices(services => {
+            var members = services.GetRequiredService<IMemberService>();
+            member = members.CreateMemberWithIdentity("closing-" + Guid.NewGuid().ToString("N")[..8], $"closing-{Guid.NewGuid():N}@example.invalid", "Closing member", "Member", isApproved: true);
+            members.Save(member);
+            return Task.CompletedTask;
+        });
+        using var client = await site.SignedIn("member", member.Id.ToString(), member.Username);
+        var form = PublicSite.FormUrl(PublicSite.OrderPage, PublicSite.OrderForm);
+        var lines = $"/api/tabular/{PublicSite.OrderPage}/{PublicSite.OrderLines}";
+        var state = await Json(await client.GetAsync(form));
+        var token = state.GetProperty("antiforgeryToken").GetString()!;
+        var revision = (await Json(await client.GetAsync(lines + "/new"))).GetProperty("revision").GetString();
+        object Save(string customer, object? checksum, params string[] items) => new {
+            values = new { customer }, definitionVersion = state.GetProperty("definitionVersion").GetString(), checksum, submissionKey = Guid.NewGuid().ToString(),
+            details = new[] { new { block = PublicSite.OrderLines, revision, submissionKey = Guid.NewGuid().ToString(),
+                changes = items.Select(item => new { operation = "create", values = new { item } }).ToArray() } },
+        };
+
+        // A new order the save would close: neither the order nor its lines are written.
+        using (var refused = await Send(client, HttpMethod.Post, form, token, Save("Closed", null, "Bolt")))
+            Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{refused.StatusCode}: {await refused.Content.ReadAsStringAsync()}");
+        Assert.Equal(0L, await Scalar(site, "SELECT COUNT(*) FROM PUBLIC_ORDERS"));
+        Assert.Equal(0L, await Scalar(site, "SELECT COUNT(*) FROM PUBLIC_ORDER_LINES"));
+
+        // An open order saves with its lines.
+        var created = await Json(await Send(client, HttpMethod.Post, form, token, Save("Initech", null, "Bolt")));
+        var key = created.GetProperty("record").GetProperty("key").GetString()!;
+        Assert.Equal(1L, await Scalar(site, $"SELECT COUNT(*) FROM PUBLIC_ORDER_LINES WHERE order_id = {key}"));
+
+        // Closing it while adding a line: refused before anything commits, the order's change and the line alike.
+        var loaded = await Json(await client.GetAsync($"{form}?id={key}"));
+        var checksum = loaded.GetProperty("record").GetProperty("checksum").GetString();
+        using (var refused = await Send(client, HttpMethod.Put, $"{form}/{key}?id={key}", token, Save("Closed", checksum, "Nut")))
+            Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{refused.StatusCode}: {await refused.Content.ReadAsStringAsync()}");
+        Assert.Equal("Initech", await Scalar(site, $"SELECT customer FROM PUBLIC_ORDERS WHERE id = {key}"));
+        Assert.Equal(1L, await Scalar(site, $"SELECT COUNT(*) FROM PUBLIC_ORDER_LINES WHERE order_id = {key}"));
+        Assert.Equal(1L, await Scalar(site, "SELECT COUNT(*) FROM PUBLIC_ORDERS"));
+    }
+
+    [Fact]
     public async Task A_related_sidebar_filters_the_report_and_checks_the_parent_and_field_rules_on_write()
     {
         await using var site = await PublicSite.StartAsync();

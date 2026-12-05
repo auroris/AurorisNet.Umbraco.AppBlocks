@@ -70,6 +70,35 @@ public sealed class ListFieldPresenterTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled.PrepareAsync(field, new DefaultHttpContext()));
     }
 
+    [Fact]
+    public async Task A_list_whose_choices_fail_to_load_logs_a_warning_naming_the_list_field_and_page()
+    {
+        var field = Field(AppBlocksAliases.AppSelect, false, new TestSettings(("listOfValues", "regions")));
+        var log = new CapturedLog();
+        using var factory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder.AddProvider(log));
+        var presenter = new ListFieldPresenter((_, _, _) => throw new InvalidOperationException("The list's database is down."), new([]),
+            factory.CreateLogger<ListFieldPresenter>());
+
+        var model = await presenter.PrepareAsync(field, new DefaultHttpContext());
+
+        Assert.NotNull(model.Problem);
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level);
+        Assert.Equal(typeof(ListFieldPresenter).FullName, entry.Category);
+        Assert.Contains("regions", entry.Message, StringComparison.Ordinal);
+        Assert.Contains("region", entry.Message, StringComparison.Ordinal);
+        Assert.Contains(field.View.Page.Key.ToString(), entry.Message, StringComparison.Ordinal);
+        Assert.Contains("The list's database is down.", entry.Message, StringComparison.Ordinal);
+
+        // A list that loads, or a cancelled request, logs nothing.
+        log.Entries.Clear();
+        var working = new ListFieldPresenter((_, _, _) => Task.FromResult<IReadOnlyList<FormChoice>>([new("W", "West")]), new([]), factory.CreateLogger<ListFieldPresenter>());
+        Assert.Null((await working.PrepareAsync(field, new DefaultHttpContext())).Problem);
+        var cancelled = new ListFieldPresenter((_, _, _) => throw new OperationCanceledException(), new([]), factory.CreateLogger<ListFieldPresenter>());
+        await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled.PrepareAsync(field, new DefaultHttpContext()));
+        Assert.Empty(log.Entries);
+    }
+
     private static AppFieldControl Field(string alias, bool multiple, AppBlockSettings settings)
     {
         var key = Guid.NewGuid();
