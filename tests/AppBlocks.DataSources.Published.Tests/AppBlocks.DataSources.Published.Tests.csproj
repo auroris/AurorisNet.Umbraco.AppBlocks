@@ -5,5 +5,6 @@
     <ProjectReference Include="../AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />
     <Using Include="AurorisNet.AppBlocks.Testing" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 </Project>

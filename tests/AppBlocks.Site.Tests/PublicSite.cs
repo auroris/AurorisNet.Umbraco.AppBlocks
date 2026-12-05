@@ -329,8 +329,13 @@ internal sealed class PublicSite : IAsyncDisposable
         Page("Contact", ContactPage, home.Id, Container(FormBlock(ContactForm, "public.contact", Field("name", "Your name", ("defaultValue", ":USER_NAME")), Field("message", "Message", ("defaultValue", ":PARAM.topic")))));
         Page("Refusing", RefusingPage, home.Id, Container(FormBlock(RefusingForm, "public.refuses", Field("name", "Your name"))));
         Page("Engine", EnginePage, home.Id, Container(FormBlock(EngineForm, "public.engine", Field("title", "Title"))));
+        // An order whose customer is "Closed" makes its lines read only, so a save that writes both is refused whole.
+        var closedOrder = Set("Umbraco.BlockList");
+        Add(closedOrder, "Umbraco.BlockList", Key("order-lines-closed"), BlockDefinitionKeys.Key("appReadOnlyCondition"),
+            ("comparison", "Is"), ("item", "customer"), ("literal", "Closed"));
         Page("Order", OrderPage, home.Id, Container(FormBlock(OrderForm, "public.orders", Field("customer", "Customer"),
-            Block(OrderLines, BlockDefinitionKeys.TabularAlias, ("heading", "Lines"), ("dataSource", "public.orders.lines"), ("linkField", "orderId"), ("fields", "item")))));
+            Block(OrderLines, BlockDefinitionKeys.TabularAlias, ("heading", "Lines"), ("dataSource", "public.orders.lines"), ("linkField", "orderId"), ("fields", "item"),
+                (BlockConditions.ReadOnly, closedOrder)))));
         var conditions = Set("Umbraco.BlockList");
         Add(conditions, "Umbraco.BlockList", Key("valid-item"), BlockDefinitionKeys.Key("appFieldCondition"),
             ("field", "item"), ("comparison", "Is not"), ("literal", "Retired"));
