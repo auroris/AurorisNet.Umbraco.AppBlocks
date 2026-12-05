@@ -83,7 +83,7 @@ public sealed partial class SqlDataSource
         catch (DataSourceFieldException error) { return DataSourceRowsResult.From(FormResult.Invalid(error.Field, error.Message)); }
         catch (DataSourceException error) { return DataSourceRowsResult.From(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return DataSourceRowsResult.From(Failed(plan, error, write: transaction is not null)); }
-        catch (InvalidCastException error) { return DataSourceRowsResult.From(Unreadable(plan, error, write: transaction is not null)); }
+        catch (Exception error) when (error is InvalidCastException or OverflowException) { return DataSourceRowsResult.From(Unreadable(plan, error, write: transaction is not null)); }
     }
 
     /// <summary>
@@ -175,7 +175,7 @@ public sealed partial class SqlDataSource
             catch (DataSourceFieldException error) { result = FormResult.Invalid(error.Field, error.Message); }
             catch (DataSourceException error) { result = FormResult.Invalid("", error.Message); }
             catch (DbException error) { result = Failed(plan, error, write: true); }
-            catch (InvalidCastException error) { result = Unreadable(plan, error, write: true); }
+            catch (Exception error) when (error is InvalidCastException or OverflowException) { result = Unreadable(plan, error, write: true); }
             if (result.Status is not (200 or 204)) return DataSourceRowsResult.From(result, index(i));
         }
         return null;

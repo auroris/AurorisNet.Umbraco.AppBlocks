@@ -51,8 +51,8 @@ export function mountForm(form, panel) {
     setSubmissionKey(form, () => submissionKey);
     // The summary's entries by field, so changing a field takes its own away.
     const summaryItems = new Map();
-    // Shows messages by field, as the server's errors and clientErrors give them, in the summary and beside each field. The
-    // summary takes focus only when the visitor's own action produced it (focus), and is announced as an alert otherwise.
+    // Shows messages by field, as the server's errors and clientErrors give them, in the summary and beside each field. focus:
+    // the visitor's own action produced them, so focus may move to the first field in error.
     function showErrors(values, { focus = true } = {}) {
         errors.replaceChildren(); summaryItems.clear();
         for (const field of fields) clearField(field);
@@ -78,7 +78,12 @@ export function mountForm(form, panel) {
             }
             if (field) summaryItems.set(field, items);
         }
-        errors.append(list); revealSummary(errors, focus);
+        // After the visitor's own action, focus goes to the first field in error in the form's order, as the browser's own
+        // check would; the summary, an alert, is read as it appears. A failure that names no field leaves focus alone.
+        // Looked for once a save under way has enabled the form again.
+        errors.append(list); revealSummary(errors);
+        if (focus) queueMicrotask(() => fields.map(field => controlOf(field)?.control ?? field)
+            .find(control => control.getAttribute("aria-invalid") === "true" && control.type !== "hidden" && !control.matches(":disabled"))?.focus());
     }
     // A field's own error mark and message; the summary keeps its entry.
     function clearField(field) {
@@ -149,7 +154,7 @@ export function mountForm(form, panel) {
             const status = error instanceof ApiError ? error.status : 0;
             // The page normally knows this already; a class can still change its mind between rendering and this load.
             if (signInNeeded(error, anonymous)) { form.replaceWith(signInNotice(t("signInForm"))); return; }
-            // Nobody asked for this, so the summary is announced and focus stays where the visitor left it.
+            // Nobody asked for this, so focus stays where the visitor left it.
             showErrors({ "": [t(status === 403 ? "formForbidden" : status === 404 ? "recordNotFound" : "formLoadFailed")] }, { focus: false }); message.textContent = "";
         }
     }

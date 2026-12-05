@@ -28,6 +28,7 @@ public static class AppBlocksDocumentsExtensions
         builder.Services.AddSingleton<Registration>();
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton<DocumentSettingsStore>();
+        builder.Services.AddScoped<AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor, DocumentsHealthContributor>();
         builder.Services.AddSingleton<DocumentOutputService>();
         builder.Services.AddSingleton<IDocumentOutputService>(services => services.GetRequiredService<DocumentOutputService>());
         // No redirects (which could forward credentials), and no automatic retries of physical printing.

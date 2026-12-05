@@ -9,7 +9,7 @@ public sealed class SqlDialectTextTests
     private static List<string> RowSourceErrors(string sql, SqlDialect dialect)
     {
         var errors = new List<string>();
-        var template = SqlTemplate.Parse(sql, SqlUse.RowSource, "The row source", errors, dialect);
+        var template = SqlTemplate.ParseFor(sql, SqlUse.RowSource, "The row source", errors, dialect);
         if (template is not null) dialect.CheckRowSource(template, errors);
         return errors;
     }
@@ -70,16 +70,16 @@ public sealed class SqlDialectTextTests
         var dialect = SqlDialect.For(kind)!;
         // SQLite and Oracle end the comment at the first */, so the semicolon and what follows are code there.
         var errors = new List<string>();
-        var template = SqlTemplate.Parse("SELECT 1 AS A FROM T /* /* */ ; DELETE FROM T; -- */", SqlUse.RowSource, "The row source", errors, dialect);
+        var template = SqlTemplate.ParseFor("SELECT 1 AS A FROM T /* /* */ ; DELETE FROM T; -- */", SqlUse.RowSource, "The row source", errors, dialect);
         if (nests) { Assert.NotNull(template); Assert.Empty(errors); }
         else { Assert.Null(template); Assert.Contains("one statement", Assert.Single(errors)); }
 
-        var statement = SqlTemplate.Parse("UPDATE T SET A = 1 /* /* */ ; DELETE FROM T; -- */", SqlUse.Statement, "The custom update statement", [], dialect);
+        var statement = SqlTemplate.ParseFor("UPDATE T SET A = 1 /* /* */ ; DELETE FROM T; -- */", SqlUse.Statement, "The custom update statement", [], dialect);
         Assert.Equal(nests ? 1 : 2, Assert.IsType<SqlTemplate>(statement).Statements.Count);
 
         // A nested comment closed once is still open where comments nest.
         var open = new List<string>();
-        var unterminated = SqlTemplate.Parse("SELECT 1 AS A FROM T /* /* */", SqlUse.RowSource, "The row source", open, dialect);
+        var unterminated = SqlTemplate.ParseFor("SELECT 1 AS A FROM T /* /* */", SqlUse.RowSource, "The row source", open, dialect);
         Assert.Equal(nests, unterminated is null);
     }
 
@@ -95,9 +95,9 @@ public sealed class SqlDialectTextTests
     [Fact]
     public void A_bind_variable_after_a_comment_SQLite_has_closed_is_bound()
     {
-        var template = SqlTemplate.Parse("SELECT ID FROM T WHERE /* /* */ OWNER = :USER_KEY -- */", SqlUse.RowSource, "The row source", [], SqliteDialect.Instance);
+        var template = SqlTemplate.ParseFor("SELECT ID FROM T WHERE /* /* */ OWNER = :USER_KEY -- */", SqlUse.RowSource, "The row source", [], SqliteDialect.Instance);
         Assert.Contains(new BindVariable(BindVariableKind.UserKey), Assert.IsType<SqlTemplate>(template).Variables);
-        var nested = SqlTemplate.Parse("SELECT ID FROM T WHERE 1 = 1 /* /* */ OWNER = :USER_KEY */", SqlUse.RowSource, "The row source", [], SqlServerDialect.Instance);
+        var nested = SqlTemplate.ParseFor("SELECT ID FROM T WHERE 1 = 1 /* /* */ OWNER = :USER_KEY */", SqlUse.RowSource, "The row source", [], SqlServerDialect.Instance);
         Assert.Empty(Assert.IsType<SqlTemplate>(nested).Variables);
     }
 

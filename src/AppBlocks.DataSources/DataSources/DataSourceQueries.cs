@@ -55,7 +55,15 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
             if (rows.Count == maximumRows && firstRows) break;
             if (rows.Count == maximumRows) throw new DataSourceException($"The query returned more than {maximumRows} rows. Narrow the query or increase its row limit.");
             var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            for (var i = 0; i < plan.Columns.Count; i++) row[plan.Columns[i].Column] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+            for (var i = 0; i < plan.Columns.Count; i++)
+            {
+                // ODP.NET reports a NUMBER it cannot hold, of more than 28 significant digits, with one of these and not a DbException.
+                try { row[plan.Columns[i].Column] = reader.IsDBNull(i) ? null : reader.GetValue(i); }
+                catch (Exception error) when (error is InvalidCastException or OverflowException)
+                {
+                    throw new DataSourceException($"The value of {plan.Columns[i].Column} could not be read: the database returned a value its provider could not convert.");
+                }
+            }
             rows.Add(row);
         }
         return new(plan.Columns.Select(c => new DataSourceQueryColumn(c.Column, c.Field, c.Kind)).ToArray(), rows);

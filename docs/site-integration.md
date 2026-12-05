@@ -16,7 +16,7 @@ At startup AppBlocks installs its element types and data types through Umbraco's
 
 **Settings → AppBlocks → Definitions** shows which package definitions are installed, and which differ from their package definitions. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both. Its [Reinstall](developing.md#reinstall) section covers what **Uninstall** removes and when it refuses.
 
-AppBlocks does not support load-balanced (multi-server) sites at this time. Run it on a single server.
+AppBlocks does not support load-balanced (multi-server) sites at this time. Run it on a single server. The [health check](#health-check) warns when Umbraco reports a server role that shows several servers.
 
 Install `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
 
@@ -410,6 +410,10 @@ A companion registers the names it owns from its own registration, through `buil
 - `AddKeySegmentContentType("alias")` gives the nodes of a document type a URL segment made from their own key, as data source nodes have. A definition node named like a page then never takes that page's URL. The reports companion registers its report definitions this way.
 - `ReserveConnectionName("name")` stops the Connections screen from saving a connection under a name the companion opens through its own factory.
 
+### Reporting to the health check
+
+A plugin adds a line to the [health check](#health-check) by registering an `IAppBlocksHealthContributor`, which has a `Label` and `ProblemsAsync(ct)` returning problem strings. To give each line a severity and to offer actions, register an `IAppBlocksHealthReporter` instead. Its `ReportAsync(ct)` returns `AppBlocksHealthLine` values, each with an `AppBlocksHealthSeverity` (`Information`, `Warning` or `Error`), a message and optional `AppBlocksHealthAction` buttons (alias, name, description). An empty report reads as ready. `ExecuteActionAsync(alias, ct)` runs an action and answers with a line. It runs only for an AppBlocks administrator, and only on the contributor that offered the action.
+
 ### Nodes a package generates
 
 API endpoints, lists of values and data sources are content nodes that editors publish. A package that generates some of them from code installs them with `OwnedNodeInstaller`. An `OwnedNode` identifies the definition by a fixed key. Use `OwnedNodes.SqlDataSource`, `ListOfValues`, `ApiEndpoint` or `SqlApiEndpoint` to write the editor values.
@@ -528,6 +532,17 @@ The site's Umbraco build adds AppBlocks settings completion to its combined `app
 ### Cache validators in a site layout
 
 Call `HttpContext.RegisterPageUpdateDate` with the page update time and `RegisterDependencyUpdateDate` for content rendered from another node. Apply the resulting validators with `ApplyCacheHeaders` while response headers can still change. Use `KeepAppBlockPageOutOfCaches` for pages that render visitor-specific or live data.
+
+## Health check
+
+**Settings → Health Check → AppBlocks** runs AppBlocks' own diagnostics. Besides the connections, published data sources and database setup, it reports:
+
+- **Servers.** A warning when Umbraco's server role is Subscriber or SchedulingPublisher, because load-balanced sites are not supported. AppBlocks logs the same warning once at startup.
+- **Definitions.** Which definitions are missing. When `Umbraco:CMS:PackageMigration:RunSchemaAndContentMigrations` is `false`, the line names that setting and the remedy: set it to `true` and restart, or use **Reinstall** under **Settings → AppBlocks → Definitions**.
+- **Data folder.** An `AppBlocks:DataRoot` folder that does not exist, or a settings folder the site cannot write to.
+- **Anonymous access.** What a visitor without an account can reach, as [Business rules](business-rules.md#what-an-anonymous-visitor-reaches) describes.
+- **Removed attachments**, with Attachments installed. It counts removed files older than `Attachments:RetentionDays` and offers **Purge removed files**, which only an AppBlocks administrator can run. On a site where the attachment tables do not exist yet, it offers nothing and creates nothing.
+- **Documents**, with Documents installed. See [Documents](documents.md#pressroom-configurations).
 
 ## Logging
 

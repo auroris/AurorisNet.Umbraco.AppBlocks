@@ -186,9 +186,26 @@ AurorisNet.AppBlocks.DataSources.DataSourceUser.UserGroupNames.get -> System.Col
 AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver
 AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver.ResolveAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?>!
 AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver.ResolveAsync(System.Security.Claims.ClaimsPrincipal! principal, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?>!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthAction
+AurorisNet.AppBlocks.Databases.AppBlocksHealthAction.Alias.get -> string!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthAction.AppBlocksHealthAction(string! alias, string! name, string! description) -> void
+AurorisNet.AppBlocks.Databases.AppBlocksHealthAction.Description.get -> string!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthAction.Name.get -> string!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthLine
+AurorisNet.AppBlocks.Databases.AppBlocksHealthLine.Actions.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.AppBlocksHealthAction!>!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthLine.AppBlocksHealthLine(AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity severity, string! message, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.AppBlocksHealthAction!>? actions = null) -> void
+AurorisNet.AppBlocks.Databases.AppBlocksHealthLine.Message.get -> string!
+AurorisNet.AppBlocks.Databases.AppBlocksHealthLine.Severity.get -> AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity
+AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity
+AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity.Error = 2 -> AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity
+AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity.Information = 0 -> AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity
+AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity.Warning = 1 -> AurorisNet.AppBlocks.Databases.AppBlocksHealthSeverity
 AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor
 AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor.Label.get -> string!
 AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor.ProblemsAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<string!>!>!
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthReporter
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthReporter.ExecuteActionAsync(string! alias, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Databases.AppBlocksHealthLine!>!
+AurorisNet.AppBlocks.Databases.IAppBlocksHealthReporter.ReportAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Databases.AppBlocksHealthLine!>!>!
 AurorisNet.AppBlocks.DocumentOutput.DocumentDestination
 AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.<Clone>$() -> AurorisNet.AppBlocks.DocumentOutput.DocumentDestination!
 AurorisNet.AppBlocks.DocumentOutput.DocumentDestination.Deconstruct(out System.Guid Id, out string! Name, out AurorisNet.AppBlocks.DocumentOutput.DocumentOutputKind Output, out string? Printer) -> void

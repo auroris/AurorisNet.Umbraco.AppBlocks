@@ -369,7 +369,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         catch (DataSourceFieldException error) { return failed(FormResult.Invalid(error.Field, error.Message)); }
         catch (DataSourceException error) { return failed(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return failed(Failed(plan, error, write)); }
-        catch (InvalidCastException error) { return failed(Unreadable(plan, error, write)); }
+        catch (Exception error) when (error is InvalidCastException or OverflowException) { return failed(Unreadable(plan, error, write)); }
         finally
         {
             // The connection closes even when ending the transaction throws, as it can on a connection the database dropped.
@@ -379,11 +379,11 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     }
 
     /// <summary>
-    /// A value the provider could not convert, such as an Oracle NUMBER of more than 28 significant digits, which ODP.NET reports with an
+    /// A value the provider could not convert, such as an Oracle NUMBER of more than 28 significant digits, which ODP.NET reports with an <see cref="OverflowException"/> or an
     /// <see cref="InvalidCastException"/> rather than a <see cref="DbException"/>: answered as a statement the database refused, 422,
     /// with the data source named in the log.
     /// </summary>
-    private FormResult Unreadable(DataSourcePlan plan, InvalidCastException error, bool write)
+    private FormResult Unreadable(DataSourcePlan plan, Exception error, bool write)
     {
         runtime.Logger.LogWarning(error, "Data source {Alias}: the database returned a value its provider could not convert.", definition.Alias);
         return FormResult.Invalid("", write ? VisitorText.Text["databaseRefusal", "The database refused this change. Check the values and try again."] : VisitorText.Text["recordReadError", "The record could not be read with these values."]);

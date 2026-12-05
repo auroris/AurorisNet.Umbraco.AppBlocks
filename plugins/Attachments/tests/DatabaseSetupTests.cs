@@ -341,8 +341,9 @@ public sealed class DatabaseSetupTests
         Assert.Equal(sql, AttachmentStore.Sql(DatabaseDialect.SqlServer, sql));
         Assert.Equal("SELECT a.SIZE FROM \"APP_ATTACHMENT\" a JOIN \"APP_ATTACHMENT_LINK\" l ON l.ATTACHMENT_ID = a.ATTACHMENT_ID WHERE l.OWNER_KEY = @key AND a.SIZE > @size",
             AttachmentStore.Sql(DatabaseDialect.Postgres, sql));
-        Assert.Equal("SELECT a.\"SIZE\" FROM APP_ATTACHMENT a JOIN APP_ATTACHMENT_LINK l ON l.ATTACHMENT_ID = a.ATTACHMENT_ID WHERE l.OWNER_KEY = :key AND a.\"SIZE\" > :size",
+        Assert.Equal("SELECT a.\"SIZE\" FROM APP_ATTACHMENT a JOIN APP_ATTACHMENT_LINK l ON l.ATTACHMENT_ID = a.ATTACHMENT_ID WHERE l.OWNER_KEY = :p_key AND a.\"SIZE\" > :p_size",
             AttachmentStore.Sql(DatabaseDialect.Oracle, sql));
+        // Oracle refuses a bind variable named with one of its reserved words, such as :size or :by (ORA-01745), so every name carries a prefix.
         // The scripts create what the rewritten SQL names.
         Assert.Contains("CREATE TABLE IF NOT EXISTS \"APP_ATTACHMENT_LINK\"", ApplicationDatabase.Script(AttachmentStore.Schema, "postgresql"));
         Assert.Contains("\"SIZE\"", ApplicationDatabase.Script(AttachmentStore.Schema, "oracle"));

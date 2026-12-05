@@ -568,12 +568,13 @@ static AurorisNet.AppBlocks.DataSources.PlanColumn.operator ==(AurorisNet.AppBlo
 static AurorisNet.AppBlocks.DataSources.SourceColumn.operator !=(AurorisNet.AppBlocks.DataSources.SourceColumn? left, AurorisNet.AppBlocks.DataSources.SourceColumn? right) -> bool
 static AurorisNet.AppBlocks.DataSources.SourceColumn.operator ==(AurorisNet.AppBlocks.DataSources.SourceColumn? left, AurorisNet.AppBlocks.DataSources.SourceColumn? right) -> bool
 static AurorisNet.AppBlocks.DataSources.SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect dialect) -> AurorisNet.AppBlocks.DataSources.SqlDialect?
+static AurorisNet.AppBlocks.DataSources.SqlParameters.ProviderValue(object? value) -> object?
 static AurorisNet.AppBlocks.DataSources.SqlServerDialect.Declaration(AurorisNet.AppBlocks.DataSources.TableColumn! column) -> string!
 static AurorisNet.AppBlocks.DataSources.SqlTemplate.FirstWord(string! sql) -> string?
 static AurorisNet.AppBlocks.DataSources.SqlTemplate.IsIdentifier(string! text) -> bool
 static AurorisNet.AppBlocks.DataSources.SqlTemplate.IsQuery(string! source) -> bool
 static AurorisNet.AppBlocks.DataSources.SqlTemplate.Parse(string! sql, AurorisNet.AppBlocks.DataSources.SqlUse use, string! label, System.Collections.Generic.ICollection<string!>! errors, bool bracketIdentifiers = true) -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
-static AurorisNet.AppBlocks.DataSources.SqlTemplate.Parse(string! sql, AurorisNet.AppBlocks.DataSources.SqlUse use, string! label, System.Collections.Generic.ICollection<string!>! errors, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect) -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
+static AurorisNet.AppBlocks.DataSources.SqlTemplate.ParseFor(string! sql, AurorisNet.AppBlocks.DataSources.SqlUse use, string! label, System.Collections.Generic.ICollection<string!>! errors, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect) -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
 static AurorisNet.AppBlocks.DataSources.TableColumn.operator !=(AurorisNet.AppBlocks.DataSources.TableColumn? left, AurorisNet.AppBlocks.DataSources.TableColumn? right) -> bool
 static AurorisNet.AppBlocks.DataSources.TableColumn.operator ==(AurorisNet.AppBlocks.DataSources.TableColumn? left, AurorisNet.AppBlocks.DataSources.TableColumn? right) -> bool
 static AurorisNet.AppBlocks.DataSources.TableSchema.operator !=(AurorisNet.AppBlocks.DataSources.TableSchema? left, AurorisNet.AppBlocks.DataSources.TableSchema? right) -> bool

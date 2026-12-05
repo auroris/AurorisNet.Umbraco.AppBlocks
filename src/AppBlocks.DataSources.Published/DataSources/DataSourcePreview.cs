@@ -94,7 +94,7 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
             }
             return new(columns, row, []);
         }
-        catch (Exception error) when (error is System.Data.Common.DbException or DataSourceException)
+        catch (Exception error) when (error is System.Data.Common.DbException or DataSourceException or InvalidCastException or OverflowException)
         {
             return new(columns, null, [error.Message, .. trace.Statement]);
         }

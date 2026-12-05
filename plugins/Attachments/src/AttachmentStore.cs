@@ -583,7 +583,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         if (!isOracle) return Convert.ToInt64(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
         // Oracle hands a RETURNING value back through an output parameter, whose value may be the driver's own number type, so it is read as text.
         var id = command.CreateParameter();
-        id.ParameterName = "id";
+        id.ParameterName = "p_id";
         id.DbType = DbType.Int64;
         id.Direction = ParameterDirection.Output;
         command.Parameters.Add(id);
@@ -672,7 +672,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         foreach (var (name, value) in parameters)
         {
             var parameter = command.CreateParameter();
-            parameter.ParameterName = isOracle ? name.TrimStart('@') : name;
+            parameter.ParameterName = isOracle ? "p_" + name.TrimStart('@') : name;
             parameter.Value = value ?? DBNull.Value;
             // SQL Server needs to be told a blob is varbinary(max) and a time is datetime2, and Oracle that a blob is a BLOB rather than a RAW,
             // which holds 2000 bytes. SQLite and PostgreSQL bind by the value's type: a blob, and for PostgreSQL a UTC time as timestamptz.
@@ -694,7 +694,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
     /// </summary>
     internal static string Sql(DatabaseDialect kind, string sql) => kind switch {
         DatabaseDialect.Postgres => TableNames().Replace(sql, "\"$0\""),
-        DatabaseDialect.Oracle or DatabaseDialect.Oracle11g => SizeColumn().Replace(Parameters().Replace(sql, ":$1"), "\"SIZE\""),
+        DatabaseDialect.Oracle or DatabaseDialect.Oracle11g => SizeColumn().Replace(Parameters().Replace(sql, ":p_$1"), "\"SIZE\""),
         _ => sql,
     };
 

@@ -74,15 +74,25 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 
 - A master/detail save refuses a detail block that the saved record makes read-only before anything commits, and a new detail row is held to its parent record. Tabular saves inside an Anti-spam-protected form are checked.
 - The backoffice catalogue shows data source SQL and connection names only to administrators.
-- A provider conversion error, such as an Oracle `NUMBER` beyond the decimal range, is answered with 422 and logged with the data source.
+- A provider conversion error is answered with 422 and logged with the data source. An Oracle `NUMBER` of more than 28 significant digits is now answered as a refused read on forms, previews, lists, schedules and API endpoints. The first fix caught the wrong exception type. On Oracle, convert a `:PARAM.` value with `TO_DATE` or `TO_TIMESTAMP` before comparing it with a date column (see [Business rules](docs/business-rules.md)).
 - A custom `UPDATE` or `DELETE` that changes no row is answered as a conflict (409).
 - An unavailable data source no longer holds up requests every five seconds. It is retried in the background with back-off, and its outage is logged when it starts, every five minutes and at recovery. List fields read only the lists a page uses, and a failed catalogue load is retried. A list field whose choices fail to load logs the reason.
 - A disposable policy registered with `AddDataSourcePolicy` is disposed with its scope.
 - SQL Server row sources that start with `WITH` or sort with `ORDER BY` get a plain publishing error. SQLite and Oracle comments no longer nest when checking for a single statement. SQLite refuses fractions for integer columns. PostgreSQL `timetz` columns load. List choices spell dates as their fields do.
 
+**Health Check.**
+
+- The AppBlocks health check warns about load-balanced servers, missing definitions and an unwritable `AppBlocks:DataRoot`. An Anonymous access line lists the forms, blocks and API endpoints reachable without signing in. A removed-attachments line offers a purge, and Documents reports its Pressroom settings and reachability. Contributors can set each line's severity and offer actions through `IAppBlocksHealthReporter`. See [Health check](docs/site-integration.md#health-check).
+
+**PostgreSQL.**
+
+- A `:PARAM.` value takes its type from the column it is compared with, so comparisons with integer, timestamp and other non-text columns work, and `(:PARAM.x IS NULL OR ...)` publishes.
+
 **Attachments.**
 
-- Uploads and downloads stream on SQLite and SQL Server, and make one copy instead of two on PostgreSQL and Oracle. A cancelled open no longer leaks a connection.
+- Deleting a record through a form deletes its attachment links.
+
+- Uploads and downloads stream on SQLite and SQL Server, and make one copy instead of two on PostgreSQL and Oracle. A cancelled open no longer leaks a connection. Attachments storage works on Oracle 12c and newer again: its bind variables used names Oracle reserves.
 - Pending expiry runs at most once a minute for each process and deletes in batches. The quota lock no longer spans the blob write.
 - A too-large body is answered with 413 and a broken one with 400.
 - Rename and remove ask in an in-page dialog and keep keyboard focus, with two new texts (`fileRemoved`, `fileNoLongerListed`). The Uppy stylesheet carries the page nonce, and a failed load is retried.

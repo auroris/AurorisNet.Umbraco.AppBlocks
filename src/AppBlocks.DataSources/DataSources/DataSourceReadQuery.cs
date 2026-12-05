@@ -60,6 +60,6 @@ public sealed class DataSourceReadQuery
         }
         var sql = plan.Dialect.Select(from, plan.ReadColumns, match, where);
         return new(sql, parameters.Bindings.ToDictionary(parameter => parameter.Name,
-            parameter => parameter.Value is TypedValue typed ? typed.Value : parameter.Value));
+            parameter => SqlParameters.ProviderValue(parameter.Value)));
     }
 }

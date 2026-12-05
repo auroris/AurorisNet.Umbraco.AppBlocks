@@ -172,6 +172,10 @@ public sealed class AttachmentStoreTests
         Assert.Null(await store.RenameAsync(Order, invoice.Id, "removed.pdf", "member:1", default));
         Assert.False(await store.RemoveAsync(Order, invoice.Id, "member:1", default));
         Assert.Equal(4L, await Count(connectionString, open, "SELECT COUNT(*) FROM APP_ATTACHMENT"));
+        // The health check's count of what a purge would delete agrees with the purge, and changes nothing.
+        Assert.Equal(new AttachmentPurge(0, 0, 0), await store.PurgeableAsync(DateTime.UtcNow.AddDays(-1), default));
+        Assert.Equal(new AttachmentPurge(1, 1, "first invoice".Length), await store.PurgeableAsync(DateTime.UtcNow.AddMinutes(1), default));
+        Assert.Equal(4L, await Count(connectionString, open, "SELECT COUNT(*) FROM APP_ATTACHMENT"));
         var kept = await store.PurgeAsync(DateTime.UtcNow.AddDays(-1), default);
         Assert.Equal(new AttachmentPurge(0, 0, 0), kept);
         var purged = await store.PurgeAsync(DateTime.UtcNow.AddMinutes(1), default);

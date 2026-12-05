@@ -70,7 +70,7 @@ Install the component of each block your site uses at the same version as the co
 3. Register `services.AddScoped<IFormResource, YourFormClass>()` or publish a **SQL data source** node.
 4. Add a **Forms container** → **Form** block to a page, pick the interface, and add field blocks.
 
-> **Security:** Form classes on pages without Public Access are publicly reachable unless the class enforces its own authorization—see [Business rules](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/business-rules.md).
+> **Security:** Form classes on pages without Public Access are publicly reachable unless the class enforces its own authorization—see [Business rules](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/business-rules.md). The **Anonymous access** line of the health check lists these forms and everything else a visitor can reach without signing in, as [Business rules](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/business-rules.md#what-an-anonymous-visitor-reaches) describes.
 
 ## Supported versions
 

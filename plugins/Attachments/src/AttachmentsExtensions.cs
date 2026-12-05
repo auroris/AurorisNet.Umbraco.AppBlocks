@@ -39,6 +39,8 @@ public static class AttachmentsExtensions
         // The cleanup job looks at the tables through the setup screen's own check before it touches the store.
         builder.Services.AddSingleton<AttachmentDatabaseSetup>();
         builder.Services.AddSingleton<IDatabaseSetupFeature>(services => services.GetRequiredService<AttachmentDatabaseSetup>());
+        // Removed files past the retention, and the purge, on the Application blocks health check.
+        builder.Services.AddScoped<IAppBlocksHealthContributor, AttachmentRetentionHealthContributor>();
         return builder;
     }
 

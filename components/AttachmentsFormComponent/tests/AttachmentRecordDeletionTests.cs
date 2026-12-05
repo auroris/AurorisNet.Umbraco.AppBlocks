@@ -19,12 +19,14 @@ namespace AurorisNet.AppBlocks.Tests;
 public sealed class AttachmentRecordDeletionTests
 {
     private const string Resource = "deletable.orders";
+    // One key for every scope's instance, so the form's definition version stays the same from the load to the write.
+    private static readonly Guid SourceKey = BlockDefinitionKeys.Key("block-site:deletable-orders-source");
 
     [Fact]
     public async Task Deleting_a_record_through_its_form_purges_the_files_stored_under_it()
     {
         await using var site = await BlockSite.BootAsync(configure: builder => builder.Services.AddScoped<IFormResource>(services => new SqlDataSource(new DataSourceDefinition {
-            Key = Guid.NewGuid(), Name = "Deletable orders", Alias = Resource, Connection = ConnectionCatalog.ApplicationConnection, Source = "ORDERS",
+            Key = SourceKey, Name = "Deletable orders", Alias = Resource, Connection = ConnectionCatalog.ApplicationConnection, Source = "ORDERS",
             Access = DataSourceAccess.NotPublic, KeyColumns = ["ORDER_ID"], AllowInsert = true, AllowUpdate = true, AllowDelete = true,
         }, services.GetRequiredService<DataSourceRuntime>(), services.GetRequiredService<IDataSourceUserResolver>(), services.GetServices<IDataSourcePolicy>())));
         await site.PublishAsync();
@@ -34,9 +36,10 @@ public sealed class AttachmentRecordDeletionTests
         var member = site.CreateMember("deleter", "deleter@example.invalid", "Deleting member");
         using var client = await site.SignInMemberAsync(member);
         var forms = new FormsClient(client, site.PathBase, page, form);
-        Assert.True((await forms.LoadAsync()).IsSuccess);
+        var started = await forms.LoadAsync();
+        Assert.True(started.IsSuccess, $"{started.Response.StatusCode}: {started.Body}");
         var created = await forms.CreateAsync(new { customer = "Short-lived" });
-        Assert.True(created.IsSuccess, created.Problem);
+        Assert.True(created.IsSuccess, $"{created.Response.StatusCode}: {created.Body}");
         var key = created.RecordKey!;
         var query = "id=" + key;
 
