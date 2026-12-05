@@ -31,6 +31,8 @@ WHERE leaves >= :PARAM.from AND arrives <= :PARAM.to
 
 `:PARAM.to` is the last day shown. `:PARAM.before` is the day after it. Where the start column holds a time of day, write `arrives < :PARAM.before`, so that a bar starting during the last day is kept.
 
+The schedule binds all three as `yyyy-MM-dd` text. On Oracle, convert them when the columns are `DATE` or `TIMESTAMP`: `WHERE leaves >= TO_DATE(:PARAM.from, 'YYYY-MM-DD') AND arrives < TO_DATE(:PARAM.before, 'YYYY-MM-DD')`. Without the conversion Oracle compares by the session's `NLS_DATE_FORMAT` and refuses the statement with ORA-01861.
+
 ## Columns of the sources
 
 Column names are matched in any letter case, by the column's own name or by the field alias a data source maps it to. A rows source needs `key`, `label` and `group`; a bars source needs `key`, `row`, `start`, `end`, `label`, `kind` and `link`. Publishing refuses a block whose sources lack one of these.

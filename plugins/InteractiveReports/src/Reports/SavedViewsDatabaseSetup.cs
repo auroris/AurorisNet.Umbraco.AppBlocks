@@ -40,7 +40,7 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
         {
             return new(Alias, Title, shown, Provider(config.Dialect), DatabaseFeatureState.Unreachable,
-                $"The saved-report store names {shown}, which is not a connection AppBlocks can open. Check the site's configuration.", Lost, [], null, null, false);
+                $"{Setting()} names {shown}, which is not a connection AppBlocks can open. Choose one from the Connections tab, or correct the setting in the site's configuration.", Lost, [], null, null, false);
         }
         var provider = Provider(ActualDialect(config.Dialect, inspection));
         var (state, summary) = DatabaseSetupGuide.Standing(inspection, [config.TableName], config.AutoCreate);
@@ -70,6 +70,10 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
         return DatabaseSetupGuide.Header(Title, Shown(config.ConnectionName), provider, inspection?.Account, inspection?.Schema)
             + DatabaseSetupGuide.Join(provider, statements) + DatabaseSetupGuide.TableGrants(provider, inspection?.Account, tables);
     }
+
+    /// <summary>The setting that chose the store's connection: its own data source when one is set, otherwise the named connection.</summary>
+    private string Setting() => string.IsNullOrWhiteSpace(options.CurrentValue.SavedReports.DataSource)
+        ? "InteractiveReport:SavedReports:Connection" : "InteractiveReport:SavedReports:DataSource";
 
     private SqlSavedReportStore? Store() => saved switch { SavedViewStore wrapper => wrapper.Inner as SqlSavedReportStore, SqlSavedReportStore store => store, _ => null };
 

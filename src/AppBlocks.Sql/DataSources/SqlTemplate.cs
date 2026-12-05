@@ -86,10 +86,14 @@ public sealed class SqlTemplate
 {
     private readonly object[] parts;
 
-    private SqlTemplate(string text, object[] parts, IReadOnlyList<string> statements, IReadOnlyList<string> topLevelWords)
+    /// <summary>The indexes in <see cref="parts"/> of the variables whose occurrence only tests for null, as <c>:PARAM.x IS NULL</c> does.</summary>
+    private readonly IReadOnlySet<int> nullTests;
+
+    private SqlTemplate(string text, object[] parts, IReadOnlyList<string> statements, IReadOnlyList<string> topLevelWords, IReadOnlySet<int> nullTests)
     {
         Text = text;
         this.parts = parts;
+        this.nullTests = nullTests;
         Statements = statements;
         TopLevelWords = topLevelWords;
         Variables = parts.OfType<BindVariable>().Distinct().ToArray();
@@ -132,7 +136,7 @@ public sealed class SqlTemplate
     /// database does keeps a semicolon the database sees as code from hiding inside what looks like a comment.
     /// </summary>
     /// <param name="label">Names the SQL in messages, such as "The row restriction".</param>
-    public static SqlTemplate? Parse(string sql, SqlUse use, string label, ICollection<string> errors, SqlDialect dialect)
+    public static SqlTemplate? ParseFor(string sql, SqlUse use, string label, ICollection<string> errors, SqlDialect dialect)
         => Parse(sql, use, label, errors, dialect.BracketIdentifiers, dialect.NestedComments);
 
     private static SqlTemplate? Parse(string sql, SqlUse use, string label, ICollection<string> errors, bool bracketIdentifiers, bool nestedComments)
@@ -143,6 +147,7 @@ public sealed class SqlTemplate
         var tokens = new List<string>();
         var groups = new List<int>();
         var topLevelWords = new List<string>();
+        var occurrences = new List<(int Part, int Token)>();
         var statements = new List<string>();
         var statementStart = 0;
         var depth = 0;
@@ -206,6 +211,7 @@ public sealed class SqlTemplate
                 else
                 {
                     if (literal.Length > 0) { parts.Add(literal.ToString()); literal.Clear(); }
+                    occurrences.Add((parts.Count, tokens.Count));
                     parts.Add(variable);
                     if (variable.Kind == BindVariableKind.UserGroups) groups.Add(tokens.Count);
                 }
@@ -251,8 +257,12 @@ public sealed class SqlTemplate
             errors.Add($"{label} cannot use SET {option.ToUpperInvariant()}: publishing sets it to check the statement without running it.");
         if (literal.Length > 0) parts.Add(literal.ToString());
         statements.Add(sql[statementStart..]);
+        // An occurrence that only asks whether the value is null: IS NULL, IS NOT NULL, ISNULL or NOTNULL right after it.
+        bool Word(int index, string word) => index < tokens.Count && tokens[index].Equals(word, StringComparison.OrdinalIgnoreCase);
+        var nullTests = occurrences.Where(o => Word(o.Token + 1, "IS") && (Word(o.Token + 2, "NULL") || Word(o.Token + 2, "NOT") && Word(o.Token + 3, "NULL"))
+            || Word(o.Token + 1, "ISNULL") || Word(o.Token + 1, "NOTNULL")).Select(o => o.Part).ToHashSet();
         return errors.Count == start
-            ? new SqlTemplate(sql, parts.ToArray(), statements.Where(s => new Scanner(s, nestedComments).FirstWord() is not null).ToArray(), topLevelWords.ToArray())
+            ? new SqlTemplate(sql, parts.ToArray(), statements.Where(s => new Scanner(s, nestedComments).FirstWord() is not null).ToArray(), topLevelWords.ToArray(), nullTests)
             : null;
     }
 
@@ -263,8 +273,9 @@ public sealed class SqlTemplate
     public string Render(SqlParameters parameters, Func<BindVariable, object?> value)
     {
         var text = new StringBuilder(Text.Length + 16);
-        foreach (var part in parts)
+        for (var index = 0; index < parts.Length; index++)
         {
+            var part = parts[index];
             if (part is string literal) { text.Append(literal); continue; }
             var variable = (BindVariable)part;
             if (variable.Kind == BindVariableKind.UserGroups)
@@ -272,7 +283,7 @@ public sealed class SqlTemplate
                 var names = value(variable) as IReadOnlyList<string> ?? [];
                 text.Append(names.Count == 0 ? "NULL" : string.Join(", ", names.Select(name => parameters.Add(name, variable))));
             }
-            else text.Append(parameters.Add(value(variable), variable));
+            else text.Append(parameters.AddVariable(value(variable), variable, nullTests.Contains(index)));
         }
         return text.ToString();
     }
@@ -366,7 +377,8 @@ public sealed class SqlTemplate
 public sealed record TypedValue(object? Value, DbType Type);
 
 /// <summary>Text for a column of a type the dialect does not list, bound so the database reads it as the column's type (<see cref="SqlDialect.BindUntyped"/>).</summary>
-internal sealed record UntypedText(string Value);
+/// <remarks>On PostgreSQL a <c>:PARAM.</c> value is also bound this way, so the server types it from where the SQL uses it; null for an absent parameter.</remarks>
+internal sealed record UntypedText(string? Value);
 
 /// <summary>
 /// The parameters of one command, named ds0, ds1 and so on. Every value a statement uses arrives here: editor
@@ -382,16 +394,52 @@ public sealed class SqlParameters(SqlDialect dialect, int commandTimeout = DataS
     public IReadOnlyList<(string Name, object? Value)> Bindings => values;
 
     private readonly List<string>? bindingNames = trace is null ? null : [];
+    private readonly List<BindVariable?> variables = [];
+    private Dictionary<BindVariable, (object? Value, string Marker)>? shared;
 
     public string Add(object? value, BindVariable? variable = null)
     {
         if (values.Count >= Max) throw new DataSourceException($"A data source statement may bind at most {Max} values.");
         var name = "ds" + values.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         values.Add((name, value));
+        variables.Add(variable);
         var marker = dialect.Marker(name);
         if (variable is { } source) bindingNames?.Add($"{marker} = {source}");
         return marker;
     }
+
+    /// <summary>
+    /// Binds one occurrence of a bind variable in editor SQL. On PostgreSQL a <c>:PARAM.</c> value is sent without a type, so the server
+    /// reads it as whatever the SQL compares it with (an integer, a timestamp, text), and every occurrence of a variable with the same
+    /// value shares one parameter, so <c>col = :PARAM.x OR col2 &lt; :PARAM.x</c> is one parameter of one inferred type. PostgreSQL
+    /// cannot type a parameter whose first use only tests for null, so such an occurrence (<paramref name="nullTest"/>) gets a parameter
+    /// of its own, holding the same text or null as text: whether a value is null does not depend on its type. The other databases bind
+    /// each occurrence as before.
+    /// </summary>
+    internal string AddVariable(object? value, BindVariable variable, bool nullTest = false)
+    {
+        if (nullTest && dialect.ParametersUntyped && value is null or string) return Add(new TypedValue(value, System.Data.DbType.String), variable);
+        if (variable.Kind == BindVariableKind.Param && dialect.ParametersUntyped && value is null or string) value = new UntypedText((string?)value);
+        if (!dialect.SharesRepeatedVariables) return Add(value, variable);
+        shared ??= new();
+        if (shared.TryGetValue(variable, out var known) && Equals(known.Value, value)) return known.Marker;
+        var marker = Add(value, variable);
+        shared[variable] = (value, marker);
+        return marker;
+    }
+
+    /// <summary>The bind variable whose value the parameter at <paramref name="index"/> holds, in the order the statement allocated them; null for an engine value.</summary>
+    internal BindVariable? VariableAt(int index) => index >= 0 && index < variables.Count ? variables[index] : null;
+
+    /// <summary>
+    /// A bound value as a caller that binds it through its own provider receives it: the value of a <see cref="TypedValue"/>, or the text
+    /// of a value bound without a type; anything else as it is.
+    /// </summary>
+    public static object? ProviderValue(object? value) => value switch {
+        TypedValue typed => typed.Value,
+        UntypedText untyped => untyped.Value,
+        _ => value,
+    };
 
     public DbCommand Command(DbConnection connection, DbTransaction? transaction, string text)
     {
@@ -406,7 +454,7 @@ public sealed class SqlParameters(SqlDialect dialect, int commandTimeout = DataS
             var parameter = command.CreateParameter();
             parameter.ParameterName = dialect.Marker(name);
             if (value is TypedValue typed) { parameter.DbType = typed.Type; parameter.Value = typed.Value ?? DBNull.Value; }
-            else if (value is UntypedText untyped) { parameter.Value = untyped.Value; dialect.BindUntyped(parameter); }
+            else if (value is UntypedText untyped) { parameter.Value = (object?)untyped.Value ?? DBNull.Value; dialect.BindUntyped(parameter); }
             else parameter.Value = value ?? DBNull.Value;
             command.Parameters.Add(parameter);
         }

@@ -352,6 +352,39 @@ public sealed class PostgresLiveTests(ITestOutputHelper output)
     }
 
     [Fact(Explicit = true)]
+    public async Task Param_value_tested_only_for_null_publishes_and_one_no_use_can_type_is_named()
+    {
+        await using var live = await PostgresLive.StartAsync(output);
+        await live.Execute("CREATE TABLE items (id serial PRIMARY KEY, title text NOT NULL, starts_at timestamp NULL)");
+        await live.Execute("INSERT INTO items (title, starts_at) VALUES ('one', '2026-01-01'), ('two', NULL)");
+        var definition = live.Definition(new() {
+            ["alias"] = "pgParamNullOnly", ["keyColumns"] = "id",
+            ["source"] = "SELECT id, title FROM items WHERE :PARAM.all IS NOT NULL OR id = 1",
+        });
+        live.AssertValid(definition);
+        var queries = live.Queries();
+        Assert.Single((await queries.QueryAsync(definition, live.Context(), ct: Ct)).Rows);
+        Assert.Equal(2, (await queries.QueryAsync(definition, live.Context(parameters: new() { ["all"] = "yes" }), ct: Ct)).Rows.Count);
+
+        // A typed optional filter on a non-text column, the pattern the Schedule and API documentation show.
+        var optional = live.Definition(new() {
+            ["alias"] = "pgParamOptionalTimestamp", ["keyColumns"] = "id",
+            ["source"] = "SELECT id, title FROM items WHERE (:PARAM.from IS NULL OR starts_at >= :PARAM.from) AND (:PARAM.id IS NULL OR id = :PARAM.id)",
+        });
+        live.AssertValid(optional);
+        Assert.Equal(2, (await queries.QueryAsync(optional, live.Context(), ct: Ct)).Rows.Count);
+        Assert.Equal("one", (string)Assert.Single((await queries.QueryAsync(optional, live.Context(parameters: new() { ["from"] = "2025-12-31", ["id"] = "1" }), ct: Ct)).Rows)["title"]!);
+
+        // Alone in the SELECT list nothing types it: publishing either accepts it as text or names it with the fix.
+        var selected = live.Definition(new() { ["alias"] = "pgParamSelected", ["keyColumns"] = "id", ["source"] = "SELECT id, :PARAM.label AS label FROM items" });
+        var errors = live.Runtime.Validate(selected);
+        output.WriteLine($"Selected parameter: {string.Join(" | ", errors)}");
+        if (errors.Count == 0)
+            Assert.Equal("x", (string)(await queries.QueryAsync(selected, live.Context(parameters: new() { ["label"] = "x" }), ct: Ct)).Rows[0]["label"]!);
+        else Assert.Contains(errors, error => error.Contains(":PARAM.label", StringComparison.Ordinal) && error.Contains("CAST(", StringComparison.Ordinal));
+    }
+
+    [Fact(Explicit = true)]
     public async Task Nested_block_comments_are_read_as_the_server_reads_them()
     {
         await using var live = await PostgresLive.StartAsync(output);

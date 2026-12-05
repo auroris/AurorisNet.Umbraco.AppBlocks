@@ -43,6 +43,12 @@ Two things apply to every layer.
 | Schedule | Data when both sources are Public; otherwise a sign-in notice |
 | Paper report | Requires a signed-in account at its download endpoint |
 
+### What an anonymous visitor reaches
+
+The **Anonymous access** line of the [health check](site-integration.md#health-check) lists what a visitor without an account can reach. It covers forms, Tabular, Attachments, report and Schedule blocks on pages without Public Access that no Security condition hides, and API endpoints whose source allows anonymous reads. Each entry names the page, the block and its data source. It warns about a block that anyone can write to when no row restriction, backing class or Anti-spam block limits it.
+
+The check cannot inspect a C# form class's own authorization, so it lists those forms for you to verify in code. It counts the registered `IDataSourcePolicy` rules but does not ask them. It checks up to 5,000 published pages and changes nothing.
+
 ## Block Visibility and Security
 
 Every block starts **Always visible** and **Always rendered**. Editable blocks and their containers also start **Never read only**. Open the block and add a condition to the corresponding list. For **Visibility** and **Security**, all conditions in a list must pass. For **Read Only**, **any** matching condition locks the block, so every Security or Read Only condition you add narrows access. Clearing a list restores its default.
@@ -298,6 +304,10 @@ A posting window stored as UTC text in SQLite becomes a row source condition suc
 
 Application bind variables are values your own code computes for an operation, written `:APP.name`. Register an `IBindVariableProvider`. It receives the execution context, with the page key, the form key, the signed-in person and the request's parameters, and answers with named values. A name no provider answers binds NULL.
 
+A `:PARAM.` value is text on every database. On Oracle, convert it with `TO_DATE` or `TO_TIMESTAMP` and an explicit format before comparing it with a `DATE` or `TIMESTAMP` column, as in `TO_DATE(:PARAM.from, 'YYYY-MM-DD')`. AppBlocks leaves the session's `NLS_DATE_FORMAT` alone, so a bare comparison uses its default, which does not match `yyyy-MM-dd`, and fails with ORA-01861.
+
+On PostgreSQL, a `:PARAM.` value takes its type from the column it is compared with, so `ORDER_ID = :PARAM.id` works against an integer column, and so does `(:PARAM.x IS NULL OR COL = :PARAM.x)`. A variable that nothing can type, such as one alone in a SELECT list, needs a cast: `CAST(:PARAM.x AS text)`. Publishing says so when it finds one.
+
 These values come from the application, so a row restriction may use them, as a row source and insert defaults may. A row restriction refuses `:PARAM.` and `:FIELD.` values, because the caller controls those.
 
 A site that gives each tenant a copy of the same pages decides the tenant from the page in one place and writes one data source for every copy, with `WHERE TENANT_ID = :APP.tenant`. A field default of `:APP.tenant` hands the same value to a form class.
@@ -343,6 +353,8 @@ Whoever can read a record can read its files. Who may change them depends on wha
 An anonymous visitor is told that a signed-in person filed a file, and is not told which account.
 
 The attachment list shows each file with a download link and, when the caller may change it, **Rename** and **Remove**. A stored file is never replaced and AppBlocks keeps no revisions. Upload a new version of a document as a new file, and remove the old one if it should go.
+
+Deleting a record through a form deletes its attachment links: after the delete succeeds, the form engine tells the Attachments plugin, which removes them. A row deleted directly in the database leaves its links behind.
 
 ### Uploading
 

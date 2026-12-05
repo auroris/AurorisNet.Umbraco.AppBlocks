@@ -5,20 +5,21 @@ import { json, record, formAnswer, form, tabular, mount, runtime } from './runti
 const requiredForm = form('').replace('data-field="title"', 'data-field="title" required');
 const activeIs = (page, selector) => page.evaluate(selector => document.activeElement?.matches(selector) ?? false, selector);
 
-test('client checks go through the form\'s summary, mark the field and clear when it changes', async () => {
+test('client checks go through the form\'s alert summary, mark the field, move focus to it and clear when it changes', async () => {
     const { page, requests, errors } = await mount(requiredForm + runtime(''), ({ method, body }) => formAnswer(record('1', method === 'GET' ? { title: '' } : body.values)));
     try {
         await page.locator('#title:enabled').waitFor();
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        const summary = page.locator('.app-form-errors');
+        const summary = page.locator('[data-app-form]').getByRole('alert');
         await summary.waitFor({ state: 'visible' });
         assert.equal(requests.filter(request => request.method !== 'GET').length, 0, 'nothing is sent while a field fails its check');
         assert.equal(await page.locator('#title').getAttribute('aria-invalid'), 'true');
         assert.equal(await summary.locator('a').getAttribute('href'), '#title');
         assert.ok((await summary.locator('a').textContent()).trim(), 'the summary says what is wrong');
-        assert.equal(await activeIs(page, '.app-form-errors'), true, 'a save the visitor asked for moves focus to the summary');
-        assert.equal(await summary.getAttribute('role'), null, 'a focused summary is not also an alert');
+        await page.waitForFunction(() => document.activeElement?.id === 'title');
+        assert.equal(await activeIs(page, '.app-form-errors'), false, 'the alert is read as it appears, so it does not also take focus');
         // The link moves to the field without touching the address or the history.
+        await page.locator('[data-save]').focus();
         const length = await page.evaluate(() => history.length);
         await summary.locator('a').click();
         assert.equal(await activeIs(page, '#title'), true);
@@ -79,9 +80,11 @@ test('tabular cells and row buttons name their row, required columns are exposed
         // An empty required cell is refused here, every failure at once, before anything is sent.
         await page.getByRole('button', { name: 'Add row' }).click();
         await page.getByRole('button', { name: 'Save rows', exact: true }).click();
-        await page.locator('.app-tabular-errors').getByText(/^Row 2, Item: /).waitFor();
-        assert.equal(await page.getByRole('textbox', { name: 'Item, row 2', exact: true }).getAttribute('aria-invalid'), 'true');
-        assert.equal(await activeIs(page, '.app-tabular-errors'), true);
+        await page.locator('[data-app-tabular]').getByRole('alert').getByText(/^Row 2, Item: /).waitFor();
+        const invalid = page.getByRole('textbox', { name: 'Item, row 2', exact: true });
+        assert.equal(await invalid.getAttribute('aria-invalid'), 'true');
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Item, row 2');
+        assert.equal(await activeIs(page, '.app-tabular-errors'), false);
         assert.equal(requests.filter(request => request.method === 'POST').length, 0);
         assert.deepEqual(errors, []);
     } finally { await page.close(); }

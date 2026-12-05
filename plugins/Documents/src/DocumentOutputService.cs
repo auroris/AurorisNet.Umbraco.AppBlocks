@@ -12,6 +12,8 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
     : IDocumentOutputService
 {
     internal const string ClientName = "AppBlocks.Documents.Pressroom";
+    /// <summary>The one Pressroom call that lists printers; the Health Check probes it. Switch it if a dedicated health endpoint is confirmed.</summary>
+    internal const string ProbePath = "v1/printers";
 
     public IReadOnlyList<DocumentDestination> GetDestinations()
     {
@@ -102,7 +104,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         {
             using var client = CreateClient(destination);
             client.Timeout = TimeSpan.FromSeconds(Math.Min(15, client.Timeout.TotalSeconds));
-            using var response = await client.GetAsync("v1/printers", HttpCompletionOption.ResponseHeadersRead, ct);
+            using var response = await client.GetAsync(ProbePath,HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
             await response.Content.LoadIntoBufferAsync(1024 * 1024, ct);
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
@@ -119,7 +121,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         }
     }
 
-    private HttpClient CreateClient(ResolvedPressroomConfiguration destination)
+    internal HttpClient CreateClient(ResolvedPressroomConfiguration destination)
     {
         if (!DocumentSettingsStore.ValidAddress(destination.Url.Trim())) throw new ArgumentException("The configured Pressroom URL is not a usable HTTP or HTTPS service address.");
         if (destination.ApiKey is { } key && (key.Length > 4096 || key.Any(char.IsControl))) throw new ArgumentException("The configured Pressroom API key is not a valid HTTP header.");

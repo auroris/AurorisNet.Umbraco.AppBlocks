@@ -38,6 +38,8 @@ AurorisNet.AppBlocks.Management.AppBlocksSettingsController.Test(AurorisNet.AppB
 AurorisNet.AppBlocks.Management.ReportUserGroupsController
 AurorisNet.AppBlocks.Management.ReportUserGroupsController.Groups() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.Management.ReportUserGroupsController.ReportUserGroupsController(Umbraco.Cms.Core.Services.IUserGroupService! userGroups) -> void
+override AurorisNet.AppBlocks.Databases.AppBlocksHealthCheck.ExecuteAction(Umbraco.Cms.Core.HealthChecks.HealthCheckAction! action) -> Umbraco.Cms.Core.HealthChecks.HealthCheckStatus!
+override AurorisNet.AppBlocks.Databases.AppBlocksHealthCheck.ExecuteActionAsync(Umbraco.Cms.Core.HealthChecks.HealthCheckAction! action) -> System.Threading.Tasks.Task<Umbraco.Cms.Core.HealthChecks.HealthCheckStatus!>!
 override AurorisNet.AppBlocks.Databases.AppBlocksHealthCheck.GetStatusAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Umbraco.Cms.Core.HealthChecks.HealthCheckStatus!>!>!
 static AurorisNet.AppBlocks.AppBlocksExtensions.AddAppBlocks(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder, System.Action<AurorisNet.AppBlocks.AppBlocksBuilder!>? configure = null) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddBindVariableProvider<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

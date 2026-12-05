@@ -78,10 +78,34 @@ public sealed class OracleReviewLiveTests(ITestOutputHelper output)
         await live.Execute($"INSERT INTO {table} (ID, TITLE, DUE_DATE) VALUES (1, 'christmas eve', DATE '2026-12-24')");
         await live.Execute($"INSERT INTO {table} (ID, TITLE, DUE_DATE) VALUES (2, 'new year', DATE '2027-01-01')");
         output.WriteLine($"Session NLS_DATE_FORMAT: {await live.Scalar("SELECT VALUE FROM NLS_SESSION_PARAMETERS WHERE PARAMETER = 'NLS_DATE_FORMAT'")}");
-        var definition = live.Definition(new() { ["alias"] = "oraDateParam", ["source"] = $"SELECT ID, TITLE FROM {table} WHERE DUE_DATE = :PARAM.due", ["keyColumns"] = "ID" });
-        live.AssertValid(definition);
-        var rows = await live.Queries().QueryAsync(definition, live.Context(new() { ["due"] = "2026-12-24" }), ct: Ct);
+        // The documented forms: a date with TO_DATE, a date and time with TO_TIMESTAMP, each with its format written out.
+        var date = live.Definition(new() {
+            ["alias"] = "oraDateParam", ["keyColumns"] = "ID",
+            ["source"] = $"SELECT ID, TITLE FROM {table} WHERE DUE_DATE = TO_DATE(:PARAM.due, 'YYYY-MM-DD')",
+        });
+        live.AssertValid(date);
+        var rows = await live.Queries().QueryAsync(date, live.Context(new() { ["due"] = "2026-12-24" }), ct: Ct);
         Assert.Equal("christmas eve", (string)Assert.Single(rows.Rows)["TITLE"]!);
+
+        var moment = live.Definition(new() {
+            ["alias"] = "oraTimestampParam", ["keyColumns"] = "ID",
+            ["source"] = $"""SELECT ID, TITLE FROM {table} WHERE DUE_DATE >= TO_TIMESTAMP(:PARAM.from, 'YYYY-MM-DD"T"HH24:MI:SS')""",
+        });
+        live.AssertValid(moment);
+        var later = await live.Queries().QueryAsync(moment, live.Context(new() { ["from"] = "2026-12-24T00:00:01" }), ct: Ct);
+        Assert.Equal("new year", (string)Assert.Single(later.Rows)["TITLE"]!);
+        var from = await live.Queries().QueryAsync(moment, live.Context(new() { ["from"] = "2026-12-24T00:00:00" }), ct: Ct);
+        Assert.Equal(2, from.Rows.Count);
+
+        // The bare comparison reads the text with the session's NLS_DATE_FORMAT; where that does not match, the read is refused, not thrown.
+        var bare = live.Definition(new() { ["alias"] = "oraBareDateParam", ["source"] = $"SELECT ID, TITLE FROM {table} WHERE DUE_DATE = :PARAM.due", ["keyColumns"] = "ID" });
+        live.AssertValid(bare);
+        var refused = await live.Source(bare).LoadAsync("1", live.Context(new() { ["due"] = "2026-12-24" }), Ct);
+        output.WriteLine($"Bare comparison: {JsonSerializer.Serialize(refused)}");
+        Assert.Equal(422, refused.Status);
+        var query = await Record(() => live.Queries().QueryAsync(bare, live.Context(new() { ["due"] = "2026-12-24" }), ct: Ct));
+        output.WriteLine($"Bare comparison through the shared query: {query?.GetType().FullName}: {query?.Message}");
+        Assert.True(query is null or DbException or DataSourceException, $"The shared query threw {query}");
     }
 
     [Theory(Explicit = true)]

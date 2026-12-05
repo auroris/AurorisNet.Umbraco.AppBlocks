@@ -56,6 +56,8 @@ WHERE ORDER_ID = :PARAM.id AND (:PARAM.item IS NULL OR ITEM = :PARAM.item)
 
 With the route `orders/:id/lines` and `item` under Query parameters, `GET /api/data/orders/4/lines?item=Bearing` binds `id` from the path and `item` from the query string.
 
+On Oracle, a `:PARAM.` value reaches the database as text, so convert it when you compare it with a `DATE` or `TIMESTAMP` column: `WHERE POSTED_ON >= TO_DATE(:PARAM.from, 'YYYY-MM-DD')`, or `TO_TIMESTAMP(:PARAM.from, 'YYYY-MM-DD"T"HH24:MI:SS')` for a date-time in that form. Without it the comparison depends on the session's `NLS_DATE_FORMAT`, whose default does not match `yyyy-MM-dd`, and Oracle refuses the statement with ORA-01861.
+
 ## Access without a page
 
 An endpoint has no page, so Umbraco Public Access does not apply to it. The read goes through the same path as lists of values and paper reports, and the source decides:

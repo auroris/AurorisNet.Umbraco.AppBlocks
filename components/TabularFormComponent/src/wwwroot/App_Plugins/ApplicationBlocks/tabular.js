@@ -181,8 +181,9 @@ export function mountTabular(root) {
             for (const control of row.inputs.values()) control.removeAttribute("aria-invalid");
         }
     }
-    // Shows what went wrong. The summary takes focus only after something the visitor did here (focus); otherwise it is
-    // announced and focus stays where it was, as on a failed first load or beside the form's own summary.
+    // Shows what went wrong, as an alert. After something the visitor did here (focus), focus goes to the first cell in error,
+    // once a save under way has enabled the cells again; otherwise, as on a failed first load or beside the form's own
+    // summary, focus stays where it was.
     function fail(lines, reload = false, focus = true) {
         const list = document.createElement("ul");
         for (const line of lines) { const item = document.createElement("li"); item.textContent = line; list.append(item); }
@@ -193,7 +194,8 @@ export function mountTabular(root) {
             link.addEventListener("click", event => { event.preventDefault(); load(true); });
             errors.append(link);
         }
-        revealSummary(errors, focus);
+        revealSummary(errors);
+        if (focus) queueMicrotask(() => rows.flatMap(row => [...row.inputs.values()]).find(control => control.getAttribute("aria-invalid") === "true" && !control.matches(":disabled"))?.focus());
     }
     // The inputs' own checks on the rows about to be sent, every failure at once, marked on its row and cell and named in
     // the summary as a refusal would name it. Answers whether they all passed.
@@ -352,7 +354,7 @@ export function mountTabular(root) {
                 lastSent = sent;
                 return { block, revision: state.revision, submissionKey, changes: sent.map(([, change]) => change) };
             },
-            // The form shows its own summary and moves focus there, so this one is announced without taking focus.
+            // The form decides where focus goes after its own save, so this summary only announces.
             refused(result) {
                 if (lastSent && typeof result.index === "number") refused(result, lastSent, false);
                 else fail(problemLines(result, t("rowsSaveFailed")), result.status === 409, false);

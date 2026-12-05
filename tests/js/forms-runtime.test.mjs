@@ -96,13 +96,12 @@ test('showing a block undoes both the hidden attribute and the older inline disp
     assert.equal(drawnHidden(element({ parent: element({ style: 'display: none;' }) })), true);
 });
 
-test('a summary is either focused or announced, never both', () => {
-    const asked = element({ hidden: true });
-    asked.setAttribute('role', 'alert');
-    revealSummary(asked, true);
-    assert.deepEqual([asked.hidden, asked.getAttribute('role'), asked.focused], [false, null, true]);
+test('a summary is always an alert and never takes focus itself; focus goes to the control given, if any', () => {
+    const asked = element({ hidden: true }), field = element();
+    revealSummary(asked, field);
+    assert.deepEqual([asked.hidden, asked.getAttribute('role'), asked.focused, field.focused], [false, 'alert', false, true]);
     const unasked = element({ hidden: true });
-    revealSummary(unasked, false);
+    revealSummary(unasked);
     assert.deepEqual([unasked.hidden, unasked.getAttribute('role'), unasked.focused], [false, 'alert', false]);
 });
 

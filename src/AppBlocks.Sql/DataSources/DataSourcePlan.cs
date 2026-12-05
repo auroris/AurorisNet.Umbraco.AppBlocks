@@ -95,12 +95,12 @@ public static class DataSourcePlanner
         // Comments are read as the database reads them, so a semicolon it sees as code cannot hide in what looks like a nested comment.
         if (SqlTemplate.IsQuery(d.Source, dialect.NestedComments))
         {
-            query = SqlTemplate.Parse(d.Source, SqlUse.RowSource, "The row source", errors, dialect);
+            query = SqlTemplate.ParseFor(d.Source, SqlUse.RowSource, "The row source", errors, dialect);
             if (query is not null) dialect.CheckRowSource(query, errors);
         }
         else if ((table = TableName.Parse(d.Source)) is null)
             errors.Add("Enter the row source as a table name, such as ORDERS or dbo.ORDERS, or as a SELECT statement.");
-        var restriction = d.RowRestriction is { } predicate ? SqlTemplate.Parse(predicate, SqlUse.RowRestriction, "The row restriction", errors, dialect) : null;
+        var restriction = d.RowRestriction is { } predicate ? SqlTemplate.ParseFor(predicate, SqlUse.RowRestriction, "The row restriction", errors, dialect) : null;
         var insert = Statement(d.CustomStatements.Insert, "insert");
         var update = Statement(d.CustomStatements.Update, "update");
         var delete = Statement(d.CustomStatements.Delete, "delete");
@@ -114,25 +114,25 @@ public static class DataSourcePlanner
             table = sourceTable.Name;
         }
         IReadOnlyList<SourceColumn> probed;
+        var probeParameters = new SqlParameters(dialect, commandTimeout, trace);
         try
         {
-            var parameters = new SqlParameters(dialect, commandTimeout, trace);
-            probed = dialect.Probe(connection, dialect.ProbeText(dialect.From(table, query?.Render(parameters, Nothing))), parameters);
+            probed = dialect.Probe(connection, dialect.ProbeText(dialect.From(table, query?.Render(probeParameters, Nothing))), probeParameters);
         }
-        catch (DbException error) { errors.Add("The row source could not be read: " + error.Message); return null; }
+        catch (DbException error) { errors.Add("The row source could not be read: " + dialect.Describe(error, probeParameters)); return null; }
         if (probed.Count == 0) { errors.Add("The row source has no columns."); return null; }
         if (probed.Count > MaxColumns) { errors.Add($"The row source has more than {MaxColumns} columns; select the ones the forms need."); return null; }
         foreach (var duplicate in probed.GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"The row source has two columns named {duplicate.Key}; give one an alias.");
         if (restriction is not null)
         {
+            var parameters = new SqlParameters(dialect, commandTimeout, trace);
             try
             {
-                var parameters = new SqlParameters(dialect, commandTimeout, trace);
                 var from = dialect.From(table, query?.Render(parameters, Nothing));
                 dialect.Probe(connection, dialect.ProbeText(from, restriction.Render(parameters, Nothing)), parameters);
             }
-            catch (DbException error) { errors.Add("The row restriction could not be applied: " + error.Message); }
+            catch (DbException error) { errors.Add("The row restriction could not be applied: " + dialect.Describe(error, parameters)); }
         }
         if (errors.Count > start) return null;
 
@@ -306,7 +306,7 @@ public static class DataSourcePlanner
         };
 
         SqlTemplate? Statement(string? text, string label)
-            => text is null ? null : SqlTemplate.Parse(dialect.Statement(text), SqlUse.Statement, $"The custom {label} statement", errors, dialect);
+            => text is null ? null : SqlTemplate.ParseFor(dialect.Statement(text), SqlUse.Statement, $"The custom {label} statement", errors, dialect);
 
         void Compile(SqlTemplate statement, string label)
         {
@@ -319,19 +319,19 @@ public static class DataSourcePlanner
                     warnings?.Add($"Publishing does not check the custom {label} statement: the database cannot compile {SqlTemplate.FirstWord(part)?.ToUpperInvariant()} without running it.");
                     continue;
                 }
-                if (SqlTemplate.Parse(part, SqlUse.Statement, "", [], dialect) is not { } single) continue;
+                if (SqlTemplate.ParseFor(part, SqlUse.Statement, "", [], dialect) is not { } single) continue;
                 DbTransaction? transaction = null;
+                var parameters = new SqlParameters(dialect, commandTimeout, trace);
                 try
                 {
                     try { transaction = connection.BeginTransaction(); }
                     catch (Exception error) when (error is NotSupportedException or NotImplementedException) { }
-                    var parameters = new SqlParameters(dialect, commandTimeout, trace);
                     using var command = parameters.Command(connection, transaction, dialect.CompileOnly(single.Render(parameters, Nothing)));
                     dialect.ConfigureCompilation(command);
                     using var reader = command.ExecuteReader();
                     while (reader.Read()) { }
                 }
-                catch (DbException error) { errors.Add($"The custom {label} statement does not compile: {error.Message}"); return; }
+                catch (DbException error) { errors.Add($"The custom {label} statement does not compile: {dialect.Describe(error, parameters)}"); return; }
                 finally
                 {
                     try { transaction?.Rollback(); } catch (DbException) { } catch (InvalidOperationException) { }

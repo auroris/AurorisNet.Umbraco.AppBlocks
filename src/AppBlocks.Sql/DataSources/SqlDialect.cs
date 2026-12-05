@@ -69,6 +69,12 @@ public abstract class SqlDialect
     internal virtual bool NestedComments => true;
     /// <summary>Whether square brackets quote a name, as on SQL Server and SQLite.</summary>
     internal bool BracketIdentifiers => Kind is DatabaseDialect.SqlServer or DatabaseDialect.Sqlite;
+    /// <summary>Whether a <c>:PARAM.</c> value is bound without a type, through <see cref="BindUntyped"/>, so the server types it from its use.</summary>
+    internal virtual bool ParametersUntyped => false;
+    /// <summary>Whether the occurrences of one bind variable with one value share a parameter, as positional parameters let them.</summary>
+    internal virtual bool SharesRepeatedVariables => false;
+    /// <summary>The message for a statement the database refused while publishing checked it, naming the bind variable it concerns where it can.</summary>
+    internal virtual string Describe(DbException error, SqlParameters parameters) => error.Message;
     /// <summary>Reports a row source query this database cannot run as the derived table the engine wraps it in.</summary>
     internal virtual void CheckRowSource(SqlTemplate query, ICollection<string> errors) { }
     /// <summary>The isolation of a write transaction; a dialect without a row lock relies on its own.</summary>

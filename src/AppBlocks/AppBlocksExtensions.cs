@@ -75,6 +75,8 @@ public static class AppBlocksExtensions
         builder.AddNotificationAsyncHandler<Umbraco.Cms.Infrastructure.Migrations.Notifications.MigrationPlansExecutedNotification, Setup.BlockGridAllowances>();
         builder.AddNotificationAsyncHandler<ContentTypeSavedNotification, Setup.BlockGridAllowances>();
         services.TryAddScoped<ApplicationAccessPolicy>();
+        // Load-balanced sites are not supported: says so once in the startup log, as the health check does.
+        services.AddHostedService<AurorisNet.AppBlocks.Databases.ServerRoleStartupWarning>();
         var mvc = services.AddControllersWithViews();
         foreach (var assembly in new[] {
             typeof(AppBlocksExtensions).Assembly, typeof(AppBlocksText).Assembly, typeof(ConnectionCatalog).Assembly,
@@ -87,6 +89,7 @@ public static class AppBlocksExtensions
         // The texts the blocks show, with whatever sources a host registers (its Umbraco dictionary among them) answering first.
         services.AddScoped<AppBlocksText>();
         services.AddScoped<AppPageAccess>();
+        services.AddScoped<AurorisNet.AppBlocks.Databases.IAppBlocksHealthContributor, AurorisNet.AppBlocks.Databases.PublicReachHealthContributor>();
         services.AddApplicationForms();
         services.AddScoped<FormBlockPresenter>();
         builder.AddDataSources();

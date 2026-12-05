@@ -21,6 +21,24 @@ public sealed class PostgreSqlDialect : SqlDialect
     internal override bool Compiles(string statement) => !SqlTemplate.StartsWithParenthesis(statement)
         && SqlTemplate.FirstWord(statement)?.ToUpperInvariant() is "SELECT" or "INSERT" or "UPDATE" or "DELETE" or "MERGE" or "WITH";
 
+    // A request parameter is text from an address, compared with columns of any type: sent without a type, the server reads it as the
+    // column's (integer = $1, timestamp >= $1), and Npgsql numbers one name once, so a repeated variable is one $n of one inferred type.
+    internal override bool ParametersUntyped => true;
+    internal override bool SharesRepeatedVariables => true;
+
+    // 42P08 or 42P18: a parameter used only where nothing gives it a type, such as alone in the SELECT list. Named, with the fix, rather than as $n.
+    internal override string Describe(DbException error, SqlParameters parameters)
+    {
+        if (error.SqlState is not ("42P08" or "42P18")) return error.Message;
+        var position = System.Text.RegularExpressions.Regex.Match(error.Message, @"\$(\d+)");
+        var variable = position.Success && int.TryParse(position.Groups[1].Value, System.Globalization.NumberStyles.None, Invariant, out var number)
+            ? parameters.VariableAt(number - 1) : null;
+        var name = variable?.ToString() ?? "a bind variable";
+        var example = variable?.ToString() ?? ":PARAM.name";
+        return $"PostgreSQL cannot tell what type {name} is: the SQL uses it only where nothing gives it a type, such as in the SELECT list. "
+            + $"Compare it with a column as well, or give it a type, as in CAST({example} AS text). ({error.Message})";
+    }
+
     public override string? KindOf(string storeType) => storeType.ToLowerInvariant() switch {
         "bool" or "boolean" => FieldKinds.Checkbox,
         "int2" or "int4" or "int8" or "smallint" or "integer" or "bigint" or "numeric" or "decimal" or "real" or "float4" or "float8" or "double precision" or "money" => FieldKinds.Number,

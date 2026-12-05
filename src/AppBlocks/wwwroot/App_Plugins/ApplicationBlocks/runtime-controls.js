@@ -20,13 +20,13 @@ export function signInNotice(text) {
     notice.className = "app-block-signin"; notice.setAttribute("role", "status"); notice.textContent = text;
     return notice;
 }
-// Shows an error summary. One the visitor's own action produced, such as a save, takes focus, which reads it out; one shown
-// on its own, such as a failed first load, is announced as an alert and leaves focus where it is. Never both, which would
-// read it twice.
-export function revealSummary(summary, focus) {
-    if (focus) summary.removeAttribute("role"); else summary.setAttribute("role", "alert");
+// Shows an error summary, which is always an alert, so a screen reader reads it once as it appears. The summary itself never
+// takes focus, which would read it a second time. After the visitor's own action, focus may go to the first control in
+// error (target), as the browser's own check does; a summary nobody asked for, such as a failed first load, moves nothing.
+export function revealSummary(summary, target = null) {
+    summary.setAttribute("role", "alert");
     summary.hidden = false;
-    if (focus) summary.focus();
+    if (target && typeof target.focus === "function") target.focus();
 }
 // Hides or shows a block or a field's cell. A block a Visibility condition hides is drawn with the hidden attribute and the
 // app-block-invisible class; older markup used an inline display: none. Showing undoes all three, hiding sets the first two.
