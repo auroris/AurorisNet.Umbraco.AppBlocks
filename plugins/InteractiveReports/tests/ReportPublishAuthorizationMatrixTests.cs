@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using AurorisNet.AppBlocks.Tests;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Connections;
 using Microsoft.Extensions.DependencyInjection;

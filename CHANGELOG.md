@@ -61,6 +61,41 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 
 `AppBlocks.Sql` publishes `SqlTemplate`, `SqlParameters`, `SqlUse`, `TypedValue`, `DataSourcePlan`, `DataSourcePlanner`, `PlanColumn`, `InsertValue`, `FieldValues`, `BindVariableValues` and `SqlPreviewTrace`. These contracts serve the layers that validate and execute queries and may evolve with those layers before 1.0.
 
+### Fixes and behaviour changes
+
+**Browser and views.**
+
+- Searchable select and Shuttle load their scripts again: their views named files that did not exist. The Shuttle's two lists are named for screen readers.
+- Rendered blocks carry no style attributes, so they work under a nonce-based Content Security Policy. Schedule bars with nothing to open are no longer tab stops. See [Content Security Policy](docs/site-integration.md#content-security-policy).
+- Forms show client-side check failures in the accessible error summary with inline messages, never take focus on page load, and ignore stale responses. Tabular rows name their cells and buttons by row, with four new texts (`deleteRowNumber`, `undoDeleteRowNumber`, `rowMarkedDeleted`, `cellInRow`). `runtime.js` exports `mount(root)` for markup added after the page loads.
+- Schedules bind `:PARAM.before`, the day after the last day shown. Use `START < :PARAM.before` where the start column holds a time of day.
+
+**Saving and data sources.**
+
+- A master/detail save refuses a detail block that the saved record makes read-only before anything commits, and a new detail row is held to its parent record. Tabular saves inside an Anti-spam-protected form are checked.
+- The backoffice catalogue shows data source SQL and connection names only to administrators.
+- A provider conversion error, such as an Oracle `NUMBER` beyond the decimal range, is answered with 422 and logged with the data source.
+- A custom `UPDATE` or `DELETE` that changes no row is answered as a conflict (409).
+- An unavailable data source no longer holds up requests every five seconds. It is retried in the background with back-off, and its outage is logged when it starts, every five minutes and at recovery. List fields read only the lists a page uses, and a failed catalogue load is retried. A list field whose choices fail to load logs the reason.
+- A disposable policy registered with `AddDataSourcePolicy` is disposed with its scope.
+- SQL Server row sources that start with `WITH` or sort with `ORDER BY` get a plain publishing error. SQLite and Oracle comments no longer nest when checking for a single statement. SQLite refuses fractions for integer columns. PostgreSQL `timetz` columns load. List choices spell dates as their fields do.
+
+**Attachments.**
+
+- Uploads and downloads stream on SQLite and SQL Server, and make one copy instead of two on PostgreSQL and Oracle. A cancelled open no longer leaks a connection.
+- Pending expiry runs at most once a minute for each process and deletes in batches. The quota lock no longer spans the blob write.
+- A too-large body is answered with 413 and a broken one with 400.
+- Rename and remove ask in an in-page dialog and keep keyboard focus, with two new texts (`fileRemoved`, `fileNoLongerListed`). The Uppy stylesheet carries the page nonce, and a failed load is retried.
+
+**Interactive Reports.**
+
+- Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.
+
+**Definitions and installation.**
+
+- Schema reconciliation logs removed properties and alias clashes as warnings. Uninstall is no longer blocked by a plain-HTML rich text value.
+- SQL publishing is refused when the access policy is not registered. More credential forms are redacted from provider errors.
+
 ### Earlier changes in this release
 
 - Member account keys now use the member’s GUID key in `:USER_KEY`, account pickers, saved-view owners and report administrators. Convert stored numeric member keys before upgrading.

@@ -17,6 +17,8 @@ public sealed class OracleDialect : SqlDialect
     public override IsolationLevel WriteIsolation => IsolationLevel.ReadCommitted;
     public override string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
     public override string Marker(string name) => ":" + name;
+    // Oracle ends a block comment at the first */, whatever opened inside it.
+    internal override bool NestedComments => false;
     public override string CompileOnly(string statement) => "EXPLAIN PLAN FOR " + statement;
     public override void ConfigureCompilation(DbCommand command) => command.Parameters.Clear();
 
@@ -24,10 +26,10 @@ public sealed class OracleDialect : SqlDialect
     public override bool IsTimeout(DbException error) => ErrorProperty(error, "Number") is 1013;
 
     // EXPLAIN PLAN takes a SELECT, INSERT, UPDATE, DELETE or MERGE, never a PL/SQL block or a CALL.
-    internal override bool Compiles(string statement) => SqlTemplate.FirstWord(statement)?.ToUpperInvariant() is not ("BEGIN" or "DECLARE" or "CALL");
+    internal override bool Compiles(string statement) => SqlTemplate.FirstWord(statement, nestedComments: false)?.ToUpperInvariant() is not ("BEGIN" or "DECLARE" or "CALL");
 
     /// <summary>Whether a statement is an anonymous PL/SQL block, which ends in a semicolon and takes no RETURNING clause.</summary>
-    internal static bool IsBlock(string statement) => SqlTemplate.FirstWord(statement)?.ToUpperInvariant() is "BEGIN" or "DECLARE";
+    internal static bool IsBlock(string statement) => SqlTemplate.FirstWord(statement, nestedComments: false)?.ToUpperInvariant() is "BEGIN" or "DECLARE";
 
     // The provider refuses a SQL statement that ends in a semicolon, as SQL editors write it; a block keeps its END;.
     public override string Statement(string text) => IsBlock(text) ? text : text.TrimEnd().TrimEnd(';').TrimEnd();

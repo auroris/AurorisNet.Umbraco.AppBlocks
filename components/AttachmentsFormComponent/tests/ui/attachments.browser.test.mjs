@@ -24,6 +24,17 @@ async function closeUploader(page) {
     const close = page.locator('dialog[open] [data-attachment-close]');
     if (await close.count()) await close.click();
 }
+/** Answers the block's own rename or remove question: text to enter, true to accept, or null to cancel with Escape. */
+async function answer(page, value) {
+    const box = page.locator('dialog.app-attachments-ask[open]');
+    await box.waitFor();
+    if (value === null) await page.keyboard.press('Escape');
+    else {
+        if (typeof value === 'string') await box.locator('input').fill(value);
+        await box.locator('[data-ask-accept]').click();
+    }
+    await box.waitFor({ state: 'detached' });
+}
 
 test('a page\'s strings replace the English by id, and sizes and dates follow its language', async () => {
     const strings = { saved: 'Enregistré.', sizeKilobytes: '{size} Ko', sizeMegabytes: '{size} Mo', noRows: 5, unknownId: 'ignored' };
@@ -305,8 +316,8 @@ test('a refused rename is told beside the list and never in the upload dialog', 
     const { page, errors } = await mount(attachments('page') + runtime(''), ({ method }) => method === 'PATCH' ? json({ detail: refusal }, 415) : json(files([file('report', 4)])));
     try {
         await page.locator('.app-attachment').waitFor();
-        await page.evaluate(() => { window.prompt = () => 'report.exe'; });
         await page.getByRole('button', { name: 'Rename' }).click();
+        await answer(page, 'report.exe');
         await page.locator('.app-attachments-errors').getByText(refusal).waitFor();
         await openUploader(page);
         assert.equal(await page.locator('.app-attachments-upload-errors').isVisible(), false);
@@ -352,15 +363,19 @@ test('the attachment list renames and removes files without loading Uppy', async
         assert.equal(await page.locator('dialog').isVisible(), false);
         assert.match(await page.locator('a.app-attachment-name').getAttribute('href'), /\/old$/);
         await page.evaluate(() => { window.fileChanges = []; document.addEventListener('app-attachments:changed', event => window.fileChanges.push(event.detail)); });
+        // The browser's own prompt and confirm are never used.
         page.removeAllListeners('dialog');
-        let name = null;
-        page.on('dialog', dialog => dialog.type() === 'prompt' ? name === null ? dialog.dismiss() : dialog.accept(name) : dialog.accept());
-        await page.getByRole('button', { name: 'Rename', exact: true }).click();
-        name = 'old.pdf';
-        await page.getByRole('button', { name: 'Rename', exact: true }).click();
+        const native = [];
+        page.on('dialog', dialog => { native.push(dialog.type()); dialog.dismiss(); });
+        const rename = () => page.locator('.app-attachment-actions').getByRole('button', { name: 'Rename', exact: true });
+        await rename().click();
+        assert.equal(await page.locator('dialog.app-attachments-ask input').inputValue(), 'old.pdf');
+        await answer(page, null);
+        await rename().click();
+        await answer(page, 'old.pdf');
         assert.equal(requests.filter(r => r.method === 'PATCH').length, 0, 'cancel and unchanged names do nothing');
-        name = '  renamed.pdf  ';
-        await page.getByRole('button', { name: 'Rename', exact: true }).click();
+        await rename().click();
+        await answer(page, '  renamed.pdf  ');
         await page.getByRole('link', { name: 'renamed.pdf', exact: true }).waitFor();
         const renamed = requests.find(r => r.method === 'PATCH');
         assert.equal(renamed.path, '/api/attachments/page/block/old');
@@ -368,8 +383,10 @@ test('the attachment list renames and removes files without loading Uppy', async
         assert.equal(renamed.headers.requestverificationtoken, 'files-token');
         assert.match(await page.locator('.app-attachment-meta').textContent(), /Keep this label/);
         await page.getByRole('button', { name: 'Remove', exact: true }).click();
+        await answer(page, true);
         await page.getByText('No files yet.').waitFor();
         assert.deepEqual(await page.evaluate(() => window.fileChanges), [{ id: 'old', operation: 'rename' }, { id: 'old', operation: 'remove' }]);
+        assert.deepEqual(native, []);
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
 });
@@ -384,9 +401,9 @@ test('pending files can be renamed and a refused rename preserves the file and b
     });
     try {
         await page.locator('.app-attachment').waitFor();
-        await page.evaluate(() => { window.prompt = () => 'wrong.exe'; });
         const sent = page.waitForRequest(request => request.method() === 'PATCH');
         await page.getByRole('button', { name: 'Rename', exact: true }).click();
+        await answer(page, 'wrong.exe');
         await sent;
         assert.equal(await page.locator('[data-attachment-add]').isDisabled(), true);
         const warning = page.waitForEvent('dialog');
@@ -443,7 +460,9 @@ test('attachments cannot queue a new upload while the form save is in progress',
         const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().includes('/forms/'));
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await sent;
-        assert.equal(await page.locator('[data-app-attachments]').evaluate(root => root.inert), true);
+        // The list says it is busy; the block is not made inert, so nothing in it loses focus.
+        assert.equal(await page.locator('[data-app-attachments]').evaluate(root => root.inert), false);
+        assert.equal(await page.locator('.app-attachments-list').getAttribute('aria-busy'), 'true');
         const document = { name: 'later.pdf', mimeType: 'application/pdf', buffer: Buffer.from('file') };
         assert.equal(await page.locator('[data-attachment-add]').isDisabled(), true);
         await page.locator('.uppy-Dashboard-input').first().setInputFiles(document);
@@ -595,7 +614,9 @@ test('a record can be deleted once its background upload finishes, but not while
 });
 
 test('an unavailable uploader shows its error in the dialog while the saved file list remains usable', async () => {
-    const map = { imports: { 'http://localhost/App_Plugins/ApplicationBlocks/uppy.js': 'http://localhost/missing/uppy.js' } };
+    // Opening the dialog again asks again, under the retry's own address, which is just as unavailable here.
+    const map = { imports: { 'http://localhost/App_Plugins/ApplicationBlocks/uppy.js': 'http://localhost/missing/uppy.js',
+        'http://localhost/App_Plugins/ApplicationBlocks/uppy.js?attempt=1': 'http://localhost/missing/uppy.js?attempt=1' } };
     const { page, errors } = await mount(attachments('page') + runtime(''), ({ path }) => path.startsWith('/missing/') ? { status: 404, body: '' } : json(files([file('existing', 8)])),
         { head: `<script type="importmap">${JSON.stringify(map)}</script>` });
     try {
@@ -606,7 +627,59 @@ test('an unavailable uploader shows its error in the dialog while the saved file
         await page.getByRole('link', { name: 'existing.pdf' }).waitFor();
         assert.equal(await page.getByRole('button', { name: 'Rename', exact: true }).isEnabled(), true);
         await page.locator('[data-attachment-add]').click();
-        assert.equal(await problem.textContent(), 'The file uploader could not load. Reload the page to try again.');
+        await page.waitForFunction(() => document.querySelectorAll('link[data-attachments-uppy]').length <= 1);
+        await problem.getByText('The file uploader could not load. Reload the page to try again.').waitFor();
+        assert.equal(await page.locator('.uppy-Dashboard').count(), 0);
+        assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+});
+
+test('an uploader that failed to load loads on the next attempt, its stylesheet carrying the page\'s nonce', async () => {
+    const map = { imports: { 'http://localhost/App_Plugins/ApplicationBlocks/uppy.js': 'http://localhost/missing/uppy.js' } };
+    const block = attachments('page').replace('<script type="module" src="/App_Plugins/ApplicationBlocks/attachments.js">',
+        '<script type="module" nonce="page-nonce" src="/App_Plugins/ApplicationBlocks/attachments.js">');
+    const { page, errors } = await mount(block + runtime(''), ({ path }) => path.startsWith('/missing/') ? { status: 404, body: '' } : json(files([file('existing', 8)])),
+        { head: `<script type="importmap">${JSON.stringify(map)}</script>` });
+    try {
+        await page.locator('[data-attachment-add]').click();
+        const problem = page.locator('.app-attachments-upload-errors');
+        await problem.getByText('The file uploader could not load. Reload the page to try again.').waitFor();
+        await closeUploader(page);
+        await openUploader(page);
+        assert.equal(await problem.isVisible(), false, 'the loaded uploader takes back the failed attempt\'s notice');
+        const stylesheet = page.locator('link[data-attachments-uppy]');
+        assert.equal(await stylesheet.count(), 1);
+        assert.equal(await stylesheet.evaluate(link => link.nonce), 'page-nonce');
+        assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+});
+
+test('after a rename focus returns to the file\'s own control, and after a removal to the list with what happened', async () => {
+    let items = [file('first', 8), file('second', 8)];
+    const { page, errors } = await mount(attachments('page') + runtime(''), ({ method, path, body }) => {
+        const id = path.split('/').pop();
+        if (method === 'PATCH') { items = items.map(item => item.id === id ? { ...item, fileName: body.fileName } : item); return json(items.find(item => item.id === id)); }
+        if (method === 'DELETE') { items = items.filter(item => item.id !== id); return { status: 204 }; }
+        return json(files(items));
+    });
+    try {
+        await page.locator('.app-attachment').first().waitFor();
+        const row = id => page.locator(`.app-attachment[data-id="${id}"]`);
+        await row('second').getByRole('button', { name: 'Rename', exact: true }).click();
+        await answer(page, 'second-renamed.pdf');
+        await page.getByRole('link', { name: 'second-renamed.pdf', exact: true }).waitFor();
+        await page.waitForFunction(() => document.activeElement?.closest('.app-attachment')?.dataset.id === 'second'
+            && document.activeElement.dataset.attachmentAction === 'rename');
+        assert.equal(await page.locator('[data-app-attachments]').evaluate(root => root.inert), false);
+        await row('first').getByRole('button', { name: 'Remove', exact: true }).click();
+        // Cancelling changes nothing and leaves focus on the same control.
+        await answer(page, null);
+        assert.equal(await row('first').count(), 1);
+        await row('first').getByRole('button', { name: 'Remove', exact: true }).click();
+        await answer(page, true);
+        await row('first').waitFor({ state: 'detached' });
+        await page.waitForFunction(() => document.activeElement?.classList.contains('app-attachments-list'));
+        assert.equal(await page.locator('.app-attachments-message').textContent(), 'first.pdf was removed.');
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
 });

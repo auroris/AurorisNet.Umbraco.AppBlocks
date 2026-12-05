@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
+using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 
@@ -33,9 +34,13 @@ public sealed class AppBlocksController(FormResourceRegistry resources, DataSour
         => Ok(types.Get(type)?.CompositionPropertyTypes.Select(p => new { key = p.Key, alias = p.Alias, name = p.Name }) ?? []);
 
     [HttpGet("catalogue")]
-    public async Task<IActionResult> Catalogue()
+    public Task<IActionResult> Catalogue() => CatalogueAsync(HttpContext.RequestServices.GetService<ApplicationAccessPolicy>());
+
+    /// <summary>The catalogue, with each data source's SQL and connection name only for an AppBlocks administrator.</summary>
+    private async Task<IActionResult> CatalogueAsync(ApplicationAccessPolicy? access)
     {
         Response.Headers.CacheControl = "no-store";
+        var administrator = access is not null && await access.IsBackOfficeAdministratorAsync(User);
         await resources.LoadAsync();
         await definitions.LoadAsync();
         var catalogue = new Dictionary<string, object> {
@@ -47,7 +52,7 @@ public sealed class AppBlocksController(FormResourceRegistry resources, DataSour
             ["lists"] = definitions.Lists.Values.Select(list => new { alias = list.Alias, key = list.Key, selection = AppBlockValues.Udi(list.Key), label = list.Name }).OrderBy(list => list.label),
             ["resources"] = resources.Resources.Values.Select(r => new {
                 alias = r.Alias, selection = Selection(r), version = r.ContractVersion, fields = r.Fields,
-                dataSource = r is SqlDataSource source ? source.Describe() : null,
+                dataSource = r is SqlDataSource source ? source.Describe(administrator) : null,
             }).OrderBy(r => r.alias),
         };
         foreach (var contributor in contributors) await contributor.PopulateAsync(catalogue, User);

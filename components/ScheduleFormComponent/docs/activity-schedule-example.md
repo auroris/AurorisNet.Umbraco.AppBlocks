@@ -102,8 +102,10 @@ Rows keep the order the query returns them, and a SELECT source takes no `ORDER 
 SELECT ID AS "key", CATEGORY AS "row", START_DATE AS "start", END_DATE AS "end", NAME AS "label", NULL AS "kind", LINK AS "link",
        DESCRIPTION AS "description"
 FROM EVENT_ACTIVITY
-WHERE TENANT_ID = :APP.tenant AND DRAFT = 0 AND END_DATE >= :PARAM.from AND START_DATE <= :PARAM.to
+WHERE TENANT_ID = :APP.tenant AND DRAFT = 0 AND END_DATE >= :PARAM.from AND START_DATE < :PARAM.before
 ```
+
+`:PARAM.before` is the day after the last day shown, so an activity that starts on the last day, at any time of day, is kept. `:PARAM.to` is the last day itself.
 
 The bars' row is the category's name, so the rows query must offer the name as its key. Using `ID` for both works too if the activity stores the category's id. The location is kept out of the bars and shown on the activity form, which the link template opens. `LINK` is what an editor typed, so the block uses it only when it is a path from the site's root or an `http`, `https`, `mailto` or `tel` address; anything else falls back to the link template, as the [Schedule block guide](../src/README.md#columns-of-the-sources) describes.
 

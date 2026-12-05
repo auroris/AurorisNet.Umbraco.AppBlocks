@@ -83,6 +83,7 @@ public sealed partial class SqlDataSource
         catch (DataSourceFieldException error) { return DataSourceRowsResult.From(FormResult.Invalid(error.Field, error.Message)); }
         catch (DataSourceException error) { return DataSourceRowsResult.From(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return DataSourceRowsResult.From(Failed(plan, error, write: transaction is not null)); }
+        catch (InvalidCastException error) { return DataSourceRowsResult.From(Unreadable(plan, error, write: transaction is not null)); }
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public sealed partial class SqlDataSource
         var app = await AppAsync(context, ct);
         var outcome = await RunAsync(plan, write: true, async (connection, transaction) => {
             // Returning without a commit rolls every earlier change of the batch back.
-            if (await ApplyAllAsync(plan, user, context, link, value, changes, i => i, now, connection, transaction!, app, ct) is { } refused) return refused;
+            if (await ApplyAllAsync(plan, user, context, scope, link, value, changes, i => i, now, connection, transaction!, app, ct) is { } refused) return refused;
             var rows = await ListRowsAsync(plan, user, scope, context with { SubmissionKey = null }, maximumRows, app, connection, transaction, ct);
             if (rows.Status != 200) return rows;
             await transaction!.CommitAsync(ct);
@@ -159,11 +160,14 @@ public sealed partial class SqlDataSource
 
     /// <summary>
     /// Applies the changes in order inside the caller's transaction and returns the first refusal, its position given by
-    /// <paramref name="index"/>; null when every change was applied. The caller commits on null.
+    /// <paramref name="index"/>; null when every change was applied. The caller commits on null. Each change runs with
+    /// <paramref name="parent"/> as the context's parent scope, so a create is held to the parent as an update and a delete are,
+    /// and the backing class and the policies see which record the rows belong to.
     /// </summary>
-    private async Task<DataSourceRowsResult?> ApplyAllAsync(DataSourcePlan plan, DataSourceUser user, FormExecutionContext context, PlanColumn link, object? value,
+    private async Task<DataSourceRowsResult?> ApplyAllAsync(DataSourcePlan plan, DataSourceUser user, FormExecutionContext context, DataSourceScope parent, PlanColumn link, object? value,
         IReadOnlyList<DataSourceChange> changes, Func<int, int?> index, DateTimeOffset now, DbConnection connection, DbTransaction transaction, IReadOnlyDictionary<string, object?>? app, CancellationToken ct)
     {
+        context = context with { ParentScope = parent };
         for (var i = 0; i < changes.Count; i++)
         {
             FormResult result;
@@ -171,6 +175,7 @@ public sealed partial class SqlDataSource
             catch (DataSourceFieldException error) { result = FormResult.Invalid(error.Field, error.Message); }
             catch (DataSourceException error) { result = FormResult.Invalid("", error.Message); }
             catch (DbException error) { result = Failed(plan, error, write: true); }
+            catch (InvalidCastException error) { result = Unreadable(plan, error, write: true); }
             if (result.Status is not (200 or 204)) return DataSourceRowsResult.From(result, index(i));
         }
         return null;
@@ -184,7 +189,8 @@ public sealed partial class SqlDataSource
         {
             case RowOperation.Create:
                 if (Parse(plan, change.Values, null, out var rejected) is not { } values) return rejected!;
-                // The new row belongs to the parent, whatever the change says.
+                // The new row belongs to the parent, whatever the change says. The context's parent scope holds the backing class, a
+                // custom insert and the read back to it too.
                 values[link] = value;
                 return await InsertRecordAsync(plan, user, context, values, now, connection, transaction, app, ct);
             case RowOperation.Update:

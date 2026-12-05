@@ -48,7 +48,7 @@ using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Extensions;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// An Umbraco site with AppBlocks and the plugins referenced by the test project.

@@ -41,14 +41,10 @@ internal sealed record ScheduleViewModel(ScheduleSettings Settings, ScheduleOpti
     // A bar's own colours win over its kind's, so a bar with a colour carries no kind class; the legend keeps the kind's.
     public string BarClass(ScheduleBar bar) => "app-schedule-bar" + (bar.Color is null ? KindClass(bar.KindIndex) : "")
         + (bar.OpenEnded ? " app-schedule-bar--open" : "") + (bar.ClippedStart ? " app-schedule-bar--clipped-start" : "") + (bar.ClippedEnd ? " app-schedule-bar--clipped-end" : "");
-    public string BarStyle(ScheduleBar bar) => FormattableString.Invariant($"--ah-span: {bar.Span}; --ah-lane: {bar.Lane}")
-        + (bar.Color is null ? "" : $"; --ah-bar: {bar.Color}") + (bar.TextColor is null ? "" : $"; --ah-bar-text: {bar.TextColor}");
-    public string? RowStyle(ScheduleRow row) => row.Color is null && row.TextColor is null ? null
-        : (row.Color is null ? "" : $"--ah-row: {row.Color};") + (row.TextColor is null ? "" : $" --ah-row-text: {row.TextColor};");
-    // A marked column takes its marker's colour, or its kind's through the kind class, and shades itself with it.
+    // A marked column takes its marker's colour, or its kind's through the kind class, and shades itself with it. Positions
+    // and colours are not here: ScheduleStyles writes them as a stylesheet, so the markup has no style attribute.
     public string ColumnClass(ScheduleColumn column) => (column.IsWeekend ? " app-schedule-col--weekend" : "") + (column.IsToday ? " app-schedule-col--today" : "")
         + (column.Marker is { } marker ? " app-schedule-col--marked" + (marker.Color is null ? KindClass(marker.KindIndex) : "") : "");
-    public string? ColumnStyle(ScheduleColumn column) => column.Marker?.Color is { } color ? $"--ah-mark: {color}" : null;
 }
 
 internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOptions<ScheduleOptions> options, ScheduleQueries queries, AppBlocksText text)

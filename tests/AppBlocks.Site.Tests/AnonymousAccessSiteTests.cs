@@ -11,7 +11,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The owner's rule on a real site, through its HTTP endpoints, with real clients holding no account of any kind: Umbraco's
@@ -66,11 +66,11 @@ public sealed class AnonymousAccessSiteTests(AnonymousAccessSiteTests.ReadOnlySi
             }
             var unconfigured = await Render("markup");
             Assert.Contains("<p>First</p><p>Second</p>", unconfigured);
-            Assert.DoesNotContain("display: none;", unconfigured);
+            Assert.DoesNotContain("app-block-invisible", unconfigured);
             var visible = await Render("visible");
             Assert.Contains(markup, visible);
-            Assert.DoesNotContain("display: none;", visible);
-            Assert.Contains("<div style=\"display: none;\">" + markup + "</div>", await Render("hidden"));
+            Assert.DoesNotContain("app-block-invisible", visible);
+            Assert.Contains("<div class=\"app-block-invisible\" hidden>" + markup + "</div>", await Render("hidden"));
             var omitted = await Render("omitted");
             Assert.DoesNotContain(markup, omitted);
             if (component == "Native") Assert.Empty(omitted);
@@ -158,9 +158,9 @@ public sealed class AnonymousAccessSiteTests(AnonymousAccessSiteTests.ReadOnlySi
             Assert.DoesNotContain("Staff notes", await visitor.GetStringAsync("/review/?id=1&component=" + component));
         }
         var fresh = await visitor.GetStringAsync("/review/");
-        Assert.Contains("display: none;", fresh);
+        Assert.Contains("app-block-invisible", fresh);
         Assert.Contains("Submission title", fresh);
-        Assert.DoesNotContain("display: none;", await visitor.GetStringAsync("/review/?id=1"));
+        Assert.DoesNotContain("app-block-invisible", await visitor.GetStringAsync("/review/?id=1"));
 
         async Task<HttpResponseMessage> Update(HttpClient client, object values)
         {

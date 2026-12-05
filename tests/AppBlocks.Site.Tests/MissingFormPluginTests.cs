@@ -7,12 +7,11 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.Setup;
 using AurorisNet.AppBlocks.Testing;
-using AurorisNet.AppBlocks.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 [Collection("Standalone Umbraco")]
 [Trait("Category", "Site")]

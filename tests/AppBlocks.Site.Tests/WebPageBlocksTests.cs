@@ -7,9 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
-using AurorisNet.AppBlocks.Tests;
+using AurorisNet.AppBlocks.InteractiveReports.Tests;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class WebPageBlocksTests
 {

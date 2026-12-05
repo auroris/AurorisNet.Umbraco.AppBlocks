@@ -24,7 +24,14 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
     private Dictionary<Guid, SqlDataSource>? byKey;
 
     private Task? loading;
-    public Task LoadAsync() => loading ??= LoadCoreAsync();
+
+    /// <summary>Reads the published data sources once per scope; a read that failed is thrown to its callers and tried again by the next one.</summary>
+    public Task LoadAsync()
+    {
+        if (loading is { IsFaulted: true } or { IsCanceled: true }) loading = null;
+        return loading ??= LoadCoreAsync();
+    }
+
     public IReadOnlyList<SqlDataSource> DataSources => sources ?? throw new NotLoadedException(typeof(DataSourceCatalog));
     public SqlDataSource? FindByKey(Guid key) { _ = DataSources; return byKey?.GetValueOrDefault(key); }
     IEnumerable<IFormResource> IFormResourceProvider.Resources => DataSources;
@@ -36,10 +43,9 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
     {
         var found = new List<SqlDataSource>();
         var keys = new Dictionary<Guid, SqlDataSource>();
-        sources = found;
-        byKey = keys;
+        // Published only when the whole read succeeded, so a failed read never looks like an empty catalogue.
         using var reference = contexts.EnsureUmbracoContext();
-        if (reference.UmbracoContext.Content is not { } cache) return;
+        if (reference.UmbracoContext.Content is not { } cache) { (sources, byKey) = (found, keys); return; }
         var allGroups = (await groups.GetAllAsync()).ToArray();
         var groupVersion = System.Text.Json.JsonSerializer.Serialize(allGroups.OrderBy(g => g.Key).Select(g => new { g.Key, g.Name }));
         await foreach (var node in PublishedDefinitionNodes.OfType(cache, navigation, DataSourceSchema.SqlAlias))
@@ -61,6 +67,7 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
             }
             found.Add(sql);
         }
+        (sources, byKey) = (found, keys);
     }
 }
 

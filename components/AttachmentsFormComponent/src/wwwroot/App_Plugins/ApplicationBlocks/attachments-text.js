@@ -13,6 +13,8 @@ addStrings({
     renaming: "Renaming…",
     removeFile: "Remove",
     confirmRemoveFile: "Remove {name}?",
+    fileRemoved: "{name} was removed.",
+    fileNoLongerListed: "{name} is no longer in the list.",
     filesLoadFailed: "The files could not be loaded.",
     filesNotAttached: "The record was saved, but its files could not be attached to it. Save again to retry.",
     fileTooLarge: "The file is larger than the {size} MB this block accepts.",

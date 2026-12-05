@@ -186,6 +186,7 @@ AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.Equals(AurorisNet
 AurorisNet.AppBlocks.Schedules.ScheduleValidation.SourceSchema.SourceSchema(System.Collections.Generic.IReadOnlyList<string!>? Columns) -> void
 AurorisNet.AppBlocks.Schedules.ScheduleWindow
 AurorisNet.AppBlocks.Schedules.ScheduleWindow.<Clone>$() -> AurorisNet.AppBlocks.Schedules.ScheduleWindow!
+const AurorisNet.AppBlocks.Schedules.ScheduleWindow.BeforeParameter = "before" -> string!
 AurorisNet.AppBlocks.Schedules.ScheduleWindow.ColumnOf(System.DateTime moment) -> int
 AurorisNet.AppBlocks.Schedules.ScheduleWindow.ColumnStart(int index) -> System.DateTime
 AurorisNet.AppBlocks.Schedules.ScheduleWindow.Columns.get -> int

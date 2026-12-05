@@ -38,8 +38,8 @@ async function mount({ allowed = true, rejectSave = false, sourcesUnavailable = 
             export const UMB_AUTH_CONTEXT='auth';`);
         if (path === '/components.js') return js('');
         if (path.includes('/App_Plugins/')) {
-            const pkg = path.includes('/AppBlocks.InteractiveReports/') ? 'AppBlocks.InteractiveReports' : 'AppBlocks';
-            return js(await readFile(resolve(root, `src/${pkg}/wwwroot`, path.slice('/sub/'.length)), 'utf8'));
+            const wwwroot = path.includes('/AppBlocks.InteractiveReports/') ? 'plugins/InteractiveReports/src/wwwroot' : 'src/AppBlocks/wwwroot';
+            return js(await readFile(resolve(root, wwwroot, path.slice('/sub/'.length)), 'utf8'));
         }
         calls.push({ path, query: url.search, method: route.request().method(), body: route.request().postDataJSON(), authorization: route.request().headers().authorization });
         if (path.endsWith('/access')) return json({ allowed });

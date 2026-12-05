@@ -13,7 +13,7 @@ internal sealed record ListFieldViewModel(AppFieldControl Control, ListControl C
     string? Problem, string? Placeholder, bool FreeText, int MaxOptions);
 
 internal sealed class ListFieldPresenter(Func<string, FormExecutionContext, CancellationToken, Task<IReadOnlyList<FormChoice>>> loadChoices,
-    AppBlocksText text)
+    AppBlocksText text, ILogger<ListFieldPresenter>? logger = null)
 {
     public async Task<ListFieldViewModel> PrepareAsync(AppFieldControl field, HttpContext http)
     {
@@ -31,6 +31,8 @@ internal sealed class ListFieldPresenter(Func<string, FormExecutionContext, Canc
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
+                logger?.LogWarning(error, "The choices of list of values {List} for field {Field} on page {Page} could not be loaded.",
+                    selection, field.Field.Key, field.View.Page.Key);
                 choices = [];
                 problem = text["choicesUnavailable", "The choices for this field are not available. Try reloading the page."];
             }

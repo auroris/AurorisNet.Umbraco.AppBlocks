@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A form on the data source engine and the Tabular form block inside it, through the site's real endpoints: the block's rows go with

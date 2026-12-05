@@ -10,11 +10,13 @@ At startup AppBlocks installs its element types and data types through Umbraco's
 
 - Installation needs no synchronization package and no import configuration.
 - The definitions a site lacks, and their folders, are installed in one transaction. A failed installation is tried again at the next startup.
-- Definitions that already exist are left as they are, with their keys.
+- On every start, AppBlocks resets any of its definitions that differ from the ones it ships, including removing properties a site added to them, and leaves matching definitions alone. To customise a block, make a copy of it. A site that must keep its own version of a definition registers it with `SiteOwnsDefinition`, as [Developing AppBlocks](developing.md#definitions-a-new-version-changes) describes.
 - Automatic installation follows `Umbraco:CMS:PackageMigration:RunSchemaAndContentMigrations`.
 - The types sit under **AppBlocks** folders in the Data Types and Document Types trees, with subfolders for Forms, Data sources and Interactive Reports.
 
-**Settings → AppBlocks → Definitions** shows which package definitions are installed, and which differ from their package definitions. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both.
+**Settings → AppBlocks → Definitions** shows which package definitions are installed, and which differ from their package definitions. **Reinstall** resets every definition to the installed package, and **Uninstall** removes them all. [Developing AppBlocks](developing.md#who-owns-the-definitions) describes both. Its [Reinstall](developing.md#reinstall) section covers what **Uninstall** removes and when it refuses.
+
+AppBlocks does not support load-balanced (multi-server) sites at this time. Run it on a single server.
 
 Install `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
 
@@ -73,6 +75,12 @@ A schedule's bar colours are `--ah-schedule-kind-1` to `--ah-schedule-kind-8`, a
 
 The `ah-*` classes (`ah-grid`, `ah-layout`, `ah-region`, and each block's title and help) are for the site's theme to style. Inside `.appblocks-native` the stylesheet styles them itself, so a site with no theme still gets a grid, column layouts and framed regions.
 
+### Content Security Policy
+
+AppBlocks markup carries no `style` attributes. Grid columns and spans come from `data-` attributes that `runtime.css` maps to Umbraco's grid custom properties: columns and column spans up to 24, and row spans up to 12. A larger value lays out as 12 columns, fills its row, or takes one row. A hidden block has the `hidden` attribute and the class `app-block-invisible`. A Schedule writes its positions and colours in one `style` element that carries the request's nonce.
+
+A site sets that nonce in `HttpContext.Items` under the key `AppPageAssets.CspNonceItem` (`CspNonce`), which AppBlocks' script tags carry too. `style-src` with the nonce is enough. `style-src-attr 'unsafe-inline'` is not needed.
+
 ### Scripts for a site's own pages
 
 Two runtime modules are public. Importing either one mounts nothing.
@@ -80,7 +88,7 @@ Two runtime modules are public. Importing either one mounts nothing.
 - `App_Plugins/ApplicationBlocks/data-api.js` sends requests to AppBlocks' endpoints with the visitor's cookies and the site's path base. The [API endpoints guide](api-endpoints.md#calling-endpoints-from-a-page) lists its exports.
 - `App_Plugins/ApplicationBlocks/schedule.js` builds a schedule's bars and row labels on a table the page lays out. The [Schedule block guide](../components/ScheduleFormComponent/src/README.md#a-schedule-of-your-own) describes the markup.
 
-`runtime.js` is the module the blocks load. It mounts every block on the page.
+`runtime.js` is the module the blocks load. It mounts every block on the page, and it exports `mount(root)` for markup added after the page has loaded, such as a tab's content or a partial update. Call `mount(element)` once the element is in the document. Calling it again mounts only what is new. It returns a function that releases what it mounted, to call before the markup leaves the page.
 
 ### Texts
 
@@ -175,7 +183,7 @@ customElements.define("my-package-block-preview", QuotePreview);
 
 The header follows the manifest's `forBlockEditor`: `block-list` and `block-single` get those editors' headers and no areas, and any other value gets the grid's. These are Umbraco's `UMB_BLOCK_GRID`, `UMB_BLOCK_LIST` and `UMB_BLOCK_SINGLE` values. They differ from property editor aliases such as `Umbraco.BlockGrid`, which stored block layouts use.
 
-A package whose blocks can sit inside a Forms container also registers how to draw them there. From an `appEntryPoint` it calls `nestedBlockPreviews.set("myQuote", (content, settings) => markup)`, with `nestedBlockPreviews` imported from the same module. AppBlocks resolves each saved element key to its alias using the installed definitions and the site�s element types.
+A package whose blocks can sit inside a Forms container also registers how to draw them there. From an `appEntryPoint` it calls `nestedBlockPreviews.set("myQuote", (content, settings) => markup)`, with `nestedBlockPreviews` imported from the same module. AppBlocks resolves each saved element key to its alias using the installed definitions and the site's element types.
 
 ## Access and caching
 
@@ -248,7 +256,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `Attachments:MaxFileSize` | `26214400` (25 MB) | The largest file any Attachments block accepts, in bytes. |
 | `Attachments:AllowedExtensions` | any | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. |
 | `Attachments:RetentionDays` | `30` | How long a removed file stays before an administrator's purge deletes it. |
-| `Attachments:PendingLifetimeHours` | `24` | How long a file uploaded to an unsaved record waits for the save. An hourly Umbraco job deletes expired pending uploads. |
+| `Attachments:PendingLifetimeHours` | `24` | How long a file uploaded to an unsaved record waits for the save. An hourly Umbraco job deletes expired pending uploads, and pending-file requests run the same cleanup at most once a minute for each server process. |
 
 The companions add settings of their own: `AppBlocks:ReportAdministratorGroups`, `AppBlocks:IncludeBackOfficeReports` and `AppBlocks:InteractiveReports:PaperSizes` in the [Interactive Reports](interactive-reports.md) guide, and `AppBlocks:Documents:*` in the [Documents](documents.md) guide.
 
@@ -538,3 +546,5 @@ In an Umbraco site's `appsettings.json`, set a Serilog override for `AurorisNet.
 ```
 
 Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
+
+A data source that cannot be prepared keeps showing its problem while AppBlocks retries it in the background, after 5, 10, 20 and 40 seconds and then every 60 seconds, so requests do not wait on the retry. The log records the outage when it starts, again every five minutes while it lasts, and when the data source is available again.

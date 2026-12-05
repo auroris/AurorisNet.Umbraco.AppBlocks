@@ -6,7 +6,8 @@ namespace AurorisNet.AppBlocks.Databases;
 /// <summary>Describes a provider error for the backoffice while removing connection credentials.</summary>
 public static partial class DatabaseProviderError
 {
-    [GeneratedRegex(@"(?i)\b(?:password|pwd|access\s*token|client\s*secret|user\s*id|uid)\s*=")]
+    // Key assignments (Npgsql's Username, SSL Password and Passfile, Oracle's Proxy Password and Proxy User Id), and scheme://user:pass@host.
+    [GeneratedRegex(@"(?i)\b(?:(?:ssl\s*|proxy\s*)?password|pwd|access\s*token|client\s*secret|user\s*id|user\s*name|uid|pass\s*file|proxy\s*user\s*id)\s*=|[a-z][a-z0-9+.\-]*://[^/\s:@]+:[^/\s@]*@")]
     private static partial Regex CredentialAssignment();
 
     public static string Describe(Exception error, string? connectionString = null)

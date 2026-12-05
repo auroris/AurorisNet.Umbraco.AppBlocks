@@ -13,7 +13,7 @@
     var view = new AppBlockView(Model.Page, native, MemberId: Model.MemberId, Variables: Model.Variables);
     if (await Conditions.MatchesAsync(native, BlockConditions.Visibility, Model.Page, visitor, culture, ct: Context.RequestAborted))
     { @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Block.cshtml", view) }
-    else { <div style="display: none;">@await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Block.cshtml", view)</div> }
+    else { <div class="app-block-invisible" hidden>@await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Block.cshtml", view)</div> }
     return;
 }
 <div class="appblocks-native">

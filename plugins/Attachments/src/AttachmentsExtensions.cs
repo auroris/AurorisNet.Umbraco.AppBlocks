@@ -33,6 +33,8 @@ public static class AttachmentsExtensions
             .Validate(options => options.MaxFileSize >= 1, "Attachments:MaxFileSize must be at least 1.")
             .ValidateOnStart();
         builder.Services.AddScoped<AttachmentStore>();
+        // The forms layer tells it about created and deleted records, so their files follow them.
+        builder.Services.AddScoped<IAttachmentRecordEvents, AttachmentRecordEvents>();
         builder.Services.AddRecurringBackgroundJob<AttachmentCleanupJob>();
         // The cleanup job looks at the tables through the setup screen's own check before it touches the store.
         builder.Services.AddSingleton<AttachmentDatabaseSetup>();

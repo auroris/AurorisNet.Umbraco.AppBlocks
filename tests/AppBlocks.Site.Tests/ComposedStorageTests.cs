@@ -1,6 +1,7 @@
 using AurorisNet.AppBlocks.Testing;
 using System.Text.Json;
 using System.Xml.Linq;
+using AurorisNet.AppBlocks.InteractiveReports;
 using AurorisNet.AppBlocks.InteractiveReports.Connections;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 using AurorisNet.AppBlocks.Connections;
@@ -26,7 +27,7 @@ using AurorisNet.AppBlocks.AttachmentsFormComponent;
 using AurorisNet.AppBlocks.InteractiveReportsFormComponent;
 using AurorisNet.AppBlocks.DataSources;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class ComposedStorageTests
 {

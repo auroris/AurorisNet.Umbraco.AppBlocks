@@ -25,13 +25,28 @@ export const submissionKeyFor = form => submissions.get(form)?.();
 
 const blockTypes = new Map();
 const mountedRoots = new Map();
+// The selectors each element is mounted for, so scanning a root again, or a root inside one already scanned, mounts only
+// what is new.
+const mountedElements = new WeakMap();
+
+// Marks an element as mounted for a purpose, such as a form or a panel, and answers whether it was not already. The mark
+// lives here, in the one module every AppBlocks script shares, so two scans of the same markup never mount it twice.
+export function claimElement(element, purpose) {
+    const purposes = mountedElements.get(element) ?? new Set();
+    if (purposes.has(purpose)) return false;
+    purposes.add(purpose); mountedElements.set(element, purposes);
+    return true;
+}
+export const releaseElement = (element, purpose) => { mountedElements.get(element)?.delete(purpose); };
 
 function mountType(root, selector, mount, cleanups) {
-    for (const element of root.querySelectorAll(selector)) {
+    const found = root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll(selector);
+    for (const element of found) {
         // An open panel owns its form, even when a new module also scans the document.
         if ([...mountedRoots.keys()].some(child => child !== root && root.contains(child) && child.contains(element))) continue;
+        if (!claimElement(element, selector)) continue;
         const cleanup = mount(element);
-        if (cleanup) cleanups.push(cleanup);
+        cleanups.push(() => { releaseElement(element, selector); if (typeof cleanup === "function") cleanup(); });
     }
 }
 
@@ -39,16 +54,20 @@ function mountType(root, selector, mount, cleanups) {
 export function registerBlock(selector, mount) {
     if (blockTypes.get(selector) === mount) return;
     blockTypes.set(selector, mount);
-    for (const [root, cleanups] of mountedRoots) mountType(root, selector, mount, cleanups);
+    // A root a page has since taken out of the document is left alone.
+    for (const [root, cleanups] of mountedRoots) if (root.isConnected) mountType(root, selector, mount, cleanups);
 }
 
+// Mounts the registered blocks under root, and those of modules that register later. Mounting a root again mounts only
+// the blocks added since; the function returned releases every block mounted under it.
 export function mountBlocks(root) {
-    const cleanups = [];
-    mountedRoots.set(root, cleanups);
+    let cleanups = mountedRoots.get(root);
+    if (!cleanups) { cleanups = []; mountedRoots.set(root, cleanups); }
     for (const [selector, mount] of blockTypes) mountType(root, selector, mount, cleanups);
     return () => {
+        if (mountedRoots.get(root) !== cleanups) return;
         mountedRoots.delete(root);
-        for (const cleanup of cleanups) cleanup();
+        for (const cleanup of cleanups.splice(0)) cleanup();
     };
 }
 
@@ -66,11 +85,17 @@ export function registerFormPart(selector, mount) {
     for (const [form, parts] of mountedForms) mountParts(form, parts, selector, mount);
 }
 
+/** @type {WeakMap<HTMLFormElement, ReturnType<typeof formPartsFor>>} */
+const partHandles = new WeakMap();
+// The parts a mounted form already has, for a block inside it that sends on its own, such as a Tabular block saving its rows
+// with the form's anti-spam controls: prepare and reset, without mounting the parts again. Null for a form not mounted.
+export const formPartsOf = form => partHandles.get(form) ?? null;
+
 export function formPartsFor(form) {
     const parts = [];
     mountedForms.set(form, parts);
     for (const [selector, mount] of partTypes) mountParts(form, parts, selector, mount);
-    return {
+    const handle = {
         /** The form's parts, including those of a module that registers later. @type {import("./contracts.js").FieldControl[]} */
         all: parts,
         async prepare() {
@@ -83,7 +108,10 @@ export function formPartsFor(form) {
         reset() { for (const part of parts) part.reset(); },
         dispose() {
             mountedForms.delete(form);
+            if (partHandles.get(form) === handle) partHandles.delete(form);
             for (const part of parts) part.dispose();
         },
     };
+    partHandles.set(form, handle);
+    return handle;
 }

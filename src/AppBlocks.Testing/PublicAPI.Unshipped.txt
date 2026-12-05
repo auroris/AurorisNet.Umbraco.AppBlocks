@@ -103,6 +103,7 @@ AurorisNet.AppBlocks.Testing.TabularChange.Values.init -> void
 AurorisNet.AppBlocks.Testing.TabularClient
 AurorisNet.AppBlocks.Testing.TabularClient.ListAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.ListNewAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
+AurorisNet.AppBlocks.Testing.TabularClient.SaveAsync(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Testing.TabularChange!>! changes, object? formData, string? query = null, string? submissionKey = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.SaveAsync(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Testing.TabularChange!>! changes, string? query = null, string? submissionKey = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.TabularClient(System.Net.Http.HttpClient! client, string! pathBase, System.Guid pageKey, System.Guid blockKey, string! apiRoot = "api") -> void
 AurorisNet.AppBlocks.Testing.TabularResponse

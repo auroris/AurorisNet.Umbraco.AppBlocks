@@ -2,6 +2,7 @@
   <Import Project="../../../tests/TestProject.props" />
   <ItemGroup>
     <Compile Include="../../../tests/AppBlocks.Site.Tests/PublicSite.cs" Link="PublicSite.cs" />
+    <Using Include="AurorisNet.AppBlocks.Tests" />
     <ProjectReference Include="../src/AppBlocks.InteractiveReports.csproj" />
     <!-- The test site's pages hold report blocks, whose element type, view and publish checks the component composes. -->
     <ProjectReference Include="../../../components/InteractiveReportsFormComponent/src/AppBlocks.InteractiveReportsFormComponent.csproj" />

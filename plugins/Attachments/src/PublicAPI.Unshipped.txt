@@ -18,6 +18,14 @@ AurorisNet.AppBlocks.Attachments.AttachmentContent.Sha256.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentContent.Sha256.init -> void
 AurorisNet.AppBlocks.Attachments.AttachmentContent.Size.get -> long
 AurorisNet.AppBlocks.Attachments.AttachmentContent.Size.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentDownload
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.Content.get -> System.IO.Stream!
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.ContentType.get -> string!
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.FileName.get -> string!
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.Id.get -> long
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.Sha256.get -> string!
+AurorisNet.AppBlocks.Attachments.AttachmentDownload.Size.get -> long
 AurorisNet.AppBlocks.Attachments.AttachmentItem
 AurorisNet.AppBlocks.Attachments.AttachmentItem.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentItem!
 AurorisNet.AppBlocks.Attachments.AttachmentItem.AttachmentItem(long Id, string! FileName, string! ContentType, long Size, string! Sha256, string? Purpose, string? Label, string? Notes, string! UploadedBy, System.DateTime UploadedAt, string! UpdatedBy, System.DateTime UpdatedAt) -> void
@@ -100,6 +108,9 @@ AurorisNet.AppBlocks.Attachments.AttachmentSettings.RetentionDays.get -> int
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.RetentionDays.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentStore
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AddAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, AurorisNet.AppBlocks.Attachments.AttachmentUpload! file, string? purpose, string? label, string? notes, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentItem!>!
+AurorisNet.AppBlocks.Attachments.AttachmentStore.AddStreamAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, AurorisNet.AppBlocks.Attachments.AttachmentUploadStream! file, string? purpose, string? label, string? notes, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentItem!>!
+AurorisNet.AppBlocks.Attachments.AttachmentStore.ExpirePendingIfDueAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+AurorisNet.AppBlocks.Attachments.AttachmentStore.OpenReadAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, long id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentDownload?>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AttachmentStore(AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory! connections, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings!>! settings, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Attachments.AttachmentStore!>! logger) -> void
 AurorisNet.AppBlocks.Attachments.AttachmentStore.ExpirePendingAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
@@ -134,6 +145,12 @@ AurorisNet.AppBlocks.Attachments.AttachmentUpload.Deconstruct(out string! FileNa
 AurorisNet.AppBlocks.Attachments.AttachmentUpload.Equals(AurorisNet.AppBlocks.Attachments.AttachmentUpload? other) -> bool
 AurorisNet.AppBlocks.Attachments.AttachmentUpload.FileName.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentUpload.FileName.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.ContentType.get -> string!
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.FileName.get -> string!
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.Length.get -> long
+AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.Sha256.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentsComposer
 AurorisNet.AppBlocks.Attachments.AttachmentsComposer.AttachmentsComposer() -> void
 AurorisNet.AppBlocks.Attachments.AttachmentsComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
@@ -180,10 +197,12 @@ static AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.operator !=(Auror
 static AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? left, AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, AurorisNet.AppBlocks.Attachments.AttachmentSettings! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptIntoNewRecordAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, AurorisNet.AppBlocks.Attachments.AttachmentSettings! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.ClearPendingAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, System.Collections.Generic.IEnumerable<(string! Resource, string! RecordKey)>! owners, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, System.Collections.Generic.IEnumerable<string!>! resources, string! recordKey, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, string! resource, string! recordKey, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
+static AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.CreateAsync(string! fileName, string! contentType, System.IO.Stream! source, long? maxBytes = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentUploadStream?>!
 static AurorisNet.AppBlocks.Attachments.AttachmentUpload.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentUpload? left, AurorisNet.AppBlocks.Attachments.AttachmentUpload? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentUpload.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentUpload? left, AurorisNet.AppBlocks.Attachments.AttachmentUpload? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentsExtensions.AddAttachments(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

@@ -128,7 +128,7 @@ export function mountAccountPicker(box, {
     }, listen);
     for (const [, key] of mappings) field(key).addEventListener("change", () => {
         if (!field(key).readOnly) field(key).value = normalize(key, field(key).value);
-    });
+    }, listen);
     manual.addEventListener("click", () => {
         if (!editable() || !(settings.allowManualEntry || settings.allowsEmpty)) return;
         close(); identity.value = "";
@@ -142,7 +142,7 @@ export function mountAccountPicker(box, {
         changed(identity); lock();
         status.textContent = settings.allowManualEntry ? t("pickerUnlinked") : t("pickerCleared");
         status.classList.remove("app-picker-error"); name.focus();
-    });
+    }, listen);
     find.addEventListener("click", () => {
         if (!editable()) return;
         if (popup && !popup.closed) { popup.focus(); return; }
@@ -153,7 +153,7 @@ export function mountAccountPicker(box, {
         popup = window.open(address.href, "", "popup,width=680,height=620,resizable=yes,scrollbars=yes");
         status.textContent = popup ? "" : t("pickerAllowPopup");
         status.classList.toggle("app-picker-error", !popup);
-    });
+    }, listen);
     loaded();
     return () => { lifetime.abort(); close(); };
 }

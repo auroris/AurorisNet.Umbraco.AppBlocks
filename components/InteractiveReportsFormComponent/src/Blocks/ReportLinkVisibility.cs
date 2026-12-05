@@ -44,8 +44,11 @@ public sealed record ReportLinkRule(ReportLinkVisibility Visibility, IReadOnlyLi
         => new(Parse(text(link + "Visibility")), UserGroupAliases(text(link + "UserGroups")), text(link + "MemberGroups")?.Trim() ?? "");
 
     /// <summary>One link's setting from a published block.</summary>
-    public static ReportLinkRule Read(string link, IPublishedElement block)
-        => Read(link, alias => block.GetProperty(alias)?.GetValue() is { } value ? Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) : null);
+    public static ReportLinkRule Read(string link, IPublishedElement block) => Read(link, block, null);
+
+    /// <summary>One link's setting from a published block, in <paramref name="culture"/> where its properties vary by culture.</summary>
+    public static ReportLinkRule Read(string link, IPublishedElement block, string? culture)
+        => Read(link, alias => block.GetProperty(alias)?.GetValue(culture) is { } value ? Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) : null);
 
     /// <summary>Whether Groups has a group to show the link to.</summary>
     public bool HasGroups => UserGroups.Count > 0 || MemberGroups.Length > 0;

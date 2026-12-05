@@ -5,11 +5,12 @@ using AurorisNet.AppBlocks.Attachments;
 using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.Code;
 using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.InteractiveReports;
 using AurorisNet.AppBlocks.Publishing;
 using AurorisNet.AppBlocks.Schedules;
 using AurorisNet.AppBlocks.Tabular;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class SettingsSchemaTests
 {

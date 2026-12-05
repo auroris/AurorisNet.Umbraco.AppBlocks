@@ -27,23 +27,40 @@ export default class AppBlocksDashboard extends UmbLitElement {
     }
     set manifest(value) { this.tab = value.meta.pathname; if (this.auth) this.load(); }
     viewUrl(tab) { return `${backofficePath}/section/settings/workspace/appblocks/view/${tab}`; }
+    // A new request of a kind makes the answers to earlier ones of that kind stale, as does leaving the page: switching tabs
+    // or refreshing while a slow answer is under way must not let it overwrite the newer one.
+    latest(kind) {
+        this.requests ??= {};
+        const ticket = (this.requests[kind] ?? 0) + 1;
+        this.requests[kind] = ticket;
+        return () => this.requests[kind] === ticket && this.isConnected;
+    }
+    disconnectedCallback() { super.disconnectedCallback(); this.requests = {}; }
+    // A load the page interrupted by leaving starts again when it comes back.
+    connectedCallback() { super.connectedCallback(); if (this.auth && this.loading) this.load(); }
     async load() {
+        const current = this.latest("load");
         this.error = undefined; this.loading = true;
         try {
             if (this.tab === "forms") {
-                const result = await appBlocksRequest("forms"); this.forms = result.forms; this.issues = result.problems;
+                const result = await appBlocksRequest("forms");
+                if (current()) { this.forms = result.forms; this.issues = result.problems; }
             }
-            if (this.tab === "connections") [this.connections, this.kinds] = await Promise.all([appBlocksRequest("connections"), appBlocksRequest("database-kinds")]);
+            if (this.tab === "connections") {
+                const [connections, kinds] = await Promise.all([appBlocksRequest("connections"), appBlocksRequest("database-kinds")]);
+                if (current()) [this.connections, this.kinds] = [connections, kinds];
+            }
             if (this.tab === "setup") await this.loadSetup();
             if (this.tab === "definitions") await this.loadDefinitions();
-        } catch (error) { this.error = error.message; }
-        finally { this.loading = false; }
+        } catch (error) { if (current()) this.error = error.message; }
+        finally { if (current()) this.loading = false; }
     }
     async loadDefinitions() {
+        const current = this.latest("definitions");
         this.definitionsLoading = true;
-        try { this.definitions = await appBlocksRequest("definitions"); }
-        catch (error) { this.error = error.message; }
-        finally { this.definitionsLoading = false; }
+        try { const definitions = await appBlocksRequest("definitions"); if (current()) this.definitions = definitions; }
+        catch (error) { if (current()) this.error = error.message; }
+        finally { if (current()) this.definitionsLoading = false; }
     }
     async changeDefinitions(action, question, done) {
         if (!confirm(question)) return;
@@ -57,10 +74,11 @@ export default class AppBlocksDashboard extends UmbLitElement {
     }
     // Only when the tab is open: looking is read-only, but it does connect to each feature's database.
     async loadSetup() {
+        const current = this.latest("setup");
         this.setupLoading = true;
-        try { this.setup = await appBlocksRequest("database-setup"); }
-        catch (error) { this.error = error.message; }
-        finally { this.setupLoading = false; }
+        try { const setup = await appBlocksRequest("database-setup"); if (current()) this.setup = setup; }
+        catch (error) { if (current()) this.error = error.message; }
+        finally { if (current()) this.setupLoading = false; }
     }
     async scriptOf(feature) {
         if (this.script?.alias === feature.alias) return this.script.text;

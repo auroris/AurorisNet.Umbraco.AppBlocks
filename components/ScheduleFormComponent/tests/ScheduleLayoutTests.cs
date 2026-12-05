@@ -48,6 +48,7 @@ public sealed class ScheduleLayoutTests
         // The dates shown reach the sources as :PARAM.from and :PARAM.to, beside the page's own parameters.
         var bound = defaults.Parameters(Query(("id", "4")));
         Assert.Equal(("2026-10-27", "2026-11-02", "4"), (bound["from"], bound["TO"], bound["id"]));
+        Assert.Equal("2026-11-03", bound["before"]);
         Assert.Equal((new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 9)), (defaults.Shift(1)!.From, defaults.Shift(1)!.To));
         Assert.Equal(new DateOnly(2026, 10, 20), defaults.Shift(-1)!.From);
     }

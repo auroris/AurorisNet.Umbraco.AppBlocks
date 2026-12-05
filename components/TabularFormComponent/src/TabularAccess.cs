@@ -14,6 +14,8 @@ namespace AurorisNet.AppBlocks.Tabular;
 public sealed record TabularScope(int Status, string? Problem = null, TabularBlock? Block = null, ClaimsPrincipal? User = null, SqlDataSource? Source = null,
     DataSourceScope? Scope = null, string? OwnerAlias = null, IReadOnlyDictionary<string, string>? Parameters = null)
 {
+    /// <summary>The form the block sits in, with its conditions applied for this caller and record; null for a block outside a form.</summary>
+    public FormDefinition? Form { get; init; }
     public static TabularScope Refused(int status, string problem) => new(status, problem);
 }
 
@@ -40,7 +42,7 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
         if (owner.Status != 200) return TabularScope.Refused(owner.Status, owner.Problem!);
         if (Source(owner.Item!.Content, out var block) is not { } source) return Unresolved(block);
         if (owner.ReadOnly || block.OwnedByForm && owner.Form?.ViewOnly == true) block = block with { ReadOnly = true };
-        return new(200, null, block, owner.User, source, new DataSourceScope(block.LinkField, owner.OwnerKey), owner.Resource!.Alias, owner.Parameters);
+        return new(200, null, block, owner.User, source, new DataSourceScope(block.LinkField, owner.OwnerKey), owner.Resource!.Alias, owner.Parameters) { Form = owner.Form };
     }
 
     /// <summary>
@@ -57,7 +59,8 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
         if (owner.Status != 200) return TabularScope.Refused(owner.Status, owner.Problem!);
         if (Source(owner.Item!.Content, out var block) is not { } source) return Unresolved(block);
         var form = owner.Form!;
-        var context = new FormExecutionContext(owner.User!, pageKey, form.Block.ContentKey, form.Revision, Parameters: owner.Parameters);
+        // With the parent the form's relationship resolved, as the form's own load starts a new record.
+        var context = new FormExecutionContext(owner.User!, pageKey, form.Block.ContentKey, form.Revision, Parameters: owner.Parameters) { ParentScope = owner.ParentScope };
         var initialized = await form.Resource.InitializeAsync(context, ct);
         if (initialized.Status == 403) return TabularScope.Refused(403, VisitorText.Text["rowsDenied", "You do not have access to these rows."]);
         // Any other refusal is the resource's own, such as a data source that is not available: it is not a record still to save.
@@ -65,7 +68,7 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
             return TabularScope.Refused(initialized.Status, initialized.Errors?.Values.SelectMany(errors => errors).FirstOrDefault() ?? VisitorText.Text["rowsNewFailed", "The form could not start a new record."]);
         if (form.ViewOnly || initialized.Record?.Capabilities.Create != true) return TabularScope.Refused(404, VisitorText.Text["rowsSaveFirst", "Save the record before adding rows."]);
         if (owner.ReadOnly || block.OwnedByForm && owner.Form?.ViewOnly == true) block = block with { ReadOnly = true };
-        return new(200, null, block, owner.User, source, null, owner.Resource!.Alias, owner.Parameters);
+        return new(200, null, block, owner.User, source, null, owner.Resource!.Alias, owner.Parameters) { Form = form };
     }
 
     private SqlDataSource? Source(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement element, out TabularBlock block)

@@ -38,7 +38,7 @@ The Attachments plugin registers the separate uploads database when installed. U
 
 The upload store runs on SQLite, SQL Server, PostgreSQL and Oracle 12c or later. A connection in **Oracle 11.2** mode cannot hold uploads, so select a separate store for them.
 
-The PostgreSQL integration test exercises uploads and competing quota writes on a live server. Oracle upload storage still needs live verification. See [Live database tests](developing.md#live-database-tests).
+The automated tests cover SQLite and SQL Server. PostgreSQL and Oracle are verified by hand against live databases. The PostgreSQL integration test exercises uploads and competing quota writes on a live server. Oracle upload storage still needs live verification. See [Live database tests](developing.md#live-database-tests).
 
 ## Saved report views
 

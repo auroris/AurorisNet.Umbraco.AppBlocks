@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using AurorisNet.AppBlocks.Attachments;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 
@@ -10,7 +11,8 @@ internal sealed record FormSubmissionResult(int Status, object? Body = null);
 
 /// <summary>Validates and saves an admitted form submission, including its detail rows. HTTP admission and antiforgery belong to the caller.</summary>
 internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gates, FormChoices choices, IEnumerable<IFormDetailHandler> detailHandlers,
-    ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null)
+    ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null,
+    IEnumerable<IAttachmentRecordEvents>? recordEvents = null)
 {
     private readonly ILogger logger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationForms");
     private static FormSubmissionResult Result(FormResult result) => new(result.Status, result.Status == 204 ? null : result);
@@ -40,7 +42,9 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             var deletion = await form.Resource.DeleteAsync(key!, submission.Checksum, context, ct);
             Audit(operation, form.Resource.Alias, key, member, deletion.Status);
             // The runtime reads only an empty answer as "the record is gone", so a class that reports success with no record means just that.
-            return deletion is { Status: >= 200 and < 300, Record: null } ? new(204) : Result(await ProjectAsync(form, deletion, member, ct));
+            if (deletion is not { Status: >= 200 and < 300, Record: null }) return Result(await ProjectAsync(form, deletion, member, ct));
+            await RecordDeletedAsync(form.Resource, key!, ct);
+            return new(204);
         }
         var errors = form.Validate(submission.Values, key is null);
         if (errors.Count > 0) return Result(new(422, Errors: errors));
@@ -144,7 +148,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
     private async Task<(IReadOnlyList<FormDetail>? Details, FormSubmissionResult? Refusal)> DetailsAsync(FormDefinition form, IReadOnlyList<FormDetailSubmission> sent,
         FormExecutionContext context, CancellationToken ct)
     {
-        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a)).Where(b => form.Includes(b)).ToArray();
+        var blocks = AppBlockContent.Flatten(form.Block.Areas.SelectMany(a => a), form.Culture).Where(b => form.Includes(b)).ToArray();
         var details = new List<FormDetail>(sent.Count);
         foreach (var detail in sent)
         {
@@ -173,7 +177,18 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         var answers = new List<object>(details.Count);
         if (form.Resource is SqlDataSource master && details.All(d => master.SharesConnectionWith(d.Batch.Source)))
         {
-            var saved = await master.SaveWithDetailsAsync(key, values, checksum, details.Select(d => d.Batch).ToArray(), context, ct);
+            // As in steps below: a block the saved record makes read only, or omits, refuses its rows, here before anything commits.
+            FormDefinition? afterSave = null;
+            FormRecord? checkedRecord = null;
+            async Task<int?> LockedDetail(FormRecord written, CancellationToken token)
+            {
+                afterSave = await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(written), false, token);
+                checkedRecord = written;
+                for (var i = 0; i < details.Count; i++)
+                    if (afterSave.IsReadOnly(details[i].Batch.Block)) return i;
+                return null;
+            }
+            var saved = await master.SaveWithDetailsAsync(key, values, checksum, details.Select(d => d.Batch).ToArray(), context, LockedDetail, ct);
             result = saved.Master;
             Audit(operation, form.Resource.Alias, key ?? result.Record?.Key, member, saved.Status);
             if (saved.Refusal is { } refusal)
@@ -183,7 +198,9 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
                 return DetailRefusal(failed.Batch.Block, refusal.Status, refusal.Index, refusal.Errors);
             }
             if (result.Record is null) return Result(result);
-            form = await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(result.Record), false, ct);
+            // A retry answered from its receipt never reached the check, nor did a record whose read back differs from what was checked.
+            form = afterSave is not null && ReferenceEquals(checkedRecord, result.Record) ? afterSave
+                : await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(result.Record), false, ct);
             if (result.Status != 200) return Result(result with { Record = form.Project(result.Record) });
             for (var i = 0; i < details.Count; i++)
             {
@@ -212,6 +229,28 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             answers.Add(await detail.AnswerAsync(form, owner, rows, antiforgeryToken, ct));
         }
         return new(200, new { record, details = answers });
+    }
+
+    /// <summary>
+    /// Tells the attachment layer, when it is installed, that a record is gone, so its files go with it. The record is deleted
+    /// whatever happens here: a failure is logged and the visitor still gets the completed delete.
+    /// </summary>
+    /// <remarks>
+    /// There is no matching call after a create. A create answered from its receipt looks the same here as one that inserted, and
+    /// a duplicate request can be answered, and its files adopted, before the inserting request reaches this point; a purge after
+    /// a create could then delete files just adopted. Discarding a reused key's old files belongs in the create transaction,
+    /// as <see cref="ISubmittedAttachmentOwner"/> resources do.
+    /// </remarks>
+    private async Task RecordDeletedAsync(IFormResource resource, string key, CancellationToken ct)
+    {
+        foreach (var events in recordEvents ?? [])
+        {
+            try { await events.RecordDeletedAsync(resource, key, ct); }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                logger.LogError(error, "The files of {Resource}/{Key} could not be deleted with the record.", resource.Alias, key);
+            }
+        }
     }
 
     private void Audit(FormOperation operation, string resource, string? key, ClaimsPrincipal member, int status)

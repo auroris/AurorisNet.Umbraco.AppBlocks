@@ -1,3 +1,5 @@
+import { drawnHidden, setBlockHidden } from "./runtime-controls.js";
+
 // Form-rule values have the same wire types as form submissions. Keep decimal comparisons exact.
 function decimal(value) {
     const parts = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(value.trim());
@@ -53,6 +55,10 @@ export function mountFieldRules(form, fields, controlOf, readValue) {
     // A control that checks whether its field is required keeps that in its root's data-required.
     const choiceRoot = field => controlOf(field)?.root;
     const fixed = new Map(fields.map(field => [field, field.required || choiceRoot(field)?.dataset.required === "true"]));
+    // The cell a Show or Hide rule toggles, and whether the server already hid it by its block's Visibility condition, which
+    // no rule here overrides. Read before the first apply, since hiding leaves the same marks.
+    const cellOf = field => field.closest(".app-form-field")?.closest(".ah-grid__item") ?? field.closest(".app-form-field");
+    const drawn = new Map(fields.map(field => { const cell = cellOf(field); return [field, !!cell && drawnHidden(cell)]; }));
     let record;
     function apply(current) {
         record = current;
@@ -74,8 +80,8 @@ export function mountFieldRules(form, fields, controlOf, readValue) {
             const hidden = rules.some(r => r.action === "Show" && !matches(r)) || active("Hide");
             const disabled = hidden || active("Make read only") || field.dataset.readonly === "true" || !!record.readOnlyFields?.includes(name)
                 || !(record.key ? record.capabilities.update : record.capabilities.create);
-            const cell = field.closest(".app-form-field")?.closest(".ah-grid__item") ?? field.closest(".app-form-field");
-            if (cell) cell.hidden = hidden;
+            const cell = cellOf(field);
+            if (cell && !drawn.get(field) && rules.some(r => r.action === "Show" || r.action === "Hide")) setBlockHidden(cell, hidden);
             field.disabled = disabled;
             if (disabled) values.set(name, record.values[name]);
         }

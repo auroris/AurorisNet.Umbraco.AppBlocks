@@ -38,7 +38,9 @@ internal static class TabularOperations
                 {
                     if (property.Name.Equals(block.LinkField, StringComparison.OrdinalIgnoreCase)) continue;
                     if (!columns.Any(c => c.Key == property.Name)) return new(422, i, VisitorText.Format("rowsUnknownColumn", "'{0}' is not a column of this tabular form.", property.Name), property.Name);
-                    values[property.Name] = JsonNode.Parse(property.Value.GetRawText());
+                    // A name sent twice is refused, as the engine refuses it, rather than the last one quietly winning here.
+                    if (values.ContainsKey(property.Name)) return new(422, i, VisitorText.Text["duplicateField", "Duplicate field."], property.Name);
+                    values[property.Name] =JsonNode.Parse(property.Value.GetRawText());
                 }
             else if (change.Values is { } other && other.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)) return new(422, i, VisitorText.Text["rowObject", "Row values must be an object."]);
             converted.Add(new DataSourceChange(operation, change.Key, change.Checksum, JsonSerializer.SerializeToElement(values)));

@@ -54,7 +54,8 @@ function popover(title, lines, closeLabel) {
 //   vertical     it is a marker in a vertical row, its label written top to bottom
 //   key, kind    carried as data-key and data-kind for a page's own script
 //   link         where it leads: a path from the site's root, or an http, https, mailto or tel address; anything else
-//                is ignored. A bar with neither link nor description is a focusable span
+//                is ignored. A bar with neither link nor description is a span and not a tab stop; its label and details
+//                are read with its table cell
 //   description  text or nodes for its popover, which makes it a button; the popover also shows when and link
 //   when         the popover's second line, such as "Room 1, 3 Nov 2026 to 5 Nov 2026"
 //   linkText, closeLabel   the popover's link text and its close button's name, "Open link" and "Close" unless given
@@ -69,6 +70,7 @@ export function scheduleBar(bar) {
     const hasDescription = bar.description !== undefined && bar.description !== null && bar.description !== "";
     const link = safeLink(bar.link);
     const node = element(hasDescription ? "button" : link ? "a" : "span", classes.join(" "));
+    // Through the style object, which a nonce-based Content Security Policy allows, never a style attribute in markup.
     node.style.setProperty("--ah-span", String(Math.max(1, Math.trunc(bar.span ?? 1))));
     node.style.setProperty("--ah-lane", String(Math.max(0, Math.trunc(bar.lane ?? 0))));
     if (color) node.style.setProperty("--ah-bar", color);
@@ -92,7 +94,6 @@ export function scheduleBar(bar) {
         node.setAttribute("popovertarget", box.id);
         fragment.append(box);
     } else if (link) node.href = link;
-    else node.tabIndex = 0;
     return fragment;
 }
 

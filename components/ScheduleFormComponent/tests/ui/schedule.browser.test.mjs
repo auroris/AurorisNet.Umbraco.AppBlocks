@@ -52,7 +52,7 @@ const handBuilt = `<!doctype html><html lang="en"><head><meta name="viewport" co
 
 const bars = [
     { row: 1, column: 12, key: 'b1', kind: 'Meeting', kindIndex: 2, span: 3, label: 'Quarterly planning with the whole regional team',
-        details: ': Room 2, 13 Nov 2026 to 15 Nov 2026, Meeting' },
+        details: ': Room 2, 13 Nov 2026 to 15 Nov 2026, Meeting', link: '/site/meetings/1' },
     { row: 2, column: 2, key: 'b2', kind: 'Course', kindIndex: 1, span: 2, color: '#B35C00', textColor: 'white', label: 'First aid',
         details: ': Room 3, 3 Nov 2026 to 4 Nov 2026, Course', when: 'Room 3, 3 Nov 2026 to 4 Nov 2026, Course',
         description: 'Bring a pen.\nLunch is provided.', link: '/site/courses/first-aid' },
@@ -105,14 +105,15 @@ test('the renderers build the markup the server renders, and importing the modul
             inspection: describe(inspection),
             label: { ...describe(label), children: [...label.children].map(describe) },
             unsafe: (() => { const fragment = schedule.scheduleBar({ label: 'X', kindIndex: 11, color: 'red;background:url(//example.com/x)', textColor: 'url(x)' }); const bar = fragment.firstElementChild;
-                return { className: bar.className, style: bar.getAttribute('style'), tag: bar.tagName.toLowerCase(), tabIndex: bar.tabIndex, count: fragment.childNodes.length }; })(),
+                return { className: bar.className, style: bar.getAttribute('style'), tag: bar.tagName.toLowerCase(), tabIndex: bar.tabIndex, tabStop: bar.hasAttribute('tabindex'), count: fragment.childNodes.length }; })(),
         };
     }, bars);
     assert.equal(markup.tooltips, 0, 'nothing is mounted until mountSchedule is called');
 
-    assert.equal(markup.planning.tag, 'span');
+    assert.equal(markup.planning.tag, 'a');
     assert.equal(markup.planning.className, 'app-schedule-bar app-schedule-kind-2');
-    assert.equal(markup.planning.attributes.tabindex, '0');
+    assert.equal(markup.planning.attributes.href, '/site/meetings/1');
+    assert.equal(markup.planning.attributes.tabindex, undefined);
     assert.equal(markup.planning.attributes['data-key'], 'b1');
     assert.equal(markup.planning.attributes['data-kind'], 'Meeting');
     assert.deepEqual([markup.planning.span, markup.planning.lane], ['3', '0']);
@@ -147,8 +148,9 @@ test('the renderers build the markup the server renders, and importing the modul
     assert.equal(markup.label.attributes.scope, 'row');
     assert.deepEqual(markup.label.children.map(child => [child.tag, child.className]), [['button', 'app-schedule-label app-schedule-label--button'], ['div', 'app-schedule-popover']]);
 
-    // Only a hex value or a name reaches CSS, so the kind's colour stays, cycled into the eight kinds.
-    assert.deepEqual(markup.unsafe, { className: 'app-schedule-bar app-schedule-kind-3', style: '--ah-span: 1; --ah-lane: 0;', tag: 'span', tabIndex: 0, count: 1 });
+    // Only a hex value or a name reaches CSS, so the kind's colour stays, cycled into the eight kinds. The geometry is set
+    // through the style object, which a nonce policy allows. A bar with nothing to open or follow is not a tab stop.
+    assert.deepEqual(markup.unsafe, { className: 'app-schedule-bar app-schedule-kind-3', style: '--ah-span: 1; --ah-lane: 0;', tag: 'span', tabIndex: -1, tabStop: false, count: 1 });
     assert.deepEqual(errors, []);
     await page.close();
 });
@@ -282,12 +284,12 @@ test('the runtime mounts the Schedule block\'s server markup through the same mo
         if (asset) return route.fulfill(asset);
         return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Schedule</title>
             <link rel="stylesheet" href="/App_Plugins/ApplicationBlocks/runtime.css"><link rel="stylesheet" href="/App_Plugins/ApplicationBlocks/schedule.css"></head><body><main class="application-blocks">
-            <section class="app-schedule ah-schedule" id="schedule-1" data-app-schedule data-scale="days"><div class="app-schedule-scroll ah-schedule__scroll">
+            <section class="app-schedule ah-schedule" id="schedule-1" data-app-schedule data-scale="days"><style>#schedule-1-bar-1 { --ah-span: 2; }\n</style><div class="app-schedule-scroll ah-schedule__scroll">
                 <table class="app-schedule-table app-schedule-table--days" data-today-column="24"><caption class="app-schedule-caption">Rooms</caption>
                     <thead><tr><th scope="col" class="app-schedule-corner"><span class="app-schedule-label"></span></th>
                         ${columns.map(column => `<th scope="col" class="app-schedule-col${cells(column)}"><span class="app-schedule-day">${column + 1}</span></th>`).join('')}</tr></thead>
-                    <tbody class="app-schedule-group"><tr class="app-schedule-row" style="--ah-lanes: 1" data-row-key="r1"><th scope="row" class="app-schedule-row-label"><span class="app-schedule-label">Room 1</span></th>
-                        ${columns.map(column => `<td class="app-schedule-cell${cells(column)}">${column === 24 ? '<span class="app-schedule-bar app-schedule-kind-1" tabindex="0" style="--ah-span: 2; --ah-lane: 0" data-key="k1" data-kind="Stay"><span class="app-schedule-bar__label">Ada</span><span class="app-schedule-bar__details">: Room 1, 25 Nov 2026, Stay</span></span>' : ''}</td>`).join('')}</tr></tbody>
+                    <tbody class="app-schedule-group"><tr id="schedule-1-row-1" class="app-schedule-row" data-row-key="r1"><th scope="row" class="app-schedule-row-label"><span class="app-schedule-label">Room 1</span></th>
+                        ${columns.map(column => `<td class="app-schedule-cell${cells(column)}">${column === 24 ? '<span id="schedule-1-bar-1" class="app-schedule-bar app-schedule-kind-1" data-key="k1" data-kind="Stay"><span class="app-schedule-bar__label">Ada</span><span class="app-schedule-bar__details">: Room 1, 25 Nov 2026, Stay</span></span>' : ''}</td>`).join('')}</tr></tbody>
                 </table></div></section></main><script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script><script type="module" src="/App_Plugins/ApplicationBlocks/schedule.js"></script></body></html>` });
     });
     await page.goto('http://localhost/schedule/');

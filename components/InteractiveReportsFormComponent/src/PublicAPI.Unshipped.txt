@@ -42,6 +42,7 @@ static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportBlocks.TargetRelatio
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Parse(string? value) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkVisibility
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, System.Func<string!, string?>! text) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
+static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.Read(string! link, Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, string? culture) -> AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule!
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.UserGroupAliases(string? value) -> System.Collections.Generic.IReadOnlyList<string!>!
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator !=(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool
 static AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule.operator ==(AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? left, AurorisNet.AppBlocks.InteractiveReports.Blocks.ReportLinkRule? right) -> bool

@@ -24,7 +24,7 @@ public static class BasicListFormComponentsExtensions
         services.AddSingleton(new PackageDefinitions(assembly));
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddScoped(sp => new ListFieldPresenter(sp.GetRequiredService<ListOfValuesService>().ChoicesAsync,
-            sp.GetRequiredService<AppBlocksText>()));
+            sp.GetRequiredService<AppBlocksText>(), sp.GetService<ILogger<ListFieldPresenter>>()));
         foreach (var block in Blocks) services.AddSingleton(block);
         return builder;
     }

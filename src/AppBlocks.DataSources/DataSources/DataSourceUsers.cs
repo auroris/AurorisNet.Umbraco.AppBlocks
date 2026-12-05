@@ -144,12 +144,15 @@ public static class DataSourcePolicyExtensions
     /// <summary>
     /// Registers <typeparamref name="TPolicy"/> as an <see cref="IDataSourcePolicy"/> that AppBlocks asks only about the requests
     /// <paramref name="scope"/> matches, so the class needs no early return for everything that is not its own. The class is made per
-    /// request scope, through dependency injection.
+    /// request scope, through dependency injection, and the scope disposes it. A registration of <typeparamref name="TPolicy"/> of the
+    /// site's own, with another lifetime, is used instead.
     /// </summary>
     public static IServiceCollection AddDataSourcePolicy<TPolicy>(this IServiceCollection services, DataSourcePolicyScope scope) where TPolicy : class, IDataSourcePolicy
     {
         ArgumentNullException.ThrowIfNull(scope);
-        services.AddScoped<IDataSourcePolicy>(provider => new ScopedPolicy(ActivatorUtilities.GetServiceOrCreateInstance<TPolicy>(provider), scope));
+        // Made by the container rather than ActivatorUtilities, so a disposable policy is disposed with its scope.
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<TPolicy>(services);
+        services.AddScoped<IDataSourcePolicy>(provider => new ScopedPolicy(provider.GetRequiredService<TPolicy>(), scope));
         return services;
     }
 

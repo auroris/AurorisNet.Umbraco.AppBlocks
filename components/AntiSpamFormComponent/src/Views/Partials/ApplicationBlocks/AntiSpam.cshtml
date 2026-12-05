@@ -26,9 +26,11 @@ else if (Gate.IsPreview)
 }
 else if (block.IsHoneypot)
 {
-    @* Out of sight twice over: the stylesheet may not reach a layout without AppBlocks' tag helper, and a Content-Security-Policy may refuse the style attribute. With neither, the label explains the box. *@
+    @* Out of sight by anti-spam.css's .app-antispam-hp, never a style attribute, which a nonce-based Content-Security-Policy refuses.
+       Out of the tab order by tabindex, and hidden from assistive technology. Where the stylesheet does not reach, such as a layout
+       without AppBlocks' tag helper, the label explains the box. *@
     var id = "field-" + Model.Block.ContentKey.ToString("N");
-    <div class="app-antispam-hp" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+    <div class="app-antispam-hp" aria-hidden="true">
         <label for="@id">@Text["honeypotLabel", "Leave this empty"]</label>
         <input type="text" id="@id" name="@block.HoneypotField" value="" tabindex="-1" autocomplete="off" />
     </div>

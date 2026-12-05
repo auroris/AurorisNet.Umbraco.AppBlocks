@@ -64,13 +64,30 @@ public static class TabularEndpoints
         if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["rowChangesJson", "Send the changes as JSON."], statusCode: 415);
         TabularSubmission? submission;
         try { submission = await http.Request.ReadFromJsonAsync<TabularSubmission>(ct); }
-        catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }
+        // A body over the size limit keeps its 413, as a form submission's does.
+        catch (BadHttpRequestException error) { return Results.StatusCode(error.StatusCode); }
+        catch (JsonException) { return Results.BadRequest(); }
         if (submission?.Changes is null) return Results.BadRequest();
         http.Response.Headers.CacheControl = "no-store";
         var block = scope.Block;
         if (TabularOperations.Changes(block, scope.Source!, submission.Changes, out var changes) is { } refused)
             return refused.Status == 403 ? Audited(http, "save", scope, Problem(refused), 403) : Problem(refused);
+        // As the enclosing form's own create and update: the changes are checked first, so a typo does not spend a one-use token,
+        // and a batch that only deletes is not checked, as a form's delete is not.
         var context = Context(scope, pageKey, blockKey, submission.SubmissionKey);
+        if (scope.Form is { } form && changes!.Any(change => change.Operation != RowOperation.Delete))
+        {
+            var formData = FormRequestValues.FormData(submission.FormData,
+                http.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<AntiforgeryOptions>>().Value.FormFieldName);
+            foreach (var gate in http.RequestServices.GetServices<IFormSubmissionGate>().Where(gate => gate.Guards(form)))
+            {
+                var check = await gate.CheckAsync(form, formData, ct);
+                if (check.Refusal is { } spam)
+                    return Audited(http, "save", scope, Results.Json(new { status = spam.Status, index = (int?)null, errors = spam.Errors ?? new Dictionary<string, string[]>() }, statusCode: spam.Status), spam.Status);
+                formData = check.FormData;
+            }
+            context = context with { FormData = formData };
+        }
         var result = await scope.Source!.SaveRowsAsync(scope.Scope!, changes!, context, block.MaxRows, ct);
         if (result.Status != 200) return Audited(http, "save", scope, Failure(result), result.Status);
         return Audited(http, "save", scope, Results.Json(await Answer(scope, result, http, ct)), 200);

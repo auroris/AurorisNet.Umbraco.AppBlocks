@@ -197,6 +197,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `renaming` | Renaming… |
 | `removeFile` | Remove |
 | `confirmRemoveFile` | Remove {name}? |
+| `fileRemoved` | {name} was removed. |
+| `fileNoLongerListed` | {name} is no longer in the list. |
 | `filesLoadFailed` | The files could not be loaded. |
 | `filesNotAttached` | The record was saved, but its files could not be attached to it. Save again to retry. |
 | `fileTooLarge` | The file is larger than the {size} MB this block accepts. |
@@ -244,6 +246,10 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `noRows` | No rows yet. |
 | `deleteRow` | Delete |
 | `undoDelete` | Undo |
+| `deleteRowNumber` | Delete row {number} |
+| `undoDeleteRowNumber` | Undo deleting row {number} |
+| `rowMarkedDeleted` | Row {number} will be deleted when you save. |
+| `cellInRow` | {column}, row {number} |
 | `saveRecordBeforeRows` | Save the record before adding rows. |
 | `reloadRows` | Reload rows |
 | `rowsLoadFailed` | The rows could not be loaded. |

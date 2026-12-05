@@ -27,9 +27,12 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         if (maximumRows < 1) throw new ArgumentOutOfRangeException(nameof(maximumRows));
         var plan = runtime.Plan(definition).Plan ?? throw new DataSourceException("The data source is not available.");
         if (definition.Handler is { } alias && handlers?.Find(alias) is null) throw new DataSourceException("The data source is not available: its backing class is not registered.");
-        // Opened before the policies are asked, so they can read other rows through the connection the query uses.
+        // The caller's account and the source's access setting are checked before any connection opens, so a refused caller costs no
+        // database round trip. The connection is then opened before the backing class and the policies are asked, so they can read other
+        // rows through the connection the query uses.
+        var user = await ReaderAsync(definition, context, ct);
         await using var connection = await runtime.OpenAsync(definition.Connection, ct);
-        var user = await AuthorizeAsync(definition, context, connection, ct);
+        await AskHandlerAndPoliciesAsync(definition, context, user, connection, ct);
         var app = providers is null ? null : await providers.ResolveAsync(context, ct);
         var parameters = plan.Parameters();
         var now = runtime.Now(definition);
@@ -121,9 +124,23 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
 
     internal async Task<DataSourceUser> AuthorizeAsync(DataSourceDefinition definition, FormExecutionContext context, DbConnection? connection, CancellationToken ct)
     {
+        var user = await ReaderAsync(definition, context, ct);
+        await AskHandlerAndPoliciesAsync(definition, context, user, connection, ct);
+        return user;
+    }
+
+    /// <summary>The caller, refused unless the source's access setting lets them read: the checks that need no database.</summary>
+    private async Task<DataSourceUser> ReaderAsync(DataSourceDefinition definition, FormExecutionContext context, CancellationToken ct)
+    {
         var user = await ResolveReaderAsync(users, context, ct);
         if (user is null || !CanRead(definition, user)
             || user.IsAnonymous && !AllowsAnonymousRead(definition)) throw new UnauthorizedAccessException();
+        return user;
+    }
+
+    /// <summary>The backing class's and the policies' say on a read by a caller <see cref="ReaderAsync"/> admitted.</summary>
+    private async Task AskHandlerAndPoliciesAsync(DataSourceDefinition definition, FormExecutionContext context, DataSourceUser user, DbConnection? connection, CancellationToken ct)
+    {
         if (definition.Handler is { } alias)
         {
             // A backing class that is not there leaves the data source refused, never unguarded.
@@ -142,7 +159,6 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         }
         if (!await policies.AllowAsync(new DataSourceRequest(definition.Alias, DataSourceAction.Query, user, context, null, null, null, connection) { DataSourceKey = definition.Key }, ct))
             throw new UnauthorizedAccessException();
-        return user;
     }
 
     /// <summary>
@@ -183,4 +199,16 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
 
     /// <summary>The invariant text used to compare a database value with a submitted choice.</summary>
     public static string ChoiceValue(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
+
+    /// <summary>
+    /// The text a submitted field value is compared with, for a database value read from a column of the given field kind: the value's
+    /// canonical form as a field of that kind loads and sends it, so a date is <c>yyyy-MM-dd</c> and a date-time ISO with its offset,
+    /// rather than the provider's culture-free <c>01/15/2024 00:00:00</c>. A number keeps its column's scale, as a field reading the same
+    /// column does. A checkbox column, and a value the kind cannot read, keep <see cref="ChoiceValue(object?)"/>'s text.
+    /// </summary>
+    /// <param name="dateTimes">What a date-time without a zone means in the list's data source.</param>
+    public static string ChoiceValue(object? value, string kind, DataSourceDateTimes dateTimes = DataSourceDateTimes.ServerLocal)
+        => kind != FieldKinds.Checkbox && FieldValues.FromDatabase(value, kind, dateTimes) is { } canonical
+            ? Convert.ToString(FieldValues.ToJson(canonical), CultureInfo.InvariantCulture) ?? ""
+            : ChoiceValue(value);
 }

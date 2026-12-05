@@ -3,11 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AurorisNet.AppBlocks.Tests;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// The owner's scenario on a real site, through its HTTP endpoints. AppBlocks' database is on LocalDB and its connection signs

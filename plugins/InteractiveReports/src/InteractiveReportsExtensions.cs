@@ -66,19 +66,12 @@ public static class InteractiveReportsExtensions
                 options.SavedReports.Connection = ConnectionCatalog.ApplicationConnection;
         });
         Decorate<IReportConnectionFactory>(services, (sp, inner) => new ManagedConnectionFactory(inner, sp.GetRequiredService<ConnectionCatalog>()));
-        // Reports must not depend on their saved views: while the store's table cannot be used, reads answer as an empty store.
-        var savedStore = services.Last(d => d.ServiceType == typeof(ISavedReportStore));
-        services.AddSingleton(sp => new SavedViewStore((ISavedReportStore)Create(sp, savedStore), sp.GetRequiredService<ConnectionCatalog>(),
-            sp.GetRequiredService<IReportConnectionFactory>(), sp.GetRequiredService<ILogger<SavedViewStore>>(), sp.GetService<IHttpContextAccessor>()));
-        services.Replace(ServiceDescriptor.Singleton<ISavedReportStore>(sp => sp.GetRequiredService<SavedViewStore>()));
-        services.AddSingleton<IDatabaseSetupFeature, SavedViewsDatabaseSetup>();
+        WrapSavedReportStore(services);
         // Connections only the report builder has remain available to forms without making the base depend on reporting.
         Decorate<IApplicationConnectionFactory>(services, (sp, inner) => new ReportConnectionBridge(inner,
             sp.GetRequiredService<AppBlocksBuilder>(), sp.GetRequiredService<ConnectionCatalog>(),
             sp.GetRequiredService<IReportConnectionFactory>(), sp.GetRequiredService<ReportDefinitionCompiler>()));
-        var configuredStore = services.Last(d => d.ServiceType == typeof(IReportDefinitionStore));
-        services.AddSingleton(sp => new ConfiguredReportStore((IReportDefinitionStore)Create(sp, configuredStore)));
-        services.Replace(ServiceDescriptor.Scoped<IReportDefinitionStore, AppReportDefinitionStore>());
+        WrapReportDefinitionStore(services);
         services.AddScoped<PublishedReportCatalog>();
         services.AddScoped<AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider, ReportScheduleSources>();
         services.AddScoped<DataSourceReportBindings>();
@@ -104,6 +97,31 @@ public static class InteractiveReportsExtensions
             else reports.AddConnection(name, factory);
         });
         return reports;
+    }
+
+    /// <summary>
+    /// Reports must not depend on their saved views: while the store's table cannot be used, reads answer as an empty store.
+    /// The wrapper keeps the lifetime the last store was registered with; what it knows about the table is kept once for the site.
+    /// </summary>
+    internal static void WrapSavedReportStore(IServiceCollection services)
+    {
+        var savedStore = services.Last(d => !d.IsKeyedService && d.ServiceType == typeof(ISavedReportStore));
+        services.TryAddSingleton<SavedViewReadiness>();
+        services.Add(new ServiceDescriptor(typeof(SavedViewStore), sp => new SavedViewStore((ISavedReportStore)Create(sp, savedStore), sp.GetRequiredService<ConnectionCatalog>(),
+            sp.GetRequiredService<IReportConnectionFactory>(), sp.GetRequiredService<ILogger<SavedViewStore>>(), sp.GetService<IHttpContextAccessor>(), null,
+            sp.GetRequiredService<SavedViewReadiness>()), savedStore.Lifetime));
+        services.Replace(new ServiceDescriptor(typeof(ISavedReportStore), sp => sp.GetRequiredService<SavedViewStore>(), savedStore.Lifetime));
+        // The setup screen reads the store, so it lives no longer than the store does.
+        services.Add(new ServiceDescriptor(typeof(IDatabaseSetupFeature), typeof(SavedViewsDatabaseSetup),
+            savedStore.Lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped));
+    }
+
+    /// <summary>Published report definitions and page reports come first; the last registered store keeps answering for the rest, with the lifetime it was registered with.</summary>
+    internal static void WrapReportDefinitionStore(IServiceCollection services)
+    {
+        var configuredStore = services.Last(d => !d.IsKeyedService && d.ServiceType == typeof(IReportDefinitionStore));
+        services.Add(new ServiceDescriptor(typeof(ConfiguredReportStore), sp => new ConfiguredReportStore((IReportDefinitionStore)Create(sp, configuredStore)), configuredStore.Lifetime));
+        services.Replace(ServiceDescriptor.Scoped<IReportDefinitionStore, AppReportDefinitionStore>());
     }
 
     internal static void MapAppBlocksInteractiveReports(this IEndpointRouteBuilder endpoints)

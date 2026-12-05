@@ -65,6 +65,12 @@ public abstract class SqlDialect
     protected static object? ErrorProperty(DbException error, string name) => error.GetType().GetProperty(name)?.GetValue(error);
     /// <summary>Binds <see cref="UntypedText"/> so the database reads the text as the column's own type.</summary>
     internal virtual void BindUntyped(DbParameter parameter) { }
+    /// <summary>Whether a block comment nests, as on SQL Server and PostgreSQL; SQLite and Oracle end it at the first <c>*/</c>.</summary>
+    internal virtual bool NestedComments => true;
+    /// <summary>Whether square brackets quote a name, as on SQL Server and SQLite.</summary>
+    internal bool BracketIdentifiers => Kind is DatabaseDialect.SqlServer or DatabaseDialect.Sqlite;
+    /// <summary>Reports a row source query this database cannot run as the derived table the engine wraps it in.</summary>
+    internal virtual void CheckRowSource(SqlTemplate query, ICollection<string> errors) { }
     /// <summary>The isolation of a write transaction; a dialect without a row lock relies on its own.</summary>
     public virtual IsolationLevel WriteIsolation => IsolationLevel.Unspecified;
 
@@ -207,6 +213,7 @@ public sealed class SqliteDialect : SqlDialect
 
     public override DatabaseDialect Kind => DatabaseDialect.Sqlite;
     public override string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
+    internal override bool NestedComments => false;
 
     private enum Affinity { Integer, Text, Blob, Real, Numeric }
 
@@ -248,6 +255,9 @@ public sealed class SqliteDialect : SqlDialect
             null => null,
             bool flag => flag ? 1L : 0L,
             decimal number when affinity == Affinity.Text => number.ToString(Invariant),
+            // INTEGER affinity would store 1.5 as a REAL; refused where the declared type plainly names an integer, not merely contains INT.
+            decimal number when column is not null && number != decimal.Truncate(number) && IsWholeNumberType(column.StoreType)
+                => throw new DataSourceException(VisitorText.Text["fieldWholeNumber", "Enter a whole number."]),
             decimal number when number == decimal.Truncate(number) && number >= long.MinValue && number <= long.MaxValue => (long)number,
             // Bound as text, which a NUMERIC column stores as a number without a detour through double.
             decimal number when affinity == Affinity.Numeric => number,
@@ -258,6 +268,14 @@ public sealed class SqliteDialect : SqlDialect
             DateTimeOffset moment => WallTime(moment, dateTimes).ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", Invariant).TrimEnd('.'),
             _ => value,
         };
+    }
+
+    /// <summary>Whether a declared type is one of the integer type names, with or without a size, rather than any name containing INT, such as POINT.</summary>
+    private static bool IsWholeNumberType(string storeType)
+    {
+        var open = storeType.IndexOf('(');
+        var name = string.Join(' ', (open < 0 ? storeType : storeType[..open]).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        return name is "INTEGER" or "INT" or "TINYINT" or "SMALLINT" or "MEDIUMINT" or "BIGINT" or "INT2" or "INT4" or "INT8" or "UNSIGNED BIG INT";
     }
 
     public override object Now(DateTime now) => now.ToString("yyyy-MM-dd HH:mm:ss", Invariant);
@@ -340,6 +358,27 @@ public sealed class SqlServerDialect : SqlDialect
     public override DatabaseDialect Kind => DatabaseDialect.SqlServer;
     public override string Quote(string identifier) => "[" + identifier.Replace("]", "]]") + "]";
     public override IsolationLevel WriteIsolation => IsolationLevel.ReadCommitted;
+
+    /// <summary>
+    /// SQL Server takes a common table expression only at the start of a statement, never in the derived table the engine wraps a row
+    /// source in, and refuses an ORDER BY there unless TOP, OFFSET or FOR XML comes with it. Both are said plainly here rather than
+    /// through the provider's syntax error.
+    /// </summary>
+    internal override void CheckRowSource(SqlTemplate query, ICollection<string> errors)
+    {
+        if ("WITH".Equals(SqlTemplate.FirstWord(query.Text, NestedComments), StringComparison.OrdinalIgnoreCase))
+        {
+            errors.Add("On SQL Server a row source cannot start with WITH: the engine reads it as a subquery, where SQL Server does not accept a common table expression. Create a view with the query and use the view's name as the row source.");
+            return;
+        }
+        var words = query.TopLevelWords;
+        var ordered = false;
+        for (var i = 0; i + 1 < words.Count && !ordered; i++)
+            ordered = words[i].Equals("ORDER", StringComparison.OrdinalIgnoreCase) && words[i + 1].Equals("BY", StringComparison.OrdinalIgnoreCase);
+        if (ordered && !words.Any(w => w.Equals("TOP", StringComparison.OrdinalIgnoreCase) || w.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
+            || w.Equals("FOR", StringComparison.OrdinalIgnoreCase)))
+            errors.Add("On SQL Server a row source cannot sort its rows with ORDER BY: the engine reads it as a subquery, where SQL Server accepts ORDER BY only with TOP or OFFSET. Remove the ORDER BY and set the order where the rows are shown.");
+    }
 
     public override string? KindOf(string storeType) => storeType.ToLowerInvariant() switch {
         "bit" => FieldKinds.Checkbox,

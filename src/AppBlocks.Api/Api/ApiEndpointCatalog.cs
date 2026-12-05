@@ -34,7 +34,13 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
 
     private List<ApiEndpointDefinition>? endpoints;
     private Task? loading;
-    public Task LoadAsync() => loading ??= LoadCoreAsync();
+
+    /// <summary>Reads the published endpoints once per scope; a read that failed is thrown to its callers and tried again by the next one.</summary>
+    public Task LoadAsync()
+    {
+        if (loading is { IsFaulted: true } or { IsCanceled: true }) loading = null;
+        return loading ??= LoadCoreAsync();
+    }
 
     /// <summary>The endpoints in the order requests are matched against them.</summary>
     public IReadOnlyList<ApiEndpointDefinition> Endpoints => endpoints ?? throw new NotLoadedException(typeof(ApiEndpointCatalog));
@@ -162,9 +168,9 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
     {
         await sources.LoadAsync();
         var found = new List<ApiEndpointDefinition>();
-        endpoints = found;
+        // Published only when the whole read succeeded, so a failed read never looks like a site without endpoints.
         using var reference = contexts.EnsureUmbracoContext();
-        if (reference.UmbracoContext.Content is not { } cache) return;
+        if (reference.UmbracoContext.Content is not { } cache) { endpoints = found; return; }
         MemberGroupNames? names = null;
         await foreach (var node in PublishedDefinitionNodes.OfType(cache, navigation, Alias))
         {
@@ -182,6 +188,7 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
             found.Add(endpoint);
         }
         found.Sort((a, b) => ApiRouteTemplate.Precedence(a.Route, b.Route));
+        endpoints = found;
     }
 
     private T? Logged<T>(IPublishedContent node, Func<List<string>, T?> read) where T : class

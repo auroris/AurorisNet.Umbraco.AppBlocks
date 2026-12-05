@@ -26,6 +26,8 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
 {
     /// <summary>Blocks already reported for an Open link without a key column, so the log says it once per block, not per request.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> MissingKeyColumnLogged = new();
+    /// <summary>Blocks already reported for a starting view that does not read, likewise once per block.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> InvalidStartingViewLogged = new();
     private bool CallerIsAnonymous => http?.HttpContext is { } context && context.User.Identity?.IsAuthenticated != true;
 
     /// <summary>
@@ -109,17 +111,18 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
         await bindings.BindAsync(result, authored.DataSource, ct, pageKey, blockKey, reportLinkField, parentKey);
         result.SourceName = name;
         result.Authorization = BlockAuthorization(instance.Page, authored.DataSource);
-        if (block.Value<string>("heading") is { Length: > 0 } title) result.Title = title;
-        if (block.Value<string>("initialState") is { Length: > 0 } state) result.DefaultState = JsonSerializer.Deserialize<ReportState>(state, IrJson.Options);
-        if (block.Value<int?>("pageSize") is > 0 and var size) {
+        var culture = instance.Culture;
+        if (block.Value<string>("heading", culture: culture) is { Length: > 0 } title) result.Title = title;
+        if (block.Value<string>("initialState", culture: culture) is { Length: > 0 } state) result.DefaultState = StartingView(state, block.Key, instance.Page.Key);
+        if (block.Value<int?>("pageSize", culture: culture) is > 0 and var size) {
             result.DefaultPageSize = size;
             if (result.DefaultState is not null) result.DefaultState.Page = new PageRequest { Index = 1, Size = size };
         }
         if (relationship is not null && parentKey is null) openTarget = createTarget = null;
-        var openRule = ReportLinkRule.Read(ReportLinkRule.Open, block);
+        var openRule = ReportLinkRule.Read(ReportLinkRule.Open, block, culture);
         if (openTarget is not null && openRule.Visibility != ReportLinkVisibility.Hidden)
         {
-            var column = block.Value<string>("keyColumn");
+            var column = block.Value<string>("keyColumn", culture: culture);
             if (string.IsNullOrWhiteSpace(column))
             {
                 if (MissingKeyColumnLogged.TryAdd(block.Key, true))
@@ -128,13 +131,14 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
             else if (await ShowsAsync(openRule, instance.Page, openTarget, instance.Culture, update: true, ct))
                 result.EditLink = new ReportEditLink {
                     UrlTemplate = openTarget.Url(instance.Culture, http?.HttpContext, column), Mode = openTarget.LinkMode,
-                    Label = Label(block, "editLabel"),
+                    Label = Label(block, "editLabel", culture),
                 };
         }
-        if (createTarget is not null && await ShowsAsync(ReportLinkRule.Read(ReportLinkRule.Create, block), instance.Page, createTarget, instance.Culture, update: false, ct))
-            result.CreateLink = new ReportCreateLink { Url = createTarget.Url(instance.Culture, http?.HttpContext), Mode = createTarget.LinkMode, Label = Label(block, "createLabel") };
+        if (createTarget is not null && await ShowsAsync(ReportLinkRule.Read(ReportLinkRule.Create, block, culture), instance.Page, createTarget, instance.Culture, update: false, ct))
+            result.CreateLink = new ReportCreateLink { Url = createTarget.Url(instance.Culture, http?.HttpContext), Mode = createTarget.LinkMode, Label = Label(block, "createLabel", culture) };
         // A paper report always renders for a person, so it is no action to offer someone anonymous.
-        if (documents is not null && !CallerIsAnonymous && block.Value<IPublishedContent>("paperReport") is not null && block.Value<string>("keyColumn") is { Length: > 0 } printKey)
+        if (documents is not null && !CallerIsAnonymous && block.Value<IPublishedContent>("paperReport", culture: culture) is not null
+            && block.Value<string>("keyColumn", culture: culture) is { Length: > 0 } printKey)
             AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(result, printKey);
         return compiler.CompileManaged(name, result, managed);
     }
@@ -223,7 +227,24 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
     }
 
     /// <summary>A link label as the engine takes it: none rather than blank, as a cleared text box may store, so the engine's default applies.</summary>
-    private static string? Label(IPublishedElement block, string alias) => block.Value<string>(alias) is { } label && !string.IsNullOrWhiteSpace(label) ? label : null;
+    private static string? Label(IPublishedElement block, string alias, string? culture)
+        => block.Value<string>(alias, culture: culture) is { } label && !string.IsNullOrWhiteSpace(label) ? label : null;
+
+    /// <summary>
+    /// The block's starting view as its editor saved it. A value that does not read as a view leaves the report on its own
+    /// default view instead of failing every request for it; it is logged once per block.
+    /// </summary>
+    private ReportState? StartingView(string state, Guid blockKey, Guid pageKey)
+    {
+        try { return JsonSerializer.Deserialize<ReportState>(state, IrJson.Options); }
+        catch (JsonException error)
+        {
+            if (InvalidStartingViewLogged.TryAdd(blockKey, true))
+                logger?.LogWarning("Report block {Block} on page {Page} has a starting view that is not valid, so the report opens on its default view: {Error}",
+                    blockKey, pageKey, error.Message);
+            return null;
+        }
+    }
 
     private static ReportDefinition Copy(ReportDefinition source) => JsonSerializer.Deserialize<ReportDefinition>(JsonSerializer.Serialize(source, IrJson.Options), IrJson.Options)!;
 }

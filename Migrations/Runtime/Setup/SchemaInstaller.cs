@@ -256,6 +256,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             if (contentTypes.Get(alias) is { } taken)
             {
                 // The site's, by its key, and left alone whatever the schema says, so the package's type goes uninstalled.
+                logger.LogWarning("The site's content type '{Name}' uses the alias '{Alias}' under key {SiteKey}, so the package's type with key {PackageKey} is not installed.", taken.Name, alias, taken.Key, key);
                 if (run.Force) run.Change.Notes.Add($"Left the site's own '{taken.Name}' ({alias}) alone, so the package's {alias} is not installed.");
                 return;
             }
@@ -352,6 +353,7 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         foreach (var extra in type.PropertyTypes.Where(p => !aliases.Contains(p.Alias)).Select(p => p.Alias).ToArray())
         {
             type.RemovePropertyType(extra);
+            logger.LogWarning("Removed the property '{Property}' from content type '{ContentType}', which the package does not declare; its stored values are gone.", extra, type.Alias);
             change.Notes.Add($"Removed the property '{extra}' from {type.Alias}, which the package does not have; its values are gone.");
         }
         foreach (var group in type.PropertyGroups.Where(g => !tabs.Any(tab => Value(tab, "Alias") == g.Alias)).Select(g => g.Alias).ToArray())
@@ -482,7 +484,8 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             Info(native);
             foreach (var property in native.Element("GenericProperties")!.Elements("GenericProperty"))
                 if (await dataTypes.GetAsync(Guid.Parse(Value(property, "Definition"))) is { } existingData)
-                    // Preserve a host's editor customization on this exact data type instead of the importer's alias fallback.
+                    // Import only the missing types: a data type that already exists keeps its current editor alias here, which stops the importer
+                    // falling back to the schema's alias. The reset path does not preserve a host's choice; it resets the editor to the shipped one.
                     property.SetElementValue("Type", existingData.EditorAlias);
             // Structure is applied after all packages' types exist, retaining the optional companion references.
             native.Element("Structure")!.RemoveNodes();

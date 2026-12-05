@@ -8,9 +8,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using AurorisNet.AppBlocks.Databases;
+using AurorisNet.AppBlocks.InteractiveReports.Tests;
 using AurorisNet.AppBlocks.DataSources;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>A registered application database, as the report engine's connection factory opens it.</summary>
 public sealed class ApplicationDatabaseTests

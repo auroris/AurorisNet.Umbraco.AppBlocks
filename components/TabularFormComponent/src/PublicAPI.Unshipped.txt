@@ -60,6 +60,8 @@ AurorisNet.AppBlocks.Tabular.TabularScope.OwnerAlias.get -> string?
 AurorisNet.AppBlocks.Tabular.TabularScope.OwnerAlias.init -> void
 AurorisNet.AppBlocks.Tabular.TabularScope.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
 AurorisNet.AppBlocks.Tabular.TabularScope.Parameters.init -> void
+AurorisNet.AppBlocks.Tabular.TabularScope.Form.get -> AurorisNet.AppBlocks.Forms.FormDefinition?
+AurorisNet.AppBlocks.Tabular.TabularScope.Form.init -> void
 AurorisNet.AppBlocks.Tabular.TabularScope.Problem.get -> string?
 AurorisNet.AppBlocks.Tabular.TabularScope.Problem.init -> void
 AurorisNet.AppBlocks.Tabular.TabularScope.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
@@ -77,6 +79,8 @@ AurorisNet.AppBlocks.Tabular.TabularSubmission.Changes.get -> System.Collections
 AurorisNet.AppBlocks.Tabular.TabularSubmission.Changes.init -> void
 AurorisNet.AppBlocks.Tabular.TabularSubmission.Deconstruct(out string? SubmissionKey, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void
 AurorisNet.AppBlocks.Tabular.TabularSubmission.Equals(AurorisNet.AppBlocks.Tabular.TabularSubmission? other) -> bool
+AurorisNet.AppBlocks.Tabular.TabularSubmission.FormData.get -> System.Text.Json.JsonElement?
+AurorisNet.AppBlocks.Tabular.TabularSubmission.FormData.init -> void
 AurorisNet.AppBlocks.Tabular.TabularSubmission.SubmissionKey.get -> string?
 AurorisNet.AppBlocks.Tabular.TabularSubmission.SubmissionKey.init -> void
 AurorisNet.AppBlocks.Tabular.TabularSubmission.TabularSubmission(string? SubmissionKey, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void

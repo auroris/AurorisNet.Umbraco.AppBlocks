@@ -90,13 +90,17 @@ public static class DataSourcePlanner
         var start = errors.Count;
         var d = definition;
         if (!Enum.IsDefined(d.Concurrency)) errors.Add("Select a valid concurrency mode.");
-        var bracketIdentifiers = dialect.Kind is DatabaseDialect.SqlServer or DatabaseDialect.Sqlite;
         TableName? table = null;
         SqlTemplate? query = null;
-        if (SqlTemplate.IsQuery(d.Source)) query = SqlTemplate.Parse(d.Source, SqlUse.RowSource, "The row source", errors, bracketIdentifiers);
+        // Comments are read as the database reads them, so a semicolon it sees as code cannot hide in what looks like a nested comment.
+        if (SqlTemplate.IsQuery(d.Source, dialect.NestedComments))
+        {
+            query = SqlTemplate.Parse(d.Source, SqlUse.RowSource, "The row source", errors, dialect);
+            if (query is not null) dialect.CheckRowSource(query, errors);
+        }
         else if ((table = TableName.Parse(d.Source)) is null)
             errors.Add("Enter the row source as a table name, such as ORDERS or dbo.ORDERS, or as a SELECT statement.");
-        var restriction = d.RowRestriction is { } predicate ? SqlTemplate.Parse(predicate, SqlUse.RowRestriction, "The row restriction", errors, bracketIdentifiers) : null;
+        var restriction = d.RowRestriction is { } predicate ? SqlTemplate.Parse(predicate, SqlUse.RowRestriction, "The row restriction", errors, dialect) : null;
         var insert = Statement(d.CustomStatements.Insert, "insert");
         var update = Statement(d.CustomStatements.Update, "update");
         var delete = Statement(d.CustomStatements.Delete, "delete");
@@ -302,7 +306,7 @@ public static class DataSourcePlanner
         };
 
         SqlTemplate? Statement(string? text, string label)
-            => text is null ? null : SqlTemplate.Parse(dialect.Statement(text), SqlUse.Statement, $"The custom {label} statement", errors, bracketIdentifiers);
+            => text is null ? null : SqlTemplate.Parse(dialect.Statement(text), SqlUse.Statement, $"The custom {label} statement", errors, dialect);
 
         void Compile(SqlTemplate statement, string label)
         {
@@ -315,7 +319,7 @@ public static class DataSourcePlanner
                     warnings?.Add($"Publishing does not check the custom {label} statement: the database cannot compile {SqlTemplate.FirstWord(part)?.ToUpperInvariant()} without running it.");
                     continue;
                 }
-                if (SqlTemplate.Parse(part, SqlUse.Statement, "", [], bracketIdentifiers) is not { } single) continue;
+                if (SqlTemplate.Parse(part, SqlUse.Statement, "", [], dialect) is not { } single) continue;
                 DbTransaction? transaction = null;
                 try
                 {
