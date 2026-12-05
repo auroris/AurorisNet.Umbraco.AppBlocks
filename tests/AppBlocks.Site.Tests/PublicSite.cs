@@ -137,6 +137,8 @@ internal sealed class PublicSite : IAsyncDisposable
             ["InteractiveReport:Reports:configured:Sql"] = "SELECT id FROM PUBLIC_ROWS",
             ["InteractiveReport:Reports:configured:Authorization:AllowAnonymous"] = "true",
         });
+        // Keep distributed-job polling from competing with fixture setup for the SQLite writer.
+        builder.Services.Configure<DistributedJobSettings>(settings => settings.Delay = TimeSpan.FromHours(1));
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
