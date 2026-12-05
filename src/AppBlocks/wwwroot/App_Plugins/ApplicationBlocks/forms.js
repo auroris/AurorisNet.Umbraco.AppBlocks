@@ -1,8 +1,28 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t } from "./runtime-text.js";
-import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls } from "./runtime-controls.js";
+import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls, revealSummary } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
 import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
+
+// The checks the browser would make on submit, shaped as the server's errors: each field's first failing message under its
+// name, from the control a field pack mounted for it or the field itself, and under "" any other control of the form that
+// fails, named by its label. checkValidity fires each control's invalid event and shows nothing, so the form shows them.
+export function clientErrors(fields, controlOf, others = []) {
+    const errors = {};
+    const checked = new Set();
+    for (const field of fields) {
+        const control = controlOf(field)?.control ?? field;
+        checked.add(field); checked.add(control);
+        const failing = [control, field].find(candidate => candidate.checkValidity?.() === false);
+        if (failing) (errors[field.dataset.field] ??= []).push(failing.validationMessage);
+    }
+    for (const control of others) {
+        if (checked.has(control) || control.checkValidity?.() !== false) continue;
+        const label = control.labels?.[0]?.textContent.trim();
+        (errors[""] ??= []).push(label ? `${label}: ${control.validationMessage}` : control.validationMessage);
+    }
+    return errors;
+}
 
 export function mountForm(form, panel) {
     const fields = [...form.querySelectorAll("[data-field]")];
@@ -29,26 +49,58 @@ export function mountForm(form, panel) {
     const errorOf = field => form.querySelector(`#${CSS.escape(field.id)}-error`);
     const requestUrl = (key = null) => endpointUrl(form.dataset.api, key ? [key] : [], {}, form.dataset.panelQuery);
     setSubmissionKey(form, () => submissionKey);
-    function showErrors(values) {
-        errors.replaceChildren(); errors.hidden = !values || !Object.keys(values).length;
-        for (const field of fields) { (controlOf(field)?.control ?? field).removeAttribute("aria-invalid"); const error = errorOf(field); if (error) error.textContent = ""; }
-        if (errors.hidden) return;
+    // The summary's entries by field, so changing a field takes its own away.
+    const summaryItems = new Map();
+    // Shows messages by field, as the server's errors and clientErrors give them, in the summary and beside each field. The
+    // summary takes focus only when the visitor's own action produced it (focus), and is announced as an alert otherwise.
+    function showErrors(values, { focus = true } = {}) {
+        errors.replaceChildren(); summaryItems.clear();
+        for (const field of fields) clearField(field);
+        if (!values || !Object.keys(values).length) { errors.hidden = true; return; }
         const list = document.createElement("ul");
         for (const [key, entries] of Object.entries(values)) {
             const field = fields.find(input => input.dataset.field === key);
             const control = controlOf(field)?.control ?? field;
             if (control) { control.setAttribute("aria-invalid", "true"); const error = errorOf(field); if (error) error.textContent = entries.join(" "); }
+            const items = [];
             for (const text of entries) {
                 const item = document.createElement("li");
                 // A hidden field cannot take focus, so its message names the field instead of linking to it.
                 if (control?.type === "hidden") item.textContent = `${field.dataset.label ?? key}: ${text}`;
-                else if (control) { const link = document.createElement("a"); link.href = `#${control.id}`; link.textContent = text; item.append(link); }
+                else if (control) {
+                    const link = document.createElement("a"); link.href = `#${control.id}`; link.textContent = text;
+                    // Following the link moves to the field without adding to the history or changing the address.
+                    link.addEventListener("click", event => { event.preventDefault(); control.focus(); });
+                    item.append(link);
+                }
                 else item.textContent = text;
-                list.append(item);
+                list.append(item); items.push(item);
             }
+            if (field) summaryItems.set(field, items);
         }
-        errors.append(list); errors.focus();
+        errors.append(list); revealSummary(errors, focus);
     }
+    // A field's own error mark and message; the summary keeps its entry.
+    function clearField(field) {
+        (controlOf(field)?.control ?? field).removeAttribute("aria-invalid");
+        const error = errorOf(field); if (error) error.textContent = "";
+    }
+    // The field the visitor changed: the field itself, or a control or element a field pack mounted for it.
+    const fieldOf = target => fields.find(field => {
+        const part = controlOf(field);
+        return field === target || part?.control === target || !!part?.root?.contains(target);
+    });
+    // Changing a field takes away its error, here and in the summary, which hides once nothing is left in it.
+    function changed(event) {
+        const field = fieldOf(event.target);
+        if (!field || !summaryItems.has(field)) return;
+        clearField(field);
+        for (const item of summaryItems.get(field)) item.remove();
+        summaryItems.delete(field);
+        if (!errors.querySelector("li")) { errors.replaceChildren(); errors.hidden = true; }
+    }
+    form.addEventListener("input", changed);
+    form.addEventListener("change", changed);
     function display(record) {
         state.record = record;
         for (const field of fields) {
@@ -97,7 +149,8 @@ export function mountForm(form, panel) {
             const status = error instanceof ApiError ? error.status : 0;
             // The page normally knows this already; a class can still change its mind between rendering and this load.
             if (signInNeeded(error, anonymous)) { form.replaceWith(signInNotice(t("signInForm"))); return; }
-            showErrors({ "": [t(status === 403 ? "formForbidden" : status === 404 ? "recordNotFound" : "formLoadFailed")] }); message.textContent = "";
+            // Nobody asked for this, so the summary is announced and focus stays where the visitor left it.
+            showErrors({ "": [t(status === 403 ? "formForbidden" : status === 404 ? "recordNotFound" : "formLoadFailed")] }, { focus: false }); message.textContent = "";
         }
     }
     async function submit(remove = false) {
@@ -108,7 +161,12 @@ export function mountForm(form, panel) {
         const files = attachments.map(block => block.standing());
         if (files.includes("working")) { window.alert(t("filesWorking")); return; }
         if (!remove && files.includes("queued")) { window.alert(t("filesBeforeSave")); return; }
-        if (!remove && !form.reportValidity()) return;
+        // The fields' own checks, including a field rule's Validate message, go through the same summary as the server's,
+        // all at once, rather than the browser's bubble for the first that fails.
+        if (!remove) {
+            const failed = clientErrors(fields, controlOf, [...form.elements]);
+            if (Object.keys(failed).length) { showErrors(failed); return; }
+        }
         if (remove && !window.confirm(t("confirmDelete"))) return;
         const values = {};
         if (!remove) for (const field of fields.filter(input => !input.disabled && input.dataset.readonly !== "true")) {
@@ -128,7 +186,7 @@ export function mountForm(form, panel) {
         const details = [];
         if (!remove) for (const detail of detailsFor(form)) {
             const pending = detail.pending();
-            // A row's own check failed, and the browser has shown which.
+            // A row's own check failed, and the block has shown which.
             if (pending === false) return;
             if (pending) details.push(pending);
         }

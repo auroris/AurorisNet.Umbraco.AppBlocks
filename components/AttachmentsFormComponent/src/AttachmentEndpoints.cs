@@ -131,14 +131,17 @@ public static class AttachmentEndpoints
     {
         var scope = await resolving;
         if (scope.Status != 200) return Refusal(scope);
-        var file = await Run(() => store.ReadAsync(scope.Owner!, id, ct));
+        var file = await Run(() => store.OpenReadAsync(scope.Owner!, id, ct));
         if (file.Problem is not null) return file.Problem;
         if (file.Value is null) return Results.Problem(VisitorText.Text["fileWrongRecord", "This file does not belong to the record."], statusCode: 404);
+        // The bytes stream from the database while the response is written; the reader and connection close when it ends.
+        http.Response.RegisterForDisposeAsync(file.Value);
         http.Response.Headers.CacheControl = "no-store";
         http.Response.Headers.XContentTypeOptions = "nosniff";
         // The stored name and type come from the uploader; the disposition keeps the browser from showing the file in place.
         http.Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment") { FileNameStar = file.Value.FileName, FileName = SafeAscii(file.Value.FileName) }.ToString();
-        return Results.Bytes(file.Value.Bytes, SafeDownloadContentType(file.Value.ContentType));
+        http.Response.ContentLength = file.Value.Size;
+        return Results.Stream(file.Value.Content, SafeDownloadContentType(file.Value.ContentType));
     }
 
     /// <summary>
@@ -160,7 +163,10 @@ public static class AttachmentEndpoints
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } body) body.MaxRequestBodySize = cap;
         IFormCollection form;
         try { form = await http.Request.ReadFormAsync(new FormOptions { MultipartBodyLengthLimit = cap, ValueLengthLimit = 4000 }, ct); }
-        catch (Exception error) when (error is InvalidDataException or BadHttpRequestException or IOException) { return Results.Problem(TooLarge(limits), statusCode: 413); }
+        catch (Exception error) when (error is InvalidDataException or BadHttpRequestException or IOException)
+        {
+            return UnreadableUpload(error, limits);
+        }
         if (form.Files.GetFile("file") is not { } part) return Results.Problem(VisitorText.Text["fileChoose", "Choose a file to upload."], statusCode: 422);
         if (part.Length > limits.MaxFileSize) return Results.Problem(TooLarge(limits), statusCode: 413);
         var fileName = ExtractFileName(part.FileName);
@@ -169,16 +175,6 @@ public static class AttachmentEndpoints
             ? VisitorText.Format("fileTypeRestricted", "Files of this type are not accepted here. Accepted: {0}.", accepted)
             : VisitorText.Text["fileTypesDisjoint", "The site's and this block's allowed file types do not overlap. No file types are accepted here."], statusCode: 415);
         var contentType = SafeStoredContentType(part.ContentType);
-        AttachmentUpload upload;
-        await using (var stream = part.OpenReadStream())
-        using (var buffer = new MemoryStream((int)Math.Min(part.Length, int.MaxValue)))
-        {
-            await stream.CopyToAsync(buffer, ct);
-            if (buffer.Length > limits.MaxFileSize) return Results.Problem(TooLarge(limits), statusCode: 413);
-            var bytes = buffer.TryGetBuffer(out var segment) && segment.Offset == 0 && segment.Array!.Length == buffer.Length
-                ? segment.Array : buffer.ToArray();
-            upload = new(fileName, contentType, bytes);
-        }
         string? Field(string name) => form.TryGetValue(name, out var values) && values.Count == 1 ? values[0] : null;
         var purpose = Field("purpose"); var label = Field("label"); var notes = Field("notes");
         if (purpose is { Length: > 0 } chosen && scope.Block.Purposes.Count > 0 && !scope.Block.Purposes.Contains(chosen, StringComparer.Ordinal))
@@ -186,8 +182,16 @@ public static class AttachmentEndpoints
         if (purpose?.Length > 200 || label?.Length > 200) return Results.Problem(VisitorText.Text["fileLabelLength", "Use at most 200 characters for the purpose and the label."], statusCode: 422);
         if (notes?.Length > 1000) return Results.Problem(VisitorText.Text["fileNotesLength", "Use at most 1000 characters for the notes."], statusCode: 422);
         var by = AttachmentAccess.Actor(scope.User!);
+        // ASP.NET has already buffered the part, to a temporary file past its memory threshold. It is counted and hashed in
+        // place, with the block's limit applied while reading, and the store writes it from the same stream: never a whole copy in memory.
+        await using var source = part.OpenReadStream();
+        AttachmentUploadStream? upload;
+        try { upload = await AttachmentUploadStream.CreateAsync(fileName, contentType, source, limits.MaxFileSize, ct); }
+        catch (IOException) when (!ct.IsCancellationRequested) { return Results.BadRequest(); }
+        if (upload is null) return Results.Problem(TooLarge(limits), statusCode: 413);
+        await using AttachmentUploadStream spooled = upload;
         http.Response.Headers.CacheControl = "no-store";
-        var result = await Run(() => store.AddAsync(scope.Owner!, upload, purpose, label, notes, by, ct));
+        var result = await Run(() => store.AddStreamAsync(scope.Owner!, spooled, purpose, label, notes, by, ct));
         if (result.Problem is not null) return result.Problem;
         return Audited(http, "upload", scope, result.Value!.Id, Results.Json(Item(result.Value, scope.User!), statusCode: 201), 201);
     }
@@ -202,7 +206,7 @@ public static class AttachmentEndpoints
         if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["fileNameJson", "Send the filename as JSON."], statusCode: 415);
         AttachmentRename? rename;
         try { rename = await http.Request.ReadFromJsonAsync<AttachmentRename>(ct); }
-        catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }
+        catch (Exception error) when (error is JsonException or BadHttpRequestException) { return UnreadableBody(error); }
         var name = rename?.FileName?.Trim();
         if (!IsValidFileName(name))
             return Results.Problem(VisitorText.Text["fileNameInvalid", "Use a filename of at most 260 characters, without path separators or special characters."], statusCode: 422);
@@ -246,7 +250,7 @@ public static class AttachmentEndpoints
         if (!http.Request.HasJsonContentType()) return Results.Problem(VisitorText.Text["fileKeyJson", "Send the record's key as JSON."], statusCode: 415);
         AttachmentAdoption? adoption;
         try { adoption = await http.Request.ReadFromJsonAsync<AttachmentAdoption>(ct); }
-        catch (Exception error) when (error is JsonException or BadHttpRequestException) { return Results.BadRequest(); }
+        catch (Exception error) when (error is JsonException or BadHttpRequestException) { return UnreadableBody(error); }
         if (adoption?.Key?.Trim() is not { Length: > 0 and <= 200 } key) return Results.Problem(VisitorText.Text["fileAdoptKey", "Name the record the files now belong to."], statusCode: 422);
         var scope = await Pending(access.ResolveSavedAsync(pageKey, blockKey, key, ct), store, ct);
         if (scope.Status != 200) return Refusal(scope);
@@ -279,17 +283,39 @@ public static class AttachmentEndpoints
     }
 
     /// <summary>
-    /// A pending scope, after the pending files past <see cref="AttachmentSettings.PendingLifetimeHours"/> are deleted: every
-    /// pending operation does that first, in addition to the hourly cleanup job.
+    /// A pending scope. The pending files past <see cref="AttachmentSettings.PendingLifetimeHours"/> are deleted by the hourly
+    /// cleanup job and, at most once a minute per process, by the first pending operation in that minute, so most requests
+    /// write nothing before their own work.
     /// </summary>
     private static async Task<AttachmentScope> Pending(Task<AttachmentScope> resolving, AttachmentStore store, CancellationToken ct)
     {
         var scope = await resolving;
         if (scope.Status == 200)
-            try { await store.ExpirePendingAsync(ct); }
+            try { await store.ExpirePendingIfDueAsync(ct); }
             catch (AttachmentStoreException) { } // The operation itself then meets the store's problem and reports it.
         return scope;
     }
+
+    /// <summary>
+    /// A JSON body that could not be read: a body over the server's request size limit is 413, as Kestrel reports it, and
+    /// anything else malformed is 400.
+    /// </summary>
+    private static IResult UnreadableBody(Exception error) => error is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge }
+        ? Results.StatusCode(StatusCodes.Status413PayloadTooLarge) : Results.BadRequest();
+
+    /// <summary>
+    /// An upload body that could not be read. Past the request size limit or the multipart length limit it is too large, 413 with
+    /// the block's limit in words. A body that breaks off, which reaches the server as an <see cref="IOException"/> such as a reset
+    /// connection, or that is otherwise malformed is 400, not a size refusal.
+    /// </summary>
+    private static IResult UnreadableUpload(Exception error, AttachmentLimits limits) => error switch
+    {
+        BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => Results.Problem(TooLarge(limits), statusCode: 413),
+        BadHttpRequestException => Results.BadRequest(),
+        // The form reader reports its length limits as invalid data; a body it cannot parse is 400.
+        InvalidDataException when error.Message.Contains("limit", StringComparison.OrdinalIgnoreCase) => Results.Problem(TooLarge(limits), statusCode: 413),
+        _ => Results.BadRequest(),
+    };
 
     /// <summary>What someone with no account is told in place of an account name: that it was someone signed in, not who.</summary>
     internal const string HiddenAccount = "a signed-in user";

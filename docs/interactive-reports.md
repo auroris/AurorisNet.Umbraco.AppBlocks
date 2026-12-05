@@ -132,7 +132,7 @@ Where the account may, the report store creates the tables on first use. On Orac
 - On PostgreSQL and Oracle, an account with no DDL rights is refused the store's DDL even when the objects exist. The store then checks that it can read the table and carries on.
 - `InteractiveReport:SavedReports:AutoCreate` set to `false` stops the store from trying to create the tables.
 
-Until the tables exist, reports load, query and export on their starting view. The **Report** actions and the saved-view selector are absent, and readers see no error. The reason is logged once, and a backoffice administrator sees a line on the block that links to the setup screen. The administration page keeps reporting failures to administrators.
+Until the tables exist, reports load, query and export on their starting view. The **Report** actions and the saved-view selector are absent, and readers see no error. The reason is logged once, and a backoffice administrator sees a line on the block that links to the setup screen. The administration page keeps reporting failures to administrators. While the saved-view connection cannot be opened, AppBlocks waits 5 seconds before it tries the connection again, so an outage does not cost every report a connection attempt.
 
 A site that replaces `ISavedReportStore` with its own answers for that store's storage, and the setup screen says so.
 

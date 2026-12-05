@@ -32,12 +32,20 @@ public sealed class TabularClient(HttpClient client, string pathBase, Guid pageK
 
     /// <summary>Saves the changes as one batch; the answer is the list afterwards, or the failing change's index and errors.</summary>
     public Task<TabularResponse> SaveAsync(IEnumerable<TabularChange> changes, string? query = null, string? submissionKey = null)
+        => SaveAsync(changes, formData: null, query, submissionKey);
+
+    /// <summary>
+    /// Saves the changes as one batch with the enclosing form's other named controls in <paramref name="formData"/>, as the runtime
+    /// sends them when an Anti-spam block guards that form: an object whose properties are the controls' names, such as the token.
+    /// </summary>
+    public Task<TabularResponse> SaveAsync(IEnumerable<TabularChange> changes, object? formData, string? query = null, string? submissionKey = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, Http.WithQuery(api, query))
         {
             Content = JsonContent.Create(new {
                 submissionKey = submissionKey ?? Guid.NewGuid().ToString(),
                 changes = changes.Select(change => new { operation = change.Operation, key = change.Key, checksum = change.Checksum, values = change.Values }).ToArray(),
+                formData,
             }),
         };
         request.Headers.Add("RequestVerificationToken", antiforgeryToken

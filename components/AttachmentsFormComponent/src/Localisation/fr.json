@@ -11,6 +11,8 @@
   "renaming": "Renommage…",
   "removeFile": "Retirer",
   "confirmRemoveFile": "Retirer {name}?",
+  "fileRemoved": "{name} a été retiré.",
+  "fileNoLongerListed": "{name} n’est plus dans la liste.",
   "filesLoadFailed": "Les fichiers n’ont pas pu être chargés.",
   "filesNotAttached": "L’enregistrement a été sauvegardé, mais ses fichiers n’ont pas pu y être joints. Enregistrez de nouveau pour réessayer.",
   "fileTooLarge": "Le fichier dépasse les {size} Mo que ce bloc accepte.",

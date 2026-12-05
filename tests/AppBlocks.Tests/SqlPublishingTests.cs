@@ -38,8 +38,8 @@ public sealed class SqlPublishingTests
         Assert.Contains("an AppBlocks administrator must publish it", Refusal(null, 8));
         Assert.Contains("an AppBlocks administrator must publish it", Refusal(null, 99));
         Assert.Contains("an AppBlocks administrator must publish it", access.Refusal(null, Node(8), Refused));
-        // Without the policy, as in a unit test without a site, nothing is judged.
-        Assert.Null(((ApplicationAccessPolicy?)null).Refusal(Security(editor), Node(8), Refused));
+        // Without the policy, as when a host did not call AddAppBlocks, nobody can be checked, so the publish is refused.
+        Assert.Contains("AddAppBlocks", ((ApplicationAccessPolicy?)null).Refusal(Security(administrator), Node(superUserId), Refused));
     }
 
     [Fact]

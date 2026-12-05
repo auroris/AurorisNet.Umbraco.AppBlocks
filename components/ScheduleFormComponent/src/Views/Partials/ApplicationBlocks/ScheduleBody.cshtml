@@ -12,14 +12,17 @@
     var days = Model.Days;
     var id = Model.Id;
     var popovers = 0;
+    // Positions and colours go in one style element carrying the request's nonce, a rule per bar and row id, so the
+    // markup has no style attribute for a nonce-based Content Security Policy to block.
+    var styles = ScheduleStyles.Build(id, Model.Layout);
     void Bar(ScheduleRow row, ScheduleBar bar)
     {
         var classes = Model.BarClass(bar) + (row.Vertical ? " app-schedule-bar--vertical" : "");
-        var style = Model.BarStyle(bar);
+        var barId = styles.Id(bar);
         if (bar.Description is not null)
         {
             var popover = $"{id}-popover-{++popovers}";
-            <button type="button" class="@classes" style="@style" popovertarget="@popover" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></button>
+            <button type="button" id="@barId" class="@classes" popovertarget="@popover" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></button>
             <div id="@popover" popover class="app-schedule-popover" aria-labelledby="@popover-title">
                 <p class="app-schedule-popover__title" id="@popover-title">@bar.Label</p>
                 <p class="app-schedule-popover__when">@row.Label, @Model.When(bar)@(bar.Kind is null ? "" : ", " + bar.Kind)</p>
@@ -30,11 +33,12 @@
         }
         else if (bar.Link is not null)
         {
-            <a class="@classes" href="@bar.Link" style="@style" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></a>
+            <a id="@barId" class="@classes" href="@bar.Link" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></a>
         }
         else
         {
-            <span class="@classes" tabindex="0" style="@style" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></span>
+            @* Nothing to open or follow, so not a tab stop: its label and details are read with its table cell. *@
+            <span id="@barId" class="@classes" data-key="@bar.Key" data-kind="@bar.Kind"><span class="app-schedule-bar__label">@bar.Label</span><span class="app-schedule-bar__details">@Model.Details(row, bar)</span></span>
         }
     }
 
@@ -43,7 +47,7 @@
         if (row.Description is not null)
         {
             var popover = $"{id}-popover-{++popovers}";
-            <th scope="row" class="app-schedule-row-label" style="@Model.RowStyle(row)">
+            <th scope="row" class="app-schedule-row-label">
                 <button type="button" class="app-schedule-label app-schedule-label--button" popovertarget="@popover">@row.Label</button>
                 <div id="@popover" popover class="app-schedule-popover" aria-labelledby="@popover-title">
                     <p class="app-schedule-popover__title" id="@popover-title">@row.Label</p>
@@ -54,18 +58,18 @@
         }
         else
         {
-            <th scope="row" class="app-schedule-row-label" style="@Model.RowStyle(row)"><span class="app-schedule-label">@row.Label</span></th>
+            <th scope="row" class="app-schedule-row-label"><span class="app-schedule-label">@row.Label</span></th>
         }
     }
 
     void Row(ScheduleLayout layout, ScheduleRow row)
     {
         var starts = row.Bars.ToLookup(bar => bar.Start);
-        <tr class="app-schedule-row@(row.Vertical ? " app-schedule-row--vertical" : "")" style="--ah-lanes: @row.Lanes" data-row-key="@row.Key">
+        <tr id="@styles.Id(row)" class="app-schedule-row@(row.Vertical ? " app-schedule-row--vertical" : "")" data-row-key="@row.Key">
             @{ RowLabel(row); }
             @foreach (var column in layout.Columns)
             {
-                <td class="app-schedule-cell@(Model.ColumnClass(column))" style="@Model.ColumnStyle(column)">
+                <td class="app-schedule-cell@(Model.ColumnClass(column))" data-column="@styles.Column(column)">
                     @foreach (var bar in starts[column.Index]) { Bar(row, bar); }
                 </td>
             }
@@ -130,6 +134,11 @@ else
         }
         else
         {
+            if (styles.Css.Length > 0)
+            {
+                @* ScheduleStyles writes only ids, whole numbers and checked colours, so the rules go in as they are. *@
+                <style nonce="@AppPageAssets.Nonce(Context)">@Html.Raw(styles.Css)</style>
+            }
             <div class="app-schedule-scroll ah-schedule__scroll">
                 <table class="app-schedule-table app-schedule-table--@(days ? "days" : "hours")" data-today-column="@layout.TodayColumn">
                     <caption class="app-schedule-caption">@(settings.Heading ?? Text["scheduleCaption", "Schedule"]), @Model.Range(window)</caption>
@@ -144,7 +153,7 @@ else
                         <tr>
                             @foreach (var column in layout.Columns)
                             {
-                                <th scope="col" class="app-schedule-col@(Model.ColumnClass(column))" style="@Model.ColumnStyle(column)" aria-current="@(column.IsToday ? "date" : null)">
+                                <th scope="col" class="app-schedule-col@(Model.ColumnClass(column))" data-column="@styles.Column(column)" aria-current="@(column.IsToday ? "date" : null)">
                                     @if (days)
                                     {
                                         <span class="app-schedule-day">@column.Start.Day</span><span class="app-schedule-weekday">@Model.Weekday(column.Start)</span>

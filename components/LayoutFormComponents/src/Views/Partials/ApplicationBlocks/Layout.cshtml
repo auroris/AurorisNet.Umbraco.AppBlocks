@@ -10,16 +10,17 @@
     data type configures, as Umbraco's own area partial does, because that is the grid the backoffice
     shows and corrects the blocks' spans against: a block filling its area there fills it here too,
     whichever split the page uses.
+
+    runtime.css sets the Umbraco custom properties from data-area-grid-columns, data-area-col-span and
+    data-area-row-span, so the markup carries no style attribute for a nonce-based Content Security Policy to block.
 *@
 @{
     var columns = ColumnLayout.Prepare(Model.Block);
 }
-<div class="ah-layout ah-layout--@columns.Modifier umb-block-grid__area-container" data-layout="@columns.Alias"
-    style="--umb-block-grid--area-grid-columns: @columns.Columns;">
+<div class="ah-layout ah-layout--@columns.Modifier umb-block-grid__area-container" data-layout="@columns.Alias" data-area-grid-columns="@columns.Columns">
 @foreach (var (area, span) in columns.Areas)
 {
-    <div class="ah-area ah-area--@area.Alias umb-block-grid__area" data-area-alias="@area.Alias" data-area-col-span="@span"
-        style="--umb-block-grid--area-column-span: @span; --umb-block-grid--area-row-span: @area.RowSpan;">
+    <div class="ah-area ah-area--@area.Alias umb-block-grid__area" data-area-alias="@area.Alias" data-area-col-span="@span" data-area-row-span="@area.RowSpan">
         @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Items.cshtml", new AppBlockItems(Model.Page, area, area.ColumnSpan, Model.Form, Model.MemberId, Model.HeadingLevel, Model.Variables))
     </div>
 }

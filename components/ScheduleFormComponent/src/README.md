@@ -29,6 +29,8 @@ FROM stays
 WHERE leaves >= :PARAM.from AND arrives <= :PARAM.to
 ```
 
+`:PARAM.to` is the last day shown. `:PARAM.before` is the day after it. Where the start column holds a time of day, write `arrives < :PARAM.before`, so that a bar starting during the last day is kept.
+
 ## Columns of the sources
 
 Column names are matched in any letter case, by the column's own name or by the field alias a data source maps it to. A rows source needs `key`, `label` and `group`; a bars source needs `key`, `row`, `start`, `end`, `label`, `kind` and `link`. Publishing refuses a block whose sources lack one of these.
@@ -116,7 +118,7 @@ A page can lay out a schedule table itself, from rows it loads with the [data AP
 | `openEnded`, `clippedStart`, `clippedEnd` | The bar runs on past the window's end with an arrow, or is cut and dotted at the window's start or end. |
 | `vertical` | The bar is a marker in a vertical row. |
 | `key`, `kind` | Rendered as `data-key` and `data-kind`. |
-| `link` | Where the bar leads, under the same rule as the block's `link` column: a path from the site's root or an `http`, `https`, `mailto` or `tel` address, and anything else is ignored. A bar with neither a link nor a description is a focusable `span`. |
+| `link` | Where the bar leads, under the same rule as the block's `link` column: a path from the site's root or an `http`, `https`, `mailto` or `tel` address, and anything else is ignored. A bar with neither a link nor a description is a `span` and not a tab stop. |
 | `description` | Text, or nodes the page built, for the bar's popover. It makes the bar a button that opens the popover, which also shows `when` and the link. |
 | `when`, `linkText`, `closeLabel` | The popover's line under its title, the text of its link, `Open link` by default, and the accessible name of its close button, `Close` by default. |
 
@@ -134,7 +136,7 @@ The table follows the block's own markup, which `runtime.css` styles. Class name
 | The header | A `thead` whose first cell is `th.app-schedule-corner` holding an empty `span.app-schedule-label`, then one `th.app-schedule-col` per column. A two-row header puts `th.app-schedule-period` cells with `colspan` in the first row and gives the corner `rowspan="2"`. A column's `span.app-schedule-day` and `span.app-schedule-weekday` stack its number and weekday. |
 | Column states | `app-schedule-col--today` on today's header and body cells, which the mount scrolls to; `app-schedule-col--weekend` for shading; `app-schedule-col--marked` with `--ah-mark` or a `app-schedule-kind-N` class for a column under a marker. |
 | A group | `tbody.app-schedule-group`, optionally starting with `tr.app-schedule-group-title` whose `th` spans the table and holds a `span.app-schedule-label`. |
-| A row | `tr.app-schedule-row` with `style="--ah-lanes: N"`, `app-schedule-row--vertical` for a band of markers, then `scheduleRowLabel(row)` and one `td.app-schedule-cell` per column. |
+| A row | `tr.app-schedule-row` with `--ah-lanes` set to N (the block's own markup sets it in its style element, and a page-built row calls `row.style.setProperty("--ah-lanes", N)`), `app-schedule-row--vertical` for a band of markers, then `scheduleRowLabel(row)` and one `td.app-schedule-cell` per column. |
 | A bar | `scheduleBar(bar)` in the cell where it starts. Its parts are `.app-schedule-bar`, `.app-schedule-bar__label`, `.app-schedule-bar__details` and, for a description, `.app-schedule-popover` opened by `popovertarget`. |
 
 The block also draws a toolbar, an empty message and a legend: `.app-schedule-toolbar`, `.app-schedule-empty`, and `ul.app-schedule-legend` whose items start with `span.app-schedule-swatch` and a kind class.

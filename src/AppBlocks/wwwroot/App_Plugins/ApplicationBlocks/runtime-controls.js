@@ -20,6 +20,24 @@ export function signInNotice(text) {
     notice.className = "app-block-signin"; notice.setAttribute("role", "status"); notice.textContent = text;
     return notice;
 }
+// Shows an error summary. One the visitor's own action produced, such as a save, takes focus, which reads it out; one shown
+// on its own, such as a failed first load, is announced as an alert and leaves focus where it is. Never both, which would
+// read it twice.
+export function revealSummary(summary, focus) {
+    if (focus) summary.removeAttribute("role"); else summary.setAttribute("role", "alert");
+    summary.hidden = false;
+    if (focus) summary.focus();
+}
+// Hides or shows a block or a field's cell. A block a Visibility condition hides is drawn with the hidden attribute and the
+// app-block-invisible class; older markup used an inline display: none. Showing undoes all three, hiding sets the first two.
+export function setBlockHidden(element, hidden) {
+    element.hidden = hidden;
+    element.classList.toggle("app-block-invisible", hidden);
+    if (!hidden && element.style?.display === "none") element.style.display = "";
+}
+// Whether the server drew a block, or a block around it, hidden by its Visibility condition, in either markup. Ask before
+// any script has hidden it, since setBlockHidden leaves the same marks.
+export const drawnHidden = element => !!element.closest('.app-block-invisible, [style*="display: none"], [style*="display:none"]');
 // Whether a refusal asks the caller to sign in: a 401 always, since it says nobody is signed in or a session has ended,
 // and a 403 when the page was drawn for someone anonymous, since a signed-in caller refused needs more than signing in.
 export const signInNeeded = (error, anonymous) => error instanceof ApiError && (error.status === 401 || error.status === 403 && anonymous);

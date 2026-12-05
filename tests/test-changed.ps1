@@ -35,8 +35,6 @@ foreach ($path in Find-Files @('plugins/*/src/*.csproj', 'components/*/src/*.csp
 }
 # A default pack is a component that src/AppBlocks references, so the core package installs it.
 $defaultPacks = @(Read-References 'src/AppBlocks/AppBlocks.csproj' | Where-Object { $units.ContainsKey($_) -and $units[$_].Folder -like 'components/*' })
-# A core change leaves out the InteractiveReports plugin's tests, and those of a component that presents it.
-$reportFolders = @('plugins/InteractiveReports') + @($units.Values | Where-Object { $_.Folder -like 'components/*' -and $_.References -contains 'AppBlocks.InteractiveReports' } | ForEach-Object Folder)
 
 function Find-Unit([string] $Folder) { $units.Values | Where-Object Folder -eq $Folder | Select-Object -First 1 }
 
@@ -79,9 +77,7 @@ function Add-Core([switch] $Release) {
     Add-Project 'AppBlocks.Tests'
     Add-Project 'AppBlocks.Site.Tests'
     if ($Release) { Add-Project 'AppBlocks.Release.Tests' }
-    foreach ($path in ($projects + $browser) -match '^(plugins|components)/') {
-        if (!($reportFolders | Where-Object { $path -like "$_/*" })) { Add-Check $path }
-    }
+    foreach ($path in ($projects + $browser) -match '^(plugins|components)/') { Add-Check $path }
     foreach ($path in $browser -like 'tests/ui/*') { Add-Check $path }
 }
 
@@ -93,7 +89,7 @@ foreach ($path in Find-Files 'src/AppBlocks.*/*.csproj') {
     $project = [xml](Get-Content -LiteralPath (Join-Path $repo $path) -Raw)
     $layers[$name] = @($project.SelectNodes('//ProjectReference') | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Include) })
 }
-function Add-Layer([string] $Name) {
+function Add-Layer([string] $Name, [switch] $Release) {
     $affected = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     [void]$affected.Add($Name)
     do {
@@ -103,7 +99,7 @@ function Add-Layer([string] $Name) {
         }
     } while ($previous -ne $affected.Count)
     foreach ($layer in $affected) { Add-Project "$layer.Tests" }
-    Add-Core
+    Add-Core -Release:$Release
 }
 
 function Add-Unrecognised {
@@ -157,7 +153,7 @@ if ($All) {
     foreach ($path in $paths) {
         switch -Regex ($path) {
             '^docs/site-integration\.md$|^src/AppBlocks/SettingsSchema/' {
-                Add-Project 'AppBlocks.Site.Tests' 'AurorisNet.AppBlocks.InteractiveReports.Tests.SettingsSchemaTests'
+                Add-Project 'AppBlocks.Site.Tests' 'AurorisNet.AppBlocks.Tests.SettingsSchemaTests'
                 break
             }
             '^docs/business-rules\.md$' {
@@ -186,9 +182,9 @@ if ($All) {
                 else { Add-Unrecognised }
                 break
             }
-            '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published'; break }
-            '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions'; break }
-            '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases'; break }
+            '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published' -Release; break }
+            '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions' -Release; break }
+            '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases' -Release; break }
             '^tests/AppBlocks\.TestSupport/ShippedBlocks\.cs$' { Add-Project 'AppBlocks.Forms.Tests'; Add-Core -Release; break }
             '^tests/(AppBlocks\.TestFixtures/|LayerTestProject\.props$|TestProject\.props$)' { Add-Unrecognised; break }
             '^tests/(AppBlocks\.(?!Tests/)[^/]+\.Tests)/' { Add-Project $Matches[1]; break }

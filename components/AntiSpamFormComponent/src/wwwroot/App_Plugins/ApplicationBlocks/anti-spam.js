@@ -1,8 +1,6 @@
 import "./anti-spam-text.js";
 import { registerFormPart } from "./form-coordination.js";
 import { t } from "./runtime-text.js";
-import { otherControls } from "./runtime-controls.js";
-
 
 // The Anti-spam block's widget. The server rendered its script and says which global it provides, with that service's render
 // and reset, or its execute when it shows no widget. All this does is put a token in a control inside the form, where

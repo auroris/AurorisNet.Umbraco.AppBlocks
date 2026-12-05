@@ -101,11 +101,38 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
     public Task<AttachmentItem> AddAsync(AttachmentOwner owner, AttachmentUpload file, string? purpose, string? label, string? notes, string by, CancellationToken ct) => GuardAsync(write: true, async () =>
     {
         var sha256 = Convert.ToHexStringLower(SHA256.HashData(file.Bytes));
+        return await AddAsync(owner, file.Bytes.LongLength, purpose, label, notes, by, ct,
+            (connection, transaction, now) => InsertFileAsync(connection, transaction, file.FileName, file.ContentType, file.Bytes.LongLength, sha256, file.Bytes, by, now, ct));
+    });
+
+    /// <summary>
+    /// Files an upload that <see cref="AttachmentUploadStream.CreateAsync"/> has counted and hashed, writing its bytes from its stream.
+    /// SQLite and SQL Server take the bytes as a stream; PostgreSQL and Oracle take them in one buffer, read from the stream once.
+    /// The caller keeps the upload and disposes it.
+    /// </summary>
+    public Task<AttachmentItem> AddStreamAsync(AttachmentOwner owner, AttachmentUploadStream file, string? purpose, string? label, string? notes, string by, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return GuardAsync(write: true, () => AddAsync(owner, file.Length, purpose, label, notes, by, ct,
+            (connection, transaction, now) => InsertFileAsync(connection, transaction, file, by, now, ct)));
+    }
+
+    /// <summary>
+    /// Writes the file row first and only then takes the quota lock for the check and the link, so the link table is not held
+    /// while a large file is written. A file row has no owner until its link is inserted, so the totals the check reads are the
+    /// same either way, and a refusal rolls the file row back with the rest. An unlocked check first refuses an upload that is
+    /// already over a quota before its bytes are written.
+    /// </summary>
+    private async Task<AttachmentItem> AddAsync(AttachmentOwner owner, long size, string? purpose, string? label, string? notes, string by, CancellationToken ct,
+        Func<DbConnection, DbTransaction, DateTime, Task<long>> insertFile)
+    {
+        var limits = settings.Value;
         await using var connection = await OpenAsync(ct);
+        await CheckQuotaAsync(connection, null, owner, limits, size, null, ct);
         await using var transaction = await BeginWriteAsync(connection, ct);
-        await CheckQuotaAsync(connection, transaction, owner, settings.Value, file.Bytes.LongLength, null, ct);
         var now = DateTime.UtcNow;
-        var id = await InsertFileAsync(connection, transaction, file, sha256, by, now, ct);
+        var id = await insertFile(connection, transaction, now);
+        await CheckQuotaAsync(connection, transaction, owner, limits, size, null, ct);
         await using var link = Command(connection, transaction, """
             INSERT INTO APP_ATTACHMENT_LINK (OWNER_ALIAS, OWNER_KEY, ATTACHMENT_ID, PURPOSE, LABEL, NOTES, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT)
             VALUES (@alias, @key, @id, @purpose, @label, @notes, @by, @now, @by, @now)
@@ -114,7 +141,52 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         var item = (await ListAsync(connection, transaction, owner, id, ct)).Single();
         await transaction.CommitAsync(ct);
         return item;
+    }
+
+    /// <summary>
+    /// The file of one of the owner's live links, opened for reading; null when it is not one. SQLite and SQL Server stream the
+    /// bytes from the database with <see cref="CommandBehavior.SequentialAccess"/>, keeping the connection open until the download
+    /// is disposed; PostgreSQL and Oracle read them into memory first and close the connection at once. Dispose the result, for a
+    /// response with <c>HttpResponse.RegisterForDisposeAsync</c>.
+    /// </summary>
+    public Task<AttachmentDownload?> OpenReadAsync(AttachmentOwner owner, long id, CancellationToken ct) => GuardAsync<AttachmentDownload?>(write: false, async () =>
+    {
+        var connection = await OpenAsync(ct);
+        DbCommand? command = null;
+        DbDataReader? reader = null;
+        try
+        {
+            var kind = DatabaseKinds.Of(connection);
+            command = Command(connection, null, """
+                SELECT a.ATTACHMENT_ID, a.FILE_NAME, a.CONTENT_TYPE, a.SIZE, a.SHA256, a.CONTENT
+                FROM APP_ATTACHMENT_LINK l JOIN APP_ATTACHMENT a ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
+                WHERE l.OWNER_ALIAS = @alias AND l.OWNER_KEY = @key AND l.REMOVED_AT IS NULL AND l.ATTACHMENT_ID = @id
+                """, ("@alias", owner.Alias), ("@key", owner.Key), ("@id", id));
+            var streams = kind is DatabaseDialect.Sqlite or DatabaseDialect.SqlServer;
+            reader = await command.ExecuteReaderAsync(streams ? CommandBehavior.SequentialAccess | CommandBehavior.SingleRow : CommandBehavior.SingleRow, ct);
+            if (!await reader.ReadAsync(ct))
+            {
+                await DisposeAllAsync(reader, command, connection);
+                return null;
+            }
+            // Sequential access reads the columns in order, the content last.
+            var (fileId, name, type, size, sha256) = (reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3), reader.GetString(4));
+            if (streams) return new AttachmentDownload(fileId, name, type, size, sha256, reader.GetStream(5), reader, command, connection);
+            var bytes = (byte[])reader.GetValue(5);
+            await DisposeAllAsync(reader, command, connection);
+            return new AttachmentDownload(fileId, name, type, size, sha256, new MemoryStream(bytes, writable: false));
+        }
+        catch
+        {
+            await DisposeAllAsync(reader, command, connection);
+            throw;
+        }
     });
+
+    private static async Task DisposeAllAsync(params IAsyncDisposable?[] items)
+    {
+        foreach (var item in items) if (item is not null) await item.DisposeAsync();
+    }
 
     /// <summary>
     /// Renames one of an owner's files without changing its bytes or id. Null when the id is not the file of one of the owner's live links.
@@ -210,37 +282,44 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
     }
 
     /// <summary>
-    /// Deletes every attachment link belonging to any of <paramref name="owners"/> and any attachment rows that are no longer
-    /// referenced by any link, using the caller's open connection and transaction.
+    /// Deletes every attachment link belonging to any of <paramref name="owners"/> and those links' files that no other link
+    /// references, using the caller's open connection and transaction.
     /// </summary>
     public static async Task<AttachmentPurge> PurgeOwnerAsync(DbConnection connection, DbTransaction? transaction,
         IEnumerable<(string Resource, string RecordKey)> owners, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(owners);
-        var deletedLinks = 0;
+        var total = new AttachmentPurge(0, 0, 0);
         foreach (var (resource, recordKey) in owners)
         {
             if (string.IsNullOrWhiteSpace(resource) || string.IsNullOrWhiteSpace(recordKey)) continue;
-            await using var deleteLinks = Command(connection, transaction, """
-                DELETE FROM APP_ATTACHMENT_LINK
-                WHERE OWNER_ALIAS = @alias AND OWNER_KEY = @key
-                """, ("@alias", resource), ("@key", recordKey));
-            deletedLinks += await deleteLinks.ExecuteNonQueryAsync(ct);
+            // Only the files these links held go, in batches, rather than every unreferenced file in the table.
+            var purge = await DeleteLinksAsync(connection, transaction, "OWNER_ALIAS = @alias AND OWNER_KEY = @key", ct, ("@alias", resource), ("@key", recordKey));
+            total = new AttachmentPurge(total.Links + purge.Links, total.Files + purge.Files, total.Bytes + purge.Bytes);
         }
-        if (deletedLinks == 0) return new AttachmentPurge(0, 0, 0);
-        long bytes;
-        await using (var sum = Command(connection, transaction, """
-            SELECT COALESCE(SUM(SIZE), 0) FROM APP_ATTACHMENT a
-            WHERE NOT EXISTS (SELECT 1 FROM APP_ATTACHMENT_LINK l WHERE l.ATTACHMENT_ID = a.ATTACHMENT_ID)
-            """))
-            bytes = Convert.ToInt64(await sum.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
-        await using var deleteFiles = Command(connection, transaction, """
-            DELETE FROM APP_ATTACHMENT
-            WHERE NOT EXISTS (SELECT 1 FROM APP_ATTACHMENT_LINK l WHERE l.ATTACHMENT_ID = APP_ATTACHMENT.ATTACHMENT_ID)
-            """);
-        var deletedFiles = await deleteFiles.ExecuteNonQueryAsync(ct);
-        return new AttachmentPurge(deletedLinks, deletedFiles, bytes);
+        return total;
+    }
+
+    /// <summary>
+    /// Adopts pending files into a record the caller has just created in its own transaction, after deleting every link and file
+    /// already stored under the record's key. A new record cannot own earlier files: links left by a deleted record whose key the
+    /// database hands out again would otherwise show that record's files on the new one. Use it only for a record created in
+    /// <paramref name="transaction"/>, never for an existing record, whose files it would delete. Otherwise as
+    /// <see cref="AdoptAsync(DbConnection, DbTransaction?, AttachmentOwner, AttachmentOwner, string, AttachmentSettings, CancellationToken)"/>.
+    /// </summary>
+    public static async Task<int> AdoptIntoNewRecordAsync(DbConnection connection, DbTransaction? transaction,
+        AttachmentOwner pending, AttachmentOwner owner, string by, AttachmentSettings limits, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (!pending.IsPending || owner.IsPending || pending.ResourceAlias != owner.Alias)
+            throw new ArgumentException("Adopt pending files into a saved record of the same resource.");
+        await using var ownedTransaction = transaction is null ? await BeginWriteAsync(connection, ct) : null;
+        transaction ??= ownedTransaction!;
+        await PurgeOwnerAsync(connection, transaction, owner.Alias, owner.Key, ct);
+        var moved = await AdoptAsync(connection, transaction, pending, owner, by, limits, ct);
+        if (ownedTransaction is not null) await ownedTransaction.CommitAsync(ct);
+        return moved;
     }
 
     /// <summary>
@@ -296,23 +375,31 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             ? connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
             : connection.BeginTransactionAsync(ct);
 
-    private static async Task CheckQuotaAsync(DbConnection connection, DbTransaction transaction, AttachmentOwner owner,
+    /// <summary>
+    /// Refuses a change that would take <paramref name="owner"/> past a quota. With a transaction it first locks the link table
+    /// until that transaction ends, so the totals cannot change before its link is written; without one it is only an early,
+    /// unlocked look, which the locked check repeats.
+    /// </summary>
+    private static async Task CheckQuotaAsync(DbConnection connection, DbTransaction? transaction, AttachmentOwner owner,
         AttachmentSettings limits, long uploadBytes, AttachmentOwner? pending, CancellationToken ct)
     {
         if (limits.MaxFilesPerOwner <= 0 && limits.MaxTotalBytesPerOwner <= 0) return;
         var kind = DatabaseKinds.Of(connection);
-        // No existing row can lock the first attachment of an owner. Serialize link changes before reading either
-        // owner's totals, including uploads to the pending submission while its links are being adopted.
-        var lockSql = kind switch
+        if (transaction is not null)
         {
-            DatabaseDialect.Sqlite => "UPDATE APP_ATTACHMENT_LINK SET UPDATED_AT = UPDATED_AT WHERE 1 = 0",
-            DatabaseDialect.SqlServer => "SELECT TOP (1) LINK_ID FROM APP_ATTACHMENT_LINK WITH (TABLOCKX, HOLDLOCK)",
-            _ when transaction.IsolationLevel is IsolationLevel.Serializable or IsolationLevel.RepeatableRead or IsolationLevel.Snapshot
-                => throw new InvalidOperationException("Checking attachment quotas requires a read committed PostgreSQL or Oracle transaction."),
-            _ => "LOCK TABLE APP_ATTACHMENT_LINK IN SHARE ROW EXCLUSIVE MODE",
-        };
-        await using (var command = Command(connection, transaction, lockSql))
-            await command.ExecuteNonQueryAsync(ct);
+            // No existing row can lock the first attachment of an owner. Serialize link changes before reading either
+            // owner's totals, including uploads to the pending submission while its links are being adopted.
+            var lockSql = kind switch
+            {
+                DatabaseDialect.Sqlite => "UPDATE APP_ATTACHMENT_LINK SET UPDATED_AT = UPDATED_AT WHERE 1 = 0",
+                DatabaseDialect.SqlServer => "SELECT TOP (1) LINK_ID FROM APP_ATTACHMENT_LINK WITH (TABLOCKX, HOLDLOCK)",
+                _ when transaction.IsolationLevel is IsolationLevel.Serializable or IsolationLevel.RepeatableRead or IsolationLevel.Snapshot
+                    => throw new InvalidOperationException("Checking attachment quotas requires a read committed PostgreSQL or Oracle transaction."),
+                _ => "LOCK TABLE APP_ATTACHMENT_LINK IN SHARE ROW EXCLUSIVE MODE",
+            };
+            await using (var command = Command(connection, transaction, lockSql))
+                await command.ExecuteNonQueryAsync(ct);
+        }
         var (additionalCount, additionalBytes) = pending is null ? (1L, uploadBytes) : await TotalsAsync(pending);
         if (additionalCount == 0) return;
         var (count, bytes) = await TotalsAsync(owner);
@@ -354,7 +441,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
 
     /// <summary>
     /// Deletes the pending files uploaded more than <see cref="AttachmentSettings.PendingLifetimeHours"/> ago, whose form was never
-    /// saved, with their rows. The hourly cleanup job and the pending endpoints call this.
+    /// saved, with their rows. The hourly cleanup job calls this; the pending endpoints call <see cref="ExpirePendingIfDueAsync"/>.
     /// </summary>
     public Task<int> ExpirePendingAsync(CancellationToken ct) => GuardAsync(write: true, async () =>
     {
@@ -368,34 +455,71 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         return expired.Links;
     });
 
+    /// <summary>When each connection's pending files were last expired from a request, as <see cref="Environment.TickCount64"/>.</summary>
+    private static readonly ConcurrentDictionary<string, long> LastRequestExpiry = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How often a request may expire pending files, per connection and process. The hourly job runs regardless.</summary>
+    private static readonly TimeSpan RequestExpiryInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// <see cref="ExpirePendingAsync"/> at most once a minute per connection in this process, for callers on a request path:
+    /// the first caller in each minute runs it, and the others return 0 at once without opening the database.
+    /// </summary>
+    public Task<int> ExpirePendingIfDueAsync(CancellationToken ct)
+    {
+        var name = settings.Value.ConnectionName;
+        var now = Environment.TickCount64;
+        while (true)
+        {
+            if (LastRequestExpiry.TryGetValue(name, out var last))
+            {
+                if (now - last < (long)RequestExpiryInterval.TotalMilliseconds) return Task.FromResult(0);
+                if (LastRequestExpiry.TryUpdate(name, now, last)) break;
+            }
+            else if (LastRequestExpiry.TryAdd(name, now)) break;
+        }
+        return ExpirePendingAsync(ct);
+    }
+
     /// <summary>Discard pending uploads during the account-key transition using its open transaction.</summary>
     public static Task<AttachmentPurge> ClearPendingAsync(DbConnection connection, DbTransaction transaction, CancellationToken ct)
         => DeleteLinksAsync(connection, transaction, "OWNER_ALIAS LIKE @pending", ct, ("@pending", AttachmentOwner.PendingPrefix + "%"));
 
+    /// <summary>How many links one statement deletes: well inside every database's limit on parameters and IN lists.</summary>
+    private const int DeleteBatch = 200;
+
     /// <summary>
-    /// Deletes the links that <paramref name="where"/>, a condition on <c>APP_ATTACHMENT_LINK</c>, selects, each with its file. Each
-    /// link is deleted only while it still meets the condition, so one another request changed after it was selected, such as a
-    /// pending file adopted meanwhile, keeps its file. The database's own write locking decides that race, at any isolation level.
+    /// Deletes the links that <paramref name="where"/>, a condition on <c>APP_ATTACHMENT_LINK</c>, selects, with the files no link
+    /// references any more, a batch of links per statement. Each link is deleted only while it still meets the condition, so one
+    /// another request changed after it was selected, such as a pending file adopted meanwhile, keeps its link and so its file. The
+    /// database's own write locking decides that race, at any isolation level.
     /// </summary>
-    private static async Task<AttachmentPurge> DeleteLinksAsync(DbConnection connection, DbTransaction transaction, string where, CancellationToken ct, params (string Name, object? Value)[] values)
+    private static async Task<AttachmentPurge> DeleteLinksAsync(DbConnection connection, DbTransaction? transaction, string where, CancellationToken ct, params (string Name, object? Value)[] values)
     {
-        var links = new List<(long Link, long Attachment, long Size)>();
-        await using (var selected = Command(connection, transaction, $"""
-            SELECT l.LINK_ID, l.ATTACHMENT_ID, a.SIZE FROM APP_ATTACHMENT_LINK l JOIN APP_ATTACHMENT a ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
-            WHERE l.LINK_ID IN (SELECT LINK_ID FROM APP_ATTACHMENT_LINK WHERE {where})
-            """, values))
+        var links = new List<(long Link, long Attachment)>();
+        await using (var selected = Command(connection, transaction, $"SELECT LINK_ID, ATTACHMENT_ID FROM APP_ATTACHMENT_LINK WHERE {where}", values))
         await using (var reader = await selected.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct)) links.Add((reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2)));
+            while (await reader.ReadAsync(ct)) links.Add((reader.GetInt64(0), reader.GetInt64(1)));
         var deleted = 0; var files = 0; var bytes = 0L;
-        foreach (var (link, attachment, size) in links)
+        foreach (var batch in links.Chunk(DeleteBatch))
         {
-            // The link references its file, so the link goes first.
-            await using (var delete = Command(connection, transaction, "DELETE FROM APP_ATTACHMENT_LINK WHERE LINK_ID = @link AND " + where, [("@link", link), .. values]))
-                if (await delete.ExecuteNonQueryAsync(ct) == 0) continue;
-            deleted++;
-            await using var file = Command(connection, transaction, "DELETE FROM APP_ATTACHMENT WHERE ATTACHMENT_ID = @id", ("@id", attachment));
+            // The link references its file, so the links go first.
+            var linkIds = batch.Select((link, index) => ("@l" + index, (object?)link.Link)).ToArray();
+            int removed;
+            await using (var delete = Command(connection, transaction,
+                $"DELETE FROM APP_ATTACHMENT_LINK WHERE LINK_ID IN ({string.Join(", ", linkIds.Select(p => p.Item1))}) AND ({where})", [.. linkIds, .. values]))
+                removed = await delete.ExecuteNonQueryAsync(ct);
+            if (removed == 0) continue;
+            deleted += removed;
+            var fileIds = batch.Select(link => link.Attachment).Distinct().Select((id, index) => ("@f" + index, (object?)id)).ToArray();
+            var orphans = $"""
+                ATTACHMENT_ID IN ({string.Join(", ", fileIds.Select(p => p.Item1))})
+                AND NOT EXISTS (SELECT 1 FROM APP_ATTACHMENT_LINK l WHERE l.ATTACHMENT_ID = APP_ATTACHMENT.ATTACHMENT_ID)
+                """;
+            await using (var sum = Command(connection, transaction, "SELECT COALESCE(SUM(SIZE), 0) FROM APP_ATTACHMENT WHERE " + orphans, fileIds))
+                bytes += Convert.ToInt64(await sum.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
+            await using var file = Command(connection, transaction, "DELETE FROM APP_ATTACHMENT WHERE " + orphans, fileIds);
             files += await file.ExecuteNonQueryAsync(ct);
-            bytes += size;
         }
         return new AttachmentPurge(deleted, files, bytes);
     }
@@ -417,7 +541,36 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         return items;
     }
 
-    private static async Task<long> InsertFileAsync(DbConnection connection, DbTransaction transaction, AttachmentUpload file, string sha256, string by, DateTime now, CancellationToken ct)
+    /// <summary>
+    /// Inserts a counted and hashed upload's file row from its stream. SQLite inserts a zero-filled blob of the file's length and
+    /// writes the bytes into it in place; SQL Server takes the stream as a varbinary(max) parameter, which its client sends in
+    /// pieces. PostgreSQL and Oracle, whose drivers' stream parameters this store has not been run against, get one buffer.
+    /// </summary>
+    private static async Task<long> InsertFileAsync(DbConnection connection, DbTransaction transaction, AttachmentUploadStream file, string by, DateTime now, CancellationToken ct)
+    {
+        var kind = DatabaseKinds.Of(connection);
+        file.Rewind();
+        if (kind == DatabaseDialect.Sqlite && connection is Microsoft.Data.Sqlite.SqliteConnection sqlite)
+        {
+            long id;
+            await using (var command = Command(connection, transaction, """
+                INSERT INTO APP_ATTACHMENT (FILE_NAME, CONTENT_TYPE, SIZE, SHA256, CONTENT, UPLOADED_BY, UPLOADED_AT)
+                VALUES (@name, @type, @size, @hash, zeroblob(@size), @by, @now) RETURNING ATTACHMENT_ID
+                """, ("@name", file.FileName), ("@type", file.ContentType), ("@size", file.Length), ("@hash", file.Sha256), ("@by", by), ("@now", now)))
+                id = Convert.ToInt64(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
+            // ATTACHMENT_ID is the table's rowid, and the blob handle writes inside the connection's open transaction.
+            await using (var blob = new Microsoft.Data.Sqlite.SqliteBlob(sqlite, "APP_ATTACHMENT", "CONTENT", id))
+                await file.CopyToAsync(blob, ct);
+            return id;
+        }
+        if (kind == DatabaseDialect.SqlServer)
+            return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, file.Length, file.Sha256, file.Content, by, now, ct);
+        var bytes = await file.ReadAllBytesAsync(ct);
+        return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, bytes.LongLength, file.Sha256, bytes, by, now, ct);
+    }
+
+    private static async Task<long> InsertFileAsync(DbConnection connection, DbTransaction transaction, string fileName, string contentType, long size, string sha256,
+        object content, string by, DateTime now, CancellationToken ct)
     {
         var kind = DatabaseKinds.Of(connection);
         var isOracle = kind is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g;
@@ -425,8 +578,8 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             + (kind == DatabaseDialect.SqlServer ? " OUTPUT INSERTED.ATTACHMENT_ID" : "")
             + " VALUES (@name, @type, @size, @hash, @content, @by, @now)"
             + (kind == DatabaseDialect.SqlServer ? "" : isOracle ? " RETURNING ATTACHMENT_ID INTO @id" : " RETURNING ATTACHMENT_ID");
-        await using var command = Command(connection, transaction, sql, ("@name", file.FileName), ("@type", file.ContentType), ("@size", (long)file.Bytes.Length),
-            ("@hash", sha256), ("@content", file.Bytes), ("@by", by), ("@now", now));
+        await using var command = Command(connection, transaction, sql, ("@name", fileName), ("@type", contentType), ("@size", size),
+            ("@hash", sha256), ("@content", content), ("@by", by), ("@now", now));
         if (!isOracle) return Convert.ToInt64(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
         // Oracle hands a RETURNING value back through an output parameter, whose value may be the driver's own number type, so it is read as text.
         var id = command.CreateParameter();
@@ -457,12 +610,14 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             await connection.OpenAsync(ct);
             // The two tables are created in whichever database the connection opens, once per process, or found there already made by hand.
             await ApplicationDatabase.EnsureOrAcceptAsync(connection, Schema, Tables, ct);
+            AttachmentRecordEvents.TablesEnsured(name);
             return connection;
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (Exception error)
         {
+            // Every way out disposes the connection, a cancelled open included; cancellation and the store's own refusal pass on unchanged.
             await connection.DisposeAsync();
-            if (error is AttachmentStoreException) throw;
+            if (error is AttachmentStoreException or OperationCanceledException) throw;
             throw new AttachmentStoreException($"The attachments database through connection {name} is not available: {error.Message}", error,
                 DatabaseInspector.Refusal(error) == DatabaseRefusal.None ? AttachmentStoreProblem.Unavailable : AttachmentStoreProblem.NotSetUp);
         }
@@ -521,7 +676,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             parameter.Value = value ?? DBNull.Value;
             // SQL Server needs to be told a blob is varbinary(max) and a time is datetime2, and Oracle that a blob is a BLOB rather than a RAW,
             // which holds 2000 bytes. SQLite and PostgreSQL bind by the value's type: a blob, and for PostgreSQL a UTC time as timestamptz.
-            if (kind == DatabaseDialect.SqlServer && value is byte[]) { parameter.DbType = DbType.Binary; parameter.Size = -1; }
+            if (kind == DatabaseDialect.SqlServer && value is byte[] or Stream) { parameter.DbType = DbType.Binary; parameter.Size = -1; }
             else if (kind == DatabaseDialect.SqlServer && value is DateTime) parameter.DbType = DbType.DateTime2;
             else if (isOracle && value is byte[] && parameter.GetType().GetProperty("OracleDbType") is { CanWrite: true } type && type.PropertyType.IsEnum)
                 type.SetValue(parameter, Enum.Parse(type.PropertyType, "Blob"));

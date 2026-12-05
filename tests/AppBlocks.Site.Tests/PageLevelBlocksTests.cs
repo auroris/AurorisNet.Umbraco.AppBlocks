@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
-using AurorisNet.AppBlocks.Tests;
+using AurorisNet.AppBlocks.InteractiveReports.Tests;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// What a Block Application Page accepts at its top level: besides forms, reports, schedules and tabular forms, the

@@ -290,6 +290,8 @@ A date-time field reads and writes its column in that convention, so a form show
 | PostgreSQL | A `timestamptz` | `timestamptz` columns |
 | Oracle | A `DATE` holding the UTC wall time, as `SYS_EXTRACT_UTC(SYSTIMESTAMP)` returns | `DATE` or `TIMESTAMP` columns your SQL writes in UTC, as `SYS_EXTRACT_UTC(SYSTIMESTAMP)` does |
 
+Date-times that the engine writes in SQLite use a space between date and time, such as `2026-11-01 07:30:00`, so they do not compare as text with `:NOW_UTC`, which has a `T` and a `Z`. Compare them with `:NOW` under the `Utc` **Date-times** convention, or through `datetime()`, as in `datetime(COL) <= datetime(:NOW_UTC)`.
+
 A posting window stored as UTC text in SQLite becomes a row source condition such as `WHERE POST_FROM <= :NOW_UTC AND (POST_UNTIL IS NULL OR POST_UNTIL > :NOW_UTC)`. Field defaults and insert defaults accept both names. As a default, `:NOW_UTC` fills a date or time field with the UTC date or time, a date-time field with the UTC moment written with `+00:00`, and a text field with the ISO form with `Z`. A date-time value carries its offset, so `:NOW` and `:NOW_UTC` give a date-time field the same moment, which its data source then stores in its own convention.
 
 ### Application bind variables
@@ -390,7 +392,7 @@ Files that nobody adopts are deleted after `Attachments:PendingLifetimeHours`, 2
 
 - An hourly Umbraco recurring job deletes expired pending uploads and their file data, with or without visits to the site. Deletion can come up to an hour after the lifetime expires.
 - The job looks for the upload tables and creates nothing. It leaves a site alone when no upload has created the tables yet or the upload database cannot be reached.
-- Pending-file requests run the same cleanup.
+- Pending-file requests run the same cleanup at most once a minute for each server process.
 - Files that belong to records are kept.
 
 ### Files that become read-only at submission
@@ -399,6 +401,7 @@ For a form whose files become read-only when it is submitted, adopt the pending 
 
 1. Open the connection with the injected `AttachmentStore`'s `OpenConnectionAsync`. It opens the `Attachments:Connection` database with the attachment tables ensured. The form's tables must be in that database too.
 2. Call `AttachmentStore.AdoptAsync(connection, transaction, pendingOwner, savedOwner, actor, settings.Value, ct)` with the site's `IOptions<AttachmentSettings>`. The pending owner is `AttachmentOwner.Pending(alias, submissionKey, context.Member)`, with the submission key from `context.SubmissionKey`. The saved owner is `new AttachmentOwner(alias, key)`. Get the owner identifier from `AttachmentOwner.ResourceId(resource)` for both calls. It returns a document UDI for a SQL data source and the registered alias for a C# resource. On PostgreSQL and Oracle, use a read committed transaction when checking quotas. Handle `AttachmentQuotaException` by returning its message to the caller and rolling back the record creation.
+   When the resource creates the record in this same transaction, call `AttachmentStore.AdoptIntoNewRecordAsync` with the same arguments instead. It first discards any links and files already stored under the new record's key, which a deleted record leaves behind when the database hands out its key again. Use it only for a record created in that transaction, never for an existing record, whose files it would delete.
 3. Commit the record and the adoption together.
 4. Deny later file writes through `IAttachmentOwner`.
 
@@ -723,6 +726,8 @@ A scope narrows where a rule holds, so choose it with the data source's other ro
 
 ## How a SQL data source writes
 
+**Row sources** on SQL Server cannot start with `WITH` or sort with `ORDER BY` unless `TOP`, `OFFSET` or `FOR` comes with it, because the engine reads the row source as a subquery. Publishing refuses them with a message that says so. Put the query in a view and use the view's name as the row source.
+
 **Key columns** identify the row a form opens and writes, and are required when the source allows writes. Each must be a column of the written table: the table the row source names, or the one table a SELECT's key columns come from. They are normally its primary key or a unique key. A view, or a key the database does not declare, publishes with a warning: a view takes writes only if it accepts them, through an INSTEAD OF trigger or as an updatable view, and a record whose key matches several rows cannot be opened or changed. A generated update or delete that would change more than one row is refused and rolled back.
 
 **Audit columns** name, one per line, the columns that record who created or changed a row and when: `createdBy = CREATED_BY`, `createdAt = CREATED_AT`, `updatedBy = UPDATED_BY`, `updatedAt = UPDATED_AT`. A "by" column records the username unless its line names another of the caller's values after a second `=`: `updatedBy = UPDATED_BY = :USER_KEY`, or `:USER_SID`, `:USER_EMAIL` or `:USER_NAME`. The account key suits ownership, since names change and are reused. An "at" column records `:NOW`, in the source's **Date-times** convention. Forms cannot change any of them.
@@ -731,6 +736,7 @@ A scope narrows where a rule holds, so choose it with the data source's other ro
 
 - Publishing compiles each statement without running it. An Oracle block (`BEGIN` or `DECLARE`) or `CALL`, and a PostgreSQL `CALL` or `DO`, cannot be compiled without running, so publishing warns that it did not check it.
 - On Oracle, a custom insert whose new key the form and the insert defaults do not supply gets `RETURNING ... INTO` appended, which only an `INSERT` takes. A block or call must therefore leave the key to the form or an insert default; otherwise the create is refused. On the other databases the statement returns the new key as its first value, with `RETURNING`, `OUTPUT INSERTED` or a final `SELECT`.
+- A plain `UPDATE` or `DELETE` that changes no row, because its own WHERE missed the row the form read, is answered as a conflict (409). A block, a `CALL`, any other statement and a statement on a view are not checked.
 - A statement cannot use `SET NOEXEC` or `SET PARSEONLY`, which publishing sets on SQL Server to compile a statement without running it.
 
 Every statement the engine runs has `AppBlocks:DataSources:CommandTimeoutSeconds`, 30 unless configured. A statement that runs out of time is rolled back and answered with 503, "The database did not answer in time. Try again in a moment."; a statement the database refuses is a 422 whose details go to the log.
@@ -818,6 +824,8 @@ A Tabular form block inside a form edits the rows of the form's record. When the
 When the form's Form Interface selects a published SQL data source and every block's data source uses the same connection, the save is one transaction. The record is written first, so a new record's key becomes its new rows' link value, whatever a change says. Its backing class sees the record's values and every block's pending changes in `operation.Details`: each `DataSourceDetail` names the block, its data source, the link field and the record's key, which is still null while a new record's hook runs unless the class writes the record itself. The class may apply a change itself and remove it, replace it, add one, or refuse the whole save. The engine then applies what is left to each block's rows with the checks a block's own save makes: the allow flags, at most 200 changes (`AppBlocks:DataSources:MaxChanges`), the row checksums, the row restriction, and the block's data source's own backing class and policies. One commit keeps the record and all of its rows, or none of them, and a refused change is named by its block and its place in the batch.
 
 When the form is a C# class, or a block's data source uses another connection, the record and the rows cannot share a transaction, so the save happens in steps. The record is saved first through its class, then each block's rows in a transaction of their own. A block whose rows fail leaves the record, and any block before it, saved: the answer carries the saved record with the refusal, the form shows it, and the next save is an update.
+
+A block that the saved record makes read-only or hides, through Security or a Read Only condition, refuses the save. In a one-transaction save, nothing commits. In a save in steps, the record stays saved and the answer says which block refused.
 
 Each batch keeps its own submission key, so a request retried after a lost answer saves nothing twice, within the limits described under **Concurrency and duplicate submissions**. A developer sending the request without the runtime adds `details`, a list of `{ block, revision, submissionKey, changes }`, to the form's submission, where `revision` is the one the block's rows were listed under and `changes` takes the shape a block's own save does.
 
@@ -958,6 +966,7 @@ The server checks the antiforgery token, then the fields, then the Anti-spam blo
 
 - A failed check, a missing token and a filled-in honeypot all return the same 422 and the same message. The class is not called, and nothing tells a bot which it was.
 - A request cannot remove the block, because the server reads it from the published page.
+- A Tabular form block that saves its own rows inside a guarded form is checked on each save that adds or changes rows.
 - A token the service says was solved on another host than the one the form was sent to fails the check. Set `AppBlocks:AntiSpam:VerifyHostname` to `false` behind a proxy that hides the public host from the site, or while using a service's test keys.
 - If the service cannot be reached within 5 seconds, or the secret or site key is missing, or the service rejects the site's keys, the submission is refused with a friendly message to try later. The problem is logged once, shown on the settings screen and cleared when the service next answers. Publishing also warns when a secret is missing.
 - The token is not stored, and your class does not receive it. Your class still gets the form's other controls in `FormData`, and a form without the block still gets everything, so a class can keep checking a token itself as in Public contact form.

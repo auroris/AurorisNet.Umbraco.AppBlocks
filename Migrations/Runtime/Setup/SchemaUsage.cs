@@ -32,6 +32,8 @@ public sealed class SchemaUsage(IEntityService entities, IContentService documen
                 foreach (var value in property.Values.SelectMany(v => new[] { v.EditedValue, v.PublishedValue }).OfType<string>().Distinct())
                 {
                     if (string.IsNullOrWhiteSpace(value)) continue;
+                    // Rich text saved as plain markup has no blocks. Block editors keep the stricter rule below.
+                    if (property.PropertyType.PropertyEditorAlias == "Umbraco.RichText" && !value.TrimStart().StartsWith('{')) continue;
                     bool used;
                     try { using var json = JsonDocument.Parse(value); used = References(json.RootElement, definitions); }
                     catch (JsonException) { used = true; } // An unreadable block value cannot be proved safe to discard.

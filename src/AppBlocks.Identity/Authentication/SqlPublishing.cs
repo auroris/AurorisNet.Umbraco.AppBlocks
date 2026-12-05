@@ -15,11 +15,11 @@ public static class SqlPublishing
     /// AppBlocks administrator, and is refused with <paramref name="onlyAdministrators"/>. A publish with no current user, such as a
     /// scheduled release, which Umbraco commits as the node's last writer, or startup work, which writes as the super user, goes
     /// ahead only when that writer is the super user or an AppBlocks administrator now; otherwise a non-administrator could save
-    /// SQL and schedule it past the check. The super user is known by its key, as its integer id is obsolete. Without <paramref name="access"/>, as in a unit test without a site, nothing is judged.
+    /// SQL and schedule it past the check. The super user is known by its key, as its integer id is obsolete. Without <paramref name="access"/>, as when a host did not call AddAppBlocks, the publish is refused.
     /// </summary>
     public static string? Refusal(this ApplicationAccessPolicy? access, IBackOfficeSecurityAccessor? security, IContent node, string onlyAdministrators)
     {
-        if (access is null) return null;
+        if (access is null) return "The AppBlocks access policy is not registered, so nobody can be checked as an administrator and SQL cannot be published. Register it by calling AddAppBlocks.";
         if (security?.BackOfficeSecurity?.CurrentUser is { } current) return access.IsBackOfficeAdministrator(current) ? null : onlyAdministrators;
         return access.UserById(node.WriterId) is { } writer && (writer.Key == Constants.Security.SuperUserKey || access.IsBackOfficeAdministrator(writer)) ? null
             : $"{node.Name} was last saved by someone who is not an AppBlocks administrator, so an AppBlocks administrator must publish it.";

@@ -45,8 +45,14 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     public IReadOnlyList<DataSourceFieldColumn> FieldColumns => Entry.Plan?.Columns.Select(c => new DataSourceFieldColumn(c.Field, c.Column, c.Kind)).ToArray() ?? [];
 
     /// <summary>What the back-office catalogue shows: the columns behind the fields and what the data source allows.</summary>
-    public object Describe() => new {
-        key = definition.Key, name = definition.Name, connection = definition.Connection, source = definition.Source,
+    public object Describe() => Describe(administrator: true);
+
+    /// <summary>
+    /// What the back-office catalogue shows to this caller. The row source's SQL and the connection name are an administrator's
+    /// business, so for anyone else they are null; the columns, the allow flags and any problem are still there for the pickers.
+    /// </summary>
+    public object Describe(bool administrator) => new {
+        key = definition.Key, name = definition.Name, connection = administrator ? definition.Connection : null, source = administrator ? definition.Source : null,
         allowInsert = definition.AllowInsert, allowUpdate = definition.AllowUpdate, allowDelete = definition.AllowDelete,
         keyColumns = definition.KeyColumns, handler = definition.Handler, problem = Problem,
         columns = Entry.Plan?.Columns.Select(c => new { field = c.Field, column = c.Column, kind = c.Kind, readOnly = c.ReadOnly, required = c.Required,
@@ -162,6 +168,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             if (outcome.Kind == DataSourceOutcomeKind.Refused) return outcome.Result();
             row = Written(plan, row, shown, operation.Values!);
             binder = binder.With(row);
+            // As on an update: the class may not move a new row to another parent.
+            if (scope is not null && !FieldValues.Same(row.GetValueOrDefault(scope.Column), scope.Value))
+                return FormResult.Invalid(scope.Column.Field, VisitorText.Text["fieldScopeLocked", "This field cannot be changed here."]);
         }
         if (plan.CreatedBy is { } createdBy) row[createdBy] = Recorded(user, definition.AuditColumns.CreatedByValue);
         if (plan.UpdatedBy is { } updatedBy) row[updatedBy] = Recorded(user, definition.AuditColumns.UpdatedByValue);
@@ -255,8 +264,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
                 if (plan.UpdatedBy is { } updatedBy) written[updatedBy] = Recorded(user, plan.Definition.AuditColumns.UpdatedByValue);
                 if (plan.UpdatedAt is { } updatedAt) written[updatedAt] = FieldValues.FromValue(now.DateTime, updatedAt.Kind, out _, plan.Definition.DateTimes);
                 var parameters = plan.Parameters();
-                await using var command = parameters.Command(connection, transaction, statement.Render(parameters, binder.With(written).Value));
-                await command.ExecuteNonQueryAsync(ct);
+                var text = statement.Render(parameters, binder.With(written).Value);
+                await using var command = parameters.Command(connection, transaction, text);
+                if (ChangedNothing(plan.Target is { IsView: true }, text, await command.ExecuteNonQueryAsync(ct))) return FormResult.Conflict();
             }
             else if (!OneRow(plan, await UpdateRowAsync(plan, connection, transaction, keys, changes, user, now, binder, ct))) return FormResult.Conflict();
         }
@@ -302,8 +312,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var parameters = plan.Parameters();
         if (plan.DeleteStatement is { } statement)
         {
-            await using var command = parameters.Command(connection, transaction, statement.Render(parameters, binder.With(current.Values).Value));
-            await command.ExecuteNonQueryAsync(ct);
+            var text = statement.Render(parameters, binder.With(current.Values).Value);
+            await using var command = parameters.Command(connection, transaction, text);
+            if (ChangedNothing(plan.Target is { IsView: true }, text, await command.ExecuteNonQueryAsync(ct))) return FormResult.Conflict();
         }
         else
         {
@@ -358,11 +369,24 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         catch (DataSourceFieldException error) { return failed(FormResult.Invalid(error.Field, error.Message)); }
         catch (DataSourceException error) { return failed(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return failed(Failed(plan, error, write)); }
+        catch (InvalidCastException error) { return failed(Unreadable(plan, error, write)); }
         finally
         {
-            if (transaction is not null) await transaction.DisposeAsync();
-            if (connection is not null) await connection.DisposeAsync();
+            // The connection closes even when ending the transaction throws, as it can on a connection the database dropped.
+            try { if (transaction is not null) await transaction.DisposeAsync(); }
+            finally { if (connection is not null) await connection.DisposeAsync(); }
         }
+    }
+
+    /// <summary>
+    /// A value the provider could not convert, such as an Oracle NUMBER of more than 28 significant digits, which ODP.NET reports with an
+    /// <see cref="InvalidCastException"/> rather than a <see cref="DbException"/>: answered as a statement the database refused, 422,
+    /// with the data source named in the log.
+    /// </summary>
+    private FormResult Unreadable(DataSourcePlan plan, InvalidCastException error, bool write)
+    {
+        runtime.Logger.LogWarning(error, "Data source {Alias}: the database returned a value its provider could not convert.", definition.Alias);
+        return FormResult.Invalid("", write ? VisitorText.Text["databaseRefusal", "The database refused this change. Check the values and try again."] : VisitorText.Text["recordReadError", "The record could not be read with these values."]);
     }
 
     /// <summary>A statement that failed: a timeout is the database's delay, 503; anything else it refused, 422. The details go to the log.</summary>
@@ -631,6 +655,16 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     /// and the statement itself may count no rows, as SQLite's does; more than one is refused either way.
     /// </summary>
     private static bool OneRow(DataSourcePlan plan, int count) => count == 1 || count == 0 && plan.Target is { IsView: true };
+
+    /// <summary>
+    /// Whether an editor's update or delete, written as a plain <c>UPDATE</c> or <c>DELETE</c>, says it changed no row, though the row
+    /// it was for is locked and was just read: its own WHERE missed it, so the change was not made. A block, a procedure call or any
+    /// other statement may count rows its own way, or not at all (-1), and is not judged; nor is a statement on a view, whose
+    /// INSTEAD OF trigger does the writing.
+    /// </summary>
+    internal static bool ChangedNothing(bool view, string statement, int count)
+        => count == 0 && !view && SqlTemplate.FirstWord(statement) is { } word
+            && (word.Equals("UPDATE", StringComparison.OrdinalIgnoreCase) || word.Equals("DELETE", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What an audit "by" column records of the caller, as its line in the audit columns names it.</summary>
     private static string? Recorded(DataSourceUser user, BindVariableKind value) => value switch {

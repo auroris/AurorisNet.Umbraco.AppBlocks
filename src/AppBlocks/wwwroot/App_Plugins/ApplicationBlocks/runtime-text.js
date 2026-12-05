@@ -45,6 +45,10 @@ const strings = {
     noRows: "No rows yet.",
     deleteRow: "Delete",
     undoDelete: "Undo",
+    deleteRowNumber: "Delete row {number}",
+    undoDeleteRowNumber: "Undo deleting row {number}",
+    rowMarkedDeleted: "Row {number} will be deleted when you save.",
+    cellInRow: "{column}, row {number}",
     saveRecordBeforeRows: "Save the record before adding rows.",
     reloadRows: "Reload rows",
     rowsLoadFailed: "The rows could not be loaded.",
@@ -61,8 +65,9 @@ export function textForPage(page) {
     let overrides;
     try { overrides = JSON.parse(page?.querySelector("script[data-appblocks-strings]")?.textContent || "{}"); }
     catch { /* Use the shipped English if the page's overrides are invalid. */ }
+    // An id no module declared, such as one from a newer companion module than the runtime, shows as itself rather than throw.
     return (id, values = {}) => {
-        const text = typeof overrides?.[id] === "string" ? overrides[id] : strings[id];
+        const text = typeof overrides?.[id] === "string" ? overrides[id] : typeof strings[id] === "string" ? strings[id] : String(id);
         return text.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
     };
 }

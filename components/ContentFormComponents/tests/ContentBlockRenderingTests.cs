@@ -58,11 +58,10 @@ public sealed partial class ContentBlockRenderingTests
         var html = Squash(await (await site.GetPageAsync(member, "/orders-form/")).Content.ReadAsStringAsync());
 
         // Raw HTML goes straight into the grid, with no cell around it.
-        Assert.Contains("<div class=\"ah-grid umb-block-grid__layout-container\" data-grid-columns=\"12\" style=\"--umb-block-grid--grid-columns: 12;\"> <p>top html</p> <div class=\"ah-grid__item", html);
+        Assert.Contains("<div class=\"ah-grid umb-block-grid__layout-container\" data-grid-columns=\"12\"> <p>top html</p> <div class=\"ah-grid__item", html);
         Assert.Contains("<div class=\"callout\"><p>Raw HTML.</p></div>", html);
         // Rich text takes a cell and the theme's typography hook.
-        Assert.Contains("<div class=\"ah-grid__item umb-block-grid__layout-item\" data-content-element-type-alias=\"appRichText\" data-col-span=\"12\" data-row-span=\"1\" "
-            + "style=\"--umb-block-grid--item-column-span: 12; --umb-block-grid--item-row-span: 1;\"> <div class=\"ah-rich-text\"><p>top rich text</p></div> </div>", html);
+        Assert.Contains("<div class=\"ah-grid__item umb-block-grid__layout-item\" data-content-element-type-alias=\"appRichText\" data-col-span=\"12\" data-row-span=\"1\"> <div class=\"ah-rich-text\"><p>top rich text</p></div> </div>", html);
         Assert.Contains("<div class=\"ah-rich-text\"><p>Content blocks sit in a form beside its fields.</p></div>", html);
         // CSS and JavaScript render nothing where they sit, and neither has a cell.
         Assert.DoesNotContain("color: red", html);

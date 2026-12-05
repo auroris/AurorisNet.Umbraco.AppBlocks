@@ -1,7 +1,7 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t, dateTimeText } from "./runtime-text.js";
-import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption } from "./runtime-controls.js";
-import { registerDetails, registerBlock } from "./form-coordination.js";
+import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption, revealSummary, otherControls } from "./runtime-controls.js";
+import { registerDetails, registerBlock, formPartsOf } from "./form-coordination.js";
 
 // The rows of a record, served by the block's tabular endpoint: one table row per row, one input per cell, saved as one batch that
 // the server applies whole or not at all. Inside a form the block follows the form's record as Attachments do. Every
@@ -9,7 +9,10 @@ import { registerDetails, registerBlock } from "./form-coordination.js";
 // validates nor submits them. Inside a form whose record the caller can save, the rows go with the form's own save
 // instead, as the form's pending details, and the block shows no save control: a new record can take rows too, which
 // the server links to it once it has a key. On its own, or when the form cannot be saved, the block saves itself.
-const tabularInputTypes = { number: "number", date: "date", time: "time", datetime: "datetime-local", checkbox: "checkbox" };
+// Whether a block's own save must carry its form's anti-spam controls: the block is inside a form with an Anti-spam block and
+// the batch adds or changes a row. A batch that only deletes is not checked, as a form's delete is not.
+export const guardedSave = (form, changes) => !!form?.querySelector("[data-app-antispam]") && changes.some(change => change.operation !== "delete");
+const tabularInputTypes ={ number: "number", date: "date", time: "time", datetime: "datetime-local", checkbox: "checkbox" };
 export function mountTabular(root) {
     const form = root.dataset.owner === "form" ? root.closest("[data-app-form]") : null;
     const keyParameter = root.dataset.keyParameter || "id";
@@ -57,7 +60,7 @@ export function mountTabular(root) {
         if (field.kind === "datetime") return dateTimeText(value);
         return field.choices?.find(choice => choice.value === String(value))?.label ?? String(value);
     }
-    function input(field, value) {
+    function input(field, value, number) {
         let control;
         if (field.choices?.length) {
             control = document.createElement("select");
@@ -77,7 +80,8 @@ export function mountTabular(root) {
         }
         control.setAttribute("form", "");
         control.dataset.column = field.key;
-        control.setAttribute("aria-label", field.label);
+        // The column and the row, since every row has the same columns.
+        control.setAttribute("aria-label", t("cellInRow", { column: field.label, number }));
         // A checkbox always has a value, so only the other kinds can be required.
         if (field.required && control.type !== "checkbox") { control.required = true; control.setAttribute("aria-required", "true"); }
         write(control, value);
@@ -89,7 +93,13 @@ export function mountTabular(root) {
         headRow.replaceChildren(...state.fields.map(field => {
             const cell = document.createElement("th");
             cell.scope = "col"; cell.dataset.column = field.key;
-            cell.textContent = field.required ? `${field.label} *` : field.label;
+            cell.textContent = field.label;
+            // The asterisk is for the eye; each of the column's inputs is required to assistive technology.
+            if (field.required) {
+                const mark = document.createElement("span");
+                mark.setAttribute("aria-hidden", "true"); mark.textContent = " *";
+                cell.append(mark);
+            }
             return cell;
         }), actions ?? document.createElement("th"));
     }
@@ -108,6 +118,8 @@ export function mountTabular(root) {
     // One table row; a new row starts from the list's newRow with its defaults and the link already set by the server.
     function addRow(record, isNew) {
         const row = { record, isNew, deleted: false, inputs: new Map(), initial: new Map(), element: document.createElement("tr") };
+        // Rows are only added until the table is drawn again, so a row keeps its number, the one a refusal names.
+        const number = rows.length + 1;
         row.element.dataset.rowKey = record.key ?? "";
         if (isNew) row.element.classList.add("app-tabular-row--new");
         const editable = !readOnly && (isNew ? state.canAdd : state.canUpdate && record.capabilities.update);
@@ -116,7 +128,7 @@ export function mountTabular(root) {
             cell.dataset.column = field.key;
             const value = record.values[field.key];
             if (editable && !field.readOnly) {
-                const control = input(field, value);
+                const control = input(field, value, number);
                 row.inputs.set(field.key, control); row.initial.set(field.key, read(control));
                 cell.append(control);
             } else cell.textContent = text(field, value);
@@ -125,6 +137,9 @@ export function mountTabular(root) {
         const actions = document.createElement("td");
         actions.className = "app-tabular-actions";
         if (!readOnly && (isNew || state.canDelete && record.capabilities.delete)) {
+            // What the strikethrough shows, in words: read with the row, and announced when the row is marked.
+            const note = document.createElement("span");
+            note.className = "visually-hidden"; note.hidden = true; note.textContent = t("rowMarkedDeleted", { number });
             const remove = actionButton(t("deleteRow"), () => {
                 row.deleted = !row.deleted;
                 row.element.classList.toggle("app-tabular-row--deleted", row.deleted);
@@ -133,9 +148,13 @@ export function mountTabular(root) {
                     if (row.deleted) control.setAttribute("aria-disabled", "true"); else control.removeAttribute("aria-disabled");
                 }
                 remove.textContent = t(row.deleted ? "undoDelete" : "deleteRow");
+                remove.setAttribute("aria-label", t(row.deleted ? "undoDeleteRowNumber" : "deleteRowNumber", { number }));
+                note.hidden = !row.deleted;
+                message.textContent = row.deleted ? note.textContent : "";
                 limit();
             });
-            actions.append(remove);
+            remove.setAttribute("aria-label", t("deleteRowNumber", { number }));
+            actions.append(note, remove);
         }
         row.element.append(actions);
         rows.push(row); tbody.append(row.element);
@@ -162,17 +181,35 @@ export function mountTabular(root) {
             for (const control of row.inputs.values()) control.removeAttribute("aria-invalid");
         }
     }
-    function fail(lines, reload = false) {
+    // Shows what went wrong. The summary takes focus only after something the visitor did here (focus); otherwise it is
+    // announced and focus stays where it was, as on a failed first load or beside the form's own summary.
+    function fail(lines, reload = false, focus = true) {
         const list = document.createElement("ul");
         for (const line of lines) { const item = document.createElement("li"); item.textContent = line; list.append(item); }
         errors.replaceChildren(list);
         if (reload) {
             const link = document.createElement("a");
             link.href = "#"; link.textContent = t("reloadRows");
-            link.addEventListener("click", event => { event.preventDefault(); load(); });
+            link.addEventListener("click", event => { event.preventDefault(); load(true); });
             errors.append(link);
         }
-        errors.hidden = false; errors.focus();
+        revealSummary(errors, focus);
+    }
+    // The inputs' own checks on the rows about to be sent, every failure at once, marked on its row and cell and named in
+    // the summary as a refusal would name it. Answers whether they all passed.
+    function check(sent) {
+        const lines = [];
+        for (const [row] of sent) {
+            if (row.deleted) continue;
+            for (const [key, control] of row.inputs) {
+                if (control.checkValidity()) continue;
+                control.setAttribute("aria-invalid", "true");
+                row.element.classList.add("app-tabular-row--invalid");
+                lines.push(`${t("rowNumber", { number: rows.indexOf(row) + 1 })}, ${fieldOf(key)?.label ?? key}: ${control.validationMessage}`);
+            }
+        }
+        if (lines.length) fail(lines);
+        return !lines.length;
     }
     function setBusy(value) {
         busy = value;
@@ -184,15 +221,26 @@ export function mountTabular(root) {
         if (saveButton) saveButton.disabled = value;
         limit();
     }
-    async function load() {
+    // Each load, and each list shown from a save, takes a number; an answer for an earlier one, or one that arrives after the
+    // block has left the page, is dropped.
+    let loads = 0;
+    const stale = ticket => ticket !== loads || !root.isConnected;
+    // byUser: the visitor asked for it, so a failure may take focus.
+    async function load(byUser = false) {
+        const ticket = ++loads;
         clear();
         if (form && !recordKey && !withForm) { render(); return; }
         tbody.setAttribute("aria-busy", "true");
         // A refusal is a problem response, or the engine's errors when the data source itself refused, such as too many rows.
-        try { state = await request(requestUrl(form && !recordKey)); submissionKey = newSubmissionKey(); render(); }
+        try {
+            const answer = await request(requestUrl(form && !recordKey));
+            if (stale(ticket)) return;
+            state = answer; submissionKey = newSubmissionKey(); render();
+        }
         catch (error) {
+            if (stale(ticket)) return;
             if (signInNeeded(error, anonymous)) { root.replaceWith(signInNotice(t("signInRows"))); return; }
-            state = null; render(); fail([errorText(error, t("rowsLoadFailed"))]);
+            state = null; render(); fail([errorText(error, t("rowsLoadFailed"))], false, byUser);
         }
     }
     // The batch: every new row whole, the changed cells of every other row, and every row marked for deletion.
@@ -211,7 +259,7 @@ export function mountTabular(root) {
         return sent;
     }
     // A refused batch names the change that failed; its row and the named cells are marked, and every value stays.
-    function refused(result, sent) {
+    function refused(result, sent, focus = true) {
         const row = sent[result.index]?.[0];
         const number = row ? rows.indexOf(row) + 1 : null;
         const lines = [];
@@ -223,22 +271,35 @@ export function mountTabular(root) {
             for (const entry of entries) lines.push(where ? `${where}: ${entry}` : entry);
         }
         if (result.status === 409 || !lines.length) lines.push(t(result.status === 409 ? "rowConflict" : "rowsSaveFailed"));
-        fail(lines, result.status === 409);
+        fail(lines, result.status === 409, focus);
     }
     async function save() {
         if (!state || busy) return;
         clear();
         const sent = changes();
         if (!sent.length) { message.textContent = t("nothingToSave"); return; }
-        // The browser's own checks first, one input at a time, stopping at the first that fails.
-        for (const [row] of sent) if (!row.deleted) for (const control of row.inputs.values()) if (!control.reportValidity()) return;
+        // The inputs' own checks first, all shown at once.
+        if (!check(sent)) return;
         setBusy(true); message.textContent = t("saving");
+        // A load still under way would show the rows as they were before this save.
+        ++loads;
+        const changeList = sent.map(([, change]) => change);
+        // Inside a form an Anti-spam block guards, rows added or changed carry the form's anti-spam controls, as the form's own
+        // save does; the server refuses them otherwise. A token works once, so the widget starts over whatever the answer.
+        const enclosing = root.closest("[data-app-form]");
+        const guarded = guardedSave(enclosing, changeList);
         try {
+            let formData;
+            if (guarded) {
+                const problem = await formPartsOf(enclosing)?.prepare();
+                if (problem) { message.textContent = ""; fail([problem]); return; }
+                formData = otherControls(enclosing);
+            }
             let result;
             try {
                 result = await request(requestUrl(), {
                     method: "POST", headers: { RequestVerificationToken: state.antiforgeryToken },
-                    body: { submissionKey, changes: sent.map(([, change]) => change) },
+                    body: { submissionKey, changes: changeList, ...(formData ? { formData } : {}) },
                 });
             } catch (error) {
                 if (!(error instanceof ApiError)) throw error;
@@ -249,10 +310,11 @@ export function mountTabular(root) {
                 return;
             }
             message.textContent = "";
+            if (!root.isConnected) return;
             state = result; submissionKey = newSubmissionKey(); render(); message.textContent = t("saved");
             root.dispatchEvent(new CustomEvent("app-tabular:saved", { bubbles: true, detail: { rows: result.rows } }));
         } catch { message.textContent = ""; fail([t("requestFailedRetained")]); }
-        finally { setBusy(false); }
+        finally { setBusy(false); if (guarded) formPartsOf(enclosing)?.reset(); }
     }
     addButton?.addEventListener("click", () => {
         if (!state || busy) return;
@@ -261,6 +323,10 @@ export function mountTabular(root) {
         row.inputs.values().next().value?.focus();
     });
     saveButton?.addEventListener("click", save);
+    // Changing a cell takes away its error mark; the summary stays until the next save or load.
+    const unmark = event => { if (event.target.dataset?.column) event.target.removeAttribute("aria-invalid"); };
+    tbody.addEventListener("input", unmark);
+    tbody.addEventListener("change", unmark);
     if (form) {
         const follow = event => {
             const record = event.detail?.record;
@@ -271,7 +337,7 @@ export function mountTabular(root) {
             if (list) saved(list);
             else load();
         };
-        const saved = list => { clear(); state = list; submissionKey = newSubmissionKey(); lastSent = null; render(); };
+        const saved = list => { ++loads; clear(); state = list; submissionKey = newSubmissionKey(); lastSent = null; render(); };
         form.addEventListener("app-form:loaded", follow);
         form.addEventListener("app-form:saved", follow);
         registerDetails(form, {
@@ -282,13 +348,14 @@ export function mountTabular(root) {
                 clear();
                 const sent = changes();
                 if (!sent.length) return null;
-                for (const [row] of sent) if (!row.deleted) for (const control of row.inputs.values()) if (!control.reportValidity()) return false;
+                if (!check(sent)) return false;
                 lastSent = sent;
                 return { block, revision: state.revision, submissionKey, changes: sent.map(([, change]) => change) };
             },
+            // The form shows its own summary and moves focus there, so this one is announced without taking focus.
             refused(result) {
-                if (lastSent && typeof result.index === "number") refused(result, lastSent);
-                else fail(problemLines(result, t("rowsSaveFailed")), result.status === 409);
+                if (lastSent && typeof result.index === "number") refused(result, lastSent, false);
+                else fail(problemLines(result, t("rowsSaveFailed")), result.status === 409, false);
             },
             saved,
             // The record was saved without these rows: they stay as entered, and the next save links them to it.

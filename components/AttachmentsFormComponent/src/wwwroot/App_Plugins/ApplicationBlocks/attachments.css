@@ -29,7 +29,9 @@
 .app-attachment-actions button:focus-visible, .app-attachments-upload > button:focus-visible, [data-attachment-add]:focus-visible, .app-attachments-dialog-header button:focus-visible {
     outline: none; box-shadow: var(--app-focus);
 }
-.app-attachment-actions button:disabled, .app-attachments-upload > button:disabled, [data-attachment-add]:disabled { opacity: .55; cursor: default; background: var(--app-surface); }
+.app-attachment-actions button:disabled, .app-attachments-upload > button:disabled, [data-attachment-add]:disabled,
+.app-attachment-actions button[aria-disabled=true] { opacity: .55; cursor: default; background: var(--app-surface); }
+.app-attachments-list[aria-busy=true] { cursor: progress; }
 .app-attachments-upload [data-attachment-retry] {
     background: var(--app-accent); color: var(--app-on-accent); border-color: var(--app-accent);
 }
@@ -90,6 +92,25 @@
 .app-attachments-dashboard .uppy-Root { font-family: inherit; }
 .app-attachments-upload > button { margin-left: auto; }
 .app-attachments [hidden] { display: none !important; }
+
+/* A rename or removal asks in the page's own dialog. */
+.app-attachments-ask { width: min(28rem, calc(100% - 2rem)); }
+.app-attachments-ask-text { display: flex; flex-direction: column; gap: .5rem; margin: 0 0 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.app-attachments-ask-text input[type=text] {
+    font: inherit; font-weight: 400; color: var(--app-text); background: var(--app-surface);
+    padding: var(--app-control-padding); border: 1px solid var(--app-border-strong); border-radius: var(--app-radius-sm);
+    width: 100%; min-width: 0; box-sizing: border-box;
+}
+.app-attachments-ask-text input[type=text]:focus-visible { outline: none; border-color: var(--app-accent); box-shadow: var(--app-focus); }
+.app-attachments-ask-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.app-attachments-ask-actions button {
+    display: inline-flex; align-items: center; justify-content: center;
+    font: inherit; font-weight: 600; line-height: 1.2; padding: .55rem 1.1rem; border: 1px solid var(--app-accent); border-radius: var(--app-radius-sm);
+    background: var(--app-surface); color: var(--app-accent); cursor: pointer;
+}
+.app-attachments-ask-actions [data-ask-accept] { background: var(--app-accent); color: var(--app-on-accent); }
+.app-attachments-ask-actions button:focus-visible { outline: none; box-shadow: var(--app-focus); }
+.app-attachments-list:focus-visible, .app-attachments-message:focus-visible { outline: none; box-shadow: var(--app-focus); }
 
 /* ---------- Small screens, print, motion ---------- */
 

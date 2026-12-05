@@ -230,7 +230,13 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
                 {
                     warnings.Replaced(report.Alias);
                     // Preserve the configured report's authorization so a content node cannot downgrade a built-in admin report.
-                    if (seed.Authorization is not null) report.Definition.Authorization = seed.Authorization;
+                    // The cached report is shared by every request, so this request's catalog takes a copy that carries it.
+                    if (seed.Authorization is not null)
+                    {
+                        report = WithAuthorizationOf(report, seed);
+                        nodes[report.Alias] = report;
+                        nodesByKey[report.Key] = report;
+                    }
                 }
                 reports[report.Alias] = report.Definition;
             }
@@ -238,5 +244,13 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     }
 
     private static string Text(Func<string, object?> value, string property) => value(property)?.ToString()?.Trim() ?? "";
+
+    /// <summary>A copy of a cached report with the authorization of <paramref name="seed"/>, leaving the cached definition as every other request reads it.</summary>
+    internal static PublishedReport WithAuthorizationOf(PublishedReport report, ReportDefinition seed)
+    {
+        var definition = JsonSerializer.Deserialize<ReportDefinition>(JsonSerializer.Serialize(report.Definition, IrJson.Options), IrJson.Options)!;
+        definition.Authorization = seed.Authorization;
+        return report with { Definition = definition };
+    }
 }
 

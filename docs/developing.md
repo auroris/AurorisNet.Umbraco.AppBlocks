@@ -7,14 +7,19 @@ How to build and test the packages in this repository, run the demo site, and ch
 Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
 
 ```powershell
-$dotnet = "../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1"
-& $dotnet build AppBlocks.slnx
+dotnet build AppBlocks.slnx
 ./tests/test-changed.ps1 -Base origin/main -List
 ./tests/test-changed.ps1 -Base origin/main -Site
-Get-ChildItem src/*/*.csproj, plugins/*/src/*.csproj, components/*/src/*.csproj | ForEach-Object { & $dotnet pack $_.FullName -c Release -o artifacts/packages }
+Get-ChildItem src/*/*.csproj, plugins/*/src/*.csproj, components/*/src/*.csproj | ForEach-Object { dotnet pack $_.FullName -c Release -o artifacts/packages }
 ```
 
-Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. Releases exercise every suite. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
+On a machine where several checkouts share these projects' `bin` and `obj` folders, run the builds and tests through the wrapper in the `AurorisNet.Build` checkout beside this one, so that runs take turns. The later examples write `& $dotnet` for either form:
+
+```powershell
+$dotnet = "dotnet"   # or "../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1"
+```
+
+Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. The release workflow builds the solution in Release, runs `npm test` and every .NET test project. The Umbraco release checks build, test and pack every project against the release under test. Neither runs the browser suites (`npm run test:browser`) or the clean-install test, so run those by hand before a release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
 
 ## Run part of a suite
 
@@ -103,7 +108,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Run `npm ci` and `npm run build:client` in `../AurorisNet.InteractiveReports` first. Two report tests load its matching widget and fixtures. The root package in AppBlocks supplies Playwright. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
+Two report tests need a sibling checkout of Interactive Reports at `../AurorisNet.InteractiveReports`. Run `npm ci` and `npm run build:client` there first. They load its matching widget and fixtures. The root package in AppBlocks supplies Playwright. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
 
 ## Clean-install test
 
@@ -219,7 +224,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 1. Put the property and its default on the feature's options class. Follow `TabularOptions.cs` and its binding in `TabularExtensions.cs`. Read the bound option in the operation that enforces it.
 2. Document the full key, units, default and effect in the settings table in `docs/site-integration.md` and in `src/AppBlocks/SettingsSchema/appsettings-schema.AppBlocks.json`. Update the feature guide when users can encounter the limit.
 3. For new runtime UI text, add the ID and English string to `ApplicationBlocks/runtime-text.js`, its French translation to `Localisation/fr.json` and its row to `docs/localisation.md`. `LocalisationTests` checks the IDs, text and placeholders.
-4. Set the key through `BlockSite.BootAsync(configure: builder => builder.Configuration["AppBlocks:Tabular:MaxRows"] = "2")` in a feature test. Exercise both sides of the limit through the feature. Add new options classes to `SettingsSchemaTests`. Run that class in the Interactive Reports test project to check every bound setting against the schema and guide.
+4. Set the key through `BlockSite.BootAsync(configure: builder => builder.Configuration["AppBlocks:Tabular:MaxRows"] = "2")` in a feature test. Exercise both sides of the limit through the feature. Add new options classes to `SettingsSchemaTests`. Run `SettingsSchemaTests` in `tests/AppBlocks.Site.Tests` to check every bound setting against the schema and guide.
 
 ### Add an endpoint and its Testing client
 

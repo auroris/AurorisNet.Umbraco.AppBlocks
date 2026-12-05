@@ -22,6 +22,8 @@ public sealed record BlockOwnerScope(int Status, string? Problem = null, ClaimsP
     IFormResource? Resource = null, FormRecord? Record = null, string? Key = null, IReadOnlyDictionary<string, string>? Parameters = null)
 {
     public bool ReadOnly { get; init; }
+    /// <summary>The enclosing form's parent record, as its relationship resolved it, when that form is the detail of another; otherwise null.</summary>
+    public DataSourceScope? ParentScope { get; init; }
     public static BlockOwnerScope Refused(int status, string problem) => new(status, problem);
 
     /// <summary>The owner's key: the loaded record's, or the one the request named when the resource returns none.</summary>
@@ -109,7 +111,7 @@ public sealed class BlockOwnerAccess(AppBlockContent content, AppPageAccess acce
             if (form is null) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerMissing", "This {0} block is not inside a form and names no owner.", words.BlockName));
             resource = form.Resource;
             if (FormResourceAccess.Refusal(resource, user) is { } refused) return BlockOwnerScope.Refused(refused, VisitorText.Format("ownerSignIn", "Sign in as a member to use {0}.", words.These));
-            if (newRecord) return new(200, null, user, item, form, resource, null, null, parameters) { ReadOnly = readOnly };
+            if (newRecord) return new(200, null, user, item, form, resource, null, null, parameters) { ReadOnly = readOnly, ParentScope = formContext.ParentScope };
             key = savedOwnerKey ?? Single(request.Request.Query[form.KeyParameter]);
             if (key is null) return BlockOwnerScope.Refused(404, VisitorText.Format("ownerSave", "Save the record before adding {0}.", words.Things));
         }
@@ -127,7 +129,7 @@ public sealed class BlockOwnerAccess(AppBlockContent content, AppPageAccess acce
             : context.ParentScope is null ? await resource.LoadAsync(key, context, ct) : await form!.LoadAsync(key, context, ct);
         if (loaded.Record is null) return BlockOwnerScope.Refused(loaded.Status is 403 or 404 ? loaded.Status : 403,
             loaded.Status == 404 ? VisitorText.Format("ownerRecordNotFound", "The record {0} belong to was not found.", words.These) : VisitorText.Format("ownerDenied", "You do not have access to {0}.", words.These));
-        return new(200, null, user, item, form, resource, loaded.Record, key, parameters) { ReadOnly = readOnly };
+        return new(200, null, user, item, form, resource, loaded.Record, key, parameters) { ReadOnly = readOnly, ParentScope = formContext.ParentScope };
     }
 
     /// <summary>

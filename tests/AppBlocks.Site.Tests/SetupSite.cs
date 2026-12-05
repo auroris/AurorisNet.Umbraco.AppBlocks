@@ -11,7 +11,7 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Connections;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
-using AurorisNet.AppBlocks.Tests;
+using AurorisNet.AppBlocks.InteractiveReports.Tests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -36,7 +36,7 @@ using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
-namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
+namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
 /// A plain Umbraco site with the reports companion, whose AppBlocks database is a restricted SQL Server login, and a page

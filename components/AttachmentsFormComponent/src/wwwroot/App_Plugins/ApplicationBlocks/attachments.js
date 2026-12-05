@@ -4,16 +4,36 @@ import { t, dateTimeText, numberText, sizeText } from "./runtime-text.js";
 import { newSubmissionKey, signInNotice, signInNeeded, endpointUrl, actionButton, plain } from "./runtime-controls.js";
 import { registerAttachments, submissionKeyFor, registerBlock } from "./form-coordination.js";
 
+// The page's CSP nonce, from the script element that loaded this module or the runtime, for the stylesheet added below.
+const withoutQuery = url => url.split(/[?#]/, 1)[0];
+const ownScripts = [withoutQuery(import.meta.url), new URL("./runtime.js", import.meta.url).href];
+const nonce = [...document.scripts].find(script => script.nonce && ownScripts.includes(withoutQuery(script.src)))?.nonce;
+
+// Uppy and its stylesheet, loaded once on first use. A load that fails is forgotten, so the next attempt asks again; the module
+// is asked for under a new address then, because a browser remembers a module that failed to load under its address.
 let uppyAssets;
+let uppyAttempts = 0;
+// Numbers the questions the blocks ask, for their labels' ids.
+let askCount = 0;
 function loadUppy() {
-    return uppyAssets ??= Promise.all([
-        import("./uppy.js"),
-        new Promise((resolve, reject) => {
-            const link = document.createElement("link");
+    if (uppyAssets) return uppyAssets;
+    const attempt = uppyAttempts++;
+    let link = document.querySelector("link[data-attachments-uppy]");
+    const loading = Promise.all([
+        import(attempt ? `./uppy.js?attempt=${attempt}` : "./uppy.js"),
+        link ? Promise.resolve() : new Promise((resolve, reject) => {
+            link = document.createElement("link");
             link.rel = "stylesheet"; link.href = new URL("./uppy.css", import.meta.url).href;
-            link.onload = resolve; link.onerror = reject; document.head.append(link);
+            link.dataset.attachmentsUppy = "";
+            if (nonce) link.nonce = nonce;
+            link.onload = resolve;
+            link.onerror = () => { link.remove(); reject(new Error("The uploader's stylesheet could not load.")); };
+            document.head.append(link);
         }),
     ]).then(([module]) => module);
+    uppyAssets = loading;
+    loading.catch(() => { if (uppyAssets === loading) uppyAssets = null; });
+    return loading;
 }
 // A record's files, served by the block's attachments endpoint. Inside a form the block follows the form's record through
 // the app-form:loaded and app-form:saved events and asks with its key; on its own it asks at once with the page's
@@ -48,6 +68,10 @@ export function mountAttachments(root) {
     let saving = false;
     let uploader = null;
     let uploaderReady = null;
+    let loadFailed = false;
+    // The control to give focus back to once the list is drawn again: the file's id and which of its actions, and what to say
+    // instead when the file is no longer listed.
+    let focusAfter = null;
     let uploading = 0;
     // The list read again after uploads, and whether uploads that finished meanwhile need it read once more.
     let refreshing = false;
@@ -78,16 +102,19 @@ export function mountAttachments(root) {
             retryButton.disabled = saving || busy || working;
         }
     }
+    // While the block or its form is working, the list says it is busy and its actions refuse, but nothing is made inert or
+    // disabled that may hold focus: a file's Rename or Remove keeps focus while its request runs, and the list's links stay
+    // usable. Only the Upload button, which nobody is on meanwhile, is disabled. Reading the list after uploads does not lock
+    // the upload dialog: someone may be typing the details for their next files, and those files may go up meanwhile.
     function syncBusy() {
         const locked = saving || busy;
-        root.inert = locked;
-        // A modal dialog escapes its ancestors' inert state. Reading the list after uploads does not lock it: someone may be
-        // typing the details for their next files, and those files may go up meanwhile.
+        const working = locked || refreshing || transferring();
+        list.setAttribute("aria-busy", String(locked || refreshing));
         if (dialog) dialog.inert = locked;
         if (addButton) addButton.disabled = locked;
         uploader?.getPlugin("Dashboard").setOptions({ disabled: locked });
         syncUploadButton();
-        for (const button of list.querySelectorAll("button")) button.disabled = locked || refreshing || transferring();
+        for (const button of list.querySelectorAll("button")) button.setAttribute("aria-disabled", String(working));
     }
     // Whether the files shown are a new record's, sent ahead of its save.
     const pending = () => !!form && !recordKey && newUploads;
@@ -231,7 +258,13 @@ export function mountAttachments(root) {
                 failUpload(problem, file?.id); syncUploadButton();
             });
             syncBusy();
-        }).catch(() => { failUpload(t("uploaderLoadFailed")); });
+            // A retry that loaded the uploader takes back the notice the failed attempt left.
+            if (loadFailed) { loadFailed = false; clearUpload(); }
+        }).catch(() => {
+            // Forgotten, so opening the dialog again tries again.
+            uploaderReady = null; loadFailed = true;
+            failUpload(t("uploaderLoadFailed"));
+        });
     }
     async function sendFiles(ids) {
         if (!ids.length) return;
@@ -298,13 +331,71 @@ export function mountAttachments(root) {
             if (canWrite) {
                 const actions = document.createElement("span");
                 actions.className = "app-attachment-actions";
-                actions.append(actionButton(t("renameFile"), () => rename(item)));
-                actions.append(actionButton(t("removeFile"), () => { if (window.confirm(t("confirmRemoveFile", { name: item.fileName }))) remove(item.id); }));
+                const renameButton = actionButton(t("renameFile"), () => rename(item));
+                renameButton.dataset.attachmentAction = "rename";
+                const removeButton = actionButton(t("removeFile"), () => remove(item));
+                removeButton.dataset.attachmentAction = "remove";
+                actions.append(renameButton, removeButton);
                 row.append(actions);
             }
             list.append(row);
         }
         syncBusy();
+    }
+    // After the list is drawn again, focus goes back to the same file's control, found by the file's id; when the file is no
+    // longer listed, to the list, or to the block's notice when the list is empty, which says what happened.
+    function restoreFocus() {
+        const target = focusAfter;
+        focusAfter = null;
+        if (!target || !root.isConnected) return;
+        const row = [...list.children].find(item => item.dataset.id === String(target.id));
+        const control = row?.querySelector(`[data-attachment-action="${target.action}"]`) ?? row?.querySelector(".app-attachment-name");
+        if (control) { control.focus(); return; }
+        if (target.gone) message.textContent = [target.gone, state?.items?.length ? "" : t("noFiles")].filter(Boolean).join(" ");
+        const place = list.children.length ? list : message;
+        place.tabIndex = -1;
+        place.focus();
+    }
+    // A question in the page's own dialog instead of the browser's prompt or confirm. With a value it asks for text and
+    // resolves to what was entered; without, it resolves to true. Cancel, Escape or closing resolves to null.
+    function ask(text, acceptLabel, value = null) {
+        return new Promise(resolve => {
+            const box = document.createElement("dialog");
+            box.className = "app-attachments-dialog app-attachments-ask";
+            const id = `app-attachments-ask-${++askCount}`;
+            box.setAttribute("aria-labelledby", id);
+            const question = document.createElement(value === null ? "p" : "label");
+            question.className = "app-attachments-ask-text";
+            const caption = document.createElement("span");
+            caption.id = id; caption.textContent = text;
+            question.append(caption);
+            let input = null;
+            if (value !== null) {
+                input = document.createElement("input");
+                input.type = "text"; input.setAttribute("form", ""); input.required = true; input.maxLength = 260; input.autocomplete = "off";
+                input.value = value;
+                question.append(input);
+            }
+            const buttons = document.createElement("div");
+            buttons.className = "app-attachments-ask-actions";
+            const accept = actionButton(acceptLabel, () => {
+                if (input && !input.reportValidity()) return;
+                result = input ? input.value : true;
+                box.close();
+            });
+            accept.dataset.askAccept = "";
+            const cancel = actionButton(t("cancel"), () => box.close());
+            cancel.dataset.askCancel = "";
+            buttons.append(accept, cancel);
+            box.append(question, buttons);
+            let result = null;
+            // Enter in the text accepts it; the field belongs to no form, so it never submits the record's.
+            input?.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); accept.click(); } });
+            box.addEventListener("close", () => { box.remove(); resolve(result); }, { once: true });
+            root.append(box);
+            box.showModal();
+            if (input) input.select(); else cancel.focus();
+        });
     }
     // The block's files, read again. A list read after uploads that cannot be read says so in the upload dialog too.
     async function load(afterUpload = false) {
@@ -335,11 +426,13 @@ export function mountAttachments(root) {
             return null;
         } catch (error) { return errorText(error, t("filesNotAttached")); }
     }
+    const idle = () => !(busy || saving || refreshing || !state || transferring());
     async function rename(item) {
-        if (busy || saving || refreshing || !state || transferring()) return;
-        const fileName = window.prompt(t("newFileName", { name: item.fileName }), item.fileName)?.trim();
-        if (fileName == null || fileName === item.fileName) return;
+        if (!idle()) return;
+        const fileName = (await ask(t("newFileName", { name: item.fileName }), t("renameFile"), item.fileName))?.trim();
+        if (fileName == null || fileName === item.fileName || !idle()) { focusAfter = { id: item.id, action: "rename" }; restoreFocus(); return; }
         clear(); busy = true; syncBusy(); message.textContent = t("renaming");
+        focusAfter = { id: item.id, action: "rename", gone: t("fileNoLongerListed", { name: item.fileName }) };
         try {
             await request(requestUrl(item.id), {
                 method: "PATCH", headers: { RequestVerificationToken: state.antiforgeryToken }, body: { fileName },
@@ -349,12 +442,17 @@ export function mountAttachments(root) {
         } catch (error) {
             fail(signInNeeded(error, anonymous) ? t("signInThenRetry") : errorText(error, t("fileOperationFailed")));
             message.textContent = "";
-        } finally { busy = false; syncBusy(); }
+        } finally { busy = false; syncBusy(); restoreFocus(); }
     }
-    async function remove(id) {
-        if (busy || saving || refreshing || !state || transferring()) return;
+    async function remove(item) {
+        if (!idle()) return;
+        const confirmed = await ask(t("confirmRemoveFile", { name: item.fileName }), t("removeFile"));
+        if (!confirmed || !idle()) { focusAfter = { id: item.id, action: "remove" }; restoreFocus(); return; }
+        const id = item.id;
         clear();
         busy = true; syncBusy(); message.textContent = t("removing");
+        // A file that is gone, as it should be, is told in words where focus lands.
+        focusAfter = { id, action: "remove", gone: t("fileRemoved", { name: item.fileName }) };
         try {
             try {
                 await request(requestUrl(id), {
@@ -362,12 +460,13 @@ export function mountAttachments(root) {
                 });
             } catch (error) {
                 if (!(error instanceof ApiError)) throw error;
+                focusAfter = { ...focusAfter, gone: t("fileNoLongerListed", { name: item.fileName }) };
                 fail(signInNeeded(error, anonymous) ? t("signInThenRetry") : errorText(error, t("fileOperationFailed"))); message.textContent = ""; return;
             }
             await load();
             root.dispatchEvent(new CustomEvent("app-attachments:changed", { bubbles: true, detail: { id, operation: "remove" } }));
         } catch { fail(t("requestFailed")); message.textContent = ""; }
-        finally { busy = false; syncBusy(); }
+        finally { busy = false; syncBusy(); restoreFocus(); }
     }
     retryButton?.addEventListener("click", () => {
         if (!uploader || busy || saving || transferring()) return;

@@ -40,8 +40,18 @@ public sealed partial class SqlDataSource
     /// one transaction. Each detail data source must share this one's connection. A retry with the same submission keys and the same
     /// values answers as the first save did and writes nothing again.
     /// </summary>
-    public async Task<DataSourceSaveResult> SaveWithDetailsAsync(string? key, JsonElement input, string? checksum, IReadOnlyList<DataSourceDetailBatch> details,
+    public Task<DataSourceSaveResult> SaveWithDetailsAsync(string? key, JsonElement input, string? checksum, IReadOnlyList<DataSourceDetailBatch> details,
         FormExecutionContext context, CancellationToken ct)
+        => SaveWithDetailsAsync(key, input, checksum, details, context, null, ct);
+
+    /// <summary>
+    /// As <see cref="SaveWithDetailsAsync(string?, JsonElement, string?, IReadOnlyList{DataSourceDetailBatch}, FormExecutionContext, CancellationToken)"/>,
+    /// and once the master is written, inside the transaction and before any detail batch is applied, asks
+    /// <paramref name="beforeDetails"/> about the master as written. It answers the position of a detail batch the saved master no
+    /// longer lets the caller write, which refuses the whole save with 403 for that batch and commits nothing, or null to go on.
+    /// </summary>
+    public async Task<DataSourceSaveResult> SaveWithDetailsAsync(string? key, JsonElement input, string? checksum, IReadOnlyList<DataSourceDetailBatch> details,
+        FormExecutionContext context, Func<FormRecord, CancellationToken, Task<int?>>? beforeDetails, CancellationToken ct)
     {
         if (Ready is not { } plan) return new(Unavailable());
         var creating = key is null;
@@ -97,6 +107,14 @@ public sealed partial class SqlDataSource
                 ? await InsertRecordAsync(plan, user, context, values!, now, connection, transaction!, app, ct, shared)
                 : await UpdateRecordAsync(plan, user, context, key!, keys, input, checksum, now, connection, transaction!, null, app, ct, shared);
             if (written.Status != 200) return written;
+            // The saved master may lock or omit a detail block, as it does when the record and its rows save in steps.
+            if (beforeDetails is not null && await beforeDetails(written.Record!, ct) is { } locked)
+            {
+                if (locked < 0 || locked >= batches.Count) throw new ArgumentOutOfRangeException(nameof(beforeDetails), locked, "The check named no detail batch of this save.");
+                var readOnly = new DataSourceRowsResult(403);
+                failed = (locked, readOnly);
+                return new FormResult(403);
+            }
             for (var i = 0; i < batches.Count; i++)
             {
                 batches[i].Detail.MasterKey = written.Record!.Key;
@@ -191,12 +209,13 @@ public sealed partial class SqlDataSource
         var plan = batch.Plan;
         // The master's clock reading, as this source's date-times hold it.
         now = runtime.As(definition, now);
-        if (Link(plan, new DataSourceScope(batch.LinkField, masterKey), out var link, out var value) is { } problem) return DataSourceRowsResult.From(problem);
+        var parent = new DataSourceScope(batch.LinkField, masterKey);
+        if (Link(plan, parent, out var link, out var value) is { } problem) return DataSourceRowsResult.From(problem);
         // The master's class may have applied changes itself, changed others or added more; what is left gets the same checks.
         var changes = batch.Detail.Changes.ToArray();
         int? Sent(int i) => batch.Original.Select((change, index) => (change, index)).FirstOrDefault(p => ReferenceEquals(p.change, changes[i])) is { change: not null } found ? found.index : null;
         if (changes.Length > MaxChanges) return new(422, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Format("rowsSaveLimit", "Save at most {0} rows at a time.", MaxChanges)] });
         if (Unaccepted(changes) is { } unaccepted) return unaccepted with { Index = Sent(unaccepted.Index!.Value) };
-        return await ApplyAllAsync(plan, batch.User, batch.Context, link, value, changes, Sent, now, connection, transaction, batch.App, ct);
+        return await ApplyAllAsync(plan, batch.User, batch.Context, parent, link, value, changes, Sent, now, connection, transaction, batch.App, ct);
     }
 }

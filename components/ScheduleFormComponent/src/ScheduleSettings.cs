@@ -50,11 +50,11 @@ public sealed record ScheduleSettings(string? Heading, string? Help, string Rows
 
     public static ScheduleSettings Read(IPublishedElement block, string? culture = null, PathString pathBase = default)
     {
-        string? Text(string alias) => block.Value<string>(alias) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+        string? Text(string alias) => block.Value<string>(alias, culture: culture) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
         return Read(alias => alias switch {
             LinkTemplateAlias => Blocks.BlockLinkTemplate.Read(block, culture, pathBase),
-            DaysBeforeAlias or DaysAfterAlias => block.Value<int?>(alias)?.ToString(CultureInfo.InvariantCulture),
-            HideEmptyRowsAlias => block.Value<bool>(alias) ? "true" : "false",
+            DaysBeforeAlias or DaysAfterAlias => block.Value<int?>(alias, culture: culture)?.ToString(CultureInfo.InvariantCulture),
+            HideEmptyRowsAlias => block.Value<bool>(alias, culture: culture) ? "true" : "false",
             _ => Text(alias),
         });
     }
@@ -89,6 +89,12 @@ public sealed record ScheduleSettings(string? Heading, string? Help, string Rows
 public sealed record ScheduleWindow(DateOnly From, DateOnly To, ScheduleScale Scale, DateTime Now)
 {
     public const string FromParameter = "from", ToParameter = "to";
+
+    /// <summary>
+    /// The parameter holding the day after the window, <c>:PARAM.before</c>: an exclusive end, so <c>START &lt; :PARAM.before</c>
+    /// keeps a bar that starts during the last day where the column holds a time of day. The page's address cannot set it.
+    /// </summary>
+    public const string BeforeParameter = "before";
 
     /// <summary>
     /// Resolves the window for a request. A parameter that is not a date is ignored; an end before the start becomes the
@@ -185,7 +191,8 @@ public sealed record ScheduleWindow(DateOnly From, DateOnly To, ScheduleScale Sc
 
     /// <summary>
     /// The page's parameters with <c>from</c> and <c>to</c> filled in from the resolved window, so a source's
-    /// <c>:PARAM.from</c> and <c>:PARAM.to</c> see the dates shown even when the address left them to the defaults.
+    /// <c>:PARAM.from</c> and <c>:PARAM.to</c> see the dates shown even when the address left them to the defaults, and
+    /// <c>:PARAM.before</c> the day after the last one shown.
     /// </summary>
     public IReadOnlyDictionary<string, string> Parameters(IReadOnlyDictionary<string, string>? parameters)
     {
@@ -193,6 +200,7 @@ public sealed record ScheduleWindow(DateOnly From, DateOnly To, ScheduleScale Sc
         if (parameters is not null) foreach (var (name, value) in parameters) result[name] = value;
         result[FromParameter] = From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         result[ToParameter] = To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        result[BeforeParameter] = To.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return result;
     }
 }

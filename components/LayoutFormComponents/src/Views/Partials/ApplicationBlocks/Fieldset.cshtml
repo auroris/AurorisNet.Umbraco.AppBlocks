@@ -10,7 +10,8 @@
     var heading = Property("heading");
     var help = Property("helpText");
     <fieldset class="app-fieldset">
-        <legend>@heading</legend>
+        @* A fieldset nobody titled groups its fields without a name rather than with an empty one. *@
+        @if (heading is not null) { <legend>@heading</legend> }
         @if (help is not null) { <p class="app-fieldset-help">@help</p> }
         @foreach (var area in item.Areas)
         {

@@ -86,11 +86,12 @@ public sealed class SqlTemplate
 {
     private readonly object[] parts;
 
-    private SqlTemplate(string text, object[] parts, IReadOnlyList<string> statements)
+    private SqlTemplate(string text, object[] parts, IReadOnlyList<string> statements, IReadOnlyList<string> topLevelWords)
     {
         Text = text;
         this.parts = parts;
         Statements = statements;
+        TopLevelWords = topLevelWords;
         Variables = parts.OfType<BindVariable>().Distinct().ToArray();
     }
 
@@ -98,6 +99,8 @@ public sealed class SqlTemplate
     public IReadOnlyList<BindVariable> Variables { get; }
     /// <summary>The statements between top-level semicolons, for checks that take one statement at a time.</summary>
     public IReadOnlyList<string> Statements { get; }
+    /// <summary>The words of code outside every parenthesis, strings, quoted names and comments, in order, for checks on the outer query.</summary>
+    internal IReadOnlyList<string> TopLevelWords { get; }
 
     public static bool IsIdentifier(string text) => text.Length is > 0 and <= 64 && (char.IsAsciiLetter(text[0]) || text[0] == '_')
         && text.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
@@ -105,24 +108,41 @@ public sealed class SqlTemplate
     /// <summary>The first word of code, past comments and opening parentheses; null when there is none.</summary>
     public static string? FirstWord(string sql) => new Scanner(sql).FirstWord();
 
+    /// <summary>The first word of code, reading block comments as <paramref name="nestedComments"/> says the database does.</summary>
+    internal static string? FirstWord(string sql, bool nestedComments) => new Scanner(sql, nestedComments).FirstWord();
+
     /// <summary>Whether the first non-comment token is an opening parenthesis (e.g. PostgreSQL EXPLAIN option list).</summary>
     internal static bool StartsWithParenthesis(string sql) => new Scanner(sql).StartsWithParenthesis();
 
     /// <summary>Whether a row source is a query rather than a table name: its first word is SELECT or WITH.</summary>
-    public static bool IsQuery(string source)
-    {
-        var scan = new Scanner(source);
-        return scan.FirstWord() is { } word && (word.Equals("SELECT", StringComparison.OrdinalIgnoreCase) || word.Equals("WITH", StringComparison.OrdinalIgnoreCase));
-    }
+    public static bool IsQuery(string source) => IsQuery(source, nestedComments: true);
+
+    /// <summary>Whether a row source is a query, reading block comments as <paramref name="nestedComments"/> says the database does.</summary>
+    internal static bool IsQuery(string source, bool nestedComments)
+        => new Scanner(source, nestedComments).FirstWord() is { } word
+            && (word.Equals("SELECT", StringComparison.OrdinalIgnoreCase) || word.Equals("WITH", StringComparison.OrdinalIgnoreCase));
 
     /// <param name="label">Names the SQL in messages, such as "The row restriction".</param>
     public static SqlTemplate? Parse(string sql, SqlUse use, string label, ICollection<string> errors, bool bracketIdentifiers = true)
+        => Parse(sql, use, label, errors, bracketIdentifiers, nestedComments: true);
+
+    /// <summary>
+    /// Splits SQL as <paramref name="dialect"/> reads it: square brackets quote names only on SQL Server and SQLite, and a block comment
+    /// nests only on SQL Server and PostgreSQL, while SQLite and Oracle end it at the first <c>*/</c>. Reading the comments as the
+    /// database does keeps a semicolon the database sees as code from hiding inside what looks like a comment.
+    /// </summary>
+    /// <param name="label">Names the SQL in messages, such as "The row restriction".</param>
+    public static SqlTemplate? Parse(string sql, SqlUse use, string label, ICollection<string> errors, SqlDialect dialect)
+        => Parse(sql, use, label, errors, dialect.BracketIdentifiers, dialect.NestedComments);
+
+    private static SqlTemplate? Parse(string sql, SqlUse use, string label, ICollection<string> errors, bool bracketIdentifiers, bool nestedComments)
     {
         var start = errors.Count;
         var parts = new List<object>();
         var literal = new StringBuilder();
         var tokens = new List<string>();
         var groups = new List<int>();
+        var topLevelWords = new List<string>();
         var statements = new List<string>();
         var statementStart = 0;
         var depth = 0;
@@ -159,7 +179,7 @@ public sealed class SqlTemplate
             }
             if (c == '/' && next == '*')
             {
-                var end = Scanner.EndOfComment(sql, i);
+                var end = Scanner.EndOfComment(sql, i, nestedComments);
                 if (end < 0) { errors.Add($"{label} has an unterminated comment."); return null; }
                 literal.Append(sql, i, end - i);
                 i = end;
@@ -198,6 +218,7 @@ public sealed class SqlTemplate
                 var end = i;
                 while (end < sql.Length && IsWordChar(sql[end])) end++;
                 tokens.Add(sql[i..end]);
+                if (depth == 0) topLevelWords.Add(sql[i..end]);
                 literal.Append(sql, i, end - i);
                 i = end;
                 continue;
@@ -221,7 +242,7 @@ public sealed class SqlTemplate
                 && index + 1 < tokens.Count && tokens[index + 1] == ")";
             if (!inList) errors.Add($"{label} uses :USER_GROUPS outside IN (:USER_GROUPS); it stands for a list of groups.");
         }
-        if (use == SqlUse.RowSource && !IsQuery(sql)) errors.Add($"{label} must start with SELECT or WITH.");
+        if (use == SqlUse.RowSource && !IsQuery(sql, nestedComments)) errors.Add($"{label} must start with SELECT or WITH.");
         // Publishing compiles a statement on SQL Server between SET NOEXEC ON and OFF; forbid NOEXEC, PARSEONLY and FMTONLY anywhere in the statement (including comma-separated SET lists).
         if (use == SqlUse.Statement && tokens.FirstOrDefault(token =>
             token.Equals("NOEXEC", StringComparison.OrdinalIgnoreCase)
@@ -231,7 +252,7 @@ public sealed class SqlTemplate
         if (literal.Length > 0) parts.Add(literal.ToString());
         statements.Add(sql[statementStart..]);
         return errors.Count == start
-            ? new SqlTemplate(sql, parts.ToArray(), statements.Where(s => new Scanner(s).FirstWord() is not null).ToArray())
+            ? new SqlTemplate(sql, parts.ToArray(), statements.Where(s => new Scanner(s, nestedComments).FirstWord() is not null).ToArray(), topLevelWords.ToArray())
             : null;
     }
 
@@ -257,7 +278,8 @@ public sealed class SqlTemplate
     }
 
     /// <summary>A forward-only reader over code, skipping strings, quoted names and comments.</summary>
-    private readonly struct Scanner(string sql)
+    /// <param name="nestedComments">Whether a block comment nests, as on SQL Server and PostgreSQL; SQLite and Oracle end it at the first <c>*/</c>.</param>
+    private readonly struct Scanner(string sql, bool nestedComments = true)
     {
         public bool StartsWithParenthesis()
         {
@@ -267,7 +289,7 @@ public sealed class SqlTemplate
                 var c = sql[i];
                 if (char.IsWhiteSpace(c)) { i++; continue; }
                 if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-') { var end = sql.IndexOf('\n', i); if (end < 0) return false; i = end; continue; }
-                if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { var end = EndOfComment(sql, i); if (end < 0) return false; i = end; continue; }
+                if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { var end = EndOfComment(sql, i, nestedComments); if (end < 0) return false; i = end; continue; }
                 return c == '(';
             }
             return false;
@@ -281,7 +303,7 @@ public sealed class SqlTemplate
                 var c = sql[i];
                 if (char.IsWhiteSpace(c) || c == '(') { i++; continue; }
                 if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-') { var end = sql.IndexOf('\n', i); if (end < 0) return null; i = end; continue; }
-                if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { var end = EndOfComment(sql, i); if (end < 0) return null; i = end; continue; }
+                if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { var end = EndOfComment(sql, i, nestedComments); if (end < 0) return null; i = end; continue; }
                 if (!IsWordChar(c)) return null;
                 var stop = i;
                 while (stop < sql.Length && IsWordChar(sql[stop])) stop++;
@@ -306,12 +328,13 @@ public sealed class SqlTemplate
             return -1;
         }
 
-        public static int EndOfComment(string sql, int start)
+        /// <summary>The index after the block comment that starts at <paramref name="start"/>; -1 when unterminated.</summary>
+        public static int EndOfComment(string sql, int start, bool nested)
         {
             var nesting = 1;
             for (var i = start + 2; i + 1 < sql.Length; i++)
             {
-                if (sql[i] == '/' && sql[i + 1] == '*') { nesting++; i++; }
+                if (nested && sql[i] == '/' && sql[i + 1] == '*') { nesting++; i++; }
                 else if (sql[i] == '*' && sql[i + 1] == '/') { i++; if (--nesting == 0) return i + 1; }
             }
             return -1;

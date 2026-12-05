@@ -221,7 +221,7 @@ test('tabular saves disable editing and row actions until success or failure, pr
         });
         try {
             await page.locator('tbody input').first().fill('Submitted');
-            await page.getByRole('button', { name: 'Delete', exact: true }).nth(1).click();
+            await page.getByRole('button', { name: 'Delete row 2', exact: true }).click();
             const sent = page.waitForRequest(request => request.method() === 'POST');
             await page.getByRole('button', { name: 'Save rows', exact: true }).click();
             await sent;
@@ -236,7 +236,7 @@ test('tabular saves disable editing and row actions until success or failure, pr
             assert.equal(await page.locator('[data-tabular-add]').isEnabled(), true);
             if (!succeeds) {
                 assert.equal(await page.locator('tbody input').nth(1).isDisabled(), true, 'a deleted row stays disabled');
-                await page.getByRole('button', { name: 'Undo', exact: true }).click();
+                await page.getByRole('button', { name: 'Undo deleting row 2', exact: true }).click();
                 assert.equal(await page.locator('tbody input').nth(1).isEnabled(), true);
             }
             assert.deepEqual(errors, []);

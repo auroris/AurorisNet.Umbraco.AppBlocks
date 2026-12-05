@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using AurorisNet.AppBlocks.Tests;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 using AurorisNet.AppBlocks.InteractiveReports.Setup;
 using Microsoft.Extensions.DependencyInjection;

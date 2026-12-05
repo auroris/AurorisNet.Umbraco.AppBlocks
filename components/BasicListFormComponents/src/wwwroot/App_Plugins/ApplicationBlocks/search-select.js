@@ -4,10 +4,14 @@ import { t } from "./runtime-text.js";
 
 // A panel can fetch a form for a different record whose fields contributed no styles to the initial page.
 // Insert before runtime.css so AppBlocks tokens and site theme rules win the cascade.
+// The link carries the page's Content Security Policy nonce, read from the runtime's script as form-panel.js reads it.
 const stylesheet = new URL("./tom-select.css", import.meta.url).href;
+const runtimeUrl = new URL("./runtime.js", import.meta.url).href;
+const nonce = [...document.scripts].find(script => script.src.split(/[?#]/, 1)[0] === runtimeUrl)?.nonce;
 if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href === stylesheet)) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
+    if (nonce) link.nonce = nonce;
     link.href = stylesheet;
     const runtime = [...document.querySelectorAll('link[rel="stylesheet"]')].find(item => item.href.endsWith("/runtime.css"));
     if (runtime) runtime.before(link);

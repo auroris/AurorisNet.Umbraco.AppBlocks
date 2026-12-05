@@ -69,7 +69,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         !string.IsNullOrWhiteSpace(item.Content.Value<string>("listOfValues"))
         || item.Content.Value<string>(AppBlockField.DefaultValueAlias)?.TrimStart().StartsWith(':') == true)
         || BlockConditions.VariesByRequest(Block) || Ancestors.Any(BlockConditions.VariesByRequest)
-        || AppBlockContent.Flatten(Block.Areas.SelectMany(area => area)).Any(item =>
+        || AppBlockContent.Flatten(Block.Areas.SelectMany(area => area), Culture).Any(item =>
             QueryBlockAliases.Contains(item.Content.ContentType.Alias) || BlockConditions.VariesByRequest(item));
 
     /// <summary>Where Save and Cancel return to: the Form interface's return page, or the site's root under <paramref name="pathBase"/>.</summary>

@@ -4,6 +4,9 @@ AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner
 AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner.MayAddAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.Attachments.IAttachmentOwner
 AurorisNet.AppBlocks.Attachments.IAttachmentOwner.MayWriteAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents
+AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents.RecordCreatedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents.RecordDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Attachments.ISubmittedAttachmentOwner
 AurorisNet.AppBlocks.Attachments.ISubmittedAttachmentOwner.ConfirmSubmissionAsync(string! key, System.Guid submissionKey, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.Blocks.AppBlockFields

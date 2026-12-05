@@ -30,7 +30,7 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 /// connections stand in for "no rights" where the database type does not matter; the SQL Server cases sign in as a real
 /// low-privilege login. <see cref="DatabaseSetupSiteTests"/> does the same through a whole site's endpoints.
 /// </summary>
-public sealed class SavedViewStoreTests
+public sealed partial class SavedViewStoreTests
 {
     private static SavedReport View(string title = "Mine") => new() { ReportName = "tasks", Title = title, Owner = "someone", StateJson = "{}" };
 

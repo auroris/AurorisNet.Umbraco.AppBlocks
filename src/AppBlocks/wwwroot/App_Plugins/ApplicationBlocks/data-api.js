@@ -23,10 +23,12 @@ export class ApiError extends Error {
     }
 }
 
-// A path starting with one "/" is from the site's root and takes the path base; a URL object or an absolute address
-// is used as it is.
+// A path starting with one "/" is from the site's root and takes the path base, unless it already starts with it, as one
+// built on apiRoot does; a URL object or an absolute address is used as it is.
 export function siteUrl(url) {
-    return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? new URL(pathBase + url, location.origin) : new URL(url, location.href);
+    if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return new URL(url, location.href);
+    const based = pathBase && (url === pathBase || /^[/?#]/.test(url.slice(pathBase.length)) && url.startsWith(pathBase));
+    return new URL(based ? url : pathBase + url, location.origin);
 }
 
 // The address with the query's values set on it. A null or undefined value is left out, and an array repeats its name.

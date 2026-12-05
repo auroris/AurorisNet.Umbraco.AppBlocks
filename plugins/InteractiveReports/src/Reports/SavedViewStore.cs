@@ -14,8 +14,9 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Reports;
 /// the engine asks the store for a report's default view before showing any report, and fails the report when that
 /// throws. Here, while the table cannot be used, reads answer as an empty store, so a report opens on its own definition,
 /// and the definition store hides saving. Whether the table can be used is asked afresh until it can, so a grant or a
-/// script takes effect on the next request, and the reason is logged once, with what to do. A report block's saved views
-/// answer the same way to an anonymous visitor: they belong to accounts, and such a visitor has none.
+/// script takes effect on the next request, and the reason is logged once, with what to do. Requests that ask at the same
+/// time share one look, and a connection that cannot be opened is not tried again for a few seconds. A report block's saved
+/// views answer the same way to an anonymous visitor: they belong to accounts, and such a visitor has none.
 /// </summary>
 public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog catalog, IReportConnectionFactory connections, ILogger<SavedViewStore> logger,
     IHttpContextAccessor? http = null, TimeProvider? time = null) : ISavedReportStore
@@ -23,9 +24,16 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
     /// <summary>How long a create that was allowed and still failed, as an Oracle quota makes it, waits for its next try. A host that gives the engine its logger gets its error lines from each try.</summary>
     private static readonly TimeSpan CreateRetry = TimeSpan.FromSeconds(30);
 
-    private readonly ConcurrentDictionary<(string Connection, string Table), bool> usable = new();
-    private string? reported;
-    private long createWaitsUntil;
+    /// <summary>How long a connection that could not be opened answers "not ready" without being opened again, so an outage does not cost every report a connection attempt.</summary>
+    internal static readonly TimeSpan UnreachableRetry = TimeSpan.FromSeconds(5);
+
+    /// <summary>What is known about the table, which outlives this store when the registration it wraps is scoped or transient.</summary>
+    private readonly SavedViewReadiness state = new();
+
+    /// <summary>A store whose knowledge of the table is <paramref name="state"/>, shared by every store the container makes.</summary>
+    internal SavedViewStore(ISavedReportStore inner, ConnectionCatalog catalog, IReportConnectionFactory connections, ILogger<SavedViewStore> logger,
+        IHttpContextAccessor? http, TimeProvider? time, SavedViewReadiness state) : this(inner, catalog, connections, logger, http, time)
+        => this.state = state;
 
     internal ISavedReportStore Inner => inner;
 
@@ -41,33 +49,56 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         try { config = store.Configuration; }
         catch (InvalidOperationException error) { Report(error, "saved-report storage is not configured properly."); return false; }
         var target = (config.ConnectionName, config.TableName);
-        if (usable.ContainsKey(target)) return true;
+        if (state.Usable.ContainsKey(target)) return true;
+        var clock = time ?? TimeProvider.System;
+        if (clock.GetUtcNow().UtcTicks < Volatile.Read(ref state.UnreachableUntil)) return false;
+        // Requests asking at once share one look: it is not cancelled with any one of them, and each stops waiting when it is.
+        Lazy<Task<bool>> look;
+        Lazy<Task<bool>>? started = null;
+        lock (state.Gate)
+        {
+            // A look that has finished answers nobody after it: the database may have changed since.
+            if (state.Looking is { IsValueCreated: true, Value.IsCompleted: true }) state.Looking = null;
+            look = state.Looking ??= started = new(() => LookAsync(store, config, target, clock));
+        }
+        if (started is not null)
+            _ = started.Value.ContinueWith(_ => { lock (state.Gate) if (ReferenceEquals(state.Looking, started)) state.Looking = null; },
+                CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return await look.Value.WaitAsync(ct);
+    }
+
+    private async Task<bool> LookAsync(SqlSavedReportStore store, SavedReportStoreConfig config, (string, string) target, TimeProvider clock)
+    {
         DatabaseInspection? inspection = null;
-        try { inspection = await InspectAsync(catalog, connections, config, [config.TableName], ct); }
+        try { inspection = await InspectAsync(catalog, connections, config, [config.TableName], CancellationToken.None); }
         // A declared dialect over a connection type only the store knows how to drive: the store has to find out by using it.
-        catch (Exception) when (!ct.IsCancellationRequested) { }
-        if (inspection is { Reachable: false }) { Report(null, $"the connection {config.ConnectionName} cannot be opened."); return false; }
-        var state = inspection?.StateOf(config.TableName) ?? InspectedTableState.Missing;
-        if (state == InspectedTableState.NoAccess) { Report(null, $"this account may not read and write {config.TableName} on connection {config.ConnectionName}."); return false; }
-        if (state == InspectedTableState.Missing && inspection is not null && (!config.AutoCreate || inspection.CanCreateTables == false))
+        catch (Exception) { }
+        if (inspection is { Reachable: false })
+        {
+            Volatile.Write(ref state.UnreachableUntil, (clock.GetUtcNow() + UnreachableRetry).UtcTicks);
+            Report(null, $"the connection {config.ConnectionName} cannot be opened.");
+            return false;
+        }
+        var table = inspection?.StateOf(config.TableName) ?? InspectedTableState.Missing;
+        if (table == InspectedTableState.NoAccess) { Report(null, $"this account may not read and write {config.TableName} on connection {config.ConnectionName}."); return false; }
+        if (table == InspectedTableState.Missing && inspection is not null && (!config.AutoCreate || inspection.CanCreateTables == false))
         {
             Report(null, $"the table {config.TableName} is missing on connection {config.ConnectionName}, and this account {(config.AutoCreate ? "may not create it" : "is not set to create it")}.");
             return false;
         }
         // Only the create waits: the look above runs every time, so a table made by hand is found at once.
-        var clock = time ?? TimeProvider.System;
-        if (state == InspectedTableState.Missing && clock.GetUtcNow().UtcTicks < Volatile.Read(ref createWaitsUntil)) return false;
+        if (table == InspectedTableState.Missing && clock.GetUtcNow().UtcTicks < Volatile.Read(ref state.CreateWaitsUntil)) return false;
         try
         {
-            if (state == InspectedTableState.Missing) await inner.ListFamily(ProbeReport, ct);
+            if (table == InspectedTableState.Missing) await store.ListFamily(ProbeReport, CancellationToken.None);
         }
-        catch (Exception error) when (!ct.IsCancellationRequested)
+        catch (Exception error)
         {
-            Volatile.Write(ref createWaitsUntil, (clock.GetUtcNow() + CreateRetry).UtcTicks);
+            Volatile.Write(ref state.CreateWaitsUntil, (clock.GetUtcNow() + CreateRetry).UtcTicks);
             Report(error, $"the table {config.TableName} could not be created on connection {config.ConnectionName}.");
             return false;
         }
-        usable[target] = true;
+        state.Usable[target] = true;
         return true;
     }
 
@@ -89,7 +120,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
 
     private void Report(Exception? error, string reason)
     {
-        if (Interlocked.Exchange(ref reported, reason) == reason) return;
+        if (Interlocked.Exchange(ref state.Reported, reason) == reason) return;
         var detail = error is null ? "" : " " + DbErrorClassifier.Classify(StoreDialect(), error).Summary;
         logger.LogWarning(error, "Saved report views are off: {Reason}{Detail} Grant the permission or run the script shown in Settings > AppBlocks > Database setup. Reports keep working, and saved views return without a restart once this is done.",
             reason, detail);
@@ -112,13 +143,13 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         {
             var result = await read();
             // Only a read that worked says they are back: a table can be there and still not be the one the store needs.
-            if (Interlocked.Exchange(ref reported, null) is not null) logger.LogInformation("Saved report views work again.");
+            if (Interlocked.Exchange(ref state.Reported, null) is not null) logger.LogInformation("Saved report views work again.");
             return result;
         }
         catch (Exception error) when (!ct.IsCancellationRequested)
         {
             // It worked before and has stopped, so the next request looks again.
-            usable.Clear();
+            state.Usable.Clear();
             Report(error, "the saved-report table stopped answering.");
             return nothing;
         }
@@ -147,4 +178,19 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
     public Task<bool> ReplaceDefault(SavedReport report, SavedReport expected, SavedReport currentDefault, CancellationToken ct = default) => inner.ReplaceDefault(report, expected, currentDefault, ct);
     public Task<bool> Delete(SavedReport expected, CancellationToken ct = default) => inner.Delete(expected, ct);
     public Task<bool> Delete(long id, CancellationToken ct = default) => inner.Delete(id, ct);
+}
+
+/// <summary>
+/// What a site's saved-view stores know about their table: one per container, so a store registered as scoped or transient
+/// still looks once, logs once and waits between tries as a single store does.
+/// </summary>
+internal sealed class SavedViewReadiness
+{
+    public readonly ConcurrentDictionary<(string Connection, string Table), bool> Usable = new();
+    public readonly object Gate = new();
+    /// <summary>The look in progress, which requests asking at the same time share.</summary>
+    public Lazy<Task<bool>>? Looking;
+    public string? Reported;
+    public long CreateWaitsUntil;
+    public long UnreachableUntil;
 }

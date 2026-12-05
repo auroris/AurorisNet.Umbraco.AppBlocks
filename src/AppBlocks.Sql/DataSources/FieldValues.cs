@@ -108,6 +108,8 @@ public static class FieldValues
                     TimeOnly time => time,
                     TimeSpan span when span >= TimeSpan.Zero && span < TimeSpan.FromDays(1) => TimeOnly.FromTimeSpan(span),
                     DateTime moment => TimeOnly.FromDateTime(moment),
+                    // PostgreSQL's time with time zone, which Npgsql returns as a moment on a nominal date: its clock time at its own offset.
+                    DateTimeOffset moment => TimeOnly.FromTimeSpan(moment.TimeOfDay),
                     string text when TimeOnly.TryParse(text.Trim(), Invariant, out var time) => time,
                     _ => null,
                 };

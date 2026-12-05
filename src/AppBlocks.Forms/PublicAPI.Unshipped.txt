@@ -97,6 +97,8 @@ AurorisNet.AppBlocks.Blocks.BlockOwnerScope.Problem.get -> string?
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.Problem.init -> void
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.ReadOnly.get -> bool
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.ReadOnly.init -> void
+AurorisNet.AppBlocks.Blocks.BlockOwnerScope.ParentScope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
+AurorisNet.AppBlocks.Blocks.BlockOwnerScope.ParentScope.init -> void
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.Record.get -> AurorisNet.AppBlocks.Forms.FormRecord?
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.Record.init -> void
 AurorisNet.AppBlocks.Blocks.BlockOwnerScope.Resource.get -> AurorisNet.AppBlocks.Forms.IFormResource?
