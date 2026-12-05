@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 
 const runtime = '../../src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/';
 globalThis.location ??= new URL('http://site.test/page?id=1');
@@ -8,7 +9,18 @@ const { siteUrl, pathBase } = await import(runtime + 'data-api.js');
 const { setBlockHidden, drawnHidden, revealSummary } = await import(runtime + 'runtime-controls.js');
 const { clientErrors } = await import(runtime + 'forms.js');
 const { registerBlock, mountBlocks, claimElement, releaseElement, formPartsFor, formPartsOf } = await import(runtime + 'form-coordination.js');
-const { guardedSave } = await import('../../components/TabularFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/tabular.js');
+// The site serves component and core modules from the same ApplicationBlocks directory.
+const tabular = new URL('../../components/TabularFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/tabular.js', import.meta.url);
+const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (context.parentURL === tabular.href && specifier.startsWith('./')) {
+            return nextResolve(new URL(runtime + specifier.slice(2), import.meta.url).href, context);
+        }
+        return nextResolve(specifier, context);
+    },
+});
+const { guardedSave } = await import(tabular);
+hooks.deregister();
 
 test('a Tabular block\'s own save carries the anti-spam controls only inside a guarded form and only for added or changed rows', () => {
     const guardedForm = { querySelector: selector => selector === '[data-app-antispam]' ? {} : null };
