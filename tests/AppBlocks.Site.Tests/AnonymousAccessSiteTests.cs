@@ -18,24 +18,8 @@ namespace AurorisNet.AppBlocks.Tests;
 /// Public Access is the baseline, and on a page without it the class or engine behind each block decides.
 /// </summary>
 [Collection("Standalone Umbraco")]
-public sealed class AnonymousAccessSiteTests(AnonymousAccessSiteTests.ReadOnlySites sites) : IClassFixture<AnonymousAccessSiteTests.ReadOnlySites>
+public sealed class AnonymousAccessSiteTests
 {
-    public sealed class ReadOnlySites : IAsyncDisposable
-    {
-        private readonly Dictionary<string, PublicSite> sites = new(StringComparer.Ordinal);
-
-        internal async Task<PublicSite> GetAsync(string mode)
-        {
-            if (!sites.TryGetValue(mode, out var site)) sites[mode] = site = await PublicSite.StartAsync(noStorePages: mode);
-            return site;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            foreach (var site in sites.Values) await site.DisposeAsync();
-        }
-    }
-
     private const string Notice = "Sign in to use this form.";
 
     [Fact]
@@ -52,7 +36,7 @@ public sealed class AnonymousAccessSiteTests(AnonymousAccessSiteTests.ReadOnlySi
     [Fact]
     public async Task Visibility_and_security_default_to_visible_and_rendered_until_configured()
     {
-        var site = await sites.GetAsync("Off");
+        await using var site = await PublicSite.StartAsync(noStorePages: "Off");
         using var visitor = site.Anonymous();
         const string markup = "<p>Conditional markup</p>";
         foreach (var component in new[] { "Native", "WebsiteBlocks" })
@@ -273,7 +257,7 @@ public sealed class AnonymousAccessSiteTests(AnonymousAccessSiteTests.ReadOnlySi
     [InlineData("Off", false)]
     public async Task Page_cache_setting_controls_ordinary_pages(string mode, bool noStore)
     {
-        var site = await sites.GetAsync(mode);
+        await using var site = await PublicSite.StartAsync(noStorePages: mode);
         using var visitor = site.Anonymous();
         using var response = await visitor.GetAsync("/sign-in/");
         Assert.Equal(noStore, response.Headers.CacheControl?.NoStore == true);
