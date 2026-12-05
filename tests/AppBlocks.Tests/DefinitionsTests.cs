@@ -290,8 +290,12 @@ public sealed class DefinitionsTests
         Assert.Contains("AppBlocks: Field comparison", (await StatusAsync()).Changed);
         Assert.Contains("Text box", (await StatusAsync()).Changed);
 
-        // The package records still match these backoffice edits.
+        // Deleting one component's type leaves its package record behind. Startup must restore the type by its original key.
+        var timeKey = types.Get("appTime")!.Key;
+        Assert.Equal(ContentTypeOperationStatus.Success, await types.DeleteAsync(timeKey, Constants.Security.SuperUserKey));
+        Assert.NotNull(keyValues.GetValue(SchemaInstaller.RecordKey(timeKey)));
         await installer.EnsureAsync(default);
+        Assert.Equal("appTime", types.Get(timeKey)!.Alias);
         Assert.Equal("Form", types.Get("appForm")!.Name);
         Assert.Equal("Text box", types.Get("appText")!.Name);
         var repaired = (await dataTypes.GetAsync(comparison.Key))!;

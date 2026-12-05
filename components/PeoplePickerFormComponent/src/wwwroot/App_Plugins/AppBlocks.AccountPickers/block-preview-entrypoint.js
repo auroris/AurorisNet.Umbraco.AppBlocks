@@ -6,7 +6,7 @@ function renderBlock(content) {
 }
 
 export function onInit() {
-    nestedBlockPreviews.set("56d572c9-2339-06cc-1ce8-4276cd9eeb7b", renderBlock);
+    nestedBlockPreviews.set("appUmbracoAccountPicker", renderBlock);
 }
 
 export default class AccountPickersPreview extends BlockPreview {

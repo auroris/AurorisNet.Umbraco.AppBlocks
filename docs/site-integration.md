@@ -175,7 +175,7 @@ customElements.define("my-package-block-preview", QuotePreview);
 
 The header follows the manifest's `forBlockEditor`: `block-list` and `block-single` get those editors' headers and no areas, and any other value gets the grid's. These are Umbraco's `UMB_BLOCK_GRID`, `UMB_BLOCK_LIST` and `UMB_BLOCK_SINGLE` values. They differ from property editor aliases such as `Umbraco.BlockGrid`, which stored block layouts use.
 
-A package whose blocks can sit inside a Forms container also registers how to draw them there. From an `appEntryPoint` it calls `nestedBlockPreviews.set("<content type key>", (content, settings) => markup)`, with `nestedBlockPreviews` imported from the same module.
+A package whose blocks can sit inside a Forms container also registers how to draw them there. From an `appEntryPoint` it calls `nestedBlockPreviews.set("myQuote", (content, settings) => markup)`, with `nestedBlockPreviews` imported from the same module. AppBlocks resolves each saved element key to its alias using the installed definitions and the site’s element types.
 
 ## Access and caching
 

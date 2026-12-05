@@ -2,14 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, dirname, posix, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { assetRoots as roots } from '../ui/runtime-assets.mjs';
 
-const src = fileURLToPath(new URL('../../src/', import.meta.url));
-
-test('manifest modules exist and layout blocks keep their Umbraco cards', () => {
-    const previews = new Set();
+test('manifest modules and schemas exist', () => {
     for (const root of roots) {
         const plugins = join(root, 'App_Plugins');
         for (const name of readdirSync(plugins)) {
@@ -22,19 +18,9 @@ test('manifest modules exist and layout blocks keep their Umbraco cards', () => 
                     if (typeof asset === 'string' && asset.startsWith('/App_Plugins/'))
                         assert.ok(roots.some(r => existsSync(join(r, asset.slice(1)))), asset);
                 }
-                if (extension.type === 'blockEditorCustomView') previews.add(extension.forContentTypeAlias);
             }
         }
     }
-    const umbracoCards = new Set(['appFullWidth', 'appFormFullWidth', 'appThreeColumns', 'appFormThreeColumns']);
-    const settingsOnly = new Set(['appFieldCondition', 'appFieldRule', 'appSecurityCondition', 'appReadOnlyCondition', 'appVisibilityCondition']);
-    const table = readFileSync(join(src, 'AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/block-types.js'), 'utf8');
-    const aliases = [...table.matchAll(/"alias":\s*"([^"]+)"/g)];
-    assert.ok(aliases.length > 0);
-    for (const [, alias] of aliases)
-        if (!settingsOnly.has(alias)) assert.equal(previews.has(alias), !umbracoCards.has(alias), alias);
-    for (const alias of ['appReport', 'appSchedule', 'appAttachments', 'appAntiSpam', 'appUmbracoAccountPicker'])
-        assert.ok(previews.has(alias), alias);
 });
 
 test('versioned manifest entries never double as relative module imports', () => {

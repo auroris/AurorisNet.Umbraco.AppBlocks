@@ -250,11 +250,11 @@ AurorisNet.AppBlocks.Forms.FormDetailSubmission
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormDetailSubmission!
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Block.get -> System.Guid
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Block.init -> void
-AurorisNet.AppBlocks.Forms.FormDetailSubmission.Changes.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>?
+AurorisNet.AppBlocks.Forms.FormDetailSubmission.Changes.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormRowChange!>?
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Changes.init -> void
-AurorisNet.AppBlocks.Forms.FormDetailSubmission.Deconstruct(out System.Guid Block, out string? Revision, out string? SubmissionKey, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void
+AurorisNet.AppBlocks.Forms.FormDetailSubmission.Deconstruct(out System.Guid Block, out string? Revision, out string? SubmissionKey, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormRowChange!>? Changes) -> void
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Equals(AurorisNet.AppBlocks.Forms.FormDetailSubmission? other) -> bool
-AurorisNet.AppBlocks.Forms.FormDetailSubmission.FormDetailSubmission(System.Guid Block, string? Revision, string? SubmissionKey, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Tabular.TabularChange!>? Changes) -> void
+AurorisNet.AppBlocks.Forms.FormDetailSubmission.FormDetailSubmission(System.Guid Block, string? Revision, string? SubmissionKey, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormRowChange!>? Changes) -> void
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Revision.get -> string?
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.Revision.init -> void
 AurorisNet.AppBlocks.Forms.FormDetailSubmission.SubmissionKey.get -> string?
@@ -290,6 +290,18 @@ AurorisNet.AppBlocks.Forms.FormResourceRegistry.FormResourceRegistry(System.Coll
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.LoadAsync() -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.RegisteredResources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.Forms.IFormResource!>!
 AurorisNet.AppBlocks.Forms.FormResourceRegistry.Resources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, AurorisNet.AppBlocks.Forms.IFormResource!>!
+AurorisNet.AppBlocks.Forms.FormRowChange
+AurorisNet.AppBlocks.Forms.FormRowChange.Checksum.get -> string?
+AurorisNet.AppBlocks.Forms.FormRowChange.Checksum.init -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.Deconstruct(out string! Operation, out string? Key, out string? Checksum, out System.Text.Json.JsonElement? Values) -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.FormRowChange(AurorisNet.AppBlocks.Forms.FormRowChange! original) -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.FormRowChange(string! Operation, string? Key, string? Checksum, System.Text.Json.JsonElement? Values) -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.Key.get -> string?
+AurorisNet.AppBlocks.Forms.FormRowChange.Key.init -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.Operation.get -> string!
+AurorisNet.AppBlocks.Forms.FormRowChange.Operation.init -> void
+AurorisNet.AppBlocks.Forms.FormRowChange.Values.get -> System.Text.Json.JsonElement?
+AurorisNet.AppBlocks.Forms.FormRowChange.Values.init -> void
 AurorisNet.AppBlocks.Forms.FormSubmission
 AurorisNet.AppBlocks.Forms.FormSubmission.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormSubmission!
 AurorisNet.AppBlocks.Forms.FormSubmission.Checksum.get -> string?
@@ -330,19 +342,6 @@ AurorisNet.AppBlocks.Management.FormsController
 AurorisNet.AppBlocks.Management.FormsController.FormsController(AurorisNet.AppBlocks.Forms.Authoring.FormInventory! inventory) -> void
 AurorisNet.AppBlocks.Management.FormsController.List() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.Management.FormsController.Sample(System.Guid page, System.Guid form, string? culture = null) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
-AurorisNet.AppBlocks.Tabular.TabularChange
-AurorisNet.AppBlocks.Tabular.TabularChange.<Clone>$() -> AurorisNet.AppBlocks.Tabular.TabularChange!
-AurorisNet.AppBlocks.Tabular.TabularChange.Checksum.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularChange.Checksum.init -> void
-AurorisNet.AppBlocks.Tabular.TabularChange.Deconstruct(out string! Operation, out string? Key, out string? Checksum, out System.Text.Json.JsonElement? Values) -> void
-AurorisNet.AppBlocks.Tabular.TabularChange.Equals(AurorisNet.AppBlocks.Tabular.TabularChange? other) -> bool
-AurorisNet.AppBlocks.Tabular.TabularChange.Key.get -> string?
-AurorisNet.AppBlocks.Tabular.TabularChange.Key.init -> void
-AurorisNet.AppBlocks.Tabular.TabularChange.Operation.get -> string!
-AurorisNet.AppBlocks.Tabular.TabularChange.Operation.init -> void
-AurorisNet.AppBlocks.Tabular.TabularChange.TabularChange(string! Operation, string? Key, string? Checksum, System.Text.Json.JsonElement? Values) -> void
-AurorisNet.AppBlocks.Tabular.TabularChange.Values.get -> System.Text.Json.JsonElement?
-AurorisNet.AppBlocks.Tabular.TabularChange.Values.init -> void
 abstract AurorisNet.AppBlocks.Forms.FormDetail.AnswerAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, string? owner, AurorisNet.AppBlocks.DataSources.DataSourceRowsResult! rows, System.Func<string?>! antiforgeryToken, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<object!>!
 abstract AurorisNet.AppBlocks.Forms.FormDetail.Audit(string? owner, int status) -> void
 const AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor = "anonymous" -> string!
@@ -392,15 +391,15 @@ override AurorisNet.AppBlocks.Forms.FormGateResult.ToString() -> string!
 override AurorisNet.AppBlocks.Forms.FormRelationship.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Forms.FormRelationship.GetHashCode() -> int
 override AurorisNet.AppBlocks.Forms.FormRelationship.ToString() -> string!
+override AurorisNet.AppBlocks.Forms.FormRowChange.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Forms.FormRowChange.GetHashCode() -> int
+override AurorisNet.AppBlocks.Forms.FormRowChange.ToString() -> string!
 override AurorisNet.AppBlocks.Forms.FormSubmission.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Forms.FormSubmission.GetHashCode() -> int
 override AurorisNet.AppBlocks.Forms.FormSubmission.ToString() -> string!
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.GetHashCode() -> int
 override AurorisNet.AppBlocks.Forms.FormSubmissionValues.ToString() -> string!
-override AurorisNet.AppBlocks.Tabular.TabularChange.Equals(object? obj) -> bool
-override AurorisNet.AppBlocks.Tabular.TabularChange.GetHashCode() -> int
-override AurorisNet.AppBlocks.Tabular.TabularChange.ToString() -> string!
 static AurorisNet.AppBlocks.Blocks.AppBlockItems.operator !=(AurorisNet.AppBlocks.Blocks.AppBlockItems? left, AurorisNet.AppBlocks.Blocks.AppBlockItems? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockItems.operator ==(AurorisNet.AppBlocks.Blocks.AppBlockItems? left, AurorisNet.AppBlocks.Blocks.AppBlockItems? right) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockView.operator !=(AurorisNet.AppBlocks.Blocks.AppBlockView? left, AurorisNet.AppBlocks.Blocks.AppBlockView? right) -> bool
@@ -449,13 +448,17 @@ static AurorisNet.AppBlocks.Forms.FormRelationship.Read(Umbraco.Cms.Core.Models.
 static AurorisNet.AppBlocks.Forms.FormRelationship.operator !=(AurorisNet.AppBlocks.Forms.FormRelationship? left, AurorisNet.AppBlocks.Forms.FormRelationship? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormRelationship.operator ==(AurorisNet.AppBlocks.Forms.FormRelationship? left, AurorisNet.AppBlocks.Forms.FormRelationship? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormResourceAccess.Refusal(AurorisNet.AppBlocks.Forms.IFormResource! resource, System.Security.Claims.ClaimsPrincipal! caller) -> int?
+static AurorisNet.AppBlocks.Forms.FormRowChange.operator !=(AurorisNet.AppBlocks.Forms.FormRowChange? left, AurorisNet.AppBlocks.Forms.FormRowChange? right) -> bool
+static AurorisNet.AppBlocks.Forms.FormRowChange.operator ==(AurorisNet.AppBlocks.Forms.FormRowChange? left, AurorisNet.AppBlocks.Forms.FormRowChange? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormSubmission.operator !=(AurorisNet.AppBlocks.Forms.FormSubmission? left, AurorisNet.AppBlocks.Forms.FormSubmission? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormSubmission.operator ==(AurorisNet.AppBlocks.Forms.FormSubmission? left, AurorisNet.AppBlocks.Forms.FormSubmission? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormSubmissionValues.operator !=(AurorisNet.AppBlocks.Forms.FormSubmissionValues? left, AurorisNet.AppBlocks.Forms.FormSubmissionValues? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormSubmissionValues.operator ==(AurorisNet.AppBlocks.Forms.FormSubmissionValues? left, AurorisNet.AppBlocks.Forms.FormSubmissionValues? right) -> bool
 static AurorisNet.AppBlocks.Forms.FormValidationExtensions.AddFormValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! resource, System.Func<System.Text.Json.JsonElement, AurorisNet.AppBlocks.Forms.FormExecutionContext!, AurorisNet.AppBlocks.Forms.FormResult?>! validate) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static AurorisNet.AppBlocks.Tabular.TabularChange.operator !=(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
-static AurorisNet.AppBlocks.Tabular.TabularChange.operator ==(AurorisNet.AppBlocks.Tabular.TabularChange? left, AurorisNet.AppBlocks.Tabular.TabularChange? right) -> bool
+virtual AurorisNet.AppBlocks.Forms.FormRowChange.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormRowChange!
+virtual AurorisNet.AppBlocks.Forms.FormRowChange.EqualityContract.get -> System.Type!
+virtual AurorisNet.AppBlocks.Forms.FormRowChange.Equals(AurorisNet.AppBlocks.Forms.FormRowChange? other) -> bool
+virtual AurorisNet.AppBlocks.Forms.FormRowChange.PrintMembers(System.Text.StringBuilder! builder) -> bool
 AurorisNet.AppBlocks.Forms.AppFieldControl
 AurorisNet.AppBlocks.Forms.AppFieldControl.AppFieldControl() -> void
 AurorisNet.AppBlocks.Forms.AppFieldControl.Binding.get -> string!

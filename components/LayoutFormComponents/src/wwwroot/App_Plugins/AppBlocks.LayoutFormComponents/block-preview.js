@@ -3,7 +3,11 @@ import { heading, note } from "../ApplicationBlocks/preview-model.js";
 
 // The columns of each area: full width has one area across the grid, two columns two halves, three columns three thirds.
 const columns = { appFullWidth: 12, appFormFullWidth: 12, appColumns: 6, appFormColumns: 6, appThreeColumns: 4, appFormThreeColumns: 4 };
-const region = (content, settings) => heading(content.heading) + (settings.collapsible ? note("Collapsible region") : "");
+function region(content, settings) {
+    if (!content.heading?.trim()) return "";
+    const collapsible = [true, 1, "1", "true"].includes(settings.collapsible);
+    return heading(content.heading) + (collapsible ? note("Collapsible region") : "");
+}
 
 // A column layout shows only its areas; a region and a fieldset show their heading above theirs.
 const blocks = {

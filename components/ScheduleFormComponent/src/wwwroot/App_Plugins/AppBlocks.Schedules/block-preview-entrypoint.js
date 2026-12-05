@@ -6,7 +6,7 @@ function renderBlock(content) {
 }
 
 export function onInit() {
-    nestedBlockPreviews.set("e3f870e7-e565-c78a-a924-8853afc0acac", renderBlock);
+    nestedBlockPreviews.set("appSchedule", renderBlock);
     previewStyles.push(`.preview-timeline{display:grid;grid-template-columns:1fr 3fr;gap:1px;background:#d5dfe6}
 .preview-timeline>div{background:#f3f6f8;padding:10px}
 .preview-bar{display:block;background:#c3dbe9;padding:6px;border-radius:4px;margin-left:15%;width:55%}`);

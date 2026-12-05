@@ -105,7 +105,7 @@
   "formUnknownProperty": "Le formulaire n’accepte pas la propriété « {0} » à l’emplacement {1}.",
   "formInvalidProperty": "Le type ou le format de la valeur à l’emplacement {0} est invalide.",
   "rowsOnce": "Envoyez les rangées d’un bloc une seule fois.",
-  "rowsUnknownBlock": "Ce formulaire ne contient pas ce bloc de formulaire tabulaire.",
+  "rowsUnknownBlock": "Ce formulaire ne contient aucun bloc de détail pour ces lignes.",
   "rowsOwnOwner": "Ce bloc de formulaire tabulaire désigne son propre propriétaire. Ses rangées s’enregistrent séparément.",
   "rowsSourceUnpublished": "La source de données {0} n’est pas publiée.",
   "rowsSourceUnavailable": "La source de données {0} est indisponible : {1}",

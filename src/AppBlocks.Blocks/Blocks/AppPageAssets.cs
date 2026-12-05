@@ -47,6 +47,13 @@ public sealed partial class AppPageAssets
     /// <summary>Links a stylesheet in the head, ahead of the inline styles so a page's own CSS wins a tie with it.</summary>
     public void AddStylesheet(string href) => Add(stylesheets, href);
 
+    /// <summary>Declares a stylesheet linked by a block itself so a refreshed panel can load it too.</summary>
+    public string Stylesheet(string href)
+    {
+        if (panelModules is not null) AddStylesheet(href);
+        return href;
+    }
+
     /// <summary>Declares the external module emitted by a block's Razor view so a newly rendered side panel can load it too.</summary>
     public string Module(string src) { panelModules?.Add(src); return src; }
 

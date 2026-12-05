@@ -2,6 +2,7 @@
 @using AurorisNet.AppBlocks.InteractiveReports
 @model InteractiveReportView
 @inject AppBlocksText Text
+@inject AppPageAssets Assets
 @if (Model.Report is not { } report)
 {
     <p class="app-block-signin" role="status">@Text["reportSignInNotice", "Sign in to use this report."]</p>
@@ -16,4 +17,16 @@ else
                 initial-page-size="@report.PageSize" controls="@report.Controls" empty-message="@report.EmptyMessage"></interactive-report>
         </template>
     </section>
+}
+@{
+    // A native block can render after the site's head, without a separate layout. Link its assets here.
+    var stylesheet = Assets.Stylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/report.css"));
+    var printStylesheet = Assets.Stylesheet(Url.Content("~/App_Plugins/ApplicationBlocks/report-print.css"));
+    var module = Assets.Module(Url.Content("~/App_Plugins/ApplicationBlocks/reports.js"));
+}
+@if (Context.Items.TryAdd("AppBlocks.InteractiveReports.Assets", true))
+{
+    <link rel="stylesheet" href="@stylesheet" nonce="@AppPageAssets.Nonce(Context)" />
+    <link rel="stylesheet" href="@printStylesheet" nonce="@AppPageAssets.Nonce(Context)" />
+    <script type="module" src="@module" nonce="@AppPageAssets.Nonce(Context)"></script>
 }

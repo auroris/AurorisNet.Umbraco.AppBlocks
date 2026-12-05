@@ -7,8 +7,6 @@ import { randomBytes, createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const site = resolve(process.env.APPBLOCKS_CLEAN_SITE || resolve(root, 'artifacts/clean-install/site'));
-const snapshots = (await readdir(resolve(root, 'Migrations'))).filter(name => name.endsWith('-Current'));
-assert.equal(snapshots.length, 1);
 const url = process.env.APPBLOCKS_CLEAN_URL || 'http://localhost:5189';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(url).hostname), 'Use a disposable local site.');
 import { request, chromium, expect } from "@playwright/test";
@@ -72,12 +70,18 @@ await expect.poll(async () => {
   return status.packages.filter(item => item.declared > 0 && item.installed === item.declared).map(item => item.id).sort();
 }, { timeout: 90000, intervals: [1000, 2000, 5000], message: 'The packages install their definitions on first boot' }).toEqual([...packages].sort());
 for (const name of packages) {
+  const unit = name.slice('AppBlocks.'.length);
+  const project = name === 'AppBlocks' ? resolve(root, 'src/AppBlocks') :
+    ['components', 'plugins'].map(folder => resolve(root, folder, unit, 'src')).find(existsSync);
+  assert.ok(project, 'Definition owner: ' + name);
   let count = 0;
   for (const [folder, endpoint] of [['ContentTypes', 'document-type'], ['DataTypes', 'data-type']]) {
-    for (const file of await readdir(resolve(root, 'Migrations', snapshots[0], name, 'Schema', folder)).catch(() => [])) {
-      if (!file.endsWith('.config')) continue;
-      const xml = await readFile(resolve(root, 'Migrations', snapshots[0], name, 'Schema', folder, file), 'utf8');
-      const match = xml.match(/<(?:ContentType|DataType)\b[^>]*\bKey=["']([^"']+)["']/);
+    const directory = resolve(project, 'Schema', folder);
+    if (!existsSync(directory)) continue;
+    for (const file of await readdir(directory)) {
+      if (!file.endsWith('.xml')) continue;
+      const xml = await readFile(resolve(directory, file), 'utf8');
+      const match = folder === 'DataTypes' ? xml.match(/<DataType\b[^>]*\bDefinition="([^"]+)"/) : xml.match(/<Info>\s*<Key>([^<]+)<\/Key>/);
       assert.ok(match, 'Schema key: ' + file);
       const key = match[1];
       const response = await admin.get(`/umbraco/management/api/v1/${endpoint}/${key}`);
@@ -114,7 +118,7 @@ for (const name of packages) {
         assert.deepEqual(definition.allowedDocumentTypes.sort((a, b) => a.sortOrder - b.sortOrder).map(child => child.documentType.id), expectedChildren);
         passed('Fresh Data sources structure includes exactly the installed child types');
       }
-      const folderPath = xml.match(/<Folder>([^<]+)<\/Folder>/)?.[1];
+      const folderPath = xml.match(/\bFolders="([^"]+)"/)?.[1];
       assert.ok(folderPath === 'AppBlocks' || folderPath?.startsWith('AppBlocks/'), `${name}/${file}: AppBlocks folder`);
       const ancestors = await admin.get(`/umbraco/management/api/v1/tree/${endpoint}/ancestors?descendantId=${key}`);
       assert.ok(ancestors.ok(), `${name}/${file}: folder tree ${ancestors.status()}`);
@@ -123,6 +127,7 @@ for (const name of packages) {
       count++;
     }
   }
+  assert.ok(count > 0, 'No native definitions checked for ' + name);
   passed(`${name}: all ${count} embedded schema definitions installed automatically in AppBlocks backoffice folders`);
 }
 const connections = await admin.get('/umbraco/management/api/v1/appblocks/connections');
@@ -315,6 +320,42 @@ try {
   await page.getByRole('tab', { name: 'Connections', exact: true }).click();
   await page.getByRole('row').filter({ hasText: 'AppBlocks database' }).waitFor();
   await page.screenshot({ path: resolve(output, stage + '-dashboard.png'), fullPage: true });
+  const preview = await page.evaluate(async () => {
+    const { umbExtensionsRegistry, createExtensionApiByAlias } = await import('@umbraco-cms/backoffice/extension-registry');
+    const aliases = umbExtensionsRegistry.getByAlias('AppBlocks.BlockTypeAliases').meta.aliases;
+    const keyOf = alias => Object.keys(aliases).find(key => aliases[key] === alias);
+    const { nestedBlockPreviews } = await import('/App_Plugins/ApplicationBlocks/block-preview.js');
+    const block = document.createElement('app-block-preview');
+    const keys = [keyOf('appText'), keyOf('appUmbracoAccountPicker')].filter(Boolean);
+    const contentData = keys.map((contentTypeKey, index) => ({ key: String(index), contentTypeKey }));
+    contentData[0].values = [{ alias: 'field', value: 'title' }];
+    const items = contentData.map(item => ({ contentKey: item.key }));
+    const layout = { 'Umbraco.BlockGrid': items };
+    const { enclosingForm, writableTextBindings } = await import('/App_Plugins/ApplicationBlocks/form-context.js');
+    const form = enclosingForm([...contentData, { key: 'form', contentTypeKey: keyOf('appForm') }],
+      [{ contentKey: 'form', areas: [{ items }] }], contentData[0].key);
+    const writable = [...writableTextBindings(form)];
+    const condition = await createExtensionApiByAlias(block, 'AppBlocks.PropertyValuePreset.BlockCondition');
+    const preset = await condition.processValue(undefined, {}, {}, {
+      entityType: 'block', alias: 'comparison', entityTypeUnique: keyOf('appVisibilityCondition'),
+    });
+    const region = nestedBlockPreviews.get('appRegion');
+    const regions = [
+      region({ heading: '  ' }, { collapsible: true }),
+      region({ heading: 'Section' }, { collapsible: '0' }),
+      region({ heading: 'Section' }, { collapsible: true }),
+    ];
+    return { html: block.nestedGrid({ contentData, layout }), preset, hasPicker: keys.length === 2, regions, writable };
+  });
+  assert.match(preview.html, /<input disabled type="text"/);
+  assert.equal(preview.hasPicker, installedPlugins.includes('PeoplePickerFormComponent'));
+  assert.equal(preview.html.includes('Find account'), preview.hasPicker);
+  assert.equal(preview.preset, 'Always visible');
+  assert.deepEqual(preview.writable, ['title']);
+  assert.equal(preview.regions[0], '');
+  assert.equal(preview.regions[1], '<h3>Section</h3>');
+  assert.match(preview.regions[2], /Collapsible region/);
+  passed('The installed definitions resolve nested block previews and condition presets');
   const catalogueRequests = [];
   const trackCatalogue = request => { if (request.url().includes('/application-blocks/catalogue')) catalogueRequests.push(request); };
   page.on('request', trackCatalogue);
@@ -384,7 +425,14 @@ try {
     await page.locator('dialog[open][data-app-form-panel]').waitFor({ state: 'hidden' });
     await page.waitForURL(current => current.hash === '');
     await page.reload();
-    if (companions) await page.locator('interactive-report').first().getByRole('cell', { name: 'A task from a normal content page', exact: true }).waitFor();
+    if (companions) {
+      const reports = page.locator('interactive-report');
+      await expect(reports).toHaveCount(2);
+      for (const report of await reports.all())
+        await report.getByRole('cell', { name: 'A task from a normal content page', exact: true }).waitFor();
+      for (const asset of ['script[src$="/reports.js"]', 'link[href$="/report.css"]', 'link[href$="/report-print.css"]'])
+        assert.equal(await page.locator(asset).count(), 1, 'Native report blocks share ' + asset);
+    }
     await page.screenshot({ path: resolve(output, 'native-blocks.png'), fullPage: true });
     await page.getByRole('link', { name: 'Open AppBlocks' }).click();
     await page.locator('appblocks-dashboard').waitFor();

@@ -1,43 +1,10 @@
 using Umbraco.Cms.Core.Models.Blocks;
-using Umbraco.Extensions;
 
 namespace AurorisNet.AppBlocks.Blocks;
 
-/// <summary>
-/// The column arithmetic of the layout blocks. Umbraco's grid stylesheet places each area from the
-/// span written on it; this decides that span. Two columns keeps the spans its data type configures
-/// (6 + 6), so pages saved before the split setting existed render as they did, and its
-/// <c>split</c> setting chooses 4 + 8 or 8 + 4 instead, which spares editors three nearly identical
-/// block types.
-/// </summary>
+/// <summary>Placement of individual blocks in a shared grid.</summary>
 public static class AppBlockLayout
 {
-    public const string SplitAlias = "split";
-    public const string CollapsibleAlias = "collapsible";
-
-    public static bool IsTwoColumns(string alias) => alias is "appColumns" or "appFormColumns";
-
-    /// <summary>The span of each area, in the order the data type defines the areas.</summary>
-    public static IReadOnlyList<int> AreaSpans(BlockGridItem item)
-    {
-        var spans = item.Areas.Select(area => area.ColumnSpan).ToArray();
-        if (IsTwoColumns(item.Content.ContentType.Alias) && spans.Length == 2
-            && Split(item.Settings?.Value<string>(SplitAlias), item.AreaGridColumns ?? 12) is { } split)
-            return [split.Left, split.Right];
-        return spans;
-    }
-
-    /// <summary>
-    /// Reads a split such as <c>4/8</c>. A value that does not fill the block's columns exactly is
-    /// ignored rather than trusted, so a hand-edited export can never push an area off the grid.
-    /// </summary>
-    public static (int Left, int Right)? Split(string? value, int columns = 12)
-    {
-        var parts = value?.Split('/', StringSplitOptions.TrimEntries);
-        return parts is [var left, var right] && int.TryParse(left, out var l) && int.TryParse(right, out var r)
-            && l > 0 && r > 0 && l + r == columns ? (l, r) : null;
-    }
-
     /// <summary>
     /// The span of a block in a grid <paramref name="columns"/> wide. A field's width, when set, replaces the
     /// span the backoffice gives the block, and is capped at the grid, so a width chosen for a twelve-column
@@ -55,12 +22,4 @@ public static class AppBlockLayout
 
     public static bool OccupiesCell(BlockGridItem item, IEnumerable<IAppBlockPlugin> plugins)
         => plugins.FirstOrDefault(plugin => plugin.Alias == item.Content.ContentType.Alias)?.OccupiesCell(item.Content) ?? true;
-
-    /// <summary>The modifier of the <c>ah-layout</c> hook, named for what an editor picked rather than the alias.</summary>
-    public static string Modifier(string alias) => alias switch {
-        "appFullWidth" or "appFormFullWidth" => "full-width",
-        "appColumns" or "appFormColumns" => "two-columns",
-        "appThreeColumns" or "appFormThreeColumns" => "three-columns",
-        _ => alias,
-    };
 }

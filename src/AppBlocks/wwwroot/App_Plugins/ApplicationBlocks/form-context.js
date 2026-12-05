@@ -1,10 +1,7 @@
 // Block grids keep content in a flat collection and nesting in layout areas. A field belongs to its
 // enclosing form, which can be any of several forms on a website page.
-import { appBlockTypes } from "./block-types.js";
+import { blockAlias } from "./block-types.js";
 import { json, values } from "./preview-model.js";
-
-const textType = appBlockTypes.find(type => type.alias === "appText").key;
-const formType = appBlockTypes.find(type => type.alias === "appForm").key;
 
 export function enclosingForm(contents, layouts, contentKey, parentKey) {
     if (!contentKey) return undefined;
@@ -12,7 +9,7 @@ export function enclosingForm(contents, layouts, contentKey, parentKey) {
     function find(items, key, owner) {
         for (const item of items ?? []) {
             const block = data.get(item.contentKey);
-            const current = block?.contentTypeKey === formType || block?.values?.some(v => v.alias === "formInterface") ? item : owner;
+            const current = blockAlias(block?.contentTypeKey) === "appForm" || block?.values?.some(v => v.alias === "formInterface") ? item : owner;
             if (item.contentKey === key) return { owner: current };
             for (const area of item.areas ?? []) {
                 const found = find(area.items, key, current);
@@ -36,8 +33,8 @@ export function writableTextBindings(form) {
     const bindings = new Set();
     function visit(item) {
         const block = form.data.get(item.contentKey);
-        if (item !== form.layout && block?.contentTypeKey === formType) return;
-        if (block?.contentTypeKey === textType) {
+        if (item !== form.layout && blockAlias(block?.contentTypeKey) === "appForm") return;
+        if (blockAlias(block?.contentTypeKey) === "appText") {
             const { field, readOnly } = values(block);
             if (field && ![true, 1, "1", "true"].includes(readOnly)) bindings.add(field);
         }

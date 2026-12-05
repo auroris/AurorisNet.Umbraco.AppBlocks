@@ -6,7 +6,7 @@ function renderBlock(content) {
 }
 
 export function onInit() {
-    nestedBlockPreviews.set("0ebcb1a4-fee4-67c0-ffeb-000cf35c2be6", renderBlock);
+    nestedBlockPreviews.set("appAttachments", renderBlock);
     previewStyles.push(`.preview-dropzone{border:2px dashed #c8d3db;padding:14px;text-align:center}`);
 }
 

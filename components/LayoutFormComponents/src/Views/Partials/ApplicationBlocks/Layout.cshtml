@@ -1,4 +1,5 @@
 @using AurorisNet.AppBlocks.Blocks
+@using AurorisNet.AppBlocks.LayoutFormComponents
 @model AppBlockView
 @*
     Full width, Two columns and Three columns: neutral markup, no chrome. The areas carry the spans
@@ -11,19 +12,12 @@
     whichever split the page uses.
 *@
 @{
-    var item = Model.Block;
-    var alias = item.Content.ContentType.Alias;
-    var areas = item.Areas.ToList();
-    var spans = AppBlockLayout.AreaSpans(item);
-    var columns = item.AreaGridColumns ?? item.GridColumns ?? 12;
-    var split = AppBlockLayout.IsTwoColumns(alias) && spans.Count == 2 ? $" ah-layout--split-{spans[0]}-{spans[1]}" : "";
+    var columns = ColumnLayout.Prepare(Model.Block);
 }
-<div class="ah-layout ah-layout--@AppBlockLayout.Modifier(alias)@split umb-block-grid__area-container" data-layout="@alias"
-    style="--umb-block-grid--area-grid-columns: @columns;">
-@for (var i = 0; i < areas.Count; i++)
+<div class="ah-layout ah-layout--@columns.Modifier umb-block-grid__area-container" data-layout="@columns.Alias"
+    style="--umb-block-grid--area-grid-columns: @columns.Columns;">
+@foreach (var (area, span) in columns.Areas)
 {
-    var area = areas[i];
-    var span = i < spans.Count ? spans[i] : area.ColumnSpan;
     <div class="ah-area ah-area--@area.Alias umb-block-grid__area" data-area-alias="@area.Alias" data-area-col-span="@span"
         style="--umb-block-grid--area-column-span: @span; --umb-block-grid--area-row-span: @area.RowSpan;">
         @await Html.PartialAsync("~/Views/Partials/ApplicationBlocks/Items.cshtml", new AppBlockItems(Model.Page, area, area.ColumnSpan, Model.Form, Model.MemberId, Model.HeadingLevel, Model.Variables))

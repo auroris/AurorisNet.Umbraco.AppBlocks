@@ -1,4 +1,4 @@
-import { nestedBlockAliases } from "./block-preview.js";
+import { nestedBlockAliases } from "./block-types.js";
 
 export function onInit(_host, registry) {
     const aliases = registry?.getByAlias("AppBlocks.BlockTypeAliases")?.meta?.aliases;
