@@ -7,8 +7,8 @@
     <ProjectReference Include="../AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />
     <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
     <ProjectReference Include="../../src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
-    <PackageReference Include="xunit.v3.assert" Version="4.0.3" />
-    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <Using Include="Xunit" />
     <Using Include="AurorisNet.AppBlocks.Testing" />
   </ItemGroup>

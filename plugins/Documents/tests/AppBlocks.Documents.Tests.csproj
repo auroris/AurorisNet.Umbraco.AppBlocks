@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../tests/AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
-    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
     <ProjectReference Include="../src/AppBlocks.Documents.csproj" />
     <ProjectReference Include="../../../src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
     <Using Include="Xunit" />
