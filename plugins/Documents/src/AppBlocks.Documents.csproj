@@ -16,7 +16,7 @@
     <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
     <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
-    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.3.3" />
+    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.4.0" />
     <InternalsVisibleTo Include="AppBlocks.Documents.Tests" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <Content Update="Schema/**/*.xml;appsettings-schema*.json;umbraco-package-schema.json" Pack="false" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
