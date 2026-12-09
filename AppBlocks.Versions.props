@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <UmbracoVersion>18.3.2</UmbracoVersion>
-    <SqliteVersion>10.0.15</SqliteVersion>
-    <EmbeddedFileProviderVersion>10.0.15</EmbeddedFileProviderVersion>
+    <SqliteVersion>10.0.16</SqliteVersion>
+    <EmbeddedFileProviderVersion>10.0.16</EmbeddedFileProviderVersion>
   </PropertyGroup>
 </Project>
