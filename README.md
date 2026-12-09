@@ -74,7 +74,7 @@ Install the component of each block your site uses at the same version as the co
 
 ## Supported versions
 
-- Umbraco 18: <!-- umbraco-releases 18 -->18.3.1 to 18.3.2<!-- /umbraco-releases --> (.NET 10)
+- Umbraco 18: <!-- umbraco-releases 18 -->18.3.1 to 18.3.3<!-- /umbraco-releases --> (.NET 10)
 - Databases: SQLite & SQL Server (included), PostgreSQL (`Npgsql`), Oracle 11.2+ (`Oracle.ManagedDataAccess.Core`). The automated tests cover SQLite and SQL Server. PostgreSQL and Oracle are verified by hand against live databases, as [Developing AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/developing.md#live-database-tests) describes.
 - Load-balanced (multi-server) sites are not supported at this time.
 

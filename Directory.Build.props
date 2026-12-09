@@ -14,7 +14,7 @@
     <RepositoryUrl>https://github.com/auroris/AurorisNet.Umbraco.AppBlocks</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <!-- The Umbraco releases the tests have run on. The New Umbraco releases workflow adds each new release that passes. -->
-    <UmbracoReleases>18.3.1;18.3.2</UmbracoReleases>
+    <UmbracoReleases>18.3.1;18.3.2;18.3.3</UmbracoReleases>
   </PropertyGroup>
   <!-- One icon for the whole package family; the SVG beside it is the editable source. -->
   <ItemGroup>
