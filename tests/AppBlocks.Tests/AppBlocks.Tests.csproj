@@ -7,7 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../AppBlocks.TestSupport/AppBlocks.TestSupport.csproj" />
     <Compile Include="../../Migrations/Tests/*.cs" Exclude="../../Migrations/Tests/ApplicationDatabaseTests.cs;../../Migrations/Tests/DefinitionKeyTests.cs;../../Migrations/Tests/MigrationBuildTests.cs" />
-    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
     <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
     <!-- The endpoint clients AppBlocks ships for site tests, tested here against the endpoints they drive. -->
     <ProjectReference Include="../../src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
