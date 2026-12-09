@@ -9,7 +9,7 @@
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="$(SqliteVersion)" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Databases.Tests" />
     <InternalsVisibleTo Include="AppBlocks.TestFixtures" />
