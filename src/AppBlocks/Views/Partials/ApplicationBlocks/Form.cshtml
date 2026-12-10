@@ -22,7 +22,8 @@ else
     {
         <form id="@(panel ? null : anchor)" class="app-form" data-label-position="@form.LabelPosition" data-app-form data-api="@form.Api"
             data-field-rules="@form.ClientRules"
-            data-key-parameter="@definition.KeyParameter" data-return="@form.ReturnUrl" data-return-with-key="@(definition.ReturnWithKey ? "true" : null)" data-anonymous="@(form.View.Anonymous ? "true" : null)" novalidate>
+            data-key-parameter="@definition.KeyParameter" data-return="@form.ReturnUrl" data-return-with-key="@(definition.ReturnWithKey ? "true" : null)" data-anonymous="@(form.View.Anonymous ? "true" : null)"
+            data-unsaved-warning="@(form.View.Block.Content.Value<bool>("skipUnsavedWarning") ? "off" : null)" novalidate>
             @* The heading takes the level the page's outline gives the block, as a region's title does. *@
             @if (!panel && !string.IsNullOrWhiteSpace(heading)) { @form.View.Heading("app-form-heading", anchor, heading) }
             <div class="app-form-message" role="status" aria-live="polite"></div>

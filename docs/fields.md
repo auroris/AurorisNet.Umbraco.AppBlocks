@@ -15,6 +15,7 @@ Place a field inside a form and bind it to a field exposed by its form class or 
 | Read only on this form | `readOnly` | Display the value without allowing edits. |
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
+| Show a Copy button | `copyButton` | Shows a Copy button under the field, which copies its value as the field shows it. See [Copy and Today buttons](#copy-and-today-buttons). |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
@@ -32,6 +33,7 @@ Place a field inside a form and bind it to a field exposed by its form class or 
 | Read only on this form | `readOnly` | Display the value without allowing edits. |
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
+| Show a Copy button | `copyButton` | Shows a Copy button under the field, which copies its value as the field shows it. See [Copy and Today buttons](#copy-and-today-buttons). |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
@@ -49,6 +51,7 @@ Place a field inside a form and bind it to a field exposed by its form class or 
 | Read only on this form | `readOnly` | Display the value without allowing edits. |
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
+| Show a Copy button | `copyButton` | Shows a Copy button under the field, which copies its value as the field shows it. See [Copy and Today buttons](#copy-and-today-buttons). |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
@@ -66,6 +69,8 @@ Place a field inside a form and bind it to a field exposed by its form class or 
 | Read only on this form | `readOnly` | Display the value without allowing edits. |
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
+| Show a Copy button | `copyButton` | Shows a Copy button under the field, which copies its value as the field shows it. See [Copy and Today buttons](#copy-and-today-buttons). |
+| Hide Today button | `hideTodayButton` | Leaves out the Today button an editable date field otherwise has. |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
@@ -103,7 +108,13 @@ The placeholder appears as the select's empty choice.
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
 | List of values | `listOfValues` | Optional published list. When empty, use the choices supplied by the form class or data source. |
+| Show a Copy button | `copyButton` | Shows a Copy button under the field, which copies its value as the field shows it. See [Copy and Today buttons](#copy-and-today-buttons). |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
 
+## Copy and Today buttons
+
+**Show a Copy button** puts a Copy button under a field. It copies the value as the field shows it: a list field's chosen labels joined by commas, a Display value's text. It works on fields a visitor can edit and on read-only ones, and it never changes the value. Text boxes, text areas, numbers, dates, times, date-and-time fields, color pickers, Display values, selects, searchable selects and shuttles offer it. Browsers offer the clipboard only on HTTPS pages and on localhost, so elsewhere the button is not shown.
+
+An editable date field has a **Today** button that fills in today's date, on the site's clock when **Settings → AppBlocks → Time zone** sets one and the browser's otherwise. Field rules run as if the visitor had typed the date. A field that is read only, or that a Read Only condition or a field rule locks, has no Today button. **Hide Today button** leaves it out.

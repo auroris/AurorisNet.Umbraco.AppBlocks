@@ -123,7 +123,7 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 ### Copy button (opt in per field)
 
 - **Which fields get it.** These field blocks gain **Show a Copy button** (`copyButton`, true/false, Configuration tab):
-  - BasicFormComponents: `appText`, `appTextArea`, `appNumber`, `appDate`, `appTime`, `appDateTime`, `appEmailLink` and `appColor`;
+  - BasicFormComponents: `appText`, `appTextArea`, `appNumber`, `appDate`, `appTime`, `appDateTime` and `appColor`. Not `appEmailLink`, which composes an email and holds no value to copy;
   - BasicListFormComponents: `appSelect`, `appSearchSelect` and `appShuttle`;
   - the Display value (`appDisplay`).
   
@@ -157,7 +157,7 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 | The packs' `block-preview.js` | Previews of both buttons. |
 | Localisation files | The strings above. |
 | `docs/fields.md`, `docs/business-rules.md` | One paragraph each. |
-| Tests | Browser fixtures under `tests/ui/` for each behaviour, and the rendering tests for the new properties. |
+| Tests | `tests/ui/form-conveniences.browser.test.mjs` for Copy, Today and the prompt, and `BasicFieldRenderingTests` for the markup. Tabular gains `changed()` and Attachments `unsaved()` on their form contracts (`contracts.js`), which the prompt asks without running any checks. |
 | Snapshots and baselines | `SchemaCheckTests`, `PackageSchemaTests` and the definition-key baseline. |
 
 ## Order and checks

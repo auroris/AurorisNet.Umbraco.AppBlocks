@@ -55,7 +55,7 @@ public sealed partial class BasicFieldRenderingTests
         {
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
             var blocks = BlockPages.Empty();
-            title = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "title"), ("required", "1"), ("placeholder", "A short title"), ("helpText", "Shown in lists."));
+            title = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "title"), ("required", "1"), ("placeholder", "A short title"), ("helpText", "Shown in lists."), ("copyButton", "1"));
             notes = BlockPages.Add(blocks, AppBlocksAliases.AppTextArea, ("field", "notes"));
             amount = BlockPages.Add(blocks, AppBlocksAliases.AppNumber, ("field", "amount"), ("defaultValue", "5"));
             due = BlockPages.Add(blocks, AppBlocksAliases.AppDate, ("field", "due"));
@@ -98,6 +98,10 @@ public sealed partial class BasicFieldRenderingTests
         Assert.Contains($"name=\"amount\" data-field=\"amount\" data-kind=\"number\" data-readonly=\"false\" type=\"number\" step=\"any\"", html);
         Assert.Contains("data-default=\"5\"", html);
         Assert.Contains("data-field=\"due\" data-kind=\"date\" data-readonly=\"false\" type=\"date\"", html);
+        // An editable date field has a Today button; a field opts in to a Copy button, which the runtime shows where there is a clipboard.
+        Assert.Contains("<button type=\"button\" class=\"app-field-today\" form=\"\" data-today-for=\"due\" aria-label=\"Today: Due\">Today</button>", html);
+        Assert.Contains("<button type=\"button\" class=\"app-field-copy\" form=\"\" data-copy-field=\"title\" hidden aria-label=\"Copy Title\">Copy</button>", html);
+        Assert.Single(document.DocumentNode.SelectNodes("//button[@data-copy-field]")!);
         Assert.Contains("data-field=\"at\" data-kind=\"time\" data-readonly=\"false\" type=\"time\"", html);
         Assert.Contains("data-field=\"stamp\" data-kind=\"datetime\" data-readonly=\"false\" type=\"datetime-local\"", html);
         // A read-only checkbox is disabled rather than read only, and a checkbox is never required by the browser.

@@ -180,3 +180,4 @@ static AurorisNet.AppBlocks.Publishing.PageUpdateExtensions.RegisterDependencyUp
 static AurorisNet.AppBlocks.Publishing.PageUpdateExtensions.RegisterPageHeader(this Microsoft.AspNetCore.Http.HttpContext! context, string! header) -> void
 static AurorisNet.AppBlocks.Publishing.PageUpdateExtensions.RegisterPageUpdateDate(this Microsoft.AspNetCore.Http.HttpContext! context, System.DateTime date) -> void
 static AurorisNet.AppBlocks.Publishing.PageUpdateExtensions.RegisterPageUpdateDate(this Microsoft.AspNetCore.Http.HttpContext! context, System.DateTimeOffset dateOffset) -> void
+const AurorisNet.AppBlocks.Blocks.AppBlockField.CopyButtonAlias = "copyButton" -> string!

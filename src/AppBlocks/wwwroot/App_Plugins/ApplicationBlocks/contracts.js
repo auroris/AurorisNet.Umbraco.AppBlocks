@@ -7,11 +7,12 @@
  * @typedef {object} DetailBlock
  * @property {string} block
  * @property {() => object|false|null} pending
+ * @property {() => boolean} [changed] Whether rows differ from those shown, with no checks run: the unsaved-changes prompt asks it.
  * @property {(result: object) => void} refused
  * @property {(result: object) => void} saved
  * @property {(record: FormRecord) => void} keyed
  */
-/** @typedef {{standing: () => ("working"|"queued"|null), saving: (value: boolean) => void}} AttachmentBlock */
+/** @typedef {{standing: () => ("working"|"queued"|null), saving: (value: boolean) => void, unsaved?: () => boolean}} AttachmentBlock */
 /** @typedef {{field: string, comparison: string, otherField?: string|null, literal?: string|null, kind: string}} FieldCondition */
 /** @typedef {{field: string, action: string, match: string, conditions: FieldCondition[]}} FieldRule */
 export {};

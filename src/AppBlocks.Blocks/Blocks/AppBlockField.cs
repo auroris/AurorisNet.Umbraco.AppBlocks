@@ -21,6 +21,8 @@ public static class AppBlockField
     public const int DefaultMaxOptions = 50;
     /// <summary>A Display value's own setting: the address its value links to, with the record's fields in braces.</summary>
     public const string LinkTemplateAlias = "linkTemplate";
+    /// <summary>A field's opt-in Copy button, which copies its value as the field shows it. The form frame draws it.</summary>
+    public const string CopyButtonAlias = "copyButton";
 
     private static readonly Regex LinkPlaceholder = new(@"\{([^{}]*)\}", RegexOptions.CultureInvariant);
     private static readonly Regex LinkScheme = new(@"^([A-Za-z][A-Za-z0-9+.\-]*):", RegexOptions.CultureInvariant);

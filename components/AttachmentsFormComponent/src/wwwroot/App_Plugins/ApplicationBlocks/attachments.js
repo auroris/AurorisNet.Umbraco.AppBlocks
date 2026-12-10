@@ -478,6 +478,8 @@ export function mountAttachments(root) {
             // "working" while a request is under way, "queued" while files wait to upload or failed to; nothing once the block is gone.
             standing: () => !root.isConnected ? null : busy || refreshing || transferring() ? "working" : unfinished() ? "queued" : null,
             saving(value) { saving = value; syncBusy(); },
+            // Files waiting for a record not saved yet, or still waiting to upload: leaving the page would lose them.
+            unsaved: () => root.isConnected && (pendingFiles || unfinished()),
         });
         const follow = async event => {
             busy = true; syncBusy();

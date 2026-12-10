@@ -60,6 +60,11 @@ else if (Plugins.FirstOrDefault(plugin => plugin.Alias == alias) is IAppFieldBlo
             <div class="app-form-field">
                 <label id="@id-label" for="@control.LabelFor">@(label)@if (required || Model.Form.Rules.Any(rule => rule.Field == key && rule.Action == "Require")) { <span data-required-mark aria-hidden="true" hidden="@(!required)"> *</span> }</label>
                 @await Html.PartialAsync(fieldBlock.ViewPath, control)
+                @if (block.Value<bool>(AppBlockField.CopyButtonAlias))
+                {
+                    @* Hidden until the runtime finds a clipboard, which browsers offer only on HTTPS pages and on localhost. *@
+                    <button type="button" class="app-field-copy" form="" data-copy-field="@key" hidden aria-label="@Text["copyField", "Copy {label}"].Replace("{label}", label)">@Text["copy", "Copy"]</button>
+                }
                 <small id="@id-help">@block.Value("helpText")</small>
                 <span id="@id-error" class="app-field-error"></span>
             </div>

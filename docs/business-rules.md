@@ -1078,6 +1078,10 @@ var createdAt = DateTimeOffset.UtcNow;
 
 A hidden field, a disabled control, a query parameter (`FormExecutionContext.Parameters`, `:PARAM.name`) or another named control (`FormExecutionContext.FormData`) is still browser input. Do not use it as the authority for an owner, approval, price, permission or audit value. Bind SQL parameters for submitted values; never concatenate them into SQL.
 
+### Leaving with unsaved changes
+
+A visitor who leaves or reloads a page while a form holds changes not yet saved is asked to confirm, with the browser's own prompt. A change is a value that differs from the one the form loaded or last saved, so typing a value back undoes it, and a value a control set in code, such as a people picker's, counts. Unsaved rows in a Tabular block inside the form count, and so do files uploaded to a record not yet saved. A form the visitor cannot save never asks, nor does one while its save or delete is under way. A sidebar form counts only while it is open; closing it discards its changes, as before. Turn on **Don't warn about unsaved changes** on the **Form** block for a form where the prompt does not help.
+
 ## Concurrency and duplicate submissions
 
 Last save wins by default. A SQL data source's **Concurrency** choices map to the `DataSourceConcurrency` enum: `LastSaveWins` and `Checksum`. Select `Checksum` to detect conflicting edits without adding a table column. These modes apply to individual records, tabular batches and master/detail saves.

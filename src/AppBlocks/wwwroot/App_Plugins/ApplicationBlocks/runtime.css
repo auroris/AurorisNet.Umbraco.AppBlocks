@@ -218,6 +218,8 @@
 .app-fieldset-help { margin: 0 0 1rem; color: var(--app-muted); font-size: .9375rem; }
 /* The site's time zone, named after a date-and-time control when the site sets one. */
 .app-time-zone { display: block; margin-top: .25rem; color: var(--app-muted); font-size: .875rem; }
+/* A field's Copy button, and a date field's Today button, sit under its control. */
+.app-form-field .app-field-copy, .app-form-field .app-field-today { margin: .35rem .5rem 0 0; }
 .app-fieldset .app-form-field input:not([type=checkbox]), .app-fieldset .app-form-field select, .app-fieldset .app-form-field textarea { background: var(--app-surface); }
 
 /* A color swatch alongside the editable value; the pattern marks an empty or invalid value. */

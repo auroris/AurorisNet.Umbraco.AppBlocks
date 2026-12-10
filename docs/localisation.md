@@ -156,6 +156,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `uploadProgress` | Uploading {progress}% |
 | `removing` | Removing… |
 | `saved` | Saved. |
+| `copied` | Copied. |
+| `copyFailed` | The value could not be copied. |
 | `yes` | Yes |
 | `no` | No |
 | `currentValue` | {value} (current value) |
@@ -280,6 +282,10 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `chooseColorFor` | Choose a color for {label} |
 | `clearColorFor` | Clear color for {label} |
 | `clear` | Clear |
+| `copy` | Copy |
+| `copyField` | Copy {label} |
+| `today` | Today |
+| `todayFor` | Today: {label} |
 | `colorFormat` | Enter a color in #RRGGBB format, such as #2a5d8f. |
 | `honeypotLabel` | Leave this empty |
 | `shuttleAvailable` | Available |

@@ -1,5 +1,5 @@
 import { ApiError, errorText, request } from "./data-api.js";
-import { t, dateTimeText, siteTimeZone } from "./runtime-text.js";
+import { t, dateTimeText, siteTimeZone, todayText } from "./runtime-text.js";
 import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls, revealSummary } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
 import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
@@ -34,6 +34,15 @@ function nameTimeZone(field) {
     zone.className = "app-time-zone"; zone.id = `${field.id}-zone`; zone.textContent = siteTimeZone;
     field.after(zone);
     field.setAttribute("aria-describedby", `${field.getAttribute("aria-describedby") ?? ""} ${zone.id}`.trim());
+}
+
+// What a Copy button copies: the field's value as it shows it, a list's chosen labels joined by commas.
+function copyText(field) {
+    const cell = field.closest(".app-form-field");
+    const shuttle = cell?.querySelector("[data-shuttle-selected]");
+    const options = field.tagName === "SELECT" ? field.selectedOptions
+        : shuttle ? shuttle.options : cell?.querySelector(".app-search-select select")?.selectedOptions;
+    return options ? [...options].map(option => option.label.trim()).filter(Boolean).join(", ") : field.value;
 }
 
 export function mountForm(form, panel) {
@@ -155,6 +164,7 @@ export function mountForm(form, panel) {
             }
         }
         applyRules(record);
+        syncToday();
         body.disabled = false;
     }
     async function load() {
@@ -165,6 +175,8 @@ export function mountForm(form, panel) {
             display(state.record); message.textContent = "";
             // Blocks that follow the record, such as Attachments, learn which record is shown.
             form.dispatchEvent(new CustomEvent("app-form:loaded", { bubbles: true, detail: { record: state.record, definitionVersion: state.definitionVersion } }));
+            // After the defaults and whatever the loaded event's listeners filled in, so only the visitor's own changes count.
+            snapshot(state.record);
         } catch (error) {
             const status = error instanceof ApiError ? error.status : 0;
             // The page normally knows this already; a class can still change its mind between rendering and this load.
@@ -288,7 +300,7 @@ export function mountForm(form, panel) {
     }
     // A saved record: shown, a new key for the next submission, and its key on the address.
     function keep(record) {
-        display(record); submissionKey = newSubmissionKey();
+        display(record); submissionKey = newSubmissionKey(); snapshot(record);
         panel?.changed();
         // A public form may keep nothing to come back to, so a record with no key leaves the address alone.
         if (record.key) {
@@ -299,6 +311,58 @@ export function mountForm(form, panel) {
             else history.replaceState(null, "", url);
         }
     }
+    // Copy buttons appear where the browser offers a clipboard, which it does only on HTTPS pages and on localhost.
+    const fieldNamed = name => fields.find(field => field.dataset.field === name);
+    for (const button of form.querySelectorAll("[data-copy-field]")) {
+        if (!navigator.clipboard?.writeText) continue;
+        button.hidden = false;
+        button.addEventListener("click", async () => {
+            const field = fieldNamed(button.dataset.copyField);
+            if (!field) return;
+            try { await navigator.clipboard.writeText(copyText(field)); message.textContent = t("copied"); }
+            catch { message.textContent = t("copyFailed"); }
+        });
+    }
+    // A Today button fills in today's date as the visitor would type it, so field rules run and the form counts the change.
+    for (const button of form.querySelectorAll("[data-today-for]")) button.addEventListener("click", () => {
+        const field = fieldNamed(button.dataset.todayFor);
+        if (!field || field.disabled || field.readOnly) return;
+        field.value = todayText();
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    // Only an editable field has one: a record, a Read Only condition or a field rule that locks the field hides it.
+    function syncToday() {
+        for (const button of form.querySelectorAll("[data-today-for]")) {
+            const field = fieldNamed(button.dataset.todayFor);
+            button.hidden = !field || field.disabled || field.readOnly;
+        }
+    }
+    // Leaving or reloading the page with changes not yet saved asks first, unless the form's block opts out. The values the form
+    // would send are compared with those it loaded or last saved, so a value set back, or one a control set in code, counts as
+    // it stands. The listener is there only once something has changed, so an untouched page stays in the browser's page cache.
+    const warns = form.dataset.unsavedWarning !== "off";
+    let baseline = null, guarding = false;
+    const fieldValues = () => JSON.stringify(fields.map(field => [field.dataset.field, field.type === "checkbox" ? field.checked : field.value]));
+    const unsaved = () => baseline !== null && !busy && form.isConnected && form.closest("dialog")?.open !== false
+        && (fieldValues() !== baseline || detailsFor(form).some(detail => detail.changed?.()) || attachmentsFor(form).some(block => block.unsaved?.()));
+    function guard(event) {
+        if (!unsaved()) return;
+        event.preventDefault();
+        event.returnValue = "";
+    }
+    function snapshot(record) {
+        baseline = warns && record && (record.key ? record.capabilities.update : record.capabilities.create) ? fieldValues() : null;
+        if (guarding) { window.removeEventListener("beforeunload", guard); guarding = false; }
+    }
+    function edited() {
+        syncToday();
+        if (baseline === null || guarding) return;
+        window.addEventListener("beforeunload", guard);
+        guarding = true;
+    }
+    form.addEventListener("input", edited);
+    form.addEventListener("change", edited);
     form.addEventListener("submit", event => { event.preventDefault(); submit(); });
     form.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => submit(true)));
     load();

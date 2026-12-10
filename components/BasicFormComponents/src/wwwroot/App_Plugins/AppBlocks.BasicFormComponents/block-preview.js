@@ -9,7 +9,8 @@ const controls = {
     appText: content => input("text", content),
     appTextArea: content => `<textarea disabled rows="3" placeholder="${escape(content.placeholder)}">${escape(content.defaultValue)}</textarea>`,
     appNumber: content => input("number", content),
-    appDate: content => input("date", content),
+    // An editable date field has a Today button unless the block leaves it out.
+    appDate: content => input("date", content) + (content.hideTodayButton || content.readOnly ? "" : button("Today")),
     appTime: content => input("time", content),
     appDateTime: content => input("datetime-local", content),
     appCheckbox: content => input("checkbox", content),

@@ -205,6 +205,22 @@
       <Variations>Nothing</Variations>
       <LabelOnTop>false</LabelOnTop>
     </GenericProperty>
+    <GenericProperty>
+      <Key>7a58c55a-1c47-eae2-77cd-ed9942d1658e</Key>
+      <Name>Don't warn about unsaved changes</Name>
+      <Alias>skipUnsavedWarning</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[A visitor who leaves or reloads the page with changes not yet saved is asked to confirm. Turn this on for a form where that prompt does not help, such as one used only to look records up.]]></Description>
+      <SortOrder>21</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
   </GenericProperties>
   <Tabs>
     <Tab>

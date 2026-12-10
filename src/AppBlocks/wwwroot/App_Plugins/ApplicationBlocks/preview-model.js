@@ -32,7 +32,7 @@ export function table(columns, message = "Rows appear on the page for the permit
 // notes for a hidden or read-only field.
 export function fieldFrame(content, input) {
     const label = content.label || content.field || "Choose a field";
-    return `<div class="app-form-field"><label>${escape(label)}${content.required ? " *" : ""}</label>${input}<small>${escape(content.helpText)}</small></div>`
+    return `<div class="app-form-field"><label>${escape(label)}${content.required ? " *" : ""}</label>${input}${content.copyButton ? button("Copy") : ""}<small>${escape(content.helpText)}</small></div>`
         + (content.hidden ? note("Hidden field — not displayed on the page.") : "")
         + (content.readOnly ? note("Read only") : "");
 }

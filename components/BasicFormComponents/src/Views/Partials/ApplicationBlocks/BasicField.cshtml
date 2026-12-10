@@ -53,5 +53,10 @@
                         type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
                         required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"
                         placeholder="@placeholder" @defaultAttribute aria-describedby="@id-help @id-error" />
+                    @if (inputType == "date" && !readOnly && !Model.View.Block.Content.Value<bool>("hideTodayButton"))
+                    {
+                        @* The runtime hides it while the field is locked, by the record or by a rule. *@
+                        <button type="button" class="app-field-today" form="" data-today-for="@key" aria-label="@Text["todayFor", "Today: {label}"].Replace("{label}", label)">@Text["today", "Today"]</button>
+                    }
     }
 }

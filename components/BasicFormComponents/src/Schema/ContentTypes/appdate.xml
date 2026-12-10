@@ -205,6 +205,38 @@
       <Variations>Nothing</Variations>
       <LabelOnTop>false</LabelOnTop>
     </GenericProperty>
+    <GenericProperty>
+      <Key>269749c7-4cb9-28e5-8c55-ff3ff9de8062</Key>
+      <Name>Show a Copy button</Name>
+      <Alias>copyButton</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Show a button beside the field that copies its value, as the field shows it, to the clipboard. Browsers offer the clipboard only on HTTPS pages and on localhost; elsewhere the button is not shown.]]></Description>
+      <SortOrder>11</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>e99ae11c-90d9-dc3e-555a-f687fb267719</Key>
+      <Name>Hide Today button</Name>
+      <Alias>hideTodayButton</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[An editable date field has a Today button that fills in today's date, on the site's clock when Settings > AppBlocks > Time zone sets one. Turn this on to leave it out.]]></Description>
+      <SortOrder>12</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
   </GenericProperties>
   <Tabs>
     <Tab>

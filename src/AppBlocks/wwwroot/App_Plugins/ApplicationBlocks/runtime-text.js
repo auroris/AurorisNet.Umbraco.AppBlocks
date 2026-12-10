@@ -9,6 +9,8 @@ const strings = {
     saving: "Saving…",
     deleting: "Deleting…",
     saved: "Saved.",
+    copied: "Copied.",
+    copyFailed: "The value could not be copied.",
     yes: "Yes",
     no: "No",
     currentValue: "{value} (current value)",

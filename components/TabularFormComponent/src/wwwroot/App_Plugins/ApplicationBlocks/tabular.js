@@ -353,6 +353,8 @@ export function mountTabular(root) {
         form.addEventListener("app-form:saved", follow);
         registerDetails(form, {
             block,
+            // Whether rows were added, changed or marked for deletion since they were shown, for the form's unsaved-changes prompt.
+            changed: () => withForm && !!state && changes().length > 0,
             // The batch to send with the form's save: null for none, false when a row's own check failed.
             pending() {
                 if (!withForm || !state || busy) return null;
