@@ -58,7 +58,7 @@ A test goes with the code it tests. A test of one component's blocks, endpoints 
 
 ## Dependencies from sibling checkouts
 
-The companions restore their dependencies from NuGet: `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` for reports, and `AurorisNet.Pressroom.Client` for documents. To build the reports companion against Interactive Reports' source, pass `-p:UseInteractiveReportsSource=true`. It reads the checkout at `../AurorisNet.InteractiveReports`; the `InteractiveReportsRoot` property names another location. Until Interactive Reports 1.1.0 is released, build and test the reports companion this way: report parameters need that version. The Pressroom client always comes from its NuGet package.
+The companions restore their dependencies from NuGet: `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` for reports, and `AurorisNet.Pressroom.Client` for documents. The reports companion builds against Interactive Reports' source when a checkout sits at `../AurorisNet.InteractiveReports`; the `InteractiveReportsRoot` property names another location, and `-p:UseInteractiveReportsSource=false` forces the packages. Without a checkout it uses the 1.1.0 packages or later, which report parameters need. Until Interactive Reports 1.1.0 is published, keep a checkout beside AppBlocks. The Pressroom client always comes from its NuGet package.
 
 The core `AppBlocks` project builds without either.
 

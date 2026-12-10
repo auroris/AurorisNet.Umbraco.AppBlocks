@@ -13,6 +13,8 @@
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
     <InteractiveReportsRoot Condition="'$(InteractiveReportsRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\AurorisNet.InteractiveReports</InteractiveReportsRoot>
+    <!-- Build against an Interactive Reports checkout beside AppBlocks when there is one. -->
+    <UseInteractiveReportsSource Condition="'$(UseInteractiveReportsSource)' == '' And Exists('$(InteractiveReportsRoot)/src/InteractiveReport.AspNetCore/InteractiveReport.AspNetCore.csproj')">true</UseInteractiveReportsSource>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -28,9 +30,9 @@
     <ProjectReference Include="$(InteractiveReportsRoot)/src/InteractiveReport.Client.FileDownload/InteractiveReport.Client.FileDownload.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseInteractiveReportsSource)' != 'true'">
-    <PackageReference Include="AurorisNet.InteractiveReports.AspNetCore" Version="1.0.8" />
-    <PackageReference Include="AurorisNet.InteractiveReports" Version="1.0.8" />
-    <PackageReference Include="AurorisNet.InteractiveReports.Client.FileDownload" Version="1.0.8" />
+    <PackageReference Include="AurorisNet.InteractiveReports.AspNetCore" Version="1.1.0" />
+    <PackageReference Include="AurorisNet.InteractiveReports" Version="1.1.0" />
+    <PackageReference Include="AurorisNet.InteractiveReports.Client.FileDownload" Version="1.1.0" />
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
