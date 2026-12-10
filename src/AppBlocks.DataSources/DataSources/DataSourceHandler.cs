@@ -251,12 +251,21 @@ public sealed class DataSourceSql : IAsyncDisposable
         }
         var parameters = plan.Parameters();
         text = template.Render(parameters, variable => variable.Kind switch {
-            BindVariableKind.Arg => arguments[variable.Name!],
+            BindVariableKind.Arg => Argument(arguments[variable.Name!]),
             BindVariableKind.Field => Field(variable.Name!),
             _ => bind(variable),
         });
         return parameters;
     }
+
+    /// <summary>
+    /// A class's value as the provider binds it. Microsoft.Data.Sqlite writes a <see cref="DateTimeOffset"/> with its offset, which does not
+    /// compare as text with the stamps the engine writes, so on SQLite a moment is the wall time of the data source's convention, as a
+    /// date-time field writes it. A <see cref="DateTime"/> already binds in that form, as it is.
+    /// </summary>
+    private object? Argument(object? value) => value is DateTimeOffset moment && plan.Dialect.Kind == DatabaseDialect.Sqlite
+        ? plan.Dialect.ToDatabase(moment, FieldKinds.DateTime, null, plan.Definition.DateTimes)
+        : value;
 
     /// <summary>A field's value from the operation's values, or the stored record when there are none, as its column takes it.</summary>
     private object? Field(string alias)

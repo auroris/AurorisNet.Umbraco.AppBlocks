@@ -414,6 +414,11 @@ public sealed class DataSourceHandlerTests : IDisposable
                     WHERE ORDER_ID = :FIELD.orderId AND CUSTOMER = :FIELD.customer AND STATUS <> ':ARG.text' AND :PARAM.region IS NOT NULL AND :NOW IS NOT NULL
                     """, new { amount = 12.5m }, out var rendered);
                 (text, bindings) = (rendered, parameters.Bindings.ToArray());
+                // On SQLite a moment binds as a date-time field writes it, in the source's convention, not as the provider's text with its offset.
+                var moment = new DateTimeOffset(2026, 10, 19, 8, 0, 0, TimeSpan.FromHours(-5));
+                var stamps = operation.Sql.Render("SELECT :ARG.moment, :ARG.stamp", new { moment, stamp = new DateTime(2026, 10, 19, 13, 0, 0) }, out _).Bindings;
+                Assert.Equal(moment.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture), stamps[0].Value);
+                Assert.Equal(new DateTime(2026, 10, 19, 13, 0, 0), stamps[1].Value);
                 Assert.Throws<DataSourceException>(() => operation.Sql.Render("SELECT :ARG.missing", null, out _));
                 Assert.Throws<DataSourceException>(() => operation.Sql.Render("SELECT :FIELD.nothing", null, out _));
                 Assert.Throws<DataSourceException>(() => operation.Sql.Render("SELECT :USER_THING", null, out _));

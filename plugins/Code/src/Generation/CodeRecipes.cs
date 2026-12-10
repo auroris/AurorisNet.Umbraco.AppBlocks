@@ -224,7 +224,7 @@ public static partial class CodeRecipes
             (FieldKinds.Time, DatabaseDialect.Sqlite) => $"{value}?.ToString(\"HH:mm:ss\", CultureInfo.InvariantCulture)",
             (FieldKinds.Time, DatabaseDialect.Postgres) => value,
             (FieldKinds.Time, _) => $"{value}?.ToTimeSpan()",
-            (FieldKinds.DateTime, DatabaseDialect.Sqlite) => $"{value}?.LocalDateTime.ToString(\"yyyy-MM-dd HH:mm:ss\", CultureInfo.InvariantCulture)",
+            (FieldKinds.DateTime, DatabaseDialect.Sqlite) => $"{value}?.LocalDateTime.ToString(\"yyyy-MM-dd HH:mm:ss.FFFFFFF\", CultureInfo.InvariantCulture).TrimEnd('.')",
             (FieldKinds.DateTime, DatabaseDialect.Postgres) when zoned => $"{value}?.ToUniversalTime()",
             (FieldKinds.DateTime, _) when zoned => value,
             (FieldKinds.DateTime, _) => $"Local({value})",

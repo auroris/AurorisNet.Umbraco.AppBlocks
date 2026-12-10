@@ -72,6 +72,7 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 
 **Saving and data sources.**
 
+- On SQLite, `ApplicationDatabase.CreateCommand` and `AddParameter` write date-times as `yyyy-MM-dd HH:mm:ss[.fffffff]` in UTC with trailing zeros removed, the form data source writes and Interactive Reports' parameters use, instead of always three fraction digits. A stamp at the same instant as a cutoff now compares equal as text. Stored stamps are not rewritten. A backing class's `:ARG.` value that is a `DateTimeOffset` binds on SQLite as a date-time field writes it, in the data source's convention, instead of as text with its offset; generated C# writes SQLite date-times in the same form.
 - A master/detail save refuses a detail block that the saved record makes read-only before anything commits, and a new detail row is held to its parent record. Tabular saves inside an Anti-spam-protected form are checked.
 - The backoffice catalogue shows data source SQL and connection names only to administrators.
 - A provider conversion error is answered with 422 and logged with the data source. An Oracle `NUMBER` of more than 28 significant digits is now answered as a refused read on forms, previews, lists, schedules and API endpoints. The first fix caught the wrong exception type. On Oracle, convert a `:PARAM.` value with `TO_DATE` or `TO_TIMESTAMP` before comparing it with a date column (see [Business rules](docs/business-rules.md)).

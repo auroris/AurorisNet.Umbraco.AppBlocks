@@ -125,7 +125,7 @@ public static partial class ApplicationDatabase
 
     /// <summary>
     /// Creates a command on <paramref name="connection"/> with <paramref name="sql"/> and named <paramref name="parameters"/>
-    /// bound using AppBlocks' cross-database conventions (UTC <c>yyyy-MM-dd HH:mm:ss.fff</c> on SQLite, <see cref="DbType.DateTime2"/>
+    /// bound using AppBlocks' cross-database conventions (UTC <c>yyyy-MM-dd HH:mm:ss[.fffffff]</c> on SQLite, <see cref="DbType.DateTime2"/>
     /// on SQL Server, and <see cref="DBNull.Value"/> for nulls). Parameter names may include or omit a leading <c>@</c> or <c>:</c>.
     /// </summary>
     public static DbCommand CreateCommand(DbConnection connection, string sql, params (string Name, object? Value)[] parameters)
@@ -147,9 +147,11 @@ public static partial class ApplicationDatabase
 
     /// <summary>
     /// Adds a named parameter to <paramref name="command"/> using AppBlocks' cross-database conventions:
-    /// <see cref="DateTime"/> values format as UTC <c>yyyy-MM-dd HH:mm:ss.fff</c> on SQLite and bind as <see cref="DbType.DateTime2"/>
-    /// on SQL Server; <see cref="DateTimeOffset"/> formats as UTC <c>yyyy-MM-dd HH:mm:ss.fff</c> on SQLite; <see cref="DateOnly"/>
-    /// formats as <c>yyyy-MM-dd</c> on SQLite; <c>null</c> binds as <see cref="DBNull.Value"/>.
+    /// <see cref="DateTime"/> values format as UTC <c>yyyy-MM-dd HH:mm:ss[.fffffff]</c> on SQLite and bind as <see cref="DbType.DateTime2"/>
+    /// on SQL Server; <see cref="DateTimeOffset"/> formats as UTC <c>yyyy-MM-dd HH:mm:ss[.fffffff]</c> on SQLite; <see cref="DateOnly"/>
+    /// formats as <c>yyyy-MM-dd</c> on SQLite; <c>null</c> binds as <see cref="DBNull.Value"/>. The SQLite text is the form
+    /// Microsoft.Data.Sqlite writes a <see cref="DateTime"/> in, with trailing zeros of the fraction removed, which data source writes
+    /// and Interactive Reports' parameters also use, so stamps compare as text with them, an exact tie included.
     /// </summary>
     public static DbParameter AddParameter(DbCommand command, string name, object? value)
     {
@@ -168,9 +170,8 @@ public static partial class ApplicationDatabase
         {
             parameter.Value = value switch
             {
-                DateTime dt => (dt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dt, DateTimeKind.Utc) : dt.ToUniversalTime())
-                    .ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-                DateTimeOffset dto => dto.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
+                DateTime dt => SqliteText(dt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dt, DateTimeKind.Utc) : dt.ToUniversalTime()),
+                DateTimeOffset dto => SqliteText(dto.UtcDateTime),
                 DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 _ => value,
             };
@@ -191,6 +192,9 @@ public static partial class ApplicationDatabase
         command.Parameters.Add(parameter);
         return parameter;
     }
+
+    /// <summary>A UTC date and time as SQLite stores it: <c>yyyy-MM-dd HH:mm:ss</c>, then a fraction only when it is not zero, without trailing zeros.</summary>
+    private static string SqliteText(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture).TrimEnd('.');
 
     private static DbConnection Create(IServiceProvider provider, string name, string? defaultFile, bool forUse)
     {

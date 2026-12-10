@@ -58,6 +58,48 @@ public sealed class ApplicationDatabaseTests
     }
 
     [Fact]
+    public void A_stamp_CreateCommand_writes_on_SQLite_equals_the_same_instant_a_data_source_or_the_provider_binds()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        using (var create = ApplicationDatabase.CreateCommand(connection, "CREATE TABLE STAMPS (ID INTEGER PRIMARY KEY, AT TEXT)")) create.ExecuteNonQuery();
+        var sqlite = SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite)!;
+        foreach (var (id, utc) in new[] {
+            (1, new DateTime(2026, 10, 19, 13, 0, 0, DateTimeKind.Utc)),
+            (2, new DateTime(2026, 10, 19, 13, 0, 0, 120, DateTimeKind.Utc)),
+            (3, new DateTime(2026, 10, 19, 13, 0, 0, DateTimeKind.Utc).AddTicks(1234567)) })
+        {
+            // A DateTime and a DateTimeOffset at another offset write the same text: UTC, without a zero fraction or trailing zeros.
+            using (var insert = ApplicationDatabase.CreateCommand(connection, "INSERT INTO STAMPS VALUES (@id, @at)", ("id", id), ("at", utc)))
+            {
+                Assert.Equal(utc.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", System.Globalization.CultureInfo.InvariantCulture), insert.Parameters["@at"].Value);
+                insert.ExecuteNonQuery();
+            }
+            var moment = new DateTimeOffset(utc).ToOffset(TimeSpan.FromHours(-6));
+            using (var offset = ApplicationDatabase.CreateCommand(connection, "SELECT @at", ("at", moment)))
+                Assert.Equal(offset.Parameters["@at"].Value, Stamp(connection, id));
+
+            // A data source's date-time field in the UTC convention, as its writes bind it.
+            Assert.Equal(sqlite.ToDatabase(moment, FieldKinds.DateTime, null, DataSourceDateTimes.Utc), Stamp(connection, id));
+            // Microsoft.Data.Sqlite's own DateTime text, which Interactive Reports' parameters and the attachments store bind.
+            using var native = connection.CreateCommand();
+            native.CommandText = "SELECT COUNT(*) FROM STAMPS WHERE ID = @id AND AT = @at AND AT <= @at AND NOT AT > @at";
+            native.Parameters.AddWithValue("@id", id);
+            native.Parameters.AddWithValue("@at", utc);
+            Assert.Equal(1L, native.ExecuteScalar());
+        }
+        Assert.Equal("2026-10-19 13:00:00", Stamp(connection, 1));
+        Assert.Equal("2026-10-19 13:00:00.12", Stamp(connection, 2));
+        Assert.Equal("2026-10-19 13:00:00.1234567", Stamp(connection, 3));
+
+        static string Stamp(SqliteConnection connection, int id)
+        {
+            using var read = ApplicationDatabase.CreateCommand(connection, "SELECT AT FROM STAMPS WHERE ID = @id", ("id", id));
+            return (string)read.ExecuteScalar()!;
+        }
+    }
+
+    [Fact]
     public void Edited_first_release_sql_names_the_development_database_remedy()
     {
         const string script = "CREATE TABLE ITEMS (ID INTEGER PRIMARY KEY);";
