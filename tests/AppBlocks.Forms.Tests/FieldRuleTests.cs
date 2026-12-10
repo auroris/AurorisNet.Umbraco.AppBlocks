@@ -83,6 +83,9 @@ public sealed class FieldRuleTests
     [InlineData(@"\Aabc", @"The pattern for code uses \A, which browsers do not read the same way.")]
     [InlineData(@"\p{L}+", @"The pattern for code uses \p, which browsers do not read the same way.")]
     [InlineData(@"[\p{L}]+", @"The pattern for code uses \p, which browsers do not read the same way.")]
+    [InlineData(@"\e", @"The pattern for code uses \e, which browsers do not read the same way.")]
+    [InlineData(@"[\a]", @"The pattern for code uses \a, which browsers do not read the same way.")]
+    [InlineData(@"(a)\1", @"The pattern for code uses \1, which browsers do not read the same way.")]
     [InlineData("[]a]", "The pattern for code uses [], which browsers do not read the same way.")]
     [InlineData("[a-z-[aeiou]]", "The pattern for code uses -[, which browsers do not read the same way.")]
     public void Publishing_refuses_patterns_the_two_engines_read_differently(string pattern, string problem)

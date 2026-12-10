@@ -24,7 +24,6 @@ AppBlocks keeps no backward compatibility before 1.0.0: no migrations or fallbac
 - **The comparison.** A new comparison, **Matches pattern**, joins the **AppBlocks: Field comparison** data type (`src/AppBlocks/Schema/DataTypes/ruleOperator.xml`), after **Is at most**. The block condition data types do not change.
 - **How the pattern is written.** It is the condition's **Value**, and it must match the whole value. Matching is case-sensitive.
   - The server tests `\A(?:pattern)\z`, with `RegexOptions.ECMAScript`, a 100 ms match timeout, and the static `Regex.IsMatch`, whose cache holds compiled patterns.
-  - If `\A` or `\z` does not compile under `RegexOptions.ECMAScript`, the server tests `^(?:pattern)$` and requires the match's length to equal the value's.
   - `\z` is required because `$` in .NET also matches before a final newline, so a text area value `"1234\n"` would otherwise pass `\d{4}`.
   - The browser tests `new RegExp("^(?:" + pattern + ")$")` with no flags. Without the `m` flag, `$` in JavaScript matches only at the end.
 - **Values it compares.** It compares the value's text form whatever the field's kind. An empty value never matches. A **Validate** rule already skips empty fields, so an optional field with a pattern stays optional.
@@ -45,9 +44,10 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
   
   Outside a class, it refuses:
   - an unescaped `(?` followed by anything other than `:`, `=`, `!`, `<=` or `<!`. This catches inline options `(?i)`, atomic groups `(?>`, named groups `(?<name>` and conditionals. An escaped `\(` followed by `?`, as in `\(?[0-9]{3}\)?`, is a literal parenthesis made optional and is accepted;
-  - the escapes `\A`, `\z`, `\Z`, `\G`, `\p`, `\P` and `\k`.
+  - the escapes `\A`, `\z`, `\Z`, `\G`, `\p`, `\P` and `\k`;
+  - the escapes `\e` and `\a`, which are escape and bell in .NET and plain letters in a browser, and the numbered backreferences `\1` to `\9`, which the two resolve differently. These three are refused inside a class too.
 
-`.` and `\s` can still differ between the two on line separators and unusual spaces. `docs/business-rules.md` says so and recommends explicit classes such as `[0-9]` and `[ ]`.
+`.` and `\s` can still differ between the two on line separators and unusual spaces, and `\w` and `\b` on `İ`. `docs/business-rules.md` says so and recommends explicit classes such as `[0-9]` and `[ ]`.
 
 ### Files
 
@@ -57,7 +57,7 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
 | `src/AppBlocks.Forms/Forms/FieldRules.cs` | In `FieldCondition`: `IsComparison` accepts the new comparison, and `Compare` handles it before delegating to `BlockConditions.Compare`. In `Problems`: the checks above. |
 | `src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/field-rules.js` | `matchesCondition` handles the comparison. |
 | `docs/business-rules.md` | One bullet under **Conditional field rules**, with the four-digit example `[0-9]{4}` and the note on `.` and `\s`. |
-| `tests/shared/field-patterns.json` (new) | One table of `{ pattern, value, matches }` rows. Both `FieldRuleTests` and `tests/js/field-patterns.test.mjs` read it, so the two engines are checked against the same rows. The rows cover a trailing newline, an anchor escape attempt, an empty value, Unicode text, and the accepted patterns `\(?[0-9]{3}\)?` and `[(?]`. If `\A(?:…)\z` does not compile under `RegexOptions.ECMAScript`, the server tests `^(?:…)$` and also requires the match's length to equal the value's. |
+| `tests/shared/field-patterns.json` (new) | One table of `{ pattern, value, matches }` rows. Both `FieldRuleTests` and `tests/js/field-patterns.test.mjs` read it, so the two engines are checked against the same rows. The rows cover a trailing newline, an anchor escape attempt, an empty value, Unicode text, and the accepted patterns `\(?[0-9]{3}\)?` and `[(?]`. |
 | `tests/AppBlocks.Forms.Tests/FieldRuleTests.cs` | The shared table, each publishing problem, and a server timeout using a catastrophic pattern. |
 | `tests/js/field-patterns.test.mjs` (new) | The shared table against `field-rules.js`, and an invalid pattern counting as no match. A Node test, as the runtime's other unit tests are, rather than a browser fixture. |
 | Schema snapshots | Regenerated as `SchemaCheckTests` describes. |

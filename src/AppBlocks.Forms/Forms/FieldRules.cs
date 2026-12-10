@@ -61,6 +61,9 @@ public sealed record FieldCondition(string Field, string Kind, string Comparison
         catch (ArgumentException) { return $"The pattern for {field} is not valid."; }
     }
 
+    private const string UnsharedClassEscapes = "pPkea123456789";
+    private const string UnsharedEscapes = "AzZG" + UnsharedClassEscapes;
+
     private static string? UnsharedConstruct(string pattern)
     {
         for (var i = 0; i < pattern.Length; i++)
@@ -68,7 +71,8 @@ public sealed record FieldCondition(string Field, string Kind, string Comparison
             var c = pattern[i];
             if (c == '\\')
             {
-                if (i + 1 < pattern.Length && "AzZGpPk".Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
+                // \e and \a are escape and bell in .NET and the letters in a browser; a numbered backreference resolves differently.
+                if (i + 1 < pattern.Length && UnsharedEscapes.Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
                 i++;
             }
             else if (c == '[')
@@ -80,7 +84,7 @@ public sealed record FieldCondition(string Field, string Kind, string Comparison
                 {
                     if (pattern[i] == '\\')
                     {
-                        if (i + 1 < pattern.Length && "pPk".Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
+                        if (i + 1 < pattern.Length && UnsharedClassEscapes.Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
                         i++;
                     }
                     else if (pattern[i] == '-' && i + 1 < pattern.Length && pattern[i + 1] == '[') return "-[";
