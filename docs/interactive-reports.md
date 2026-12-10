@@ -115,6 +115,8 @@ A saved view belongs to one identity: the Member when a Member is signed in, oth
 - A report block's page access applies on the backoffice routes too. The page resolves its user from every session on the request, the Member cookie included, and admits the backoffice caller when the User is among them.
 - The owner key is read through `InteractiveReport:IdentityClaim` when the site sets it, as the engine stores owners. The default `IReportAccessPolicy` compares owners the same way.
 
+Saved views that hold a chart made with Interactive Reports 1.0.8 do not open with 1.1.0, which changed how a chart is stored. There is no migration: delete such a view and save it again.
+
 ### Where saved views are stored
 
 Saved views go in `IR_SAVED_REPORTS` on the `AppBlocksDb` connection, which opens `AppBlocks.sqlite.db` beside Umbraco's SQLite database. To store them elsewhere, set one of these. Either takes precedence over `AppBlocksDb`:
