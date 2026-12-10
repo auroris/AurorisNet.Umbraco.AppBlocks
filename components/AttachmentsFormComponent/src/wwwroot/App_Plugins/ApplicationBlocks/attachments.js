@@ -236,7 +236,10 @@ export function mountAttachments(root) {
                 // A refusal fails with the block's words for it, which Uppy then shows on the file and in its notice.
                 onAfterResponse(xhr) { if (xhr.status < 200 || xhr.status > 299) throw new Error(uploadFailure(xhr)); },
             });
-            uploader.on("files-added", files => sendFiles(files.map(file => file.id)));
+            // Files added, and files uploaded to a record not saved yet, change the form without an input of their own: a bubbling
+            // change tells the enclosing form, so its unsaved-changes prompt counts them.
+            const edited = () => root.dispatchEvent(new Event("change", { bubbles: true }));
+            uploader.on("files-added", files => { sendFiles(files.map(file => file.id)); edited(); });
             uploader.on("progress", () => queueMicrotask(syncUploadButton));
             uploader.on("file-removed", file => {
                 // Completed-file cleanup must not dismiss a failed list refresh or another operation's error.
@@ -248,7 +251,7 @@ export function mountAttachments(root) {
                 syncBusy(); resetDetails();
             });
             uploader.on("upload-success", () => {
-                if (pending()) pendingFiles = true;
+                if (pending()) { pendingFiles = true; edited(); }
                 uploaded.push({ id: null, operation: "upload" });
             });
             uploader.on("upload-error", (file, _error, response) => {

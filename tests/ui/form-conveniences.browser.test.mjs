@@ -7,27 +7,28 @@ import { chromium } from "@playwright/test";
 const launch = () => chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" }) });
 
 // A form page as Block.cshtml and BasicField.cshtml draw it: a text field with a Copy button, a select with one, a date field
-// with a Today button that a rule can lock, and the Form block's opt-out when asked for.
+// with a Today button that a rule can lock, each button in a row with its control, and the Form block's opt-out when asked for.
 function formPage({ optOut = false } = {}) {
     const rules = [{ field: "due", action: "Make read only", match: "All", message: "", conditions: [{ field: "status", comparison: "Is", literal: "Closed", otherField: "", kind: "text" }] }];
     return '<html><head><meta name="appblocks-time-zone" content="Pacific/Kiritimati"></head><body>'
         + `<form data-app-form data-api="/api/forms/test" data-key-parameter="id" data-field-rules='${JSON.stringify(rules)}'${optOut ? ' data-unsaved-warning="off"' : ""} novalidate>`
         + '<div class="app-form-message" role="status" aria-live="polite"></div><div class="app-form-errors"></div><fieldset class="app-form-body" disabled>'
-        + '<div class="app-form-field"><label for="ref">Reference</label><input id="ref" data-field="ref" data-kind="text" data-readonly="false" type="text">'
-        + '<button type="button" class="app-field-copy" form="" data-copy-field="ref" hidden aria-label="Copy Reference">Copy</button></div>'
-        + '<div class="app-form-field"><label for="status">Status</label><select id="status" data-field="status" data-kind="text" data-readonly="false">'
+        + '<div class="app-form-field"><label for="ref">Reference</label><div class="app-field-control"><input id="ref" data-field="ref" data-kind="text" data-readonly="false" type="text">'
+        + '<button type="button" class="app-field-copy" form="" data-copy-field="ref" hidden aria-label="Copy Reference">Copy</button></div></div>'
+        + '<div class="app-form-field"><label for="status">Status</label><div class="app-field-control"><select id="status" data-field="status" data-kind="text" data-readonly="false">'
         + '<option value=""></option><option value="Open">Open case</option><option value="Closed">Closed case</option></select>'
-        + '<button type="button" class="app-field-copy" form="" data-copy-field="status" hidden aria-label="Copy Status">Copy</button></div>'
-        + '<div class="app-form-field"><label for="due">Due</label><input id="due" data-field="due" data-kind="date" data-readonly="false" type="date">'
-        + '<button type="button" class="app-field-today" form="" data-today-for="due" aria-label="Today: Due">Today</button></div>'
+        + '<button type="button" class="app-field-copy" form="" data-copy-field="status" hidden aria-label="Copy Status">Copy</button></div></div>'
+        + '<div class="app-form-field"><label for="due">Due</label><div class="app-field-control"><input id="due" data-field="due" data-kind="date" data-readonly="false" type="date">'
+        + '<button type="button" class="app-field-today" form="" data-today-for="due" aria-label="Today: Due">Today</button></div></div>'
         + '<button data-save>Save</button></fieldset></form><a id="away" href="/elsewhere">Away</a>'
         + '<script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script></body></html>';
 }
 
 async function open(browser, options) {
-    const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+    // The browser's own clock is Pago Pago's, UTC-11, and the site's Kiritimati's, UTC+14: their dates always differ.
+    const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"], timezoneId: "Pacific/Pago_Pago" });
     const page = await context.newPage();
-    const errors = [], saves = [];
+    const errors = [], saves = [], loads = [];
     page.on("pageerror", error => errors.push(error.message));
     const record = { key: "1", values: { ref: "DOA-2026-0042", status: "Open", due: "" }, capabilities: { update: true } };
     await page.route("**/*", async route => {
@@ -36,6 +37,7 @@ async function open(browser, options) {
         if (asset) return route.fulfill(asset);
         if (path.startsWith("/api/forms/")) {
             if (route.request().method() !== "GET") { saves.push(route.request().postDataJSON().values); Object.assign(record.values, saves.at(-1)); }
+            else loads.push(path);
             return route.fulfill({ json: { record, antiforgeryToken: "token", definitionVersion: "1" } });
         }
         if (path === "/elsewhere") return route.fulfill({ contentType: "text/html", body: "<p>Elsewhere</p>" });
@@ -43,10 +45,10 @@ async function open(browser, options) {
     });
     await page.goto("http://localhost/form?id=1");
     await page.waitForFunction(() => document.querySelector("#ref").value === "DOA-2026-0042");
-    return { page, errors, saves };
+    return { page, errors, saves, loads, record };
 }
 
-// Whether leaving the page now asks first, answered by dismissing the prompt if there is one.
+// Whether leaving the page now asks first, answered by dismissing the prompt if there is one. Without a prompt the page leaves.
 async function asksBeforeLeaving(page) {
     let asked = false;
     const answer = dialog => { asked = dialog.type() === "beforeunload"; return dialog.dismiss(); };
@@ -67,9 +69,16 @@ test("a Copy button copies the field as it shows it, and Today fills in the site
         assert.equal(await page.locator(".app-form-message").textContent(), "Copied.");
         await page.locator("[data-copy-field=status]").click();
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "Open case");
+        // A select's empty choice is no value: copying it leaves the clipboard as it was and says nothing.
+        await page.locator("#status").selectOption("");
+        await page.evaluate(() => { document.querySelector(".app-form-message").textContent = ""; return navigator.clipboard.writeText("kept"); });
+        await page.locator("[data-copy-field=status]").click();
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "kept");
+        assert.equal(await page.locator(".app-form-message").textContent(), "");
 
-        // Kiritimati is UTC+14, so its date is the site's today whatever the browser's own zone.
+        // Kiritimati is UTC+14, so its date is the site's today, a day or more ahead of the browser's own in Pago Pago.
         const expected = new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);
+        assert.notEqual(await page.evaluate(() => new Date().toLocaleDateString("en-CA")), expected);
         await page.locator("[data-today-for=due]").click();
         assert.equal(await page.locator("#due").inputValue(), expected);
         // A rule that locks the field takes its Today button away.
@@ -102,5 +111,71 @@ test("leaving with unsaved changes asks first, unless the form opts out or the c
         ({ page } = await open(browser, { optOut: true }));
         await page.locator("#ref").fill("DOA-2026-0045");
         assert.equal(await asksBeforeLeaving(page), false, "a form that opts out never asks");
+    } finally { await browser.close(); }
+});
+
+test("a refresh reads the record again only when the form has no unsaved edits", async () => {
+    const browser = await launch();
+    try {
+        const { page, errors, loads, record } = await open(browser);
+        assert.equal(loads.length, 1);
+        record.values.ref = "DOA-2026-0050";
+        await page.evaluate(() => document.dispatchEvent(new CustomEvent("app-form:refresh")));
+        await page.waitForFunction(() => document.querySelector("#ref").value === "DOA-2026-0050");
+        assert.equal(loads.length, 2);
+
+        // Edits are kept: the form does not ask the server again.
+        await page.locator("#status").selectOption("Closed");
+        record.values.ref = "DOA-2026-0051";
+        await page.evaluate(() => document.dispatchEvent(new CustomEvent("app-form:refresh")));
+        await page.waitForTimeout(300);
+        assert.equal(loads.length, 2);
+        assert.equal(await page.locator("#ref").inputValue(), "DOA-2026-0050");
+        assert.equal(await page.locator("#status").inputValue(), "Closed");
+        assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+});
+
+// A form with a Tabular block, as master-detail.browser.test.mjs draws it: rows are changes the prompt counts.
+test("rows added by a click count, and still count after a save that kept the record but refused them", async () => {
+    const browser = await launch();
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        const block = "0c1d2e3f-4a5b-4c6d-8e7f-901234567890";
+        const record = { key: "1", checksum: "1", values: { customer: "Initech" }, capabilities: { update: true } };
+        const list = { owner: { alias: "orders", key: "1" }, dataSource: "orders.lines", revision: "tabular:v1", canAdd: true, canUpdate: true, canDelete: true, maxRows: 10,
+            fields: [{ key: "item", label: "Item", kind: "text", required: false, readOnly: false, maxLength: 50 }], rows: [], antiforgeryToken: "rows-token",
+            newRow: { key: null, checksum: null, values: { item: null }, capabilities: { create: true } } };
+        await page.route("**/*", async route => {
+            const request = route.request(), path = new URL(request.url()).pathname;
+            const asset = await runtimeAsset(path);
+            if (asset) return route.fulfill(asset);
+            if (path.startsWith(`/api/tabular/page/${block}`)) return route.fulfill({ json: list });
+            if (path.startsWith("/api/forms/") && request.method() === "GET") return route.fulfill({ json: { record, antiforgeryToken: "token", definitionVersion: "1" } });
+            if (path.startsWith("/api/forms/")) return route.fulfill({ status: 422, json: { status: 422, block, index: 0, errors: { item: ["Use a part number."] }, record: { ...record, checksum: "2" } } });
+            if (path === "/elsewhere") return route.fulfill({ contentType: "text/html", body: "<p>Elsewhere</p>" });
+            return route.fulfill({ contentType: "text/html", body: '<html><body><form data-app-form data-api="/api/forms/test" data-key-parameter="id" novalidate>'
+                + '<div class="app-form-message" role="status"></div><div class="app-form-errors" hidden></div><fieldset class="app-form-body" disabled>'
+                + '<label for="customer">Customer</label><input id="customer" data-field="customer" data-kind="text" data-readonly="false">'
+                + `<section class="app-tabular" data-app-tabular data-api="/api/tabular/page/${block}" data-block="${block}" data-owner="form" data-key-parameter="id" data-read-only="false" data-max-rows="10" data-empty-message="No lines.">`
+                + '<div class="app-tabular-message" role="status"></div><div class="app-tabular-errors" role="alert" tabindex="-1" hidden></div>'
+                + '<table class="app-tabular-table"><thead><tr><th class="app-tabular-actions-head">Actions</th></tr></thead><tbody aria-busy="true"></tbody></table>'
+                + '<div class="app-tabular-toolbar" hidden><button type="button" form="" data-tabular-add>Add line</button><button type="button" form="" data-tabular-save>Save lines</button></div></section>'
+                + '<button data-save>Save order</button></fieldset></form><a id="away" href="/elsewhere">Away</a>'
+                + '<script type="module" src="/App_Plugins/ApplicationBlocks/tabular.js"></script><script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script></body></html>' });
+        });
+        await page.goto("http://localhost/order?id=1");
+        await page.getByRole("button", { name: "Add line" }).waitFor();
+        await page.getByRole("button", { name: "Add line" }).click();
+        assert.equal(await asksBeforeLeaving(page), true, "a row added with nothing typed asks");
+
+        await page.locator('tbody [data-column="item"] input').fill("Bolt");
+        await page.getByRole("button", { name: "Save order" }).click();
+        await page.locator(".app-tabular-errors").getByText("Use a part number.").waitFor();
+        assert.equal(await page.locator('tbody [data-column="item"] input').inputValue(), "Bolt");
+        assert.equal(await asksBeforeLeaving(page), true, "rows refused after the record saved still ask");
+        assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 });

@@ -90,6 +90,8 @@ Two runtime modules are public. Importing either one mounts nothing.
 
 `runtime.js` is the module the blocks load. It mounts every block on the page, and it exports `mount(root)` for markup added after the page has loaded, such as a tab's content or a partial update. Call `mount(element)` once the element is in the document. Calling it again mounts only what is new. It returns a function that releases what it mounted, to call before the markup leaves the page.
 
+A script that changes a form's record through another endpoint, such as a block that saves part of the record itself, tells the forms on the page with an event on the document: `document.dispatchEvent(new CustomEvent("app-form:refresh"))`. Each form that shows a saved record and holds no unsaved edits then reads its record again, as when the page loaded. A form with unsaved edits keeps them and shows the change after its next save.
+
 ### Texts
 
 The blocks' own texts, such as **Saved.** and **Delete this record?**, come in English and French, chosen by the culture Umbraco serves the page in. [Localisation](localisation.md) lists every text and how to replace it.

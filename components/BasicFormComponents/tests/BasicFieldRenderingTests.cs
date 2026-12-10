@@ -50,7 +50,7 @@ public sealed partial class BasicFieldRenderingTests
         await site.PublishAsync();
         Guid pageKey;
         static string Id(System.Text.Json.Nodes.JsonNode block) => "field-" + Guid.Parse(block["contentKey"]!.GetValue<string>()).ToString("N");
-        System.Text.Json.Nodes.JsonNode title, notes, amount, due, at, stamp, done, shown, key;
+        System.Text.Json.Nodes.JsonNode title, notes, amount, due, until, closed, at, stamp, done, shown, key;
         using (var scope = site.CreateScope())
         {
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
@@ -59,13 +59,16 @@ public sealed partial class BasicFieldRenderingTests
             notes = BlockPages.Add(blocks, AppBlocksAliases.AppTextArea, ("field", "notes"));
             amount = BlockPages.Add(blocks, AppBlocksAliases.AppNumber, ("field", "amount"), ("defaultValue", "5"));
             due = BlockPages.Add(blocks, AppBlocksAliases.AppDate, ("field", "due"));
+            until = BlockPages.Add(blocks, AppBlocksAliases.AppDate, ("field", "until"), ("hideTodayButton", "1"));
+            closed = BlockPages.Add(blocks, AppBlocksAliases.AppDate, ("field", "closed"), ("readOnly", "1"));
             at = BlockPages.Add(blocks, AppBlocksAliases.AppTime, ("field", "at"));
             stamp = BlockPages.Add(blocks, AppBlocksAliases.AppDateTime, ("field", "stamp"));
             done = BlockPages.Add(blocks, AppBlocksAliases.AppCheckbox, ("field", "done"), ("required", "1"), ("readOnly", "1"));
             shown = BlockPages.Add(blocks, AppBlocksAliases.AppDisplay, ("field", "shown"));
             key = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "key"), ("hidden", "1"), ("defaultValue", "K-1"));
             BlockPages.Layout(blocks).Add(BlockPages.FormBlock(blocks, resource.Alias,
-                [title, notes, amount, due, at, stamp, done, shown, key], []));
+                [title, notes, amount, due, until, closed, at, stamp, done, shown, key], []));
+            BlockPages.SetValue(BlockPages.Blocks(blocks, "appForm").Single(), "skipUnsavedWarning", "1");
             Assert.Empty(ActivatorUtilities.CreateInstance<AppBlocksValidator>(scope.ServiceProvider).Validate(blocks.ToJsonString()));
             var page = contents.Create("Basic fields", contents.GetById(BlockSite.FormPageKey)!.ParentId, BlockSite.PageAlias);
             page.SetValue(BlockSite.BodyAlias, blocks.ToJsonString());
@@ -102,6 +105,15 @@ public sealed partial class BasicFieldRenderingTests
         Assert.Contains("<button type=\"button\" class=\"app-field-today\" form=\"\" data-today-for=\"due\" aria-label=\"Today: Due\">Today</button>", html);
         Assert.Contains("<button type=\"button\" class=\"app-field-copy\" form=\"\" data-copy-field=\"title\" hidden aria-label=\"Copy Title\">Copy</button>", html);
         Assert.Single(document.DocumentNode.SelectNodes("//button[@data-copy-field]")!);
+        // Each button shares a row with its control. Hide Today button and a read-only date field leave the Today button out.
+        Assert.Equal(["title", "due"], document.DocumentNode.SelectNodes("//div[@class='app-field-control']")!
+            .Select(row => row.SelectSingleNode("input")!.GetAttributeValue("data-field", "")));
+        Assert.Equal("app-field-control", document.DocumentNode.SelectSingleNode("//button[@data-copy-field]")!.ParentNode.GetAttributeValue("class", ""));
+        Assert.Equal(["due"], document.DocumentNode.SelectNodes("//button[@data-today-for]")!.Select(button => button.GetAttributeValue("data-today-for", "")));
+        Assert.Contains("data-field=\"until\" data-kind=\"date\" data-readonly=\"false\" type=\"date\"", html);
+        Assert.Contains("data-field=\"closed\" data-kind=\"date\" data-readonly=\"true\" type=\"date\"", html);
+        // The Form block's Don't warn about unsaved changes turns the prompt off.
+        Assert.Equal("off", document.DocumentNode.SelectSingleNode("//form[@data-app-form]")!.GetAttributeValue("data-unsaved-warning", ""));
         Assert.Contains("data-field=\"at\" data-kind=\"time\" data-readonly=\"false\" type=\"time\"", html);
         Assert.Contains("data-field=\"stamp\" data-kind=\"datetime\" data-readonly=\"false\" type=\"datetime-local\"", html);
         // A read-only checkbox is disabled rather than read only, and a checkbox is never required by the browser.
@@ -120,7 +132,7 @@ public sealed partial class BasicFieldRenderingTests
         public string Alias => "basic.fields";
         public string ContractVersion => "1";
         public IReadOnlyList<FormField> Fields => [new("title", "Title", "text"), new("notes", "Notes", "text"), new("amount", "Amount", "number"),
-            new("due", "Due", "date"), new("at", "At", "time"), new("stamp", "Stamp", "datetime"), new("done", "Done", "checkbox"), new("shown", "Shown", "text"),
+            new("due", "Due", "date"), new("until", "Until", "date"), new("closed", "Closed", "date"), new("at", "At", "time"), new("stamp", "Stamp", "datetime"), new("done", "Done", "checkbox"), new("shown", "Shown", "text"),
             new("key", "Key", "text")];
         public Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Ok(new(null, null, new Dictionary<string, object?>(), new(Create: true))));
         public Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Ok(new(key, "1", new Dictionary<string, object?>(), new(Update: true))));

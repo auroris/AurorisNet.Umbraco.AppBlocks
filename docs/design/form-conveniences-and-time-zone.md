@@ -109,16 +109,17 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 ### Unsaved-changes prompt (on by default, opt out per form)
 
 - **The opt-out.** The **Form** block (`appForm`) gains **Don't warn about unsaved changes** (`skipUnsavedWarning`, true/false, Configuration tab). Its key comes from `BlockDefinitionKeys.Key("appForm:skipUnsavedWarning")`.
-- **The baseline.** Each warning form keeps a snapshot of its values, the same values a save would send. The snapshot is taken when the form raises `app-form:loaded`, after defaults and prefills are applied, and again after each successful save.
+- **The baseline.** Each form keeps a snapshot of its values, the same values a save would send. The snapshot is taken when the form raises `app-form:loaded`, after defaults and prefills are applied, and again after each successful save.
 - **Which changes count.**
   - The form is changed when its current values differ from the snapshot. Typing a value back to the original clears it.
   - The comparison is of values, so a control that sets a value in code counts, such as the people picker.
-  - Unsaved row edits in a Tabular block inside the form count.
-  - Files uploaded to a record not yet saved count. Files on a saved record are stored as they upload, so they do not.
-- **When it warns.** The page adds a `beforeunload` listener at the first `input` or `change` event in a warning form after a snapshot, and removes it after the next snapshot. Leaving or reloading the page while the form is changed then prompts. That includes following a link, Cancel links among them, since they navigate.
+  - Unsaved row edits in a Tabular block inside the form count, rows added or marked for deletion among them. Adding and marking a row are clicks, so the Tabular block dispatches a bubbling `change` for each.
+  - Files uploaded to a record not yet saved count. Files on a saved record are stored as they upload, so they do not. The Attachments block dispatches a bubbling `change` when files are added and when one is uploaded to a record not yet saved.
+- **When it warns.** The page adds a `beforeunload` listener at the first `input` or `change` event in a warning form after a snapshot. It removes it after a snapshot that leaves nothing unsaved: a save that keeps the record but refuses its rows keeps the listener. It also removes it before a save or delete navigates away, and when the form is unmounted. Leaving or reloading the page while the form is changed then prompts. That includes following a link, Cancel links among them, since they navigate.
 - **When it does not warn.** While a save or delete is in flight. On a read-only form. On a form the visitor cannot write.
 - **Sidebars.** A sidebar form counts while it is open. Closing the sidebar discards its changes, as it does now.
 - **Code.** In `forms.js`, beside the existing save flow. `form-coordination.js` already tracks the in-flight request. No new module.
+- **Refreshing.** A script that changes the record through another endpoint dispatches `app-form:refresh` on the document. A form that shows a saved record and has no unsaved edits by the same comparison, whether or not it warns, reads its record again with its own load. A form with edits is left alone and catches up at its next save. `docs/site-integration.md` documents the event.
 
 ### Copy button (opt in per field)
 
@@ -128,10 +129,13 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
   - the Display value (`appDisplay`).
   
   Checkboxes, attachments, Tabular blocks and account pickers do not get it.
-- **Code.** Its alias goes in `AppBlockField.cs` beside `hidden` and `width`, and the shared frame (`Block.cshtml`) draws the button.
+- **Code.** Its alias goes in `AppBlockField.cs` beside `hidden` and `width`, and the shared frame (`Block.cshtml`) draws the button in one row with the control (`.app-field-control`), styled as the form's secondary buttons.
 - **What it copies,** through `navigator.clipboard.writeText`, as the control shows it:
-  - for a list field, the selected labels joined by ", ";
-  - for a Display value with a link, its text.
+  - for a list field, the selected labels joined by ", ", leaving out the empty choice that shows a placeholder;
+  - for a Display value with a link, its text;
+  - for a date, time or date-and-time field, the stored form, such as `2026-12-10`, which is unambiguous wherever it is pasted.
+  
+  An empty value copies nothing and leaves the clipboard as it was. The message is cleared before each copy, so a second copy is announced again.
 - **When the clipboard is absent** (`navigator.clipboard` undefined, as on a plain-HTTP intranet page), the button is not drawn.
 - **What the reader sees.** The button's accessible name is "Copy {label}". After copying, a polite live region says "Copied."
 - **Field states.** It works on editable, read-only and disabled fields. It never changes the value or the form's changed state.
@@ -140,7 +144,7 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 ### Today button (on by default on date fields, opt out per field)
 
 - **The opt-out.** `appDate` gains **Hide Today button** (`hideTodayButton`, true/false, Configuration tab). The RDAO intake forms will set it, since the portal shows Today only on staff case forms.
-- **When it shows.** Beside an editable date field. A read-only, disabled or rule-locked field has no Today button.
+- **When it shows.** Beside an editable date field, in one row with the control (`BasicField.cshtml`). A read-only, disabled or rule-locked field has no Today button.
 - **What it does.** It sets the field to today, in the site zone when one is set and otherwise in the browser's. It dispatches `input` and `change`, so field rules run and the form counts the change.
 - **Accessibility and text.** Its accessible name is "Today: {label}". Text goes in the same localisation files as the Copy button's.
 - **Tabular rows** do not get it in this plan.
@@ -157,7 +161,7 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 | The packs' `block-preview.js` | Previews of both buttons. |
 | Localisation files | The strings above. |
 | `docs/fields.md`, `docs/business-rules.md` | One paragraph each. |
-| Tests | `tests/ui/form-conveniences.browser.test.mjs` for Copy, Today and the prompt, and `BasicFieldRenderingTests` for the markup. Tabular gains `changed()` and Attachments `unsaved()` on their form contracts (`contracts.js`), which the prompt asks without running any checks. |
+| Tests | `tests/ui/form-conveniences.browser.test.mjs` for Copy, Today, the prompt and refreshing, with the browser's own zone set apart from the site's, and `BasicFieldRenderingTests` for the markup, including the rows, **Hide Today button**, a read-only date field and the Form block's opt-out. Tabular gains `changed()` and Attachments `unsaved()` on their form contracts (`contracts.js`), which the prompt asks without running any checks. |
 | Snapshots and baselines | `SchemaCheckTests`, `PackageSchemaTests` and the definition-key baseline. |
 
 ## Order and checks

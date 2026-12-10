@@ -49,14 +49,25 @@
     else
     {
                     var inputType = presentation.InputType;
+                    void Input()
+                    {
                     <input id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
                         type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
                         required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"
                         placeholder="@placeholder" @defaultAttribute aria-describedby="@id-help @id-error" />
-                    @if (inputType == "date" && !readOnly && !Model.View.Block.Content.Value<bool>("hideTodayButton"))
+                    }
+                    if (inputType == "date" && !readOnly && !Model.View.Block.Content.Value<bool>("hideTodayButton"))
                     {
-                        @* The runtime hides it while the field is locked, by the record or by a rule. *@
-                        <button type="button" class="app-field-today" form="" data-today-for="@key" aria-label="@Text["todayFor", "Today: {label}"].Replace("{label}", label)">@Text["today", "Today"]</button>
+                        @* The date control and its Today button share a row. The runtime hides the button while the field is locked,
+                           by the record or by a rule. *@
+                        <div class="app-field-control">
+                            @{ Input(); }
+                            <button type="button" class="app-field-today" form="" data-today-for="@key" aria-label="@Text["todayFor", "Today: {label}"].Replace("{label}", label)">@Text["today", "Today"]</button>
+                        </div>
+                    }
+                    else
+                    {
+                        Input();
                     }
     }
 }

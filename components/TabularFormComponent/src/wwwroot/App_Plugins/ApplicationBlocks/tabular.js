@@ -160,7 +160,7 @@ export function mountTabular(root) {
                 remove.setAttribute("aria-label", t(row.deleted ? "undoDeleteRowNumber" : "deleteRowNumber", { number }));
                 note.hidden = !row.deleted;
                 message.textContent = row.deleted ? note.textContent : "";
-                limit();
+                limit(); edited();
             });
             remove.setAttribute("aria-label", t("deleteRowNumber", { number }));
             actions.append(note, remove);
@@ -330,10 +330,13 @@ export function mountTabular(root) {
     addButton?.addEventListener("click", () => {
         if (!state || busy) return;
         const row = addRow(state.newRow, true);
-        empty(); limit();
+        empty(); limit(); edited();
         row.inputs.values().next().value?.focus();
     });
     saveButton?.addEventListener("click", save);
+    // Adding or marking a row is a click, not an input: a bubbling change tells an enclosing form that its rows changed, as
+    // typing in a cell does, so its unsaved-changes prompt counts them.
+    function edited() { root.dispatchEvent(new Event("change", { bubbles: true })); }
     // Changing a cell takes away its error mark; the summary stays until the next save or load.
     const unmark = event => { if (event.target.dataset?.column) event.target.removeAttribute("aria-invalid"); };
     tbody.addEventListener("input", unmark);

@@ -29,20 +29,25 @@ const shownAsText = field => field.type === "text" && field.dataset.kind === "da
 
 // With a site time zone, each date-and-time control names it after itself, so a visitor elsewhere knows which clock it is.
 function nameTimeZone(field) {
-    if (!siteTimeZone || field.type !== "datetime-local" || field.parentElement?.querySelector(":scope > .app-time-zone")) return;
+    // After the row that holds the control and its buttons, when there is one, so the label sits under them.
+    const control = field.closest(".app-field-control") ?? field;
+    if (!siteTimeZone || field.type !== "datetime-local" || control.parentElement?.querySelector(":scope > .app-time-zone")) return;
     const zone = document.createElement("span");
     zone.className = "app-time-zone"; zone.id = `${field.id}-zone`; zone.textContent = siteTimeZone;
-    field.after(zone);
+    control.after(zone);
     field.setAttribute("aria-describedby", `${field.getAttribute("aria-describedby") ?? ""} ${zone.id}`.trim());
 }
 
-// What a Copy button copies: the field's value as it shows it, a list's chosen labels joined by commas.
+// What a Copy button copies: the field's value as it shows it, a list's chosen labels joined by commas, a Display value's link
+// text. A date, time or date-and-time control's value is its stored form, such as 2026-12-10. A list's empty choice, the one
+// that shows its placeholder, is no value.
 function copyText(field) {
     const cell = field.closest(".app-form-field");
     const shuttle = cell?.querySelector("[data-shuttle-selected]");
     const options = field.tagName === "SELECT" ? field.selectedOptions
         : shuttle ? shuttle.options : cell?.querySelector(".app-search-select select")?.selectedOptions;
-    return options ? [...options].map(option => option.label.trim()).filter(Boolean).join(", ") : field.value;
+    if (options) return [...options].filter(option => option.value !== "").map(option => option.label.trim()).filter(Boolean).join(", ");
+    return cell?.querySelector(`[data-display-link="${CSS.escape(field.dataset.field)}"]`)?.textContent ?? field.value;
 }
 
 export function mountForm(form, panel) {
@@ -251,7 +256,7 @@ export function mountForm(form, panel) {
             // No record in the answer, whether it has no content or a body without one: the record is gone, or a public
             // form keeps nothing to come back to, so the visitor goes back.
             if (!result?.record) {
-                if (panel) panel.saved(); else location.assign(form.dataset.return);
+                if (panel) panel.saved(); else { snapshot(null); location.assign(form.dataset.return); }
                 return;
             }
             keep(result.record); message.textContent = t("saved");
@@ -267,8 +272,10 @@ export function mountForm(form, panel) {
             else if (!panel && creating && result.record.key && form.dataset.returnWithKey === "true" && form.dataset.return && followUpOk) {
                 const destination = new URL(form.dataset.return, location.origin);
                 destination.searchParams.set(form.dataset.keyParameter || "id", result.record.key);
-                location.assign(destination.toString());
+                snapshot(null); location.assign(destination.toString());
             }
+            // Rows and files that joined the record with the follow-ups are saved now too.
+            release();
         } catch { showErrors({ "": [t("requestFailedRetained")] }); message.textContent = ""; }
         finally {
             busy = false; form.removeAttribute("aria-busy"); body.disabled = false;
@@ -318,8 +325,12 @@ export function mountForm(form, panel) {
         button.hidden = false;
         button.addEventListener("click", async () => {
             const field = fieldNamed(button.dataset.copyField);
-            if (!field) return;
-            try { await navigator.clipboard.writeText(copyText(field)); message.textContent = t("copied"); }
+            const text = field ? copyText(field) : "";
+            // An empty field leaves the clipboard as it is.
+            if (!text) return;
+            // Cleared first, so a second copy is announced again.
+            message.textContent = "";
+            try { await navigator.clipboard.writeText(text); message.textContent = t("copied"); }
             catch { message.textContent = t("copyFailed"); }
         });
     }
@@ -344,20 +355,27 @@ export function mountForm(form, panel) {
     const warns = form.dataset.unsavedWarning !== "off";
     let baseline = null, guarding = false;
     const fieldValues = () => JSON.stringify(fields.map(field => [field.dataset.field, field.type === "checkbox" ? field.checked : field.value]));
-    const unsaved = () => baseline !== null && !busy && form.isConnected && form.closest("dialog")?.open !== false
+    // Whether anything differs from the snapshot, whatever the form is doing; unsaved() also asks whether leaving now would lose it.
+    const pending = () => baseline !== null
         && (fieldValues() !== baseline || detailsFor(form).some(detail => detail.changed?.()) || attachmentsFor(form).some(block => block.unsaved?.()));
+    const unsaved = () => !busy && form.isConnected && form.closest("dialog")?.open !== false && pending();
     function guard(event) {
         if (!unsaved()) return;
         event.preventDefault();
         event.returnValue = "";
     }
+    // The listener goes once nothing is left unsaved. A record saved without its rows, or before its files joined it, keeps it.
+    function release() {
+        if (guarding && !pending()) { window.removeEventListener("beforeunload", guard); guarding = false; }
+    }
+    // Taken whether or not the form warns, so a refresh can tell whether the visitor has edits to keep.
     function snapshot(record) {
-        baseline = warns && record && (record.key ? record.capabilities.update : record.capabilities.create) ? fieldValues() : null;
-        if (guarding) { window.removeEventListener("beforeunload", guard); guarding = false; }
+        baseline = record && (record.key ? record.capabilities.update : record.capabilities.create) ? fieldValues() : null;
+        release();
     }
     function edited() {
         syncToday();
-        if (baseline === null || guarding) return;
+        if (!warns || baseline === null || guarding) return;
         window.addEventListener("beforeunload", guard);
         guarding = true;
     }
@@ -365,7 +383,16 @@ export function mountForm(form, panel) {
     form.addEventListener("change", edited);
     form.addEventListener("submit", event => { event.preventDefault(); submit(); });
     form.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => submit(true)));
+    // Another script changed the record behind the form, such as a block that saves part of it through its own endpoint, and says
+    // so with an app-form:refresh event on the document. A form showing a saved record with no unsaved edits reads it again; one
+    // with edits is left alone and catches up at its next save.
+    const refresh = () => { if (state?.record?.key && !busy && !pending()) load(); };
+    document.addEventListener("app-form:refresh", refresh);
     load();
-    return () => parts.dispose();
+    return () => {
+        document.removeEventListener("app-form:refresh", refresh);
+        window.removeEventListener("beforeunload", guard); guarding = false;
+        parts.dispose();
+    };
 }
 // Opening an Attachments block's Upload dialog fetches the locally packaged Uppy modules and stylesheet once.

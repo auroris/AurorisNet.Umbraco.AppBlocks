@@ -1080,7 +1080,7 @@ A hidden field, a disabled control, a query parameter (`FormExecutionContext.Par
 
 ### Leaving with unsaved changes
 
-A visitor who leaves or reloads a page while a form holds changes not yet saved is asked to confirm, with the browser's own prompt. A change is a value that differs from the one the form loaded or last saved, so typing a value back undoes it, and a value a control set in code, such as a people picker's, counts. Unsaved rows in a Tabular block inside the form count, and so do files uploaded to a record not yet saved. A form the visitor cannot save never asks, nor does one while its save or delete is under way. A sidebar form counts only while it is open; closing it discards its changes, as before. Turn on **Don't warn about unsaved changes** on the **Form** block for a form where the prompt does not help.
+A visitor who leaves or reloads a page while a form holds changes not yet saved is asked to confirm, with the browser's own prompt. A change is a value that differs from the one the form loaded or last saved, so typing a value back undoes it, and a value a control set in code, such as a people picker's, counts. Unsaved rows in a Tabular block inside the form count, including a row added or marked for deletion with nothing typed, and so do files uploaded to a record not yet saved. When a save keeps the record but refuses its rows, the rows still count. A form the visitor cannot save never asks, nor does one while its save or delete is under way. A sidebar form counts only while it is open; closing it discards its changes, as before. Turn on **Don't warn about unsaved changes** on the **Form** block for a form where the prompt does not help.
 
 ## Concurrency and duplicate submissions
 

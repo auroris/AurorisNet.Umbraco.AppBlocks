@@ -79,18 +79,19 @@
 .app-form-field [aria-invalid=true]:focus-visible, .app-tabular-table [aria-invalid=true]:focus-visible { border-color: var(--app-danger); box-shadow: var(--app-focus-danger); }
 
 /* Buttons: a filled primary action, outlined secondary actions, and a quiet danger action that only fills on hover. */
-.app-form-actions button, .app-form-actions a, .app-tabular-actions button, .app-tabular-toolbar button {
+.app-form-actions button, .app-form-actions a, .app-tabular-actions button, .app-tabular-toolbar button, .app-field-copy, .app-field-today {
     display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
     font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap;
     padding: .55rem 1.1rem; border: 1px solid var(--app-accent); border-radius: var(--app-radius-sm);
     background: var(--app-surface); color: var(--app-accent); cursor: pointer;
     transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), box-shadow var(--app-transition);
 }
-.app-form-actions button:hover, .app-form-actions a:hover, .app-tabular-actions button:hover, .app-tabular-toolbar button:hover { background: var(--app-accent-soft); }
-.app-form-actions button:focus-visible, .app-form-actions a:focus-visible, .app-tabular-actions button:focus-visible, .app-tabular-toolbar button:focus-visible {
+.app-form-actions button:hover, .app-form-actions a:hover, .app-tabular-actions button:hover, .app-tabular-toolbar button:hover, .app-field-copy:hover, .app-field-today:hover { background: var(--app-accent-soft); }
+.app-form-actions button:focus-visible, .app-form-actions a:focus-visible, .app-tabular-actions button:focus-visible, .app-tabular-toolbar button:focus-visible,
+.app-field-copy:focus-visible, .app-field-today:focus-visible {
     outline: none; box-shadow: var(--app-focus);
 }
-.app-form-actions button:disabled, .app-tabular-actions button:disabled, .app-tabular-toolbar button:disabled { opacity: .55; cursor: default; background: var(--app-surface); }
+.app-form-actions button:disabled, .app-tabular-actions button:disabled, .app-tabular-toolbar button:disabled, .app-field-copy:disabled, .app-field-today:disabled { opacity: .55; cursor: default; background: var(--app-surface); }
 .app-form-actions [data-save], .app-tabular-toolbar [data-tabular-save] {
     background: var(--app-accent); color: var(--app-on-accent); border-color: var(--app-accent);
 }
@@ -218,8 +219,11 @@
 .app-fieldset-help { margin: 0 0 1rem; color: var(--app-muted); font-size: .9375rem; }
 /* The site's time zone, named after a date-and-time control when the site sets one. */
 .app-time-zone { display: block; margin-top: .25rem; color: var(--app-muted); font-size: .875rem; }
-/* A field's Copy button, and a date field's Today button, sit under its control. */
-.app-form-field .app-field-copy, .app-form-field .app-field-today { margin: .35rem .5rem 0 0; }
+/* A field's Copy button, and a date field's Today button, sit in one row beside its control, which takes the rest of the width
+   and moves them under itself only when the row is too narrow. */
+.app-field-control { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
+.app-field-control > :first-child { flex: 1 1 12rem; min-width: 0; }
+.app-field-copy, .app-field-today { padding: .45rem .85rem; font-size: .875rem; }
 .app-fieldset .app-form-field input:not([type=checkbox]), .app-fieldset .app-form-field select, .app-fieldset .app-form-field textarea { background: var(--app-surface); }
 
 /* A color swatch alongside the editable value; the pattern marks an empty or invalid value. */

@@ -59,11 +59,18 @@ else if (Plugins.FirstOrDefault(plugin => plugin.Alias == alias) is IAppFieldBlo
                 Culture = culture, Presentation = fieldBlock.PrepareControl(id, block, culture, Context.Request.PathBase) };
             <div class="app-form-field">
                 <label id="@id-label" for="@control.LabelFor">@(label)@if (required || Model.Form.Rules.Any(rule => rule.Field == key && rule.Action == "Require")) { <span data-required-mark aria-hidden="true" hidden="@(!required)"> *</span> }</label>
-                @await Html.PartialAsync(fieldBlock.ViewPath, control)
                 @if (block.Value<bool>(AppBlockField.CopyButtonAlias))
                 {
-                    @* Hidden until the runtime finds a clipboard, which browsers offer only on HTTPS pages and on localhost. *@
-                    <button type="button" class="app-field-copy" form="" data-copy-field="@key" hidden aria-label="@Text["copyField", "Copy {label}"].Replace("{label}", label)">@Text["copy", "Copy"]</button>
+                    @* The control and its Copy button share a row. The button is hidden until the runtime finds a clipboard, which
+                       browsers offer only on HTTPS pages and on localhost. *@
+                    <div class="app-field-control">
+                        @await Html.PartialAsync(fieldBlock.ViewPath, control)
+                        <button type="button" class="app-field-copy" form="" data-copy-field="@key" hidden aria-label="@Text["copyField", "Copy {label}"].Replace("{label}", label)">@Text["copy", "Copy"]</button>
+                    </div>
+                }
+                else
+                {
+                    @await Html.PartialAsync(fieldBlock.ViewPath, control)
                 }
                 <small id="@id-help">@block.Value("helpText")</small>
                 <span id="@id-error" class="app-field-error"></span>
