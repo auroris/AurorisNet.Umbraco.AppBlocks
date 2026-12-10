@@ -718,3 +718,15 @@ AurorisNet.AppBlocks.Blocks.IAppFieldBlock.PrepareControl(string! id, Umbraco.Cm
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.StoresMultipleValues(AurorisNet.AppBlocks.Blocks.AppBlockSettings! settings) -> bool
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.ValueKind.get -> string!
 AurorisNet.AppBlocks.Blocks.IAppFieldBlock.Writes.get -> bool
+AurorisNet.AppBlocks.SiteTimeZoneOptions
+AurorisNet.AppBlocks.SiteTimeZoneOptions.SiteTimeZoneOptions() -> void
+AurorisNet.AppBlocks.SiteTimeZoneOptions.TimeZone.get -> string?
+AurorisNet.AppBlocks.SiteTimeZoneOptions.TimeZone.set -> void
+AurorisNet.AppBlocks.SiteTimeZoneStore
+AurorisNet.AppBlocks.SiteTimeZoneStore.IsConfigured.get -> bool
+AurorisNet.AppBlocks.SiteTimeZoneStore.SaveAsync(string? id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.SiteTimeZoneStore.SiteTimeZone.get -> System.TimeZoneInfo?
+AurorisNet.AppBlocks.SiteTimeZoneStore.SiteTimeZoneStore(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.Extensions.Hosting.IHostEnvironment! environment) -> void
+const AurorisNet.AppBlocks.SiteTimeZoneOptions.Section = "AppBlocks" -> string!
+const AurorisNet.AppBlocks.SiteTimeZoneStore.Problem = "Enter an IANA time zone id, such as America/Edmonton." -> string!
+static AurorisNet.AppBlocks.SiteTimeZoneStore.Find(string? id) -> System.TimeZoneInfo?

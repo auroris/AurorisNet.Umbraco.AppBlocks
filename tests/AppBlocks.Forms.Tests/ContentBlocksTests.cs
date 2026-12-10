@@ -146,6 +146,8 @@ public sealed class ContentBlocksTests
         Assert.Empty(Write("head"));
         assets.AddStylesheet("/intranet/App_Plugins/ApplicationBlocks/runtime.css");
         Assert.StartsWith("<meta content=\"/intranet/services\" name=\"appblocks-api-root\" />", Write("head"));
+        Assert.DoesNotContain("appblocks-time-zone", Write("head"));
+        Assert.Contains("<meta content=\"America/Edmonton\" name=\"appblocks-time-zone\" />", Html(assets.Head(null, "/api", "America/Edmonton")));
         var body = Write("body");
         Assert.StartsWith("<script data-appblocks-strings=\"\" type=\"application/json\">", body);
         Assert.Contains("\"saved\":\"Enregistr\\u00E9 \\u003C/script\\u003E\"", body);

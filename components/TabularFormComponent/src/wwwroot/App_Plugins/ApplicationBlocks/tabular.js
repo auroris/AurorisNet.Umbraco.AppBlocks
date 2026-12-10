@@ -1,5 +1,5 @@
 import { ApiError, errorText, request } from "./data-api.js";
-import { t, dateTimeText } from "./runtime-text.js";
+import { t, dateTimeText, siteTimeZone } from "./runtime-text.js";
 import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption, revealSummary, otherControls } from "./runtime-controls.js";
 import { registerDetails, registerBlock, formPartsOf } from "./form-coordination.js";
 
@@ -43,14 +43,22 @@ export function mountTabular(root) {
     const fieldOf = key => state?.fields.find(field => field.key === key);
     const maxRows = () => Number(state?.maxRows ?? root.dataset.maxRows) || 0;
     // The value an input holds, as the form runtime sends it: a number's text, ISO date-times, booleans, null for empty.
+    // A date-and-time input's text and the stored value it was drawn from: a minute-level control cannot hold every second or
+    // offset, and a wall time the clocks show twice could read back as the other instant, so an untouched cell sends what it was given.
+    const drawnDateTimes = new WeakMap();
     function read(input) {
         if (input.type === "checkbox") return input.checked;
         if (input.value === "") return null;
-        return input.type === "datetime-local" ? fromLocalInput(input.value) : input.value;
+        if (input.type !== "datetime-local") return input.value;
+        const drawn = drawnDateTimes.get(input);
+        return drawn?.shown === input.value ? drawn.value : fromLocalInput(input.value);
     }
     function write(input, value) {
         if (input.type === "checkbox") input.checked = truthy(value);
-        else if (input.type === "datetime-local" && !blank(value)) input.value = toLocalInput(value);
+        else if (input.type === "datetime-local" && !blank(value)) {
+            input.value = toLocalInput(value);
+            drawnDateTimes.set(input, { shown: input.value, value });
+        }
         else input.value = value ?? "";
     }
     // A cell the caller may not change shows its value as text.
@@ -93,7 +101,8 @@ export function mountTabular(root) {
         headRow.replaceChildren(...state.fields.map(field => {
             const cell = document.createElement("th");
             cell.scope = "col"; cell.dataset.column = field.key;
-            cell.textContent = field.label;
+            // A date-and-time column names the site's clock, when the site sets one, as a form's field does beside its control.
+            cell.textContent = field.kind === "datetime" && siteTimeZone ? `${field.label} (${siteTimeZone})` : field.label;
             // The asterisk is for the eye; each of the column's inputs is required to assistive technology.
             if (field.required) {
                 const mark = document.createElement("span");

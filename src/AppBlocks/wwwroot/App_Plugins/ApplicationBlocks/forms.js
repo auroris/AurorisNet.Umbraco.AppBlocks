@@ -1,5 +1,5 @@
 import { ApiError, errorText, request } from "./data-api.js";
-import { t } from "./runtime-text.js";
+import { t, dateTimeText, siteTimeZone } from "./runtime-text.js";
 import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls, revealSummary } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
 import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
@@ -24,15 +24,28 @@ export function clientErrors(fields, controlOf, others = []) {
     return errors;
 }
 
+// A Display value bound to a date-and-time field: a read-only text box, which shows the moment as text on the site's clock.
+const shownAsText = field => field.type === "text" && field.dataset.kind === "datetime" && field.dataset.readonly === "true";
+
+// With a site time zone, each date-and-time control names it after itself, so a visitor elsewhere knows which clock it is.
+function nameTimeZone(field) {
+    if (!siteTimeZone || field.type !== "datetime-local" || field.parentElement?.querySelector(":scope > .app-time-zone")) return;
+    const zone = document.createElement("span");
+    zone.className = "app-time-zone"; zone.id = `${field.id}-zone`; zone.textContent = siteTimeZone;
+    field.after(zone);
+    field.setAttribute("aria-describedby", `${field.getAttribute("aria-describedby") ?? ""} ${zone.id}`.trim());
+}
+
 export function mountForm(form, panel) {
     const fields = [...form.querySelectorAll("[data-field]")];
     const dateTimes = new Map();
+    fields.forEach(nameTimeZone);
     // The parts the form's blocks registered, such as a field pack's controls, which name the field they show (contracts.js FieldControl).
     const parts = formPartsFor(form);
     const controlOf = field => parts.all.find(part => part.field === field);
     const applyRules = mountFieldRules(form, fields, controlOf, field => {
         if (field.type === "checkbox") return field.checked;
-        if (field.type === "datetime-local" && field.value) {
+        if ((field.type === "datetime-local" || dateTimes.has(field) && shownAsText(field)) && field.value) {
             const original = dateTimes.get(field);
             return original?.shown === field.value ? original.value : fromLocalInput(field.value);
         }
@@ -119,9 +132,11 @@ export function mountForm(form, panel) {
             }
             if (field.type === "checkbox") field.checked = truthy(value);
             else if (field.type === "datetime-local" && !blank(value)) field.value = toLocalInput(value);
+            else if (shownAsText(field) && !blank(value)) field.value = dateTimeText(value);
             else field.value = value ?? "";
-            // The minute-level control cannot represent every second, fraction or offset of the stored value.
-            if (field.type === "datetime-local") dateTimes.set(field, { shown: field.value, value: blank(value) ? null : value });
+            // The minute-level control cannot represent every second, fraction or offset of the stored value, and a Display value
+            // shows text; both keep the stored value for the field rules and an unchanged save.
+            if (field.type === "datetime-local" || shownAsText(field)) dateTimes.set(field, { shown: field.value, value: blank(value) ? null : value });
             field.disabled = field.dataset.readonly === "true" || !!record.readOnlyFields?.includes(field.dataset.field)
                 || !(record.key ? record.capabilities.update : record.capabilities.create);
             controlOf(field)?.display?.(record);

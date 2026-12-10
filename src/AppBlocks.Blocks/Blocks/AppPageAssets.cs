@@ -135,6 +135,9 @@ public sealed partial class AppPageAssets
     /// <summary>The meta tag scripts learn the blocks' API root from.</summary>
     public const string ApiRootMetaName = "appblocks-api-root";
 
+    /// <summary>The meta tag scripts learn the site's time zone from, when one is set.</summary>
+    public const string TimeZoneMetaName = "appblocks-time-zone";
+
     /// <summary>Loads a module once at the end of the page and includes it in a refreshed panel's assets.</summary>
     public void AddModule(string src) => Add(modules, Module(src));
 
@@ -144,15 +147,18 @@ public sealed partial class AppPageAssets
     /// <summary>
     /// The stylesheet links, then the styles, for the end of the head. With <paramref name="apiRoot"/>, the path base and API root
     /// (<see cref="AppBlocksRoutes.Root"/>), an <c>appblocks-api-root</c> meta tag comes first, so the runtime asks the endpoints where the site maps them.
+    /// With <paramref name="timeZone"/>, the site's IANA time zone (<see cref="SiteTimeZoneStore"/>), an <c>appblocks-time-zone</c> meta tag follows it,
+    /// so date-and-time fields and date-time text read the site's clock rather than the browser's.
     /// </summary>
-    public IHtmlContent Head(string? nonce, string? apiRoot = null)
+    public IHtmlContent Head(string? nonce, string? apiRoot = null, string? timeZone = null)
     {
         var html = new HtmlContentBuilder();
-        if (apiRoot is not null)
+        foreach (var (name, content) in new[] { (ApiRootMetaName, apiRoot), (TimeZoneMetaName, timeZone) })
         {
+            if (content is null) continue;
             var meta = new TagBuilder("meta") { TagRenderMode = TagRenderMode.SelfClosing };
-            meta.Attributes["name"] = ApiRootMetaName;
-            meta.Attributes["content"] = apiRoot;
+            meta.Attributes["name"] = name;
+            meta.Attributes["content"] = content;
             html.AppendLine(meta);
         }
         foreach (var href in stylesheets)
@@ -239,7 +245,8 @@ public sealed class AppPageAssetsTagHelperComponent(IHttpContextAccessor http) :
         if (http.HttpContext is not { } request || request.RequestServices.GetService<AppPageAssets>() is not { IsEmpty: false } assets) return;
         var nonce = AppPageAssets.Nonce(request);
         if (string.Equals(context.TagName, "head", StringComparison.OrdinalIgnoreCase))
-            output.PostContent.AppendHtml(assets.Head(nonce, request.Request.PathBase + AppBlocksRoutes.Root(request.RequestServices.GetService<IConfiguration>())));
+            output.PostContent.AppendHtml(assets.Head(nonce, request.Request.PathBase + AppBlocksRoutes.Root(request.RequestServices.GetService<IConfiguration>()),
+                request.RequestServices.GetService<SiteTimeZoneStore>()?.SiteTimeZone?.Id));
         else if (string.Equals(context.TagName, "body", StringComparison.OrdinalIgnoreCase))
             output.PostContent.AppendHtml(assets.Body(nonce, request.RequestServices.GetService<AppBlocksText>()?.Overrides()));
     }

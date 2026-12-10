@@ -191,6 +191,9 @@ public sealed class PaperReportTests
         Assert.DoesNotContain("Page ", plain.Options.FooterTemplate);
         var chosen = PaperReportDefinition.Read(Values(("pageOptions", """{ "timeZone": "Europe/Paris", "footerTemplate": "<div>Seite</div>" }""")));
         Assert.Equal(("Europe/Paris", "<div>Seite</div>"), (chosen.Options.TimeZone, chosen.Options.FooterTemplate));
+        // The site's time zone, when one is set, replaces the web server's, and a document that names its own keeps it.
+        Assert.Equal("America/Edmonton", PaperReportDefinition.Read(Values(), "America/Edmonton").Options.TimeZone);
+        Assert.Equal("Europe/Paris", PaperReportDefinition.Read(Values(("pageOptions", """{ "timeZone": "Europe/Paris" }""")), "America/Edmonton").Options.TimeZone);
     }
 
     [Theory]
@@ -257,6 +260,8 @@ public sealed class PaperReportTests
             Assert.Equal(AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter, options.FooterTemplate);
             var named = DocumentOutputService.Convert(new() { Locale = "ja-JP", TimeZone = "Asia/Tokyo" });
             Assert.Equal(("ja-JP", "Asia/Tokyo"), (named.Locale, named.TimeZone));
+            Assert.Equal("America/Edmonton", DocumentOutputService.Convert(null, "America/Edmonton").TimeZone);
+            Assert.Equal("Asia/Tokyo", DocumentOutputService.Convert(new() { TimeZone = "Asia/Tokyo" }, "America/Edmonton").TimeZone);
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
     }

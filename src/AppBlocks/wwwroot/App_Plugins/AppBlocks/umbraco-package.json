@@ -130,6 +130,24 @@
     },
     {
       "type": "workspaceView",
+      "alias": "AppBlocks.WorkspaceView.time-zone",
+      "name": "AppBlocks Time zone",
+      "element": "/App_Plugins/AppBlocks/dashboard/time-zone.js",
+      "weight": 75,
+      "meta": {
+        "label": "Time zone",
+        "pathname": "time-zone",
+        "icon": "icon-time"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Workspace"
+        }
+      ]
+    },
+    {
+      "type": "workspaceView",
       "alias": "AppBlocks.WorkspaceView.definitions",
       "name": "AppBlocks Definitions",
       "element": "/App_Plugins/AppBlocks/dashboard.js",

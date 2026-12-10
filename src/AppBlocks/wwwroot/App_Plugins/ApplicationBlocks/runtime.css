@@ -216,6 +216,8 @@
 .app-fieldset { position: relative; min-width: 0; margin: .5rem 0 1rem; padding: 1.25rem 1.25rem 1rem; border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); background: var(--app-surface-2); }
 .app-fieldset legend { width: auto; padding: .15rem .6rem; margin-left: -.35rem; font-size: 1rem; font-weight: 600; color: var(--app-accent-strong); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 999px; }
 .app-fieldset-help { margin: 0 0 1rem; color: var(--app-muted); font-size: .9375rem; }
+/* The site's time zone, named after a date-and-time control when the site sets one. */
+.app-time-zone { display: block; margin-top: .25rem; color: var(--app-muted); font-size: .875rem; }
 .app-fieldset .app-form-field input:not([type=checkbox]), .app-fieldset .app-form-field select, .app-fieldset .app-form-field textarea { background: var(--app-surface); }
 
 /* A color swatch alongside the editable value; the pattern marks an empty or invalid value. */

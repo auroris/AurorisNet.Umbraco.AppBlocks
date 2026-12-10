@@ -18,11 +18,11 @@ public sealed record PaperReportDocument(string Html, string FileName, RenderOpt
 
 public sealed class PaperReportRenderer(DataSourceCatalog sources, DataSourceQueries queries, IDataSourceUserResolver users,
     AppBindVariableResolver variables, ITemplateService files, ICompositeViewEngine views, ITempDataProvider tempData,
-    IDocumentPresentationProvider presentation, SelfContainedHtml assets)
+    IDocumentPresentationProvider presentation, SelfContainedHtml assets, SiteTimeZoneStore? siteTime = null)
 {
     public async Task<PaperReportDocument> RenderAsync(IPublishedContent page, HttpContext http, CancellationToken ct)
     {
-        var definition = PaperReportDefinition.Read(alias => page.GetProperty(alias)?.GetValue());
+        var definition = PaperReportDefinition.Read(alias => page.GetProperty(alias)?.GetValue(), siteTime?.SiteTimeZone?.Id);
         await sources.LoadAsync();
         var source = sources.FindByKey(definition.DataSourceKey)
             ?? throw new DataSourceException("The paper report's data source is not published.");

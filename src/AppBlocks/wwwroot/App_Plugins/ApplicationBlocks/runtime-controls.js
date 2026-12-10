@@ -1,5 +1,5 @@
 import { ApiError, pathBase } from "./data-api.js";
-import { t } from "./runtime-text.js";
+import { t, siteTimeZone, instantAt, wallTimeText } from "./runtime-text.js";
 
 // Nothing to show, so a new record's default may fill it.
 export const blank = value => value === undefined || value === null || value === "";
@@ -65,12 +65,20 @@ export function actionButton(label, onClick) {
     button.addEventListener("click", onClick);
     return button;
 }
-// A datetime-local control holds wall-clock time with no zone, and the server sends and takes ISO date-times.
+// A datetime-local control holds wall-clock time with no zone, and the server sends and takes ISO date-times. The wall clock is the
+// site's time zone when the site sets one, and otherwise the browser's.
 export function toLocalInput(value) {
     const date = new Date(value);
+    if (siteTimeZone) return wallTimeText(date.getTime(), siteTimeZone);
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
-export const fromLocalInput = text => text === "" ? null : new Date(text).toISOString();
+export function fromLocalInput(text) {
+    if (text === "") return null;
+    const wall = siteTimeZone && /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(text);
+    if (!wall) return new Date(text).toISOString();
+    const [, year, month, date, hour, minute, second] = wall.map(Number);
+    return new Date(instantAt(Date.UTC(year, month - 1, date, hour, minute, second || 0), siteTimeZone)).toISOString();
+}
 // A value as text, for a link's text and its address: nothing for no value, true or false for a checkbox.
 export const plain = value => blank(value) ? "" : String(value).trim();
 // A record's own value of that name, so a template naming {constructor} reads a field or nothing.

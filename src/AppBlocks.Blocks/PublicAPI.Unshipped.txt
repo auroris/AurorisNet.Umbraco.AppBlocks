@@ -43,7 +43,7 @@ AurorisNet.AppBlocks.Blocks.AppPageAssets.AddStyle(string? css) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.AddStylesheet(string! href) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.AppPageAssets() -> void
 AurorisNet.AppBlocks.Blocks.AppPageAssets.Body(string? nonce, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? strings = null) -> Microsoft.AspNetCore.Html.IHtmlContent!
-AurorisNet.AppBlocks.Blocks.AppPageAssets.Head(string? nonce, string? apiRoot = null) -> Microsoft.AspNetCore.Html.IHtmlContent!
+AurorisNet.AppBlocks.Blocks.AppPageAssets.Head(string? nonce, string? apiRoot = null, string? timeZone = null) -> Microsoft.AspNetCore.Html.IHtmlContent!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.IsEmpty.get -> bool
 AurorisNet.AppBlocks.Blocks.AppPageAssets.Module(string! src) -> string!
 AurorisNet.AppBlocks.Blocks.AppPageAssets.PrependStylesheet(string! href) -> void
@@ -124,6 +124,7 @@ const AurorisNet.AppBlocks.Blocks.AppPageAssets.CspNonceItem = "CspNonce" -> str
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.DefaultCssAlias = "css" -> string!
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.DefaultScriptAlias = "javascript" -> string!
 const AurorisNet.AppBlocks.Blocks.AppPageAssets.StringsAttribute = "data-appblocks-strings" -> string!
+const AurorisNet.AppBlocks.Blocks.AppPageAssets.TimeZoneMetaName = "appblocks-time-zone" -> string!
 const AurorisNet.AppBlocks.Blocks.BlockConditions.ReadOnly = "blockReadOnly" -> string!
 const AurorisNet.AppBlocks.Blocks.BlockConditions.Security = "blockSecurity" -> string!
 const AurorisNet.AppBlocks.Blocks.BlockConditions.Visibility = "blockVisibility" -> string!
@@ -156,8 +157,8 @@ static AurorisNet.AppBlocks.Blocks.AppBlockField.IsSafeLink(string? link) -> boo
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkFields(string? template) -> System.Collections.Generic.IReadOnlyList<string!>!
 static AurorisNet.AppBlocks.Blocks.AppBlockField.LinkProblem(string? template) -> string?
 static AurorisNet.AppBlocks.Blocks.AppBlockField.Width(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block) -> int?
-static AurorisNet.AppBlocks.Blocks.AppBlockLayout.ItemSpan(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, int columns) -> int
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.ItemSpan(int columnSpan, int? width, int columns) -> int
+static AurorisNet.AppBlocks.Blocks.AppBlockLayout.ItemSpan(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, int columns) -> int
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.OccupiesCell(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item) -> bool
 static AurorisNet.AppBlocks.Blocks.AppBlockLayout.OccupiesCell(Umbraco.Cms.Core.Models.Blocks.BlockGridItem! item, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>! plugins) -> bool
 static AurorisNet.AppBlocks.Blocks.AppPageAccess.Anonymous.get -> System.Security.Claims.ClaimsPrincipal!

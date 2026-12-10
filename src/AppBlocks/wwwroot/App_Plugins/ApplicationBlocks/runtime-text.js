@@ -75,7 +75,43 @@ export const t = textForPage(globalThis.document);
 // Dates, times and sizes follow the page's language, as the server's own text does, or the browser's when the page names
 // none or one the browser does not know.
 const locale = (() => { try { return Intl.getCanonicalLocales(document.documentElement.lang || [])[0]; } catch { return undefined; } })();
-export const dateTimeText = value => new Date(value).toLocaleString(locale);
+// The site's time zone, an IANA id from the appblocks-time-zone meta tag the server writes when one is set, or undefined: then the
+// browser's own zone applies, as it always has. A zone this browser does not know is treated as none.
+export const siteTimeZone = (() => {
+    const zone = globalThis.document?.querySelector('meta[name="appblocks-time-zone"]')?.content.trim();
+    try { return zone ? new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone : undefined; } catch { return undefined; }
+})();
+export const dateTimeText = value => new Date(value).toLocaleString(locale, siteTimeZone ? { timeZone: siteTimeZone } : undefined);
+
+const day = 86400000;
+const wallFormats = new Map();
+// An instant's wall clock in a zone, as the milliseconds a UTC date of the same fields would have (seconds kept, milliseconds dropped).
+function wallClock(instant, zone) {
+    let format = wallFormats.get(zone);
+    if (!format) wallFormats.set(zone, format = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second);
+}
+const offsetAt = (instant, zone) => wallClock(instant, zone) - (instant - ((instant % 1000) + 1000) % 1000);
+/**
+ * The instant at which a zone's clock shows a wall time, given as the milliseconds of a UTC date with the same fields. A time the
+ * clocks skip moves forward by the length of the gap (02:17 in a one-hour spring gap is 03:17); a time they show twice is the
+ * earlier instant. Both assume no more than one change within a day either side, which holds for every zone in use.
+ */
+export function instantAt(wallTime, zone) {
+    const before = wallTime - offsetAt(wallTime - day, zone), after = wallTime - offsetAt(wallTime + day, zone);
+    const valid = [before, after].filter(instant => instant + offsetAt(instant, zone) === wallTime);
+    return valid.length ? Math.min(...valid) : before;
+}
+/** An instant's date and time on a zone's clock, as a datetime-local control holds it: yyyy-MM-ddTHH:mm. */
+export const wallTimeText = (instant, zone) => new Date(wallClock(instant, zone)).toISOString().slice(0, 16);
+/** Today's date on the site's clock, or the browser's when the site sets no zone, as a date control holds it: yyyy-MM-dd. */
+export function todayText(now = Date.now()) {
+    if (siteTimeZone) return wallTimeText(now, siteTimeZone).slice(0, 10);
+    const date = new Date(now);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 export const numberText = (value, digits = 0) => value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const sizeText = bytes => bytes < 1024 ? t("sizeBytes", { size: numberText(bytes) })
     : bytes < 1048576 ? t("sizeKilobytes", { size: numberText(Math.round(bytes / 1024)) }) : t("sizeMegabytes", { size: numberText(bytes / 1048576, 1) });

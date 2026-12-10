@@ -17,7 +17,7 @@ public sealed record PaperReportDefinition(Guid DataSourceKey, IReadOnlyDictiona
     /// <summary>Every row is held in memory, rendered and encoded, so a report's result is bounded like any other query's.</summary>
     public const int DefaultMaximumRows = 5000, MaximumRowsLimit = 50_000;
 
-    public static PaperReportDefinition Read(Func<string, object?> value)
+    public static PaperReportDefinition Read(Func<string, object?> value, string? siteTimeZone = null)
     {
         string Text(string alias) => Convert.ToString(value(alias), CultureInfo.InvariantCulture)?.Trim() ?? "";
         var source = value("dataSource");
@@ -27,8 +27,8 @@ public sealed record PaperReportDefinition(Guid DataSourceKey, IReadOnlyDictiona
             ? JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? [] : new Dictionary<string, string>();
         var settings = Text("pageOptions");
         var options = settings.Length > 0 ? JsonSerializer.Deserialize<RenderOptions>(settings, JsonDefaults.Options) ?? new() : new RenderOptions();
-        // Pressroom's own defaults are one fixed time zone and an English footer: options that name neither get the web server's
-        // time zone and a footer of page numbers alone.
+        // Pressroom's own defaults are one fixed time zone and an English footer: options that name neither get the site's time zone,
+        // or the web server's when the site sets none, and a footer of page numbers alone.
         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (settings.Length > 0)
         {
@@ -36,7 +36,7 @@ public sealed record PaperReportDefinition(Guid DataSourceKey, IReadOnlyDictiona
             if (written.RootElement.ValueKind == JsonValueKind.Object) named.UnionWith(written.RootElement.EnumerateObject().Select(property => property.Name));
         }
         options = options with {
-            TimeZone = named.Contains(nameof(RenderOptions.TimeZone)) ? options.TimeZone : AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone,
+            TimeZone = named.Contains(nameof(RenderOptions.TimeZone)) ? options.TimeZone : siteTimeZone ?? AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.ServerTimeZone,
             FooterTemplate = named.Contains(nameof(RenderOptions.FooterTemplate)) ? options.FooterTemplate : AurorisNet.AppBlocks.DocumentOutput.DocumentRenderOptions.PageNumberFooter,
         };
         var errors = RequestValidator.Validate(new RenderRequest { Html = "<!doctype html><html><body></body></html>", Options = options }, maxTimeoutMs: 300_000);

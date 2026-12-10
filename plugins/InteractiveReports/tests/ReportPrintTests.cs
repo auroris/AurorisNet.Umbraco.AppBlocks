@@ -118,6 +118,18 @@ public sealed class ReportPrintTests
     }
 
     [Fact]
+    public async Task A_print_uses_the_site_time_zone_when_one_is_set()
+    {
+        await using var site = await Site.Start(true, ("AppBlocks:TimeZone", "America/Edmonton"));
+        // The dialog's options come first, as a page asks for them before it prints.
+        await site.Options();
+        var response = await site.Client.PostAsJsonAsync("/api/reports/orders/print/preview", site.Request("all", "A4"));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await site.Submit(await Read(response))).StatusCode);
+        Assert.Equal("America/Edmonton", site.Gateway.Last!.Options!.TimeZone);
+    }
+
+    [Fact]
     public async Task The_dialog_offers_the_configured_papers_and_a_print_may_name_any_paper_documents_accept()
     {
         await using (var defaults = await Site.Start())
@@ -292,6 +304,8 @@ public sealed class ReportPrintTests
             builder.Services.AddSingleton<AppBlocksTranslations>();
             builder.Services.AddSingleton<IAppBlocksTextSource, ShippedTextSource>();
             builder.Services.AddScoped<AppBlocksText>();
+            // As AddAppBlocks registers it, so AppBlocks:TimeZone reaches a print as on a site.
+            builder.Services.AddSingleton<SiteTimeZoneStore>();
             builder.Services.AddInteractiveReports(builder.Configuration).AddConnection("data", _ => new SqliteConnection(cs))
                 .UseAuthorization((_, _) => ValueTask.FromResult(site.Allow))
                 .UseRowRestrictions((request, _) => ValueTask.FromResult(RowRestriction.Where("OWNER = ?", request.UserId)));

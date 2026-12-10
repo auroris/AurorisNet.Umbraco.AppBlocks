@@ -104,6 +104,11 @@ public static class AppBlocksExtensions
         services.AddScoped<AppBlocksValidator>();
         // Bound at startup, so a value that is not AppBlocksPages, AllPages or Off is reported then rather than on the first page.
         services.AddOptions<Publishing.PageCacheOptions>().Bind(builder.Config.GetSection(Publishing.PageCacheOptions.Section)).ValidateOnStart();
+        // The optional site time zone: a configured value that is not an IANA id stops the start, naming the setting.
+        services.AddSingleton<SiteTimeZoneStore>();
+        services.AddOptions<SiteTimeZoneOptions>().Bind(builder.Config.GetSection(SiteTimeZoneOptions.Section))
+            .Validate(options => string.IsNullOrWhiteSpace(options.TimeZone) || SiteTimeZoneStore.Find(options.TimeZone) is not null,
+                "AppBlocks:TimeZone: " + SiteTimeZoneStore.Problem).ValidateOnStart();
         services.AddScoped<AppPageAssets>();
         services.AddTransient<Microsoft.AspNetCore.Razor.TagHelpers.ITagHelperComponent, AppPageAssetsTagHelperComponent>();
         services.AddScoped<AppBindVariableResolver>();

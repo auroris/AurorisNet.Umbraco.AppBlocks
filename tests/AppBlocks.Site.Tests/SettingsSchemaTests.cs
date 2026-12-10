@@ -26,6 +26,7 @@ public sealed class SettingsSchemaTests
             (typeof(CodeOptions), CodeOptions.Section), (typeof(DataSourceOptions), DataSourceOptions.Section),
             (typeof(PageCacheOptions), PageCacheOptions.Section), (typeof(ScheduleOptions), ScheduleOptions.Section),
             (typeof(TabularOptions), TabularOptions.Section), (typeof(AppBlocksOptions), AppBlocksOptions.Section),
+            (typeof(SiteTimeZoneOptions), SiteTimeZoneOptions.Section),
         ];
         foreach (var (type, section) in options)
         {

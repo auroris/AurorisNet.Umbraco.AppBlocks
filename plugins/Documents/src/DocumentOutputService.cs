@@ -8,7 +8,8 @@ using AurorisNet.AppBlocks.DocumentOutput;
 namespace AurorisNet.AppBlocks.Documents;
 
 /// <summary>The only Pressroom transport used by Documents and its consumers.</summary>
-public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<DocumentOutputService> logger, DocumentSettingsStore settings)
+public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<DocumentOutputService> logger, DocumentSettingsStore settings,
+    SiteTimeZoneStore? siteTime = null)
     : IDocumentOutputService
 {
     internal const string ClientName = "AppBlocks.Documents.Pressroom";
@@ -32,7 +33,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         cancellationToken.ThrowIfCancellationRequested();
         var destination = settings.Resolve(configurationId);
         return SubmitAsync(destination, new RenderRequest { Html = document.Html, FileName = document.FileName,
-            Options = Convert(document.Options) }, cancellationToken);
+            Options = Convert(document.Options, siteTime?.SiteTimeZone?.Id) }, cancellationToken);
     }
 
     internal async Task<DocumentFileResult> RenderDefaultPdfAsync(RenderRequest request, CancellationToken ct)
@@ -147,9 +148,10 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
 
     /// <summary>
     /// Pressroom's options for a consumer's: a locale or time zone the consumer leaves out is the submitting request's culture and the
-    /// web server's time zone, and no options at all are Pressroom's defaults with those two and a page-number footer.
+    /// site's time zone (<paramref name="siteZone"/>), or the web server's when the site sets none; no options at all are Pressroom's
+    /// defaults with those two and a page-number footer.
     /// </summary>
-    internal static RenderOptions Convert(DocumentRenderOptions? options)
+    internal static RenderOptions Convert(DocumentRenderOptions? options, string? siteZone = null)
     {
         options ??= new DocumentRenderOptions();
         return new() {
@@ -159,7 +161,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
             DisplayHeaderFooter = options.DisplayHeaderFooter, HeaderTemplate = options.HeaderTemplate, FooterTemplate = options.FooterTemplate,
             Tagged = options.Tagged, Outline = options.Outline, Media = options.Media, JavaScript = options.JavaScript,
             Locale = options.Locale ?? DocumentRenderOptions.LocaleName(System.Globalization.CultureInfo.CurrentCulture),
-            TimeZone = options.TimeZone ?? DocumentRenderOptions.ServerTimeZone, TimeoutMs = options.TimeoutMs,
+            TimeZone = options.TimeZone ?? siteZone ?? DocumentRenderOptions.ServerTimeZone, TimeoutMs = options.TimeoutMs,
             Readiness = options.Readiness is { } r ? new ReadinessOptions { Selector = r.Selector, Function = r.Function, DelayMs = r.DelayMs, TimeoutMs = r.TimeoutMs } : new(),
         };
     }

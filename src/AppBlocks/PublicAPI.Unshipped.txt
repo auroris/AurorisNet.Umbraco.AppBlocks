@@ -46,3 +46,33 @@ static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddBindVariableProvider<T
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddDataSourceHandler<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddFormResource<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.AppBlocksServiceExtensions.AddFormResourceProvider<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+AurorisNet.AppBlocks.Management.SaveTimeZone
+AurorisNet.AppBlocks.Management.SaveTimeZone.<Clone>$() -> AurorisNet.AppBlocks.Management.SaveTimeZone!
+AurorisNet.AppBlocks.Management.SaveTimeZone.Deconstruct(out string? TimeZone) -> void
+AurorisNet.AppBlocks.Management.SaveTimeZone.Equals(AurorisNet.AppBlocks.Management.SaveTimeZone? other) -> bool
+AurorisNet.AppBlocks.Management.SaveTimeZone.SaveTimeZone(string? TimeZone) -> void
+AurorisNet.AppBlocks.Management.SaveTimeZone.TimeZone.get -> string?
+AurorisNet.AppBlocks.Management.SaveTimeZone.TimeZone.init -> void
+AurorisNet.AppBlocks.Management.TimeZoneSetting
+AurorisNet.AppBlocks.Management.TimeZoneSetting.<Clone>$() -> AurorisNet.AppBlocks.Management.TimeZoneSetting!
+AurorisNet.AppBlocks.Management.TimeZoneSetting.Configured.get -> bool
+AurorisNet.AppBlocks.Management.TimeZoneSetting.Configured.init -> void
+AurorisNet.AppBlocks.Management.TimeZoneSetting.Deconstruct(out string? TimeZone, out bool Configured) -> void
+AurorisNet.AppBlocks.Management.TimeZoneSetting.Equals(AurorisNet.AppBlocks.Management.TimeZoneSetting? other) -> bool
+AurorisNet.AppBlocks.Management.TimeZoneSetting.TimeZone.get -> string?
+AurorisNet.AppBlocks.Management.TimeZoneSetting.TimeZone.init -> void
+AurorisNet.AppBlocks.Management.TimeZoneSetting.TimeZoneSetting(string? TimeZone, bool Configured) -> void
+AurorisNet.AppBlocks.Management.TimeZoneSettingsController
+AurorisNet.AppBlocks.Management.TimeZoneSettingsController.Get() -> Microsoft.AspNetCore.Mvc.IActionResult!
+AurorisNet.AppBlocks.Management.TimeZoneSettingsController.Save(AurorisNet.AppBlocks.Management.SaveTimeZone! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.TimeZoneSettingsController.TimeZoneSettingsController(AurorisNet.AppBlocks.SiteTimeZoneStore! store) -> void
+override AurorisNet.AppBlocks.Management.SaveTimeZone.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.SaveTimeZone.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.SaveTimeZone.ToString() -> string!
+override AurorisNet.AppBlocks.Management.TimeZoneSetting.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Management.TimeZoneSetting.GetHashCode() -> int
+override AurorisNet.AppBlocks.Management.TimeZoneSetting.ToString() -> string!
+static AurorisNet.AppBlocks.Management.SaveTimeZone.operator !=(AurorisNet.AppBlocks.Management.SaveTimeZone? left, AurorisNet.AppBlocks.Management.SaveTimeZone? right) -> bool
+static AurorisNet.AppBlocks.Management.SaveTimeZone.operator ==(AurorisNet.AppBlocks.Management.SaveTimeZone? left, AurorisNet.AppBlocks.Management.SaveTimeZone? right) -> bool
+static AurorisNet.AppBlocks.Management.TimeZoneSetting.operator !=(AurorisNet.AppBlocks.Management.TimeZoneSetting? left, AurorisNet.AppBlocks.Management.TimeZoneSetting? right) -> bool
+static AurorisNet.AppBlocks.Management.TimeZoneSetting.operator ==(AurorisNet.AppBlocks.Management.TimeZoneSetting? left, AurorisNet.AppBlocks.Management.TimeZoneSetting? right) -> bool
