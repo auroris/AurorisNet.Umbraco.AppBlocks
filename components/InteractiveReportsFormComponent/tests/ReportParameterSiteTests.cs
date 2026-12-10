@@ -85,6 +85,8 @@ public sealed class ReportParameterSiteTests(ReportParameterSiteTests.Site fixtu
         Assert.True(file.IsSuccessStatusCode, csv);
         Assert.Contains("2026-11-20 12:00:00", csv);
         Assert.Equal(3, csv.Trim().Split('\n').Length);
+        // The file is named after the block's Heading and the period, not the block's internal report name.
+        Assert.Equal("Cases-CSV-2026-11-01-2026-11-30.csv", file.Content.Headers.ContentDisposition!.FileNameStar);
     }
 
     [Fact]

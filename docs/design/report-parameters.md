@@ -19,7 +19,7 @@ AppBlocks keeps no backward compatibility before 1.0.0: no migrations or fallbac
 - **Parameter values from the page address.** IR leaves them out of scope. `:PARAM.` keeps its meaning.
 - **Choices for number or date parameters, several values in one parameter, or parameters that depend on each other.** IR does not have them.
 - **Suggestion lists for free-text parameters**, such as the RDAO page's directory units in a `datalist`.
-- **CSV file names that carry the period**, and extra header rows in CSV or HTML downloads.
+- Extra header rows in CSV or HTML downloads.
 - **A row limit setting for report blocks.** A download-only block has no row limit (D9). Other block reports keep IR's default `maxRows` of 100,000.
 - **Moving the portal's installer-owned data sources into uSync.** This plan changes their SQL where they are.
 
@@ -386,7 +386,7 @@ The site then has one zone setting.
 - **Suggestions for Unit and Stage.** They become plain text inputs (D8).
 - **The empty choice reads blank.** Today it says "All services", "All subtypes" or "All outcomes". IR draws a blank first option.
 - **Reset restores the default period.** Today's **Reset filters** clears only the case filters and keeps the dates.
-- **CSV file names.** Today they are `RDAO-{name}-{from}-{to}.csv`. IR names a file from the report title.
+- **CSV file names.** Today they are `RDAO-{name}-{from}-{to}.csv`. IR names a file from the report's title, the block's **Heading**, and each period's dates: `{Heading}-{from}-{to}.csv`, without the `RDAO-` prefix unless the Heading has it.
 
 ## Order and checks
 
