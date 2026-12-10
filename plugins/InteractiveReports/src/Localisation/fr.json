@@ -15,5 +15,8 @@
   "printMayHavePrinted": "L’imprimante a peut-être reçu cette tâche. Vérifiez l’imprimante ou la file d’attente avant de la soumettre de nouveau.",
   "printSubmissionFailed": "La tâche d’impression n’a pas pu être soumise. Vérifiez la destination avant de réessayer.",
   "printOutcomeUnknown": "Le résultat de l’impression est inconnu. Vérifiez l’imprimante ou la file d’attente avant de soumettre la tâche de nouveau.",
-  "printDeliveryFailed": "Le document n’a pas pu être livré. Générez un nouvel aperçu et réessayez."
+  "printDeliveryFailed": "Le document n’a pas pu être livré. Générez un nouvel aperçu et réessayez.",
+  "printParameter": "{0} : {1}",
+  "printPeriod": "{0} au {1}",
+  "printDataThrough": "Données en date du {0} ({1})"
 }

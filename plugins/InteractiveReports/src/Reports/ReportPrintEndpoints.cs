@@ -113,7 +113,40 @@ internal static class ReportPrintEndpoints
         catch (HtmlReportSizeLimitException) { return (null, Problem(VisitorText.Text["printHtmlLimit", "This HTML document is too large. Narrow the filters and try again."], 422)); }
         if (!laidOut && html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase) is >= 0 and var head)
             html = html.Insert(head, "<style>@page{size:" + CssPageSize(pageSize, landscape) + "}</style>");
+        // A printed report with parameters says which values and which cutoff it shows.
+        if (ParameterLine(schema.Value, query.Value!.Document) is { } line && html.IndexOf("</header>", StringComparison.OrdinalIgnoreCase) is >= 0 and var end)
+            html = html.Insert(end, "<p class=\"report-meta\">" + Encode(line) + "</p>");
         return (new(query.Value!, schema.Value.Title, html), null);
+    }
+
+    /// <summary>
+    /// Each parameter that has a value, by its label: a choice by its label rather than its stored code, a period as its two dates.
+    /// Then the cutoff in the report's zone. Null for a report without parameters.
+    /// </summary>
+    internal static string? ParameterLine(InteractiveReportSchema schema, ReportState? document)
+    {
+        if (schema.Parameters.Count == 0) return null;
+        var values = document?.Parameters is { } chosen ? new Dictionary<string, JsonElement>(chosen, StringComparer.OrdinalIgnoreCase) : [];
+        var parts = new List<string>();
+        foreach (var parameter in schema.Parameters)
+        {
+            if (!values.TryGetValue(parameter.Name, out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) continue;
+            var text = value.ValueKind switch {
+                JsonValueKind.Object => VisitorText.Format("printPeriod", "{0} to {1}", Text(value, "from"), Text(value, "to")),
+                JsonValueKind.String => parameter.Choices?.FirstOrDefault(choice => choice.Value == value.GetString())?.Label ?? value.GetString()!,
+                _ => value.GetRawText(),
+            };
+            parts.Add(VisitorText.Format("printParameter", "{0}: {1}", parameter.Label, text));
+        }
+        if (document?.AsOf is { } asOf && DateTimeOffset.TryParse(asOf, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var cutoff))
+        {
+            var zone = TimeZoneInfo.TryFindSystemTimeZoneById(schema.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
+            parts.Add(VisitorText.Format("printDataThrough", "Data through {0} ({1})",
+                TimeZoneInfo.ConvertTime(cutoff, zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), schema.TimeZone));
+        }
+        return string.Join(" · ", parts);
+
+        static string Text(JsonElement period, string part) => period.TryGetProperty(part, out var date) && date.ValueKind == JsonValueKind.String ? date.GetString()! : "";
     }
 
     internal static async Task<IResult> Submit(string name, HttpContext http, [FromServices] IInteractiveReportServer server,
@@ -161,6 +194,8 @@ internal static class ReportPrintEndpoints
 
     private static string? Owner(HttpContext http, string name) => http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id
         ? JsonSerializer.Serialize(new[] { http.User.Identity?.AuthenticationType, id, name, http.Request.QueryString.Value }) : null;
+    /// <summary>Text as HTML, with only the characters markup needs escaped, so a line's other characters, such as its dots, stay as written.</summary>
+    private static string Encode(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
     private static IResult Problem(string message, int status) => Results.Problem(title: message, statusCode: status);
     private sealed class OwnedFile(DocumentFileResult file) : IResult
     {

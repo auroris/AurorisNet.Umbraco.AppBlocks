@@ -487,3 +487,6 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `printSubmissionFailed` | The print job could not be submitted. Check the destination before trying again. |
 | `printOutcomeUnknown` | The printer outcome is unknown. Check the printer or queue before submitting again. |
 | `printDeliveryFailed` | The document could not be delivered. Generate a new preview to try again. |
+| `printParameter` | {0}: {1} |
+| `printPeriod` | {0} to {1} |
+| `printDataThrough` | Data through {0} ({1}) |

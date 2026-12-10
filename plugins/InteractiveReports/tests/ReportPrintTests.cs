@@ -130,6 +130,38 @@ public sealed class ReportPrintTests
     }
 
     [Fact]
+    public async Task A_printed_report_states_its_parameters_and_cutoff_and_prints_at_the_cutoff_of_its_preview()
+    {
+        await using var site = await Site.Start();
+        await site.Options();
+        async Task<JsonElement> Preview(object document)
+        {
+            var response = await site.Client.PostAsJsonAsync("/api/reports/params/print/preview", new { destinationId = site.Gateway.Destinations[0].Id, scope = "all", pageSize = "A4", landscape = false, document });
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+            return await Read(response);
+        }
+        // The dialog posts the report's document, which after a query carries the resolved values and cutoff.
+        var stated = await Preview(new { parameters = new { owner = "alice", period = new { from = "2026-11-01", to = "2026-11-30" } }, asOf = "2026-11-20T18:30:00Z" });
+        var html = stated.GetProperty("html").GetString()!;
+        // A choice by its label rather than its code, the period's dates, nothing for a parameter without a value, and the cutoff in the
+        // report's zone, one whose rules do not change.
+        Assert.Contains("<p class=\"report-meta\">Owner: Alice Smith · Office dates: 2026-11-01 to 2026-11-30 · Data through 2026-11-20 12:30 (America/Regina)</p></header>", html);
+        Assert.DoesNotContain("Note:", html);
+        Assert.DoesNotContain("bob-secret", html);
+        Task<HttpResponseMessage> Submit(JsonElement preview) => site.Client.PostAsJsonAsync("/api/reports/params/print/submit", new { token = preview.GetProperty("token").GetString() });
+        Assert.Equal(HttpStatusCode.OK, (await Submit(stated)).StatusCode);
+        // Without a cutoff, the preview takes one, and the print runs at it: its rows, the cutoff among them, match the preview's.
+        var fresh = await Preview(new { parameters = new { period = new { from = "2026-11-01", to = "2026-11-30" } } });
+        await Task.Delay(1100);
+        Assert.Equal(HttpStatusCode.OK, (await Submit(fresh)).StatusCode);
+        Assert.Equal(fresh.GetProperty("html").GetString(), site.Gateway.Last!.Html);
+        // The line is in the reader's language.
+        site.Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr-CA");
+        Assert.Contains("Owner : Alice Smith · Office dates : 2026-11-01 au 2026-11-30 · Données en date du 2026-11-20 12:30 (America/Regina)",
+            (await Preview(new { parameters = new { owner = "alice", period = new { from = "2026-11-01", to = "2026-11-30" } }, asOf = "2026-11-20T18:30:00Z" })).GetProperty("html").GetString());
+    }
+
+    [Fact]
     public async Task The_dialog_offers_the_configured_papers_and_a_print_may_name_any_paper_documents_accept()
     {
         await using (var defaults = await Site.Start())
@@ -299,6 +331,18 @@ public sealed class ReportPrintTests
             config["InteractiveReport:Reports:locked:Features:0"] = "search";
             foreach (var (key, value) in settings) config[key] = value;
             builder.Configuration.AddInMemoryCollection(config);
+            // A report with parameters: a choice of owner, a period, and the cutoff read back as a column, so a print that ran at
+            // another cutoff would not match its preview.
+            builder.Services.PostConfigure<InteractiveReportOptions>(options => options.Reports["params"] = new ReportDefinition {
+                Name = "params", Title = "Owned rows", Connection = "data", Dialect = ReportDialect.Sqlite, TimeZone = "America/Regina",
+                Sql = "SELECT ID, NAME, OWNER, @asOf AS CUTOFF FROM DATA WHERE {{RowRestriction}} AND (@owner IS NULL OR OWNER = @owner) AND @periodStart IS NOT NULL",
+                Authorization = new ReportAuthorization { AllowAnonymous = true },
+                Parameters = new() {
+                    ["owner"] = new ReportParameterSpec { Type = ReportParameterType.Text, Label = "Owner", Choices = [new() { Value = "alice", Label = "Alice Smith" }, new() { Value = "bob", Label = "Bob" }] },
+                    ["period"] = new ReportParameterSpec { Type = ReportParameterType.Period, Label = "Office dates", Default = JsonSerializer.SerializeToElement("thisMonth") },
+                    ["note"] = new ReportParameterSpec { Type = ReportParameterType.Text, Label = "Note" },
+                },
+            });
             builder.Services.AddAppBlocksTranslations(typeof(AppBlocksText).Assembly);
             builder.Services.AddAppBlocksTranslations(typeof(InteractiveReportsExtensions).Assembly);
             builder.Services.AddSingleton<AppBlocksTranslations>();
