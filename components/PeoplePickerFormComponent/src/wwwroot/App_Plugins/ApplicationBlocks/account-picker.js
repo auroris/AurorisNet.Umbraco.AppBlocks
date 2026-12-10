@@ -1,6 +1,6 @@
 import "./account-picker-text.js";
 import { registerBlock } from "./form-coordination.js";
-import { request, withQuery } from "./data-api.js";
+import { ApiError, request, withQuery } from "./data-api.js";
 
 import { t, textForPage } from "./runtime-text.js";
 
@@ -24,6 +24,7 @@ export function mountAccountPicker(box, {
     if (!name || !identity || (settings.nameField && !boundName) || selectionMappings.some(([, key]) => !field(key))) return;
     box.dataset.mounted = "true";
     const find = box.querySelector("[data-find]"), manual = box.querySelector("[data-manual]"), status = box.querySelector("[data-status]");
+    const mine = box.querySelector("[data-use-my-details]");
     const normalize = (key, value) => (settings.compactUpperFields || []).includes(key) ? (value || "").replace(/\s/g, "").toUpperCase() : value || "";
     if (name === boundName && !box.closest(".app-block-invisible")) {
         const slot = blockAlias && box.closest('[data-content-element-type-alias="' + CSS.escape(blockAlias) + '"]');
@@ -46,6 +47,8 @@ export function mountAccountPicker(box, {
         }
         manual.hidden = !(settings.allowsEmpty || settings.allowManualEntry) || !identity.value;
         find.disabled = manual.disabled = !editable();
+        // Use my details only selects, so a picker that cannot be used by hand does not offer it.
+        if (mine) mine.hidden = !editable();
     }
     function close() { ++generation; pending?.abort(); pending = null; if (popup && !popup.closed) popup.close(); popup = null; }
     async function loaded(event) {
@@ -85,14 +88,21 @@ export function mountAccountPicker(box, {
     async function select(selectedKey, fromPopup) {
         if (!editable()) { close(); return; }
         if (typeof selectedKey !== "string" || !selectedKey) return;
+        await choose({ [keyParameter]: selectedKey }, selectedKey, fromPopup);
+    }
+    // Asks the endpoint for one account and selects what it answers. expected is the key asked for, or null for the visitor's own
+    // account (Use my details), whose key only the server knows.
+    async function choose(query, expected, fromPopup) {
         const current = ++generation; pending?.abort(); pending = new AbortController();
         status.textContent = t("pickerChecking");
         try {
             // The popup's label and attributes are never used as canonical values.
-            const selected = await request(withQuery(endpoint, { [keyParameter]: selectedKey }), { signal: pending.signal });
+            const selected = await request(withQuery(endpoint, query), { signal: pending.signal });
             if (current !== generation || !editable() || fromPopup && (!popup || popup.closed)) return;
             const person = selected.person;
-            if (!person || keyOf(person) !== selectedKey || typeof person.displayName !== "string") throw new Error("Invalid selection");
+            const selectedKey = person ? keyOf(person) : null;
+            if (typeof selectedKey !== "string" || !selectedKey || expected !== null && selectedKey !== expected
+                || typeof person.displayName !== "string") throw new Error("Invalid selection");
             const attributes = Object.fromEntries(Object.entries(person.attributes || {}).map(([key, value]) => [key.toLowerCase(), value]));
             identity.value = selectedKey; name.value = person.displayName;
             if (boundName) boundName.value = name.value;
@@ -111,10 +121,16 @@ export function mountAccountPicker(box, {
             close(); window.focus(); (missing || find).focus();
         } catch (error) {
             if (current !== generation || error.name === "AbortError") return;
-            status.textContent = t("pickerUnavailable");
+            // The server found no account of the visitor's own among the picker's, such as a member with no directory identity.
+            status.textContent = t(expected === null && error instanceof ApiError && error.status === 422 ? "pickerOwnUnavailable" : "pickerUnavailable");
             status.classList.add("app-picker-error");
         }
     }
+    mine?.addEventListener("click", () => {
+        if (!editable()) return;
+        close();
+        choose({ own: "1" }, null, false);
+    }, listen);
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || !popup || event.source !== popup || event.data?.type !== selectionMessage) return;
         select(event.data.key, true);

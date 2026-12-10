@@ -92,3 +92,7 @@ virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Equals(Auroris
 virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Permits(AurorisNet.AppBlocks.DataSources.DataSourceUser? user) -> bool
 virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.Scope(System.Guid pageKey, System.Guid blockKey) -> AurorisNet.AppBlocks.AccountPickers.IAccountPickerScope!
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.UseMyDetails.get -> bool
+AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.UseMyDetails.init -> void
+override AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.OwnKey(AurorisNet.AppBlocks.DataSources.DataSourceUser! user) -> string?
+virtual AurorisNet.AppBlocks.AccountPickers.AccountPickerSettings.OwnKey(AurorisNet.AppBlocks.DataSources.DataSourceUser! user) -> string?

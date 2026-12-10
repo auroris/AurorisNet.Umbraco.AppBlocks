@@ -3,6 +3,8 @@
   "pickerSelectedAccount": "Compte sélectionné",
   "pickerClear": "Effacer la sélection",
   "pickerManual": "Saisir manuellement",
+  "pickerUseMyDetails": "Utiliser mes renseignements",
+  "pickerOwnUnavailable": "Votre compte n’est pas offert dans ce sélecteur.",
   "pickerSignIn": "Ouvrez une session pour choisir un compte.",
   "pickerChecking": "Vérification de la sélection…",
   "pickerSelected": "Compte sélectionné : {name}.",

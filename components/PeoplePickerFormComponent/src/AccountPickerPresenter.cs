@@ -7,7 +7,7 @@ using Umbraco.Extensions;
 namespace AurorisNet.AppBlocks.PeoplePickerFormComponent;
 
 internal sealed record AccountPickerControl(string Alias, string Endpoint, string Options, bool ShowCurrentName, bool ReadOnly,
-    string FindLabel, string ManualLabel);
+    string FindLabel, string ManualLabel, bool UseMyDetails = false);
 
 internal sealed record AccountPickerViewModel(AccountPickerControl? Control = null, string? Message = null);
 
@@ -34,6 +34,7 @@ internal sealed class AccountPickerPresenter(IEnumerable<IAppBlockPlugin> plugin
             settings.FieldMappings, settings.PrefillMappings, settings.FallbackFields, settings.CompactUpperFields }, JsonSerializerOptions.Web);
         var findLabel = string.IsNullOrWhiteSpace(settings.Label) ? text["pickerFind", "Find account"] : settings.Label;
         var manualLabel = settings.AllowManualEntry ? text["pickerManual", "Enter manually"] : text["pickerClear", "Clear selection"];
-        return new(new(alias, endpoint, options, showCurrentName, form.IsReadOnly(view.Block), findLabel, manualLabel));
+        // Only someone signed in has an account of their own to choose.
+        return new(new(alias, endpoint, options, showCurrentName, form.IsReadOnly(view.Block), findLabel, manualLabel, settings.UseMyDetails && !view.Anonymous));
     }
 }

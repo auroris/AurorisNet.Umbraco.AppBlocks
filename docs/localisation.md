@@ -127,6 +127,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `pickerSelectedAccount` | Selected account |
 | `pickerClear` | Clear selection |
 | `pickerManual` | Enter manually |
+| `pickerUseMyDetails` | Use my details |
+| `pickerOwnUnavailable` | Your account is not available in this picker. |
 | `pickerSignIn` | Sign in to choose an account. |
 | `pickerChecking` | Checking the selection… |
 | `pickerSelected` | {name} selected. |

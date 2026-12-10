@@ -214,3 +214,72 @@ test("a refused app-form:select-account lookup changes nothing and says so", asy
     await expect(page.locator("[data-status].app-picker-error")).toBeVisible();
     assert.deepEqual(await values(), ["k-1", "Avery", "avery@example.invalid", "A111", "A111"]);
 });
+
+// A picker as AccountPickerBody.cshtml draws it with Show a Use my details button on: the button after Find. The endpoint answers
+// own=1 with the visitor's own account, or 422 when there is none in the picker's scope.
+test("Use my details selects the visitor's own account, and is hidden where the picker cannot be used", async t => {
+    const browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} :
+        { executablePath: process.env.BROWSER_PATH || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" }) });
+    t.after(() => browser.close());
+    const prefix = "/App_Plugins/ApplicationBlocks/";
+    async function open({ own = { key: "12", displayName: "Taylor Example", detail: "Member · taylor", attributes: { mail: "taylor@example.invalid" } }, update = true } = {}) {
+        const page = await browser.newPage();
+        const errors = [], asked = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.route("**/*", async route => {
+            const url = new URL(route.request().url());
+            const asset = await runtimeAsset(url.pathname);
+            if (asset) return route.fulfill(asset);
+            if (url.pathname === "/picker") {
+                asked.push(url.search);
+                if (url.searchParams.get("own") === "1") return own ? route.fulfill({ json: { person: own } })
+                    : route.fulfill({ status: 422, json: { message: "Your account is not available in this picker." } });
+                return route.fulfill({ status: 400, json: {} });
+            }
+            if (url.pathname.startsWith("/api/forms/")) return route.fulfill({ json: { definitionVersion: "1", antiforgeryToken: "token",
+                record: { key: null, checksum: null, values: { account: "", name: "", email: "" }, capabilities: { create: update } } } });
+            if (url.pathname === "/elsewhere") return route.fulfill({ contentType: "text/html", body: "<p>Elsewhere</p>" });
+            return route.fulfill({ contentType: "text/html", body: `<!doctype html><html><body>
+                <form data-app-form data-api="/api/forms/page/form" data-key-parameter="id" novalidate><div class="app-form-message"></div><div class="app-form-errors" hidden></div>
+                <fieldset class="app-form-body" disabled><input type="hidden" data-field="account" data-kind="text">
+                <label for="name">Name</label><input id="name" data-field="name" data-kind="text">
+                <label for="email">Email</label><input id="email" data-field="email" data-kind="text">
+                <div class="app-people" data-app-account-picker data-endpoint="/picker" data-settings='{"identityField":"account","nameField":"name","prefillMappings":{"mail":"email"},"allowsEmpty":true}'>
+                <button type="button" data-find>Find account</button><button type="button" data-use-my-details>Use my details</button>
+                <button type="button" data-manual hidden>Clear selection</button><span data-status role="status"></span></div>
+                <button type="submit" data-save>Save</button></fieldset></form><a id="away" href="/elsewhere">Away</a>
+                <script type="module" src="${prefix}runtime.js"></script><script type="module" src="${prefix}account-picker.js"></script></body></html>` });
+        });
+        await page.goto("http://picker.test/form");
+        await page.waitForFunction(() => !document.querySelector(".app-form-body").disabled || document.querySelector("[data-field=name]").disabled);
+        return { page, errors, asked };
+    }
+
+    let { page, errors, asked } = await open();
+    await page.getByRole("button", { name: "Use my details" }).click();
+    await expect(page.locator("[data-field=account]")).toHaveValue("12");
+    await expect(page.locator("#name")).toHaveValue("Taylor Example");
+    await expect(page.locator("#email")).toHaveValue("taylor@example.invalid");
+    await expect(page.locator("[data-status]")).toHaveText("Taylor Example selected.");
+    assert.deepEqual(asked, ["?own=1"]);
+    // The selection is a change the form has not saved, so leaving asks first.
+    let left = false;
+    page.once("dialog", dialog => { left = dialog.type() === "beforeunload"; return dialog.dismiss(); });
+    await page.locator("#away").click();
+    await page.waitForTimeout(300);
+    assert.equal(left, true);
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    ({ page, errors } = await open({ own: null }));
+    await page.getByRole("button", { name: "Use my details" }).click();
+    await expect(page.locator("[data-status]")).toHaveText("Your account is not available in this picker.");
+    await expect(page.locator("[data-field=account]")).toHaveValue("");
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    ({ page, errors, asked } = await open({ update: false }));
+    await expect(page.locator("[data-use-my-details]")).toBeHidden();
+    assert.deepEqual(asked, []);
+    assert.deepEqual(errors, []);
+});

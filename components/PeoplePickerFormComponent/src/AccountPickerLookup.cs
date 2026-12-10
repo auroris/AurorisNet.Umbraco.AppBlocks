@@ -37,15 +37,21 @@ public sealed class AccountPickerLookup(AppBlockContent content, AppPageAccess a
             var picker = AccountPickerForm.Definitions(form, types, includeReadOnly: true).SingleOrDefault(p => p.BlockKey == blockKey);
             if (picker is null) return Results.NotFound();
             var context = new FormExecutionContext(visitor, pageKey, form.Block.ContentKey, form.Revision);
-            if (!picker.Settings.Permits(await users.ResolveAsync(context, ct))) return Results.StatusCode(403);
+            var user = await users.ResolveAsync(context, ct);
+            if (!picker.Settings.Permits(user)) return Results.StatusCode(403);
             var query = http.Request.Query;
-            if (query["s"].Count > 1 || query[keyParameter].Count > 1 || query.ContainsKey("s") && query.ContainsKey(keyParameter))
+            // own=1 asks for the caller's own account, which only a picker offering Use my details answers, and only on its own.
+            var own = query.ContainsKey("own");
+            if (query["s"].Count > 1 || query[keyParameter].Count > 1 || query.ContainsKey("s") && query.ContainsKey(keyParameter)
+                || own && (query["own"] != "1" || query.ContainsKey("s") || query.ContainsKey(keyParameter) || !picker.Settings.UseMyDetails))
                 return Results.BadRequest();
             var current = await Record();
             var canEdit = writable && !form.IsReadOnly(blockKey) && current is not null
                 && (current.Key is null ? current.Capabilities.Create : current.Capabilities.Update);
             if (!canEdit)
             {
+                // Selecting is all Use my details does.
+                if (own) return Results.StatusCode(403);
                 // A read-only or view-only key-only picker still displays the loaded record's selected account name, and searches nothing.
                 if (query[keyParameter].Count != 1 || current is null
                     || !current.Values.TryGetValue(picker.Settings.IdentityField, out var selectedKey)
@@ -54,6 +60,14 @@ public sealed class AccountPickerLookup(AppBlockContent content, AppPageAccess a
             }
             var provider = http.RequestServices.GetRequiredKeyedService<IAccountPickerProvider>(picker.Alias);
             project ??= item => item;
+            if (own)
+            {
+                var ownKey = user is null ? null : picker.Settings.OwnKey(user);
+                var mine = ownKey is null ? null : await provider.ResolveAsync(picker.Scope, ownKey, null, ct);
+                return mine is null || mine.Person.Key != ownKey
+                    ? Results.UnprocessableEntity(new { message = "Your account is not available in this picker." })
+                    : Results.Ok(new { person = project(mine.Person), mine.Cached });
+            }
             if (query.TryGetValue(keyParameter, out var key))
             {
                 var selected = await provider.ResolveAsync(picker.Scope, key.ToString(), null, ct);

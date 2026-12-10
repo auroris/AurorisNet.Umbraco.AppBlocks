@@ -112,6 +112,63 @@ public sealed class AccountPickerHttpTests
     }
 
     [Fact]
+    public async Task Use_my_details_selects_the_callers_own_account_only_where_the_picker_offers_it()
+    {
+        await using var site = await BlockSite.StartAsync();
+        var member = site.CreateMember("picker.self", "self@example.invalid", "Self Example");
+        var content = BlockPages.Empty();
+        Guid Add(string scope, bool offer)
+        {
+            var picker = BlockPages.Add(content, UmbracoAccountPickerBlock.AliasName, ("identityField", "notes"), ("nameField", "item"),
+                ("accountType", scope), ("useMyDetails", offer ? "1" : "0"));
+            var form = BlockPages.FormBlock(content, "orders.lines", [picker,
+                BlockPages.Add(content, "appText", ("field", "notes")), BlockPages.Add(content, "appText", ("field", "item"))], []);
+            BlockPages.Layout(content).Add(form);
+            return Guid.Parse(picker["contentKey"]!.ToString());
+        }
+        var members = Add("Members", offer: true);
+        var users = Add("Backoffice Users", offer: true);
+        var plain = Add("Members", offer: false);
+        using var scope = site.CreateScope();
+        var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
+#pragma warning disable CS0618
+        var page = contents.GetById(BlockSite.FormPageKey)!;
+        page.SetValue(BlockSite.BodyAlias, content.ToJsonString());
+        Assert.True(contents.Save(page).Success);
+        var published = contents.Publish(page, ["*"]);
+        Assert.True(published.Success, string.Join(" ", published.EventMessages?.GetAll().Select(m => m.Message) ?? []));
+#pragma warning restore CS0618
+        using var client = await site.SignInMemberAsync(member);
+        var document = new HtmlDocument();
+        document.LoadHtml(await client.GetStringAsync("/orders-form/"));
+        bool Offers(Guid picker) => Assert.Single(document.DocumentNode.Descendants("div"), node => node.Attributes.Contains("data-app-account-picker")
+            && node.GetAttributeValue("data-endpoint", "").Contains(picker.ToString(), StringComparison.Ordinal)).SelectSingleNode(".//button[@data-use-my-details]") is not null;
+        Assert.True(Offers(members));
+        Assert.True(Offers(users));
+        Assert.False(Offers(plain));
+
+        string Url(Guid picker) => $"/api/account-picker/{page.Key}/{picker}";
+        using (var mine = await client.GetAsync(Url(members) + "?own=1"))
+        {
+            Assert.True(mine.IsSuccessStatusCode, await mine.Content.ReadAsStringAsync());
+            Assert.True(mine.Headers.CacheControl?.NoStore);
+            var person = (await mine.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("person");
+            Assert.Equal(member.Key.ToString("D"), person.GetProperty("key").GetString());
+            Assert.Equal(member.Name, person.GetProperty("displayName").GetString());
+        }
+        // A member is not one of a Backoffice Users picker's accounts.
+        using (var none = await client.GetAsync(Url(users) + "?own=1"))
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, none.StatusCode);
+            Assert.Equal("Your account is not available in this picker.", (await none.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url(members) + "?own=1&s=Self")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url(members) + "?own=1&key=" + member.Key.ToString("D"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url(members) + "?own=true")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url(plain) + "?own=1")).StatusCode);
+    }
+
+    [Fact]
     public async Task A_view_only_form_shows_the_stored_account_by_name_and_searches_nothing()
     {
         await using var site = await BlockSite.StartAsync();

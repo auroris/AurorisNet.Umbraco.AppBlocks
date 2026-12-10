@@ -78,8 +78,16 @@ public record AccountPickerSettings
     public Dictionary<string, string> FallbackFields { get; init; } = new(StringComparer.Ordinal);
     public string[] CompactUpperFields { get; init; } = [];
     public bool AllowManualEntry { get; init; }
+    /// <summary>Whether the picker offers a Use my details button, which selects the signed-in visitor's own account.</summary>
+    public bool UseMyDetails { get; init; }
     public virtual bool AllowsEmpty => true;
     public virtual bool Permits(DataSourceUser? user) => user is { IsAnonymous: false };
+
+    /// <summary>
+    /// The visitor's own key among this picker's accounts, which Use my details selects; null when the visitor has none here.
+    /// The picker's provider still resolves and checks the key, as it does any other.
+    /// </summary>
+    public virtual string? OwnKey(DataSourceUser user) => null;
 
     /// <summary>The scope the provider searches for the picker on this page and block. Settings that are their own scope answer themselves.</summary>
     public virtual IAccountPickerScope Scope(Guid pageKey, Guid blockKey) =>
