@@ -152,7 +152,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 var comparison = Text(condition, "comparison");
                 var item = Text(condition, "item").Trim();
                 if (condition.ContentTypeKey != BlockDefinitionKeys.Key(BlockConditions.ConditionAlias(property))) errors.Add($"Choose a {label} condition.");
-                else if (FieldCondition.IsComparison(comparison))
+                else if (BlockConditions.IsComparison(comparison))
                 {
                     if (item.Length == 0) errors.Add($"Enter an item for the {label} comparison.");
                     else if (enclosingForm is not null && (!formBlock || property == BlockConditions.ReadOnly) && !Guid.TryParse(item, out _) && !enclosingForm.Fields.Any(f => f.Key == item))

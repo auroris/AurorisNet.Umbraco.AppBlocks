@@ -21,7 +21,7 @@ AppBlocks keeps no backward compatibility before 1.0.0: no migrations or fallbac
 
 ### Behaviour
 
-- **The comparison.** A new comparison, **Matches pattern**, joins the **AppBlocks: Field comparison** data type (`src/AppBlocks/Schema/DataTypes/ruleOperator.xml`), after **Is at most**. The block condition data types do not change.
+- **The comparison.** A new comparison, **Matches pattern**, joins the **AppBlocks: Field comparison** data type (`src/AppBlocks/Schema/DataTypes/ruleOperator.xml`), after **Is at most**. The block condition data types do not change, and publishing refuses the comparison in a Visibility, Security or Read Only condition (`AppBlocksValidator` checks those with `BlockConditions.IsComparison`), as content imported or sent through the API could carry one.
 - **How the pattern is written.** It is the condition's **Value**, and it must match the whole value. Matching is case-sensitive.
   - The server tests `\A(?:pattern)\z`, with `RegexOptions.ECMAScript`, a 100 ms match timeout, and the static `Regex.IsMatch`, whose cache holds compiled patterns.
   - `\z` is required because `$` in .NET also matches before a final newline, so a text area value `"1234\n"` would otherwise pass `\d{4}`.

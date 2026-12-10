@@ -210,6 +210,33 @@ public sealed class ContentBlocksTests
         Assert.Contains(validator.Validate(page.ToJsonString()), error => error.Contains("unsupported block"));
     }
 
+    // Matches pattern is a field rule's comparison only: a Visibility, Security or Read Only condition refuses it, as content
+    // imported or sent through the API could otherwise carry one the backoffice does not offer.
+    [Theory]
+    [InlineData(BlockConditions.Visibility, "appVisibilityCondition", "Visibility")]
+    [InlineData(BlockConditions.Security, "appSecurityCondition", "Security")]
+    [InlineData(BlockConditions.ReadOnly, "appReadOnlyCondition", "Read Only")]
+    public async Task Block_conditions_refuse_the_pattern_comparison(string property, string conditionAlias, string label)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IFormResource, SampleOrdersResource>(); services.AddScoped<FormResourceRegistry>();
+        services.AddScoped<AppBlocksValidator>().AddShippedBlocks();
+        using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
+        var validator = scope.ServiceProvider.GetRequiredService<AppBlocksValidator>();
+        await validator.LoadAsync();
+        string[] Validate(string comparison)
+        {
+            var page = BlockPages.ContentBlocksForm();
+            var notes = BlockPages.Blocks(page, "appTextArea").Single();
+            notes["values"]!.AsArray().Add(new JsonObject { ["alias"] = property, ["culture"] = null, ["segment"] = null,
+                ["value"] = JsonNode.Parse(AppBlockValues.BlockList(list => list.Place(list.Add(conditionAlias,
+                    new { comparison, item = "customer", literal = "[0-9]+" })))) });
+            return validator.Validate(page.ToJsonString()).ToArray();
+        }
+        Assert.Empty(Validate("Is"));
+        Assert.Contains($"Choose a condition type for {label}.", Validate(FieldCondition.MatchesPattern));
+    }
+
     private static string Html(IHtmlContent content)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
