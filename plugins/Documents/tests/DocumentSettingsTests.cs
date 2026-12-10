@@ -113,6 +113,10 @@ public sealed class DocumentSettingsTests
         public void Dispose() => Directory.Delete(Root, recursive: true);
     }
 
+    /// <summary>A site time zone store with no zone set, as a site has until one is chosen.</summary>
+    internal static SiteTimeZoneStore NoSiteTimeZone() => new(new ConfigurationBuilder().Build(),
+        new TestEnvironment { ContentRootPath = Path.Combine(Path.GetTempPath(), "no-site-time-zone-" + Guid.NewGuid().ToString("N")) });
+
     internal sealed class TestEnvironment : IWebHostEnvironment
     {
         public string EnvironmentName { get; set; } = "Development";

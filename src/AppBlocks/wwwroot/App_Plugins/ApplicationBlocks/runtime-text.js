@@ -78,10 +78,11 @@ export const t = textForPage(globalThis.document);
 // none or one the browser does not know.
 const locale = (() => { try { return Intl.getCanonicalLocales(document.documentElement.lang || [])[0]; } catch { return undefined; } })();
 // The site's time zone, an IANA id from the appblocks-time-zone meta tag the server writes when one is set, or undefined: then the
-// browser's own zone applies, as it always has. A zone this browser does not know is treated as none.
+// browser's own zone applies, as it always has. A zone this browser does not know is treated as none. The id is kept as the site
+// wrote it, not the browser's canonical name for it (EST, not America/Panama), so the label beside a control matches the backoffice.
 export const siteTimeZone = (() => {
     const zone = globalThis.document?.querySelector('meta[name="appblocks-time-zone"]')?.content.trim();
-    try { return zone ? new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone : undefined; } catch { return undefined; }
+    try { return zone && new Intl.DateTimeFormat("en-US", { timeZone: zone }) ? zone : undefined; } catch { return undefined; }
 })();
 export const dateTimeText = value => new Date(value).toLocaleString(locale, siteTimeZone ? { timeZone: siteTimeZone } : undefined);
 

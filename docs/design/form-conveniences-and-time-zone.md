@@ -69,7 +69,7 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
 - **What it is.** `AppBlocks:TimeZone` holds an IANA zone id, such as `America/Edmonton`. With no value, nothing changes anywhere.
 - **Where it is set.** Either in configuration, or on a backoffice screen, **Settings → AppBlocks → Time zone**. The screen stores the value in `App_Data/AppBlocks/site.json`, beside the other settings files. A configured value wins: the screen then shows it as read-only and says so, as the anti-spam screen does for configured keys.
 - **Several web servers.** Like the other settings files, `site.json` belongs to one server. A site with several servers sets the zone in configuration. The settings guide says so.
-- **Validation.** A value must be found by `TimeZoneInfo.FindSystemTimeZoneById` and must have an IANA id (`HasIanaId`). The screen refuses any other value. A configured value that fails stops startup with a message that names the setting.
+- **Validation.** A value must be an id in the IANA list (`TimeZoneInfo.TryConvertIanaIdToWindowsId` succeeds), must be found by `TimeZoneInfo.FindSystemTimeZoneById` and must have an IANA id (`HasIanaId`). The first check refuses names that .NET on Linux finds in its time zone files but browsers do not know, such as `localtime`, `posixrules` and `Factory`, and directory names such as `America`, before the file system is touched. The screen refuses any other value. A configured value that fails stops startup with a message that names the setting. A `site.json` that is not valid JSON sets no zone.
 - **Code.** One small options-and-store pair (`src/AppBlocks.Abstractions/SiteTimeZone.cs`), following `plugins/AntiSpam/src/AntiSpamSettings.cs`. It sits in Abstractions, the lowest layer, because the page assets (AppBlocks.Blocks), the Documents and Interactive Reports plugins and the Cases package all read it; the core registers it and maps the screen's controller (`src/AppBlocks/Management/TimeZoneSettingsController.cs`). The class is `AurorisNet.AppBlocks.SiteTimeZoneStore`, a singleton. Readers use `TimeZoneInfo? SiteTimeZone`; the screen also uses `IsConfigured` and `SaveAsync`, and `Find` validates an id.
 
 ### What it changes when set
@@ -79,13 +79,13 @@ Pages with blocks carry `<meta name="appblocks-time-zone" content="America/Edmon
 1. **Date and time inputs** in forms and Tabular rows show and accept wall time in the site zone, not the browser's.
    - `toLocalInput` and `fromLocalInput` in `runtime-controls.js` convert through `Intl.DateTimeFormat` with that zone, using the same offset algorithm as the InteractiveReports parameters specification (section 2 of `PARAMETERS.md`).
    - A wall time that does not exist moves forward by the length of the gap: 02:17 in a one-hour spring-forward gap becomes 03:17. A repeated wall time takes the earlier instant. Both rules assume a one-hour change, which holds for the zones the tests use.
-   - Each such input shows the zone's id after the control, so a reader elsewhere knows which clock it is.
+   - Each such input in a form shows the zone's id after the control, so a reader elsewhere knows which clock it is. A Tabular block names it once, in the column's header. The id is shown as the site stores it, not as the browser's canonical name for it.
 2. **Date-time text** follows the site zone. `dateTimeText` in `runtime-text.js` passes `timeZone` to `toLocaleString`. This covers:
    - Tabular read-only cells (`tabular.js`);
    - attachment upload times (`attachments.js`);
-   - a Display value bound to a date-time field. Today it shows the stored ISO text as it is (`forms.js` `display` writes the raw value). After this change it shows `dateTimeText` of the value. The field's kind comes from the form contract.
+   - a Display value bound to a date-time field, with or without a link. Today it shows the stored ISO text as it is (`forms.js` `display` writes the raw value). After this change it shows `dateTimeText` of the value. The field's kind comes from the form contract. A link's address keeps the stored value.
 3. **The Today button** (P3) uses today's date in the site zone.
-4. **Documents and report printing** use the site zone where they now use `DocumentRenderOptions.ServerTimeZone`, unless a document names its own zone.
+4. **Documents and report printing** use the site zone where they now use `DocumentRenderOptions.ServerTimeZone`, unless a document names its own zone. They take `SiteTimeZoneStore` as a required dependency, since `AddAppBlocks` always registers it.
 
 A fix that belongs here whether or not the zone is set: `tabular.js` `read` gains the unchanged-value guard that `forms.js` already has (line 37). Without it, a repeated wall time shifts an hour on save.
 
@@ -100,7 +100,7 @@ A fix that belongs here whether or not the zone is set: `tabular.js` `read` gain
 - The meta tag appears only when the zone is set.
 - Conversions and `dateTimeText`: an ordinary day, the spring-forward gap and the autumn repeat, with the browser test's own zone set to a different one.
 - A Tabular datetime cell saved unchanged across an autumn repeat keeps its instant.
-- The screen: saving, a refused id (a Windows id included), and the read-only state under configuration.
+- The screen: saving, a refused id (a Windows id, `localtime` and `America` included), a malformed `site.json`, and the read-only state under configuration.
 - The document zone with and without the setting.
 - Settings documentation: `docs/site-integration.md` settings table, `appsettings-schema.AppBlocks.json` and `SettingsSchemaTests`.
 

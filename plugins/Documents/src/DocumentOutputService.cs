@@ -9,7 +9,7 @@ namespace AurorisNet.AppBlocks.Documents;
 
 /// <summary>The only Pressroom transport used by Documents and its consumers.</summary>
 public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<DocumentOutputService> logger, DocumentSettingsStore settings,
-    SiteTimeZoneStore? siteTime = null)
+    SiteTimeZoneStore siteTime)
     : IDocumentOutputService
 {
     internal const string ClientName = "AppBlocks.Documents.Pressroom";
@@ -33,7 +33,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         cancellationToken.ThrowIfCancellationRequested();
         var destination = settings.Resolve(configurationId);
         return SubmitAsync(destination, new RenderRequest { Html = document.Html, FileName = document.FileName,
-            Options = Convert(document.Options, siteTime?.SiteTimeZone?.Id) }, cancellationToken);
+            Options = Convert(document.Options, siteTime.SiteTimeZone?.Id) }, cancellationToken);
     }
 
     internal async Task<DocumentFileResult> RenderDefaultPdfAsync(RenderRequest request, CancellationToken ct)

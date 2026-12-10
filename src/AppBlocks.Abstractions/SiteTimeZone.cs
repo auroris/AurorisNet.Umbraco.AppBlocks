@@ -27,7 +27,14 @@ public sealed class SiteTimeZoneStore(IConfiguration configuration, IHostEnviron
     private SettingsFile<TimeZoneInfo?>? savedFile;
     private SettingsFile<TimeZoneInfo?> SavedFile => savedFile ??= new(
         () => Path.Combine(configuration["AppBlocks:DataRoot"] ?? environment.ContentRootPath, "App_Data", "AppBlocks", "site.json"),
-        text => text is null ? null : Find(JsonSerializer.Deserialize<Stored>(text, Json)?.TimeZone));
+        text => text is null ? null : Find(Parse(text)));
+
+    // A file that is not the screen's JSON sets no zone, as the screen then shows, rather than failing every page that reads it.
+    private static string? Parse(string text)
+    {
+        try { return JsonSerializer.Deserialize<Stored>(text, Json)?.TimeZone; }
+        catch (JsonException) { return null; }
+    }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -56,7 +63,11 @@ public sealed class SiteTimeZoneStore(IConfiguration configuration, IHostEnviron
     public static TimeZoneInfo? Find(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
-        try { return TimeZoneInfo.FindSystemTimeZoneById(id.Trim()) is { HasIanaId: true } zone ? zone : null; }
+        // Only ids in the IANA list, which browsers read too. On Linux .NET also finds tzdata files such as localtime, posixrules
+        // and Factory, and a tzdata directory such as America throws a SecurityException; neither reaches the file system here.
+        var text = id.Trim();
+        if (!TimeZoneInfo.TryConvertIanaIdToWindowsId(text, out _)) return null;
+        try { return TimeZoneInfo.FindSystemTimeZoneById(text) is { HasIanaId: true } zone ? zone : null; }
         catch (TimeZoneNotFoundException) { return null; }
         catch (InvalidTimeZoneException) { return null; }
     }

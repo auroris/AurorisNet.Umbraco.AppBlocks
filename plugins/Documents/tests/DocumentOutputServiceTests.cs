@@ -165,14 +165,15 @@ public sealed class DocumentOutputServiceTests
         var otherKeyRing = new DocumentSettingsStore(site.Configuration, new DocumentSettingsTests.TestEnvironment { ContentRootPath = site.Root },
             new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
         var factory = new Factory(_ => throw new Exception("No render call expected."));
-        using var result = await new DocumentOutputService(factory, NullLogger<DocumentOutputService>.Instance, otherKeyRing)
+        using var result = await new DocumentOutputService(factory, NullLogger<DocumentOutputService>.Instance, otherKeyRing,
+            DocumentSettingsTests.NoSiteTimeZone())
             .RenderDefaultPdfAsync(new() { Html = "<h1>Report</h1>", FileName = "report.pdf" }, default);
         Assert.Equal(DocumentOutputKind.Html, result.Output);
         Assert.Equal(0, factory.Calls);
     }
 
     private static DocumentOutputService Service(DocumentSettingsTests.SettingsSite site, Factory factory)
-        => new(factory, NullLogger<DocumentOutputService>.Instance, site.Store);
+        => new(factory, NullLogger<DocumentOutputService>.Instance, site.Store, DocumentSettingsTests.NoSiteTimeZone());
     private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK)
         => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     private sealed class Factory(Func<HttpRequestMessage, HttpResponseMessage> respond) : IHttpClientFactory

@@ -155,7 +155,7 @@ The dialog offers the configured destinations, all matching rows (the default) o
 
 - **Paper sizes.** A4, Letter and Legal, with the first selected. `AppBlocks:InteractiveReports:PaperSizes` lists others, in order, from `Letter`, `Legal`, `Tabloid`, `A3`, `A4` and `A5`. A print request may name any of those six.
 - **Content.** The document prints the authorized server query's columns, labels, masks, filtering, sorting, grouped and pivot rows, breaks and totals. A chart prints its underlying data table, and interactive renderers become text. The footer of a current-page print identifies aggregates that cover all matching rows.
-- **Formatting.** The document uses the culture of the request that prepared the preview and the web server's time zone. The dialog takes its colours, borders and radii from the blocks' `--app-` tokens.
+- **Formatting.** The document uses the culture of the request that prepared the preview and the site's time zone, or the web server's when the site sets none. The dialog takes its colours, borders and radii from the blocks' `--app-` tokens.
 - **Limits.** An export limit produces an error. The report is never printed incomplete.
 
 ### Print endpoints

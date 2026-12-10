@@ -15,9 +15,9 @@ after(async () => browser?.close());
 
 // Block.cshtml's markup for a Display value with a link template: the value in a hidden input and the link beside it.
 // DisplayLinkTests verifies the real Razor output and what publishing accepts as a template.
-function linked(field, label, template) {
+function linked(field, label, template, kind = 'text') {
     return `<div class="app-form-field"><label id="${field}-label">${label}</label>
-        <input type="hidden" id="${field}" name="${field}" data-field="${field}" data-kind="text" data-readonly="true" data-label="${label}">
+        <input type="hidden" id="${field}" name="${field}" data-field="${field}" data-kind="${kind}" data-readonly="true" data-label="${label}">
         <a id="${field}-link" class="app-display-link" data-display-link="${field}" data-link-template="${template}" aria-labelledby="${field}-label ${field}-link" aria-describedby="${field}-help"></a>
         <small id="${field}-help"></small><span id="${field}-error" class="app-field-error"></span></div>`;
 }
@@ -121,4 +121,16 @@ test('the link follows the record after a save, is never submitted, and takes th
     assert.equal(await address(link('customerId')), '/intranet/customers/?id=7&ref=REQ-1');
     assert.deepEqual(errors, []);
     await page.close();
+});
+
+test('a date-and-time value reads as date-time text, and the address keeps the stored value', async () => {
+    const { page, errors, link } = await mount({
+        values: { filed: '2026-07-01T14:00:00Z', notes: null },
+        links: [['filed', 'Filed', '../log/?at={filed}', 'datetime']],
+    });
+    try {
+        assert.equal(await link('filed').textContent(), await page.evaluate(() => new Date('2026-07-01T14:00:00Z').toLocaleString('en')));
+        assert.equal(await address(link('filed')), '../log/?at=2026-07-01T14%3A00%3A00Z');
+        assert.deepEqual(errors, []);
+    } finally { await page.close(); }
 });

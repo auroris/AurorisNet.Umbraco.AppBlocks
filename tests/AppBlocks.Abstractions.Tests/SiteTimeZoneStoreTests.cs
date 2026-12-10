@@ -23,6 +23,8 @@ public sealed class SiteTimeZoneStoreTests
     [InlineData("UTC", true)]
     [InlineData("Mountain Standard Time", false)]
     [InlineData("Not/AZone", false)]
+    [InlineData("localtime", false)]
+    [InlineData("America", false)]
     [InlineData("", false)]
     public void Only_IANA_ids_are_accepted(string id, bool found) => Assert.Equal(found, SiteTimeZoneStore.Find(id) is not null);
 
@@ -44,6 +46,22 @@ public sealed class SiteTimeZoneStoreTests
             Assert.Equal("America/Edmonton", store.SiteTimeZone?.Id);
             await store.SaveAsync("");
             Assert.Null(store.SiteTimeZone);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("{\"timeZone\":5}")]
+    [InlineData("not json")]
+    [InlineData("")]
+    public void A_malformed_saved_file_sets_no_zone(string text)
+    {
+        var root = Directory.CreateTempSubdirectory("site-time-zone-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "App_Data", "AppBlocks"));
+            File.WriteAllText(Path.Combine(root, "App_Data", "AppBlocks", "site.json"), text);
+            Assert.Null(Store(root).SiteTimeZone);
         }
         finally { Directory.Delete(root, recursive: true); }
     }

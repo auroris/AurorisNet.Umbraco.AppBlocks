@@ -12,7 +12,7 @@ public sealed class DocumentsHealthContributorTests
     private static async Task<AppBlocksHealthLine[]> Problems(DocumentSettingsStore store, Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>>? respond = null)
     {
         var service = new DocumentOutputService(new Factory(respond ?? ((_, _) => throw new Exception("Unexpected network call."))),
-            NullLogger<DocumentOutputService>.Instance, store);
+            NullLogger<DocumentOutputService>.Instance, store, NoSiteTimeZone());
         return [.. await new DocumentsHealthContributor(store, service).ReportAsync(CancellationToken.None)];
     }
 

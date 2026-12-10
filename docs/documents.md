@@ -46,7 +46,7 @@ The site's own templates supply the content and layout. The model gives a templa
 | **Culture** | A culture name such as `en-GB` or `fr-FR`, or a bind variable such as `:PARAM.culture`. Empty uses the culture the site serves the download request in |
 | **Maximum rows** | From 1 to 50000. Empty means 5000. A query that returns more rows fails the download |
 
-**Page options** defaults: with no `pageSize` the renderer's default paper applies, with no `timeZone` the web server's time zone, and with no `footerTemplate` the footer shows the page number and page count.
+**Page options** defaults: with no `pageSize` the renderer's default paper applies, with no `timeZone` the site's time zone (**Settings → AppBlocks → Time zone**), or the web server's when the site sets none, and with no `footerTemplate` the footer shows the page number and page count.
 
 ### Templates the Document type offers
 
@@ -117,7 +117,7 @@ The endpoint checks authorization on every request.
 - No paper size, so the renderer's default applies.
 - A footer of page numbers.
 - `Locale` null, which is the culture of the request that submits the document.
-- `TimeZone` null, which is the web server's time zone, `DocumentRenderOptions.ServerTimeZone`.
+- `TimeZone` null, which is the site's time zone when one is set, and otherwise the web server's, `DocumentRenderOptions.ServerTimeZone`.
 
 A caller that submits later than the request it formats for, as a print preview does, sets both `Locale` and `TimeZone`.
 

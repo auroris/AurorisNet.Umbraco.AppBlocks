@@ -92,7 +92,7 @@ internal static class ReportPrintEndpoints
         var document = new DocumentRequest(rendered!.Html, InteractiveReportHttpRequest.SafeFileName(rendered.Title, ".pdf"),
             new DocumentRenderOptions { PageSize = new(paper), Landscape = request.Landscape,
                 Margins = new(), JavaScript = false, Locale = DocumentRenderOptions.LocaleName(System.Globalization.CultureInfo.CurrentCulture),
-                TimeZone = http.RequestServices.GetService<SiteTimeZoneStore>()?.SiteTimeZone?.Id ?? DocumentRenderOptions.ServerTimeZone });
+                TimeZone = http.RequestServices.GetRequiredService<SiteTimeZoneStore>().SiteTimeZone?.Id ?? DocumentRenderOptions.ServerTimeZone });
         var token = previews.Add(new(Owner(http, name)!, destination, document, rendered.Result));
         return Results.Json(new { token, html = rendered.Html, rows = rendered.Result.Rows.Count, totalRows = rendered.Result.TotalRows });
     }

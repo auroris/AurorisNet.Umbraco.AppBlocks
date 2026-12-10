@@ -424,7 +424,8 @@ public sealed class PaperReportTests
             response.Content.Headers.ContentType = new("application/pdf");
             return response;
         });
-        var delivery = new PaperReportDelivery(new DocumentOutputService(factory, NullLogger<DocumentOutputService>.Instance, site.Store));
+        var delivery = new PaperReportDelivery(new DocumentOutputService(factory, NullLogger<DocumentOutputService>.Instance, site.Store,
+            DocumentSettingsTests.NoSiteTimeZone()));
         await site.Store.DeleteAsync(DocumentSettingsStore.ConfiguredId);
         var first = Http("localhost");
         await (await delivery.DeliverAsync(Document(), first, default)).ExecuteAsync(first);
@@ -454,7 +455,7 @@ public sealed class PaperReportTests
         var store = new DocumentSettingsStore(Configuration(("AppBlocks:Documents:Pressroom:Url", url)),
             new DocumentSettingsTests.TestEnvironment { ContentRootPath = SiteDiagnostics.CreateTempSubdirectory("paper-delivery-").FullName },
             new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
-        return new(new DocumentOutputService(factory, log ?? NullLogger<DocumentOutputService>.Instance, store));
+        return new(new DocumentOutputService(factory, log ?? NullLogger<DocumentOutputService>.Instance, store, DocumentSettingsTests.NoSiteTimeZone()));
     }
     private static DefaultHttpContext Http(string host, string query = "")
     {
