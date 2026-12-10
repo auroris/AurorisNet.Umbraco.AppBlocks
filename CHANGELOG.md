@@ -68,6 +68,7 @@ The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date
 - Searchable select and Shuttle load their scripts again: their views named files that did not exist. The Shuttle's two lists are named for screen readers.
 - Rendered blocks carry no style attributes, so they work under a nonce-based Content Security Policy. Schedule bars with nothing to open are no longer tab stops. See [Content Security Policy](docs/site-integration.md#content-security-policy).
 - Forms show client-side check failures in the accessible error summary with inline messages, never take focus on page load, and ignore stale responses. Tabular rows name their cells and buttons by row, with four new texts (`deleteRowNumber`, `undoDeleteRowNumber`, `rowMarkedDeleted`, `cellInRow`). `runtime.js` exports `mount(root)` for markup added after the page loads.
+- An Interactive Report block may span 12, 8, 6 or 4 columns of the Forms container, as Rich text does; 12 stays the default.
 - Schedules bind `:PARAM.before`, the day after the last day shown. Use `START < :PARAM.before` where the start column holds a time of day.
 
 **Saving and data sources.**

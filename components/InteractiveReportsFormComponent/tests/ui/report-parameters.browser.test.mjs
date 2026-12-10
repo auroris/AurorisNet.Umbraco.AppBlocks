@@ -40,7 +40,7 @@ function template(id, report, title, { source = "", downloadOnly = false, apiBas
  * A summary with the parameter bar, a report and a CSV button that follow it, the follower first in the document, over the real
  * reports.js and widget and a server that answers as told. The summary's first result waits until the test releases it.
  */
-async function mount({ sourceApi = "/sub/api/reports", truncated = false } = {}) {
+async function mount({ sourceApi = "/sub/api/reports", truncated = false, width = null } = {}) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     const asked = [], queries = [], exports = [], errors = [];
     let release;
@@ -50,10 +50,13 @@ async function mount({ sourceApi = "/sub/api/reports", truncated = false } = {})
         const url = new URL(route.request().url());
         const path = url.pathname;
         const json = value => route.fulfill({ contentType: "application/json", body: JSON.stringify(value) });
-        if (path === "/sub/reporting") return route.fulfill({ contentType: "text/html", body: `<!doctype html><html><body>
-            ${template("app-report-follower", "follower", "Cases by service", { source: "app-report-summary" })}
-            ${template("app-report-summary", "summary", "Summary", { apiBase: sourceApi })}
-            ${template("app-report-csv", "csv", "Cases CSV", { source: "app-report-summary", downloadOnly: true })}
+        // With a width, each report sits in its own column of that width, as the narrowest grid span places it.
+        const column = html => width ? `<div class="column" style="width:${width}px;margin-bottom:16px">${html}</div>` : html;
+        if (path === "/sub/reporting") return route.fulfill({ contentType: "text/html", body: `<!doctype html><html><head>
+            <link rel="stylesheet" href="/sub/App_Plugins/ApplicationBlocks/report.css"></head><body>
+            ${column(template("app-report-follower", "follower", "Cases by service", { source: "app-report-summary" }))}
+            ${column(template("app-report-summary", "summary", "Summary", { apiBase: sourceApi }))}
+            ${column(template("app-report-csv", "csv", "Cases CSV", { source: "app-report-summary", downloadOnly: true }))}
             <dialog id="panel"></dialog>
             <script type="module" src="/sub/App_Plugins/ApplicationBlocks/reports.js"></script></body></html>` });
         const asset = await runtimeAsset(path);
@@ -256,6 +259,33 @@ test("the starting view's preview declares the parameters of the report it follo
         assert.equal(value.asOf, undefined);
         assert.equal(value.tables.base.schema, undefined);
         assert.equal(value.page.index, 1);
+        assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+});
+
+test("at the narrowest grid span a report, its parameter bar and a CSV button stay inside their column", async () => {
+    // A span of 4 of 12 in a Forms container about 1000 pixels wide.
+    const width = 300;
+    const { page, release, errors } = await mount({ width });
+    try {
+        release();
+        await page.waitForFunction(() => !document.getElementById("app-report-csv")?.shadowRoot?.querySelector("button")?.disabled);
+        await page.locator("#app-report-summary").getByRole("button", { name: "Apply" }).waitFor();
+        if (process.env.REPORT_SCREENSHOT) await page.screenshot({ path: process.env.REPORT_SCREENSHOT, fullPage: true });
+        // Nothing the reader needs reaches past its column: the parameter bar's fields and buttons, the toolbar and the CSV button.
+        // A table wider than the column scrolls inside its own box.
+        const overflow = await page.evaluate(() => [...document.querySelectorAll(".column")].flatMap(column => {
+            const right = column.getBoundingClientRect().right + 1;
+            const report = column.querySelector("interactive-report");
+            const controls = [...report.shadowRoot.querySelectorAll("input, select, button, label")]
+                .filter(control => control.getClientRects().length > 0 && !control.closest("table, [role=grid]"));
+            return controls.filter(control => control.getBoundingClientRect().right > right)
+                .map(control => `${report.id}: ${control.tagName} ${control.textContent?.trim() || control.getAttribute("aria-label") || ""} ends at ${Math.round(control.getBoundingClientRect().right)} > ${Math.round(right)}`);
+        }));
+        assert.deepEqual(overflow, []);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the page does not scroll sideways");
+        const button = await csvButton(page).boundingBox();
+        assert.ok(button.width <= width && button.height < 80, JSON.stringify(button));
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
 });

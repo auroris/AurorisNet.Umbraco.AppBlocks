@@ -114,6 +114,9 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
             var honeypot = configuration["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.ToString() == BlockDefinitionKeys.Key("appAntiSpam").ToString())!;
             Assert.False(honeypot["allowAtRoot"]!.GetValue<bool>());
             Assert.False(honeypot["allowInAreas"]!.GetValue<bool>());
+            // A report, or a download-only report's button, may sit beside others, as other content blocks may.
+            var report = configuration["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.ToString() == BlockDefinitionKeys.Key("appReport").ToString())!;
+            Assert.Equal([12, 8, 6, 4], report["columnSpanOptions"]!.AsArray().Select(option => option!["columnSpan"]!.GetValue<int>()));
             var region = configuration["blocks"]!.AsArray().Single(block => block!["contentElementTypeKey"]!.GetValue<string>() == BlockDefinitionKeys.Key(BlockDefinitionKeys.FormRegionAlias).ToString());
             Assert.Contains(region!["areas"]![0]!["specifiedAllowance"]!.AsArray(), rule => rule!["groupKey"]?.GetValue<string>() == honeypot["groupKey"]!.GetValue<string>());
         });

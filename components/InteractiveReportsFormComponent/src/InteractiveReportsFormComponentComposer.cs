@@ -26,7 +26,8 @@ public static class InteractiveReportsFormComponentExtensions
         builder.AddAppBlocksInteractiveReports();
         builder.AddGroupPickerDataTypeComponent();
         services.AddSingleton<Registration>();
-        builder.AddAppBlocks(blocks => blocks.AllowInBlockGrid(BlockDefinitionKeys.FormsContainerGridKey, ReportBlocks.Alias, "Content"));
+        // Full width by default; narrower spans suit a download-only button or a small report, as for other content blocks.
+        builder.AddAppBlocks(blocks => blocks.AllowInBlockGrid(BlockDefinitionKeys.FormsContainerGridKey, ReportBlocks.Alias, "Content", columnSpanOptions: [12, 8, 6, 4]));
         var assembly = typeof(InteractiveReportsFormComponentComposer).Assembly;
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
