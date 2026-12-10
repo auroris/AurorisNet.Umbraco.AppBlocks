@@ -179,3 +179,106 @@ test("rows added by a click count, and still count after a save that kept the re
         assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 });
+
+// A form with a text field and a searchable select that takes free text, as BasicListFormComponents draws it, and a link outside
+// the form to hold the focus. viewOnly draws the Save button hidden, as Form.cshtml does for a view-only form.
+function shortcutPage({ viewOnly = false } = {}) {
+    return '<html><body><a id="outside" href="#">Outside</a>'
+        + '<form data-app-form data-api="/api/forms/test" data-key-parameter="id" novalidate>'
+        + '<div class="app-form-message" role="status" aria-live="polite"></div><div class="app-form-errors" hidden></div><fieldset class="app-form-body" disabled>'
+        + '<label for="ref">Reference</label><input id="ref" data-field="ref" data-kind="text" data-readonly="false" type="text">'
+        + '<div class="app-form-field"><label for="unit-picker">Unit</label><div data-app-search-select class="app-search-select">'
+        + '<input type="hidden" id="unit" data-field="unit" data-kind="text"><select id="unit-picker" data-allow-free-text="true">'
+        + '<option value="4W">4 Wing</option><option value="1CAD">1 Canadian Air Division</option></select></div></div>'
+        + `<button data-save${viewOnly ? " hidden" : ""}>Save</button></fieldset></form>`
+        + '<script type="module" src="/App_Plugins/AppBlocks.BasicListFormComponents/search-select-field.js"></script>'
+        + '<script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script></body></html>';
+}
+
+async function openShortcut(browser, options = {}) {
+    const page = await browser.newPage();
+    const errors = [], saves = [];
+    let release = () => {};
+    page.on("pageerror", error => errors.push(error.message));
+    const record = { key: "1", values: { ref: "DOA-2026-0042", unit: "4W" }, capabilities: { update: !options.viewOnly } };
+    await page.route("**/*", async route => {
+        const path = new URL(route.request().url()).pathname;
+        const asset = await runtimeAsset(path);
+        if (asset) return route.fulfill(asset);
+        if (path.startsWith("/api/forms/")) {
+            if (route.request().method() !== "GET") {
+                saves.push(route.request().postDataJSON().values);
+                Object.assign(record.values, saves.at(-1));
+                // A save waits until the test lets it answer, so a second shortcut can arrive while it is under way.
+                if (options.hold) await new Promise(resolve => { release = resolve; });
+            }
+            return route.fulfill({ json: { record, antiforgeryToken: "token", definitionVersion: "1" } });
+        }
+        return route.fulfill({ contentType: "text/html", body: shortcutPage(options) });
+    });
+    await page.goto("http://localhost/form?id=1");
+    await page.waitForFunction(() => document.querySelector("#ref").value === "DOA-2026-0042" && !document.querySelector(".app-form-body").disabled);
+    return { page, errors, saves, release: () => release() };
+}
+
+// Whether the page's listeners prevented a Ctrl+S sent to the focused element, the browser's own Save dialog being what runs otherwise.
+const shortcutPrevented = (page, meta = false) => page.evaluate(meta => {
+    const event = new KeyboardEvent("keydown", { key: "s", ctrlKey: !meta, metaKey: meta, bubbles: true, cancelable: true });
+    (document.activeElement ?? document.body).dispatchEvent(event);
+    return event.defaultPrevented;
+}, meta);
+
+test("Ctrl+S and Cmd+S save the form being edited, with what was typed into a searchable select", async () => {
+    const browser = await launch();
+    try {
+        const { page, errors, saves } = await openShortcut(browser);
+        await page.locator("#ref").fill("DOA-2026-0043");
+        await page.keyboard.press("Control+KeyS");
+        await page.waitForFunction(() => document.querySelector(".app-form-message").textContent === "Saved.");
+        assert.equal(saves.length, 1);
+        assert.equal(saves[0].ref, "DOA-2026-0043");
+
+        // Text typed into a searchable select that takes free text is committed before the form reads its values.
+        const unit = page.getByRole("combobox", { name: "Unit" }).and(page.locator("input"));
+        await unit.focus();
+        await page.keyboard.type("19 Wing");
+        await page.keyboard.press("Control+KeyS");
+        await page.waitForFunction(() => document.querySelector(".app-form-message").textContent === "Saved.");
+        assert.equal(saves.length, 2);
+        assert.equal(saves[1].unit, "19 Wing");
+
+        // With the focus outside the form, the shortcut saves the form displayed on the page.
+        await page.locator("#ref").fill("DOA-2026-0044");
+        await page.locator("#outside").focus();
+        assert.equal(await shortcutPrevented(page, true), true);
+        await page.waitForFunction(() => document.querySelector("#ref").value === "DOA-2026-0044" && document.querySelector(".app-form-message").textContent === "Saved.");
+        assert.equal(saves.length, 3);
+        assert.equal(saves[2].ref, "DOA-2026-0044");
+        assert.deepEqual(errors, []);
+
+        // A second shortcut while a save is under way sends nothing and keeps the browser's Save dialog closed.
+        const held = await openShortcut(browser, { hold: true });
+        await held.page.locator("#ref").fill("DOA-2026-0045");
+        await held.page.keyboard.press("Control+KeyS");
+        await held.page.waitForFunction(() => document.querySelector(".app-form-body").disabled);
+        assert.equal(await shortcutPrevented(held.page), true);
+        await held.page.waitForTimeout(200);
+        assert.equal(held.saves.length, 1);
+        held.release();
+        await held.page.waitForFunction(() => document.querySelector(".app-form-message").textContent === "Saved.");
+        assert.equal(held.saves.length, 1);
+        assert.deepEqual(held.errors, []);
+    } finally { await browser.close(); }
+});
+
+test("Ctrl+S leaves the browser's shortcut alone on a form with no Save button to show", async () => {
+    const browser = await launch();
+    try {
+        const { page, errors, saves } = await openShortcut(browser, { viewOnly: true });
+        await page.locator("#ref").focus();
+        assert.equal(await shortcutPrevented(page), false);
+        await page.waitForTimeout(200);
+        assert.equal(saves.length, 0);
+        assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+});

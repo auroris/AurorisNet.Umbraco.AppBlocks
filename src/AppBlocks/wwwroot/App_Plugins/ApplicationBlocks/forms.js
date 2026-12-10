@@ -51,6 +51,7 @@ function copyText(field) {
 }
 
 export function mountForm(form, panel) {
+    listenForSaveShortcut();
     const fields = [...form.querySelectorAll("[data-field]")];
     const dateTimes = new Map();
     fields.forEach(nameTimeZone);
@@ -394,5 +395,28 @@ export function mountForm(form, panel) {
         window.removeEventListener("beforeunload", guard); guarding = false;
         parts.dispose();
     };
+}
+
+// Ctrl+S, or Cmd+S on a Mac, saves the form being edited: the one holding focus, or else the first one displayed, so a closed
+// sidebar is skipped. Focus moves to its Save button first, as a click would move it, so a control that commits what was typed
+// when it loses focus, such as a searchable select with free text, has done so. A form with no Save button to show, such as a
+// view-only one, leaves the browser's own shortcut alone; one whose save is under way keeps it from opening the Save dialog.
+// The first form to mount adds the one listener the page needs.
+let saveShortcut = false;
+function listenForSaveShortcut() {
+    if (saveShortcut) return;
+    saveShortcut = true;
+    document.addEventListener("keydown", saveOnShortcut);
+}
+function saveOnShortcut(event) {
+    if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key?.toLowerCase() !== "s") return;
+    const form = document.activeElement?.closest?.("form[data-app-form]")
+        ?? [...document.querySelectorAll("form[data-app-form]")].find(candidate => candidate.getClientRects().length > 0);
+    const save = form?.querySelector("[data-save]:not([hidden])");
+    if (!save) return;
+    event.preventDefault();
+    if (save.matches(":disabled")) return;
+    save.focus();
+    form.requestSubmit(save);
 }
 // Opening an Attachments block's Upload dialog fetches the locally packaged Uppy modules and stylesheet once.
