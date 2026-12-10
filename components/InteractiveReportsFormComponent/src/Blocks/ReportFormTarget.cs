@@ -76,7 +76,8 @@ internal sealed record ReportFormTarget(IPublishedContent Page, BlockGridItem? B
         return new QueryCollection(parameters);
     }
 
-    public string Url(string? culture, HttpContext? context, string? column = null)
+    /// <param name="returnTo">The report page's own address, which a form on another page goes back to: see <see cref="ReturnAddress"/>.</param>
+    public string Url(string? culture, HttpContext? context, string? column = null, string? returnTo = null)
     {
         var provider = context?.RequestServices.GetService<Umbraco.Cms.Core.Routing.IPublishedUrlProvider>();
         var url = provider is null ? Page.Url(culture: culture) : Page.Url(provider, culture);
@@ -84,6 +85,26 @@ internal sealed record ReportFormTarget(IPublishedContent Page, BlockGridItem? B
         if (SamePage || Relationship is not null) url = QueryHelpers.AddQueryString(url, PageParameters(context));
         if (column is not null)
             url += (url.Contains('?') ? "&" : "?") + Uri.EscapeDataString(Parameter) + "={" + column + "}";
+        // Cancel, and leaving after a delete, on a form page lead back to the report rather than the form's Return page.
+        if (!SamePage && returnTo is not null)
+            url += (url.Contains('?') ? "&" : "?") + "return=" + Uri.EscapeDataString(returnTo);
         return Block is null ? url : url + "#" + FormDefinition.Anchor(Block.ContentKey);
+    }
+
+    /// <summary>
+    /// The report page's path and query, as the visitor has it open (the request's <c>appPageQuery</c>), for a form page's
+    /// <c>return</c> parameter. Null when the page has no path on this site.
+    /// </summary>
+    public static string? ReturnAddress(IPublishedContent reportPage, string? culture, HttpContext? context)
+    {
+        var provider = context?.RequestServices.GetService<Umbraco.Cms.Core.Routing.IPublishedUrlProvider>();
+        var url = provider is null ? reportPage.Url(culture: culture) : reportPage.Url(provider, culture);
+        // Umbraco gives an absolute address under some URL settings; the form accepts only a path on its own site.
+        if (!url.StartsWith('/') && Uri.TryCreate(url, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
+            url = absolute.AbsolutePath;
+        if (!url.StartsWith('/') || url.StartsWith("//", StringComparison.Ordinal)) return null;
+        if (context?.Request.Query["appPageQuery"] is { Count: 1 } query && query.ToString() is { Length: > 1 } search && search[0] == '?')
+            url += search;
+        return url;
     }
 }

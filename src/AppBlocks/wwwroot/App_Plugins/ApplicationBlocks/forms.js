@@ -50,8 +50,23 @@ function copyText(field) {
     return cell?.querySelector(`[data-display-link="${CSS.escape(field.dataset.field)}"]`)?.textContent ?? field.value;
 }
 
+// The address in the page's return parameter, such as the list the visitor opened the record from: a path on this site, or null.
+// A value that does not start with one slash, or that resolves to another origin, is no address of this site's.
+export function returnAddress(search = location.search) {
+    const value = new URLSearchParams(search).get("return");
+    if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
+    try {
+        const url = new URL(value, location.origin);
+        return url.origin === location.origin ? url.pathname + url.search + url.hash : null;
+    } catch { return null; }
+}
+
 export function mountForm(form, panel) {
     listenForSaveShortcut();
+    // Cancel, and the way out after a delete or a save with no record, lead back to where the page's return parameter says; a
+    // sidebar closes instead. A new record's trip to the Return page with its key is unchanged.
+    const returnTo = panel ? null : returnAddress();
+    if (returnTo) for (const cancel of form.querySelectorAll("[data-app-cancel]")) cancel.href = returnTo;
     const fields = [...form.querySelectorAll("[data-field]")];
     const dateTimes = new Map();
     fields.forEach(nameTimeZone);
@@ -257,7 +272,7 @@ export function mountForm(form, panel) {
             // No record in the answer, whether it has no content or a body without one: the record is gone, or a public
             // form keeps nothing to come back to, so the visitor goes back.
             if (!result?.record) {
-                if (panel) panel.saved(); else { snapshot(null); location.assign(form.dataset.return); }
+                if (panel) panel.saved(); else { snapshot(null); location.assign(returnTo ?? form.dataset.return); }
                 return;
             }
             keep(result.record); message.textContent = t("saved");

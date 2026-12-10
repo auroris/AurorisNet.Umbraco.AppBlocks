@@ -63,7 +63,7 @@ On the Interactive Report block, open **Form links** and choose where the button
 | Open a separate form page | Use the **Form page** picker. Both actions open that Umbraco page. If the target form is a sidebar, it opens on arrival. |
 | Create on a different page | Set **Create form page**. This overrides the destination for Create only. |
 
-Set **Record key column** to the report column that identifies the row, such as `LINE_ID`. **Open** passes that value to the form. **Create** opens a new record. **Open label** and **Create label** change the text shown by the report.
+Set **Record key column** to the report column that identifies the row, such as `LINE_ID`. **Open** passes that value to the form. **Create** opens a new record. **Open label** and **Create label** change the text shown by the report. Links to a form on another page also carry `return`, the report page as the visitor has it open, so the form's Cancel and the end of a delete lead back to the report ([Return page](business-rules.md#wiring-a-custom-resource)).
 
 A report automatically targets the only sidebar on a page, even beside an inline master form. A single form also supplies its own **Record key query parameter**. Use **Open form** or **Create form** to target a specific form on its destination page. AppBlocks stores the block key and reads the current query parameter from that form. Same-page form links and links to sidebars require an unambiguous match. Leave the destinations empty and **Form on this page** off for a report without form links.
 

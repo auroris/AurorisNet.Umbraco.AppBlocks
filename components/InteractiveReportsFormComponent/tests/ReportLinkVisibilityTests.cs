@@ -68,7 +68,7 @@ public sealed class ReportLinkVisibilityTests
                     Assert.True(shownTo[choice].Contains(who) == Has(schema, property), $"{link} {choice}: {who}");
                     Assert.False(Has(schema, other), $"{link} {choice}: {who} sees the hidden link");
                     if (Has(schema, "createLink")) Assert.Equal("New row", schema.GetProperty("createLink").GetProperty("label").GetString());
-                    if (Has(schema, "editLink")) Assert.Contains("?id={id}", schema.GetProperty("editLink").GetProperty("urlTemplate").GetString());
+                    if (Has(schema, "editLink")) Assert.Contains("?id={id}&return=%2F", schema.GetProperty("editLink").GetProperty("urlTemplate").GetString());
                 }
 
         // The form agrees with Form page decides for each of them, refusing what the link left out.
@@ -111,11 +111,13 @@ public sealed class ReportLinkVisibilityTests
         Assert.Equal("event", local.GetProperty("createLink").GetProperty("mode").GetString());
         Assert.Equal("event", local.GetProperty("editLink").GetProperty("mode").GetString());
         var split = await LineLinks(PublicSite.SplitLinks);
-        Assert.Equal("/contact/", split.GetProperty("createLink").GetProperty("url").GetString());
+        // A form on another page goes back to the report page, as the visitor has it open; one on the same page needs no way back.
+        Assert.Equal("/contact/?return=" + Uri.EscapeDataString("/lines/?orderId=7&lineId=old"), split.GetProperty("createLink").GetProperty("url").GetString());
         Assert.Equal(local.GetProperty("editLink").GetProperty("urlTemplate").GetString(), split.GetProperty("editLink").GetProperty("urlTemplate").GetString());
         var picked = await Load(visitor, "/api/reports/" + PublicSite.ReportName(PublicSite.PickedPage, PublicSite.PickedLinks) + "/schema?appPageQuery=%3Fprivate%3D7");
-        Assert.Equal("/lines/" + anchor, picked.GetProperty("createLink").GetProperty("url").GetString());
-        Assert.Equal("/lines/?lineId={id}" + anchor, picked.GetProperty("editLink").GetProperty("urlTemplate").GetString());
+        var back = "return=" + Uri.EscapeDataString("/picked/?private=7");
+        Assert.Equal("/lines/?" + back + anchor, picked.GetProperty("createLink").GetProperty("url").GetString());
+        Assert.Equal("/lines/?lineId={id}&" + back + anchor, picked.GetProperty("editLink").GetProperty("urlTemplate").GetString());
         var rendered = await writing.GetStringAsync("/lines/");
         Assert.Contains("data-app-form-panel", rendered);
         Assert.Contains("data-form-panels=\"" + anchor[1..] + "\"", rendered);

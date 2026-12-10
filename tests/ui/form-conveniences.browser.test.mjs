@@ -282,3 +282,73 @@ test("Ctrl+S leaves the browser's shortcut alone on a form with no Save button t
         assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 });
+
+// A form page as Form.cshtml draws it, with its Return page in data-return and on its Cancel link, a Delete button, and a sidebar
+// form beside it whose own Cancel closes it.
+function returnPage() {
+    const form = (api, inner) => `<form data-app-form data-api="${api}" data-key-parameter="id" data-return="/done" novalidate>`
+        + '<div class="app-form-message" role="status"></div><div class="app-form-errors" hidden></div><fieldset class="app-form-body" disabled>'
+        + `${inner}<div class="app-form-actions"><button type="submit" data-save>Save</button><a href="/done" data-app-cancel>Cancel</a>`
+        + '<button type="button" data-delete hidden>Delete</button></div></fieldset></form>';
+    return '<html><body>'
+        + form("/api/forms/case", '<label for="ref">Reference</label><input id="ref" data-field="ref" data-kind="text" data-readonly="false" type="text">')
+        + '<button type="button" data-open-panel="panel">Edit note</button><dialog id="panel" data-app-form-panel><header class="app-panel-header"><button data-panel-close>Close</button></header>'
+        + form("/api/forms/note", '<label for="note">Note</label><input id="note" data-field="note" data-kind="text" data-readonly="false" type="text">') + '</dialog>'
+        + '<script type="module" src="/App_Plugins/ApplicationBlocks/runtime.js"></script></body></html>';
+}
+
+async function openReturn(browser, search) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const record = { key: "1", checksum: "1", values: { ref: "DOA-2026-0042", note: "" }, capabilities: { update: true, delete: true } };
+    await page.route("**/*", async route => {
+        const path = new URL(route.request().url()).pathname;
+        const asset = await runtimeAsset(path);
+        if (asset) return route.fulfill(asset);
+        if (path.startsWith("/api/forms/")) return route.request().method() === "DELETE" ? route.fulfill({ status: 204 })
+            : route.fulfill({ json: { record, antiforgeryToken: "token", definitionVersion: "1" } });
+        if (path === "/done" || path.startsWith("/staff/")) return route.fulfill({ contentType: "text/html", body: `<p id="arrived">${path}</p>` });
+        return route.fulfill({ contentType: "text/html", body: returnPage() });
+    });
+    await page.goto("http://localhost/case" + search);
+    await page.waitForFunction(() => document.querySelector("#ref").value === "DOA-2026-0042");
+    return { page, errors };
+}
+
+test("a same-site return parameter is where Cancel and a delete lead; anything else leaves the Return page", async () => {
+    const browser = await launch();
+    try {
+        let { page, errors } = await openReturn(browser, "?id=1&return=" + encodeURIComponent("/staff/all/?status=open"));
+        const cancel = page.locator("form[data-api='/api/forms/case'] [data-app-cancel]");
+        assert.equal(await cancel.getAttribute("href"), "/staff/all/?status=open");
+        // The sidebar closes on Cancel, so its link keeps the Return page.
+        await page.getByRole("button", { name: "Edit note" }).click();
+        await page.locator("#note").waitFor();
+        assert.equal(await page.locator("#panel [data-app-cancel]").getAttribute("href"), "/done");
+        await page.locator("#panel [data-panel-close]").click();
+
+        // Cancel is a link, so it asks first when the form has changes not yet saved.
+        await page.locator("#ref").fill("DOA-2026-0043");
+        let asked = false;
+        page.once("dialog", dialog => { asked = dialog.type() === "beforeunload"; return dialog.dismiss(); });
+        await cancel.click();
+        await page.waitForTimeout(300);
+        assert.equal(asked, true);
+        assert.equal(new URL(page.url()).pathname, "/case");
+
+        // A delete leads there too, and does not ask about the changes it discards.
+        page.on("dialog", dialog => dialog.type() === "confirm" ? dialog.accept() : (asked = "again", dialog.dismiss()));
+        await page.locator("form[data-api='/api/forms/case'] [data-delete]").click();
+        await page.locator("#arrived").waitFor();
+        assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/staff/all/?status=open");
+        assert.equal(asked, true, "leaving after the delete did not ask");
+        assert.deepEqual(errors, []);
+
+        for (const value of ["//other.example/", "/\\other.example/", "https://other.example/", "/\t/other.example/", "staff/all/", null]) {
+            ({ page, errors } = await openReturn(browser, "?id=1" + (value === null ? "" : "&return=" + encodeURIComponent(value))));
+            assert.equal(await page.locator("form[data-api='/api/forms/case'] [data-app-cancel]").getAttribute("href"), "/done", String(value));
+            assert.deepEqual(errors, []);
+        }
+    } finally { await browser.close(); }
+});

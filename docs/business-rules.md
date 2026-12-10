@@ -1118,6 +1118,8 @@ Implement `IFormResource`, or derive from `FormResource<TCreate, TUpdate>` for t
 
 A success without a record means "done, go back". The runtime takes the visitor to the **Return page** of the form's Form Interface, or to the site's root when it has none. The endpoint sends a successful delete that carries no record as 204 No Content. A create or update that answers success without a record sends the visitor back the same way.
 
+A form page's address can name another way back in a `return` parameter, such as `/cases/case/?id=42&return=/cases/all/`. The form's Cancel link, and the address it goes to after a delete or a success without a record, then lead there instead of to the Return page. Only a path on the same site counts: a value that does not start with a single `/`, or that leads to another site, is ignored. A new record still goes to the Return page when **Return with created record key** is on, and a sidebar form ignores the parameter. An Interactive Report's Open link and Create button to a form on another page carry it, set to the report page as the visitor has it open. Cancel is a link, so the form asks before leaving changes unsaved; leaving after a delete does not ask.
+
 Set the returned `FormCapabilities` to the actions the caller may see, and enforce the same rules again when an action is submitted.
 
 ## An anonymous SQL contact form

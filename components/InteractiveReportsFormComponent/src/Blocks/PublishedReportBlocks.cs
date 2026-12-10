@@ -119,6 +119,7 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
             if (result.DefaultState is not null) result.DefaultState.Page = new PageRequest { Index = 1, Size = size };
         }
         if (relationship is not null && parentKey is null) openTarget = createTarget = null;
+        var returnTo = ReportFormTarget.ReturnAddress(instance.Page, instance.Culture, http?.HttpContext);
         var openRule = ReportLinkRule.Read(ReportLinkRule.Open, block, culture);
         if (openTarget is not null && openRule.Visibility != ReportLinkVisibility.Hidden)
         {
@@ -130,12 +131,12 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
             }
             else if (await ShowsAsync(openRule, instance.Page, openTarget, instance.Culture, update: true, ct))
                 result.EditLink = new ReportEditLink {
-                    UrlTemplate = openTarget.Url(instance.Culture, http?.HttpContext, column), Mode = openTarget.LinkMode,
+                    UrlTemplate = openTarget.Url(instance.Culture, http?.HttpContext, column, returnTo), Mode = openTarget.LinkMode,
                     Label = Label(block, "editLabel", culture),
                 };
         }
         if (createTarget is not null && await ShowsAsync(ReportLinkRule.Read(ReportLinkRule.Create, block, culture), instance.Page, createTarget, instance.Culture, update: false, ct))
-            result.CreateLink = new ReportCreateLink { Url = createTarget.Url(instance.Culture, http?.HttpContext), Mode = createTarget.LinkMode, Label = Label(block, "createLabel", culture) };
+            result.CreateLink = new ReportCreateLink { Url = createTarget.Url(instance.Culture, http?.HttpContext, returnTo: returnTo), Mode = createTarget.LinkMode, Label = Label(block, "createLabel", culture) };
         // A paper report always renders for a person, so it is no action to offer someone anonymous.
         if (documents is not null && !CallerIsAnonymous && block.Value<IPublishedContent>("paperReport", culture: culture) is not null
             && block.Value<string>("keyColumn", culture: culture) is { Length: > 0 } printKey)
