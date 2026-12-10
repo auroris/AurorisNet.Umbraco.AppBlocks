@@ -1,0 +1,19 @@
+[
+  { "pattern": "[0-9]{4}", "value": "1234", "matches": true },
+  { "pattern": "[0-9]{4}", "value": "12345", "matches": false },
+  { "pattern": "[0-9]{4}", "value": "1234\n", "matches": false },
+  { "pattern": "[0-9]{4}", "value": "", "matches": false },
+  { "pattern": "[0-9]{4}", "value": "   ", "matches": false },
+  { "pattern": "\\d{4}", "value": "١٢٣٤", "matches": false },
+  { "pattern": "\\w+", "value": "café", "matches": false },
+  { "pattern": "a|b", "value": "ab", "matches": false },
+  { "pattern": "a|b", "value": "b", "matches": true },
+  { "pattern": "\\(?[0-9]{3}\\)?", "value": "(780)", "matches": true },
+  { "pattern": "\\(?[0-9]{3}\\)?", "value": "780", "matches": true },
+  { "pattern": "[(?]", "value": "?", "matches": true },
+  { "pattern": "[(?]", "value": "(", "matches": true },
+  { "pattern": "é+", "value": "éé", "matches": true },
+  { "pattern": "[A-Z]{2,5}-[0-9]{4}-[0-9]{4}", "value": "DOA-2026-0042", "matches": true },
+  { "pattern": ".+", "value": "a\nb", "matches": false },
+  { "pattern": "[^\\]]+", "value": "abc", "matches": true }
+]

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using AurorisNet.AppBlocks.Forms;
 
@@ -43,4 +44,72 @@ public sealed class FieldRuleTests
         var rule = new FieldRule("end", "Validate", "Any", "Check the end.", [empty, after]);
         Assert.Equal(succeeds, !FieldRule.Validate([rule], values, values, null, Optional).ContainsKey("end"));
     }
+
+    // tests/shared/field-patterns.json holds the rows the browser's field-rules.js is checked against too, so both engines agree.
+    public static TheoryData<string, string, bool> SharedPatterns() => Patterns();
+
+    private static TheoryData<string, string, bool> Patterns([CallerFilePath] string source = "")
+    {
+        var path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "../shared/field-patterns.json"));
+        var data = new TheoryData<string, string, bool>();
+        foreach (var row in JsonDocument.Parse(File.ReadAllText(path)).RootElement.EnumerateArray())
+            data.Add(row.GetProperty("pattern").GetString()!, row.GetProperty("value").GetString()!, row.GetProperty("matches").GetBoolean());
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(SharedPatterns))]
+    public void Patterns_match_the_whole_value_as_the_browser_does(string pattern, string value, bool matches)
+    {
+        Assert.Null(FieldCondition.PatternProblem("code", pattern));
+        Assert.Equal(matches, FieldCondition.Compare("text", FieldCondition.MatchesPattern, value, pattern));
+    }
+
+    [Fact]
+    public void A_pattern_rule_validates_only_a_filled_in_field()
+    {
+        var rule = new FieldRule("code", "Validate", "All", "Enter four digits.", [new("code", "text", FieldCondition.MatchesPattern, "[0-9]{4}", "")]);
+        Assert.Empty(FieldRule.Validate([rule], Values(new { code = "" }), Values(new { code = "" }), null, Optional));
+        Assert.Empty(FieldRule.Validate([rule], Values(new { code = "1234" }), Values(new { code = "1234" }), null, Optional));
+        Assert.Equal(["Enter four digits."], FieldRule.Validate([rule], Values(new { code = "12a4" }), Values(new { code = "12a4" }), null, Optional)["code"]);
+    }
+
+    [Theory]
+    [InlineData("a)|(b", "The pattern for code is not valid.")]
+    [InlineData("[0-9", "The pattern for code is not valid.")]
+    [InlineData("(?i)abc", "The pattern for code uses (?i, which browsers do not read the same way.")]
+    [InlineData("(?>a+)", "The pattern for code uses (?>, which browsers do not read the same way.")]
+    [InlineData("(?<year>[0-9]{4})", "The pattern for code uses (?<, which browsers do not read the same way.")]
+    [InlineData(@"\Aabc", @"The pattern for code uses \A, which browsers do not read the same way.")]
+    [InlineData(@"\p{L}+", @"The pattern for code uses \p, which browsers do not read the same way.")]
+    [InlineData(@"[\p{L}]+", @"The pattern for code uses \p, which browsers do not read the same way.")]
+    [InlineData("[]a]", "The pattern for code uses [], which browsers do not read the same way.")]
+    [InlineData("[a-z-[aeiou]]", "The pattern for code uses -[, which browsers do not read the same way.")]
+    public void Publishing_refuses_patterns_the_two_engines_read_differently(string pattern, string problem)
+    {
+        var rule = new FieldRule("code", "Validate", "All", "Check the code.", [new("code", "text", FieldCondition.MatchesPattern, pattern, "")]);
+        Assert.Equal([problem], FieldRule.Problems([rule], ["code"]).ToArray());
+    }
+
+    [Fact]
+    public void Publishing_accepts_escaped_and_class_text_that_only_looks_like_a_construct()
+    {
+        foreach (var pattern in new[] { @"\(?[0-9]{3}\)?", "[(?]", @"\\A", "(?:a|b)(?=c)(?!d)(?<=e)(?<!f)" })
+            Assert.Null(FieldCondition.PatternProblem("code", pattern));
+    }
+
+    [Fact]
+    public void Publishing_refuses_a_pattern_without_a_value_or_against_another_field()
+    {
+        var empty = new FieldRule("code", "Validate", "All", "Check.", [new("code", "text", FieldCondition.MatchesPattern, "", "")]);
+        var field = new FieldRule("code", "Validate", "All", "Check.", [new("code", "text", FieldCondition.MatchesPattern, "", "other")]);
+        Assert.Equal(["Enter a pattern for code."], FieldRule.Problems([empty], ["code"]).ToArray());
+        Assert.Equal(["A pattern compares with a fixed value, not another field."], FieldRule.Problems([field], ["code", "other"]).ToArray());
+    }
+
+    [Fact]
+    public void A_pattern_that_runs_out_of_time_does_not_match()
+        => Assert.False(FieldCondition.Compare("text", FieldCondition.MatchesPattern, new string('a', 40) + "!", "(a+)+"));
+
+    private static JsonElement Values(object values) => JsonSerializer.SerializeToElement(values);
 }

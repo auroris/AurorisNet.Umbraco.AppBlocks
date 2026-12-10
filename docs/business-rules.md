@@ -1047,6 +1047,9 @@ On the **Form** block, open **Field rules** and add a rule. Choose its target fi
 
 - To ask for a cancellation reason, add a **Show** rule and a **Require** rule on **Reason**, both with the condition **Status Is Cancelled**.
 - To check dates, add a **Validate** rule on **End date**. Choose **End date**, **Is at least**, and **Start date** as the comparison field. Enter “End date must be on or after start date.”
+- To check a format, add a **Validate** rule on **Card digits**. Choose **Card digits**, **Matches pattern**, and the fixed value `[0-9]{4}`. Enter “Enter exactly four digits.”
+
+**Matches pattern** compares a field with a fixed value only. The pattern must match the whole value, and matching is case-sensitive. An empty value never matches, and a **Validate** rule skips an empty field, so an optional field stays optional. Write the pattern in the syntax a browser and .NET share. Publishing refuses one that either cannot read, or that they read differently: inline options such as `(?i)`, named and atomic groups, `\A`, `\z`, `\Z`, `\G`, `\p`, `\P`, `\k`, an empty class `[]` and class subtraction. `.` and `\s` can still differ on line separators and unusual spaces, so prefer explicit classes such as `[0-9]` and `[ ]`. On the server a pattern has 100 milliseconds to match; one that takes longer counts as not matching.
 
 The browser updates the fields as the visitor types. The server evaluates the published rules again before saving, including stored values on an update. Hiding or locking a field preserves its saved value. Resource and database requirements still apply.
 

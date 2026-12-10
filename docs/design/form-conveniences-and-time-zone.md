@@ -57,9 +57,9 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
 | `src/AppBlocks.Forms/Forms/FieldRules.cs` | In `FieldCondition`: `IsComparison` accepts the new comparison, and `Compare` handles it before delegating to `BlockConditions.Compare`. In `Problems`: the checks above. |
 | `src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/field-rules.js` | `matchesCondition` handles the comparison. |
 | `docs/business-rules.md` | One bullet under **Conditional field rules**, with the four-digit example `[0-9]{4}` and the note on `.` and `\s`. |
-| `tests/shared/field-patterns.json` (new) | One table of `{ pattern, value, matches }` rows. Both `FieldRuleTests` and the browser fixture read it, so the two engines are checked against the same rows. The rows cover a trailing newline, an anchor escape attempt, an empty value, Unicode text, and the accepted patterns `\(?[0-9]{3}\)?` and `[(?]`. If `\A(?:…)\z` does not compile under `RegexOptions.ECMAScript`, the server tests `^(?:…)$` and also requires the match's length to equal the value's. |
+| `tests/shared/field-patterns.json` (new) | One table of `{ pattern, value, matches }` rows. Both `FieldRuleTests` and `tests/js/field-patterns.test.mjs` read it, so the two engines are checked against the same rows. The rows cover a trailing newline, an anchor escape attempt, an empty value, Unicode text, and the accepted patterns `\(?[0-9]{3}\)?` and `[(?]`. If `\A(?:…)\z` does not compile under `RegexOptions.ECMAScript`, the server tests `^(?:…)$` and also requires the match's length to equal the value's. |
 | `tests/AppBlocks.Forms.Tests/FieldRuleTests.cs` | The shared table, each publishing problem, and a server timeout using a catastrophic pattern. |
-| `tests/ui/field-rules.browser.test.mjs` | The shared table, and an invalid pattern counting as no match. |
+| `tests/js/field-patterns.test.mjs` (new) | The shared table against `field-rules.js`, and an invalid pattern counting as no match. A Node test, as the runtime's other unit tests are, rather than a browser fixture. |
 | Schema snapshots | Regenerated as `SchemaCheckTests` describes. |
 
 ## P2. Site time zone
@@ -70,7 +70,7 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
 - **Where it is set.** Either in configuration, or on a backoffice screen, **Settings → AppBlocks → Time zone**. The screen stores the value in `App_Data/AppBlocks/site.json`, beside the other settings files. A configured value wins: the screen then shows it as read-only and says so, as the anti-spam screen does for configured keys.
 - **Several web servers.** Like the other settings files, `site.json` belongs to one server. A site with several servers sets the zone in configuration. The settings guide says so.
 - **Validation.** A value must be found by `TimeZoneInfo.FindSystemTimeZoneById` and must have an IANA id (`HasIanaId`). The screen refuses any other value. A configured value that fails stops startup with a message that names the setting.
-- **Code.** One small options-and-store pair, following `plugins/AntiSpam/src/AntiSpamSettings.cs` and its controller, but in the core (`src/AppBlocks`), because fields read it. Its one public member is `TimeZoneInfo? SiteTimeZone`.
+- **Code.** One small options-and-store pair, following `plugins/AntiSpam/src/AntiSpamSettings.cs` and its controller, but in the core (`src/AppBlocks`), because fields read it. The class is `AurorisNet.AppBlocks.SiteTimeZoneStore`, a singleton, and its one public member is `TimeZoneInfo? SiteTimeZone`. The Cases package reads it.
 
 ### What it changes when set
 

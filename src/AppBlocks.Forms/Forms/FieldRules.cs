@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AurorisNet.AppBlocks.Blocks;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -20,10 +21,80 @@ public sealed record FieldCondition(string Field, string Kind, string Comparison
         return Compare(Kind, Comparison, left, right);
     }
 
-    internal static bool IsComparison(string? comparison) => BlockConditions.IsComparison(comparison);
+    /// <summary>A field rule's own comparison, which block conditions do not offer: the value matches a pattern written in the syntax JavaScript and .NET share.</summary>
+    internal const string MatchesPattern = "Matches pattern";
+
+    internal static bool IsComparison(string? comparison) => comparison == MatchesPattern || BlockConditions.IsComparison(comparison);
 
     internal static bool Compare(string kind, string comparison, string left, string right)
-        => BlockConditions.Compare(kind, comparison, left, right);
+        => comparison == MatchesPattern ? PatternMatches(left, right) : BlockConditions.Compare(kind, comparison, left, right);
+
+    // The whole value must match. \z, not $, which in .NET also matches before a final newline, as a text area's value can end.
+    // ECMAScript mode keeps \d, \w and \s to what a browser's RegExp means by them without the u flag. A pattern that runs out of
+    // time counts as no match, so a field it validates fails rather than letting a slow pattern through. Regex.IsMatch's own
+    // cache keeps each pattern compiled between requests.
+    internal static bool PatternMatches(string value, string pattern)
+    {
+        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(pattern)) return false;
+        try { return Regex.IsMatch(value, @"\A(?:" + pattern + @")\z", RegexOptions.ECMAScript, PatternTimeout); }
+        catch (RegexMatchTimeoutException) { return false; }
+        catch (ArgumentException) { return false; }
+    }
+
+    private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Why publishing refuses a pattern, or null. It must compile alone and wrapped, so that one such as <c>a)|(b</c> cannot escape
+    /// the wrapper, and must avoid constructs a browser reads differently or rejects. The scan skips the character after a
+    /// backslash and reads a character class to its closing bracket, so <c>\(?</c> and <c>[(?]</c> are literal text.
+    /// </summary>
+    internal static string? PatternProblem(string field, string pattern)
+    {
+        if (UnsharedConstruct(pattern) is { } construct)
+            return $"The pattern for {field} uses {construct}, which browsers do not read the same way.";
+        try
+        {
+            _ = new Regex(pattern, RegexOptions.ECMAScript);
+            _ = new Regex(@"\A(?:" + pattern + @")\z", RegexOptions.ECMAScript);
+            return null;
+        }
+        catch (ArgumentException) { return $"The pattern for {field} is not valid."; }
+    }
+
+    private static string? UnsharedConstruct(string pattern)
+    {
+        for (var i = 0; i < pattern.Length; i++)
+        {
+            var c = pattern[i];
+            if (c == '\\')
+            {
+                if (i + 1 < pattern.Length && "AzZGpPk".Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
+                i++;
+            }
+            else if (c == '[')
+            {
+                // An empty class matches nothing in a browser and opens a class holding ']' in .NET; class subtraction is .NET's alone.
+                var start = i + 1 < pattern.Length && pattern[i + 1] == '^' ? i + 2 : i + 1;
+                if (start < pattern.Length && pattern[start] == ']') return "[]";
+                for (i = start; i < pattern.Length && pattern[i] != ']'; i++)
+                {
+                    if (pattern[i] == '\\')
+                    {
+                        if (i + 1 < pattern.Length && "pPk".Contains(pattern[i + 1])) return "\\" + pattern[i + 1];
+                        i++;
+                    }
+                    else if (pattern[i] == '-' && i + 1 < pattern.Length && pattern[i + 1] == '[') return "-[";
+                }
+            }
+            else if (c == '(' && i + 1 < pattern.Length && pattern[i + 1] == '?')
+            {
+                var rest = pattern.AsSpan(i + 2);
+                if (!(rest.StartsWith(":") || rest.StartsWith("=") || rest.StartsWith("!") || rest.StartsWith("<=") || rest.StartsWith("<!")))
+                    return "(?" + (rest.Length > 0 ? rest[..1].ToString() : "");
+            }
+        }
+        return null;
+    }
 }
 
 public sealed record FieldRule(string Field, string Action, string Match, string Message, IReadOnlyList<FieldCondition> Conditions)
@@ -81,7 +152,13 @@ public sealed record FieldRule(string Field, string Action, string Match, string
                 if (!fields.Contains(c.Field) || c.OtherField.Length > 0 && !fields.Contains(c.OtherField)) yield return "Choose comparison fields that appear on this form.";
                 if (!FieldCondition.IsComparison(c.Comparison))
                     yield return "Choose a field comparison.";
-                if (c.Literal.Length > 0 && c.OtherField.Length > 0) yield return "Choose either a comparison field or a fixed value.";
+                if (c.Comparison == FieldCondition.MatchesPattern)
+                {
+                    if (c.OtherField.Length > 0) yield return "A pattern compares with a fixed value, not another field.";
+                    else if (string.IsNullOrWhiteSpace(c.Literal)) yield return $"Enter a pattern for {c.Field}.";
+                    else if (FieldCondition.PatternProblem(c.Field, c.Literal) is { } problem) yield return problem;
+                }
+                else if (c.Literal.Length > 0 && c.OtherField.Length > 0) yield return "Choose either a comparison field or a fixed value.";
             }
         }
     }

@@ -14,6 +14,11 @@ export function matchesCondition(c, values) {
     let a = String(values.get(c.field) ?? ""), b = String(c.otherField ? values.get(c.otherField) ?? "" : c.literal);
     if (c.comparison === "Is empty") return !a.trim();
     if (c.comparison === "Has a value") return !!a.trim();
+    // The whole value matches the pattern; without the m flag, $ matches only at the end. The server checks the same pattern.
+    if (c.comparison === "Matches pattern") {
+        if (!a.trim() || !String(c.literal ?? "").trim()) return false;
+        try { return new RegExp("^(?:" + c.literal + ")$").test(a); } catch { return false; }
+    }
     if (!a.trim() || !b.trim()) {
         if (!["Is", "Is not"].includes(c.comparison)) return false;
         a = a.trim(); b = b.trim();
