@@ -226,6 +226,9 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 if (providers is not null && Text(child, "defaultValue").Trim() is var initial && initial.StartsWith(":APP.", StringComparison.OrdinalIgnoreCase)
                     && providers.UndeclaredWarning([initial[5..]]) is { } undeclared)
                     warnings?.Add($"The default of '{binding}': {undeclared}");
+                // A report's values bind only in its row source, and a form has none.
+                if (Text(child, "defaultValue").Trim() is var written && written.StartsWith(':') && BindVariable.Parse(written[1..]) is { Kind: BindVariableKind.Report })
+                    errors.Add($"The default of '{binding}' cannot use {written}: report parameters bind only in a row source.");
                 var field = resource.Fields.FirstOrDefault(f => f.Key == binding);
                 if (field is null) errors.Add($"'{binding}' is not a field of {resource.Alias}.");
                 else if (!fieldBlock.Accepts(field, AppBlockSettings.Of(child)))

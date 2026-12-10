@@ -345,6 +345,10 @@ public IReadOnlyCollection<string> Names => ["tenant"];
 
 When every registered provider declares its names, publishing checks each `:APP.` name in a data source, an API endpoint's own SQL, a list of values' own SQL and a field default against them, and warns about one no provider declares, such as `:APP.tennant`. The publish goes ahead, because providers are code that may be deployed after the content that names their values, and the name binds NULL until a provider answers it. A provider that declares nothing may answer any name, so while one is registered nothing is checked. A data source's **Test** lists the declared names, so an editor can give them sample values such as `{"APP.tenant": "north"}`, and shows the same warning. Classes in the C# folder declare names the same way.
 
+### Report bind variables
+
+A data source that an Interactive Report block reads can use the values the reader chooses in the report's parameter bar, written `:REPORT.name`: a parameter's name, a period's `nameFrom`, `nameTo`, `nameStart`, `nameEnd`, `nameStartSeconds` and `nameEndSeconds`, and `asOf` and `asOfSeconds`. Only a row source may use them. A row restriction, a custom statement, a backing class, an insert default or a field default that uses one is refused, because a restriction must not depend on a value the reader controls and the others never run inside a report. Interactive Reports binds them in a report. Everywhere else, such as a form or a list of values over the same source, they bind NULL. [Report parameters](interactive-reports.md#report-parameters) describes them.
+
 ## Attachments
 
 Whoever can read a record can read its files. Who may change them depends on what owns the record:

@@ -28,6 +28,12 @@ public enum BindVariableKind
     App,
     /// <summary>A value a backing class passes with its own statement, written <c>:ARG.name</c>; editor SQL has none.</summary>
     Arg,
+    /// <summary>
+    /// A value Interactive Reports binds for a report with parameters, written <c>:REPORT.name</c>: a parameter, a period's bounds or the
+    /// cutoff. Only a row source may use it. In SQL handed to Interactive Reports it is the dialect's own marker with the bare name, which
+    /// Interactive Reports binds; everywhere else it binds null.
+    /// </summary>
+    Report,
 }
 
 /// <summary>One bind variable as written, such as <c>:USER_SID</c> or <c>:FIELD.customer</c>.</summary>
@@ -44,6 +50,7 @@ public sealed record BindVariable(BindVariableKind Kind, string? Name = null)
         BindVariableKind.Field => ":FIELD." + Name,
         BindVariableKind.App => ":APP." + Name,
         BindVariableKind.Arg => ":ARG." + Name,
+        BindVariableKind.Report => ":REPORT." + Name,
         _ => ":" + Fixed.First(pair => pair.Value == Kind).Key,
     };
 
@@ -59,6 +66,7 @@ public sealed record BindVariable(BindVariableKind Kind, string? Name = null)
             "FIELD" => new(BindVariableKind.Field, name),
             "APP" => new(BindVariableKind.App, name),
             "ARG" => new(BindVariableKind.Arg, name),
+            "REPORT" => new(BindVariableKind.Report, name),
             _ => null,
         };
     }
@@ -201,7 +209,9 @@ public sealed class SqlTemplate
                 }
                 var written = sql[i..end];
                 var variable = BindVariable.Parse(written[1..]);
-                if (variable is null) errors.Add($"{label} uses {written}, which is not a bind variable (use :USER_SID, :USER_NAME, :USER_KEY, :USER_EMAIL, :USER_GROUPS, :NOW, :NOW_UTC, :PARAM.name, :FIELD.alias or :APP.name{(use == SqlUse.Handler ? ", or :ARG.name" : "")}).");
+                if (variable is null) errors.Add($"{label} uses {written}, which is not a bind variable (use :USER_SID, :USER_NAME, :USER_KEY, :USER_EMAIL, :USER_GROUPS, :NOW, :NOW_UTC, :PARAM.name, :FIELD.alias or :APP.name{(use == SqlUse.Handler ? ", or :ARG.name" : use == SqlUse.RowSource ? ", or :REPORT.name" : "")}).");
+                else if (variable.Kind == BindVariableKind.Report && use != SqlUse.RowSource)
+                    errors.Add($"{label} cannot use {written}: report parameters bind only in a row source.");
                 else if (variable.Kind == BindVariableKind.Arg && use != SqlUse.Handler)
                     errors.Add($"{label} cannot use {written}: :ARG. values are what a backing class passes with its own statements.");
                 else if (use == SqlUse.RowRestriction && variable.Kind is BindVariableKind.Param or BindVariableKind.Field)
@@ -270,7 +280,11 @@ public sealed class SqlTemplate
 
     /// <summary>Renders the SQL with a parameter marker for every variable, binding each value through <paramref name="parameters"/>.</summary>
     /// <param name="value">The value of a variable; for :USER_GROUPS a list of names, expanded to one parameter each.</param>
-    public string Render(SqlParameters parameters, Func<BindVariable, object?> value)
+    /// <param name="reportMarker">
+    /// For SQL handed to Interactive Reports: the dialect's marker for a bare name, written in place of each <c>:REPORT.</c> variable so
+    /// that Interactive Reports binds it. Without it a <c>:REPORT.</c> variable binds its value, which is null.
+    /// </param>
+    public string Render(SqlParameters parameters, Func<BindVariable, object?> value, Func<string, string>? reportMarker = null)
     {
         var text = new StringBuilder(Text.Length + 16);
         for (var index = 0; index < parts.Length; index++)
@@ -278,7 +292,8 @@ public sealed class SqlTemplate
             var part = parts[index];
             if (part is string literal) { text.Append(literal); continue; }
             var variable = (BindVariable)part;
-            if (variable.Kind == BindVariableKind.UserGroups)
+            if (variable.Kind == BindVariableKind.Report && reportMarker is not null) text.Append(reportMarker(variable.Name!));
+            else if (variable.Kind == BindVariableKind.UserGroups)
             {
                 var names = value(variable) as IReadOnlyList<string> ?? [];
                 text.Append(names.Count == 0 ? "NULL" : string.Join(", ", names.Select(name => parameters.Add(name, variable))));

@@ -106,6 +106,27 @@ A C# class decides about changing an existing record when that record loads, so 
 
 Registered `IDataSourcePolicy` rules and a data source's backing class decide at the write itself. A caller that only they refuse sees the link, and the form then refuses the save. **The form endpoints check every write, so these settings are a convenience for readers and the form remains the rule.**
 
+## Report parameters
+
+A report's parameters are values the reader chooses in a parameter bar above the report, such as a period or a service. The server binds them into the report's SQL, with one cutoff, `asOf`, that fixes the moment the data is read.
+
+### Report bind variables
+
+The SQL of a block report's data source names the values as `:REPORT.name`. Each parameter binds its own name. A period named `period` binds `periodFrom` and `periodTo`, the first and last dates, and `periodStart` and `periodEnd`, the UTC instants that bound it: local midnight on the first date, and local midnight after the last date or the cutoff, whichever is earlier. It also binds `periodStartSeconds` and `periodEndSeconds`, the same instants as whole seconds since 1970-01-01 UTC. Every report with parameters binds `asOf`, the cutoff as a UTC instant, and `asOfSeconds`.
+
+```sql
+SELECT CASE_ID, OPENED_AT, :REPORT.periodStart AS PERIOD_START_UTC
+FROM CASES
+WHERE OPENED_AT >= :REPORT.periodStart AND OPENED_AT < :REPORT.periodEnd
+  AND (:REPORT.service IS NULL OR SERVICE = :REPORT.service)
+```
+
+- Only a row source may use them. [Business rules](business-rules.md#report-bind-variables) lists what refuses them.
+- In a report, Interactive Reports binds them with their types: text, a decimal, a date, an instant or a 64-bit integer. Outside a report, such as in a form over the same data source, they bind NULL.
+- The seconds are for arithmetic that must run on more than one database, such as `(:REPORT.asOfSeconds - :REPORT.periodStartSeconds) / 86400` whole days.
+- **On SQLite,** an instant binds as `yyyy-MM-dd HH:mm:ss[.fffffff]` text with trailing zeros removed, the form Microsoft.Data.Sqlite writes a `DateTime` in and AppBlocks' own stamps use. Such stamps compare correctly, a tie included. They do not compare with the `T…Z` text that `:NOW_UTC` binds on SQLite, so a column filled from `:NOW_UTC` and filtered by `:REPORT.periodStart` would be wrong by up to a day.
+- **Inline SQL on a report definition node** is Interactive Reports' own SQL and does not pass through AppBlocks' bind variables. It uses the database's placeholders directly, `@periodStart`, or `:periodStart` on Oracle.
+
 ## Saved views
 
 A saved view belongs to one identity: the Member when a Member is signed in, otherwise the backoffice User.

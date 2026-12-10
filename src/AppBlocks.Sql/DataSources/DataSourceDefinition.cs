@@ -109,6 +109,11 @@ public sealed record DataSourceDefinition
         return names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    /// <summary>The <c>:REPORT.</c> names the row source uses, as written, which a report's parameters must bind.</summary>
+    public IReadOnlyList<string> ReportNames() => SqlTemplate.IsQuery(Source) && SqlTemplate.Parse(Source, SqlUse.RowSource, "", new List<string>()) is { } template
+        ? template.Variables.Where(v => v.Kind == BindVariableKind.Report).Select(v => v.Name!).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+        : [];
+
     /// <summary>
     /// A hash of every setting the plan and the form contract depend on, so a changed definition gets a new plan and invalidates loaded
     /// forms. The node's name is left out: renaming a data source changes neither, so open forms stay current. The key and alias stay in,
@@ -362,6 +367,7 @@ public sealed record DataSourceDefinition
                 if (variable is null) errors.Add($"The insert default for {column} uses {value}, which is not a bind variable.");
                 else if (variable.Kind == BindVariableKind.UserGroups) errors.Add($"The insert default for {column} cannot use :USER_GROUPS, which is a list.");
                 else if (variable.Kind == BindVariableKind.Arg) errors.Add($"The insert default for {column} cannot use {value}: :ARG. values are what a backing class passes with its own statements.");
+                else if (variable.Kind == BindVariableKind.Report) errors.Add($"The insert default for {column} cannot use {value}: report parameters bind only in a row source.");
                 else defaults.Add(new(column, variable, null));
             }
             else if (value.Equals("NULL", StringComparison.OrdinalIgnoreCase)) defaults.Add(new(column, null, null));

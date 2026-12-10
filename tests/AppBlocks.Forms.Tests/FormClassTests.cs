@@ -141,6 +141,15 @@ public sealed class FormClassTests
         Assert.Empty(validator.Validate(Page("stamp", "appText", ":NOW_UTC")));
     }
 
+    [Fact]
+    public void A_field_default_cannot_use_a_report_value()
+    {
+        var validator = new AppBlocksValidator(new FormResourceRegistry([new Resource("events", new FormField("stamp", "Stamp", "text"))], []), plugins: ShippedBlocks.All);
+        var page = BlockPages.Empty();
+        BlockPages.Layout(page).Add(BlockPages.FormBlock(page, "events", [BlockPages.Add(page, "appText", ("field", "stamp"), ("defaultValue", " :REPORT.asOf "))], []));
+        Assert.Equal("The default of 'stamp' cannot use :REPORT.asOf: report parameters bind only in a row source.", Assert.Single(validator.Validate(page.ToJsonString())));
+    }
+
     private static string Form(string resource)
     {
         var key = Guid.NewGuid(); var configuration = Guid.NewGuid();

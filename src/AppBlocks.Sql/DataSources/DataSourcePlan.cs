@@ -66,7 +66,9 @@ public sealed class DataSourcePlan
     public PlanColumn? Field(string alias) => Field(Columns, alias);
     public static PlanColumn? Field(IEnumerable<PlanColumn> columns, string alias) => columns.FirstOrDefault(c => c.Field.Equals(alias, StringComparison.OrdinalIgnoreCase));
     public IEnumerable<string> ReadColumns => Columns.Select(c => c.Column);
-    public string From(SqlParameters parameters, Func<BindVariable, object?> value) => Dialect.From(Table, Query?.Render(parameters, value));
+    /// <param name="reportMarker">For SQL handed to Interactive Reports, the marker each <c>:REPORT.</c> variable becomes (<see cref="SqlTemplate.Render"/>).</param>
+    public string From(SqlParameters parameters, Func<BindVariable, object?> value, Func<string, string>? reportMarker = null)
+        => Dialect.From(Table, Query?.Render(parameters, value, reportMarker));
     /// <summary>The parameters of a new command of this plan, which also carry its timeout.</summary>
     public SqlParameters Parameters(SqlPreviewTrace? trace = null) => new(Dialect, CommandTimeout, trace);
     public bool IsAudit(PlanColumn column) => column == CreatedBy || column == CreatedAt || column == UpdatedBy || column == UpdatedAt;

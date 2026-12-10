@@ -174,7 +174,7 @@ AurorisNet.AppBlocks.DataSources.DataSourcePlan.Dialect.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Field(string! alias) -> AurorisNet.AppBlocks.DataSources.PlanColumn?
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.init -> void
-AurorisNet.AppBlocks.DataSources.DataSourcePlan.From(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value) -> string!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.From(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value, System.Func<string!, string!>? reportMarker = null) -> string!
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.IsAudit(AurorisNet.AppBlocks.DataSources.PlanColumn! column) -> bool
@@ -333,7 +333,7 @@ AurorisNet.AppBlocks.DataSources.SqlPreviewTrace.Statement.get -> System.Collect
 AurorisNet.AppBlocks.DataSources.SqlPreviewTrace.Statement.set -> void
 AurorisNet.AppBlocks.DataSources.SqlServerDialect
 AurorisNet.AppBlocks.DataSources.SqlTemplate
-AurorisNet.AppBlocks.DataSources.SqlTemplate.Render(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value) -> string!
+AurorisNet.AppBlocks.DataSources.SqlTemplate.Render(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value, System.Func<string!, string!>? reportMarker = null) -> string!
 AurorisNet.AppBlocks.DataSources.SqlTemplate.Statements.get -> System.Collections.Generic.IReadOnlyList<string!>!
 AurorisNet.AppBlocks.DataSources.SqlTemplate.Text.get -> string!
 AurorisNet.AppBlocks.DataSources.SqlTemplate.Variables.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.BindVariable!>!
@@ -604,3 +604,5 @@ virtual AurorisNet.AppBlocks.DataSources.SqlDialect.Statement(string! text) -> s
 virtual AurorisNet.AppBlocks.DataSources.SqlDialect.WriteIsolation.get -> System.Data.IsolationLevel
 ~override AurorisNet.AppBlocks.DataSources.BindVariableValues.Equals(object obj) -> bool
 ~override AurorisNet.AppBlocks.DataSources.BindVariableValues.ToString() -> string
+AurorisNet.AppBlocks.DataSources.BindVariableKind.Report = 11 -> AurorisNet.AppBlocks.DataSources.BindVariableKind
+AurorisNet.AppBlocks.DataSources.DataSourceDefinition.ReportNames() -> System.Collections.Generic.IReadOnlyList<string!>!

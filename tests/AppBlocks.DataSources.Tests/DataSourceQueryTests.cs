@@ -142,6 +142,27 @@ public sealed class DataSourceQueryTests : IDisposable
         Assert.Empty((await new DataSourceQueries(runtime, new Users(User), []).QueryAsync(source, context)).Rows);
     }
 
+    /// <summary>
+    /// A report's own values: SQL handed to Interactive Reports carries its markers, which it binds, while the planner, forms and
+    /// queries read the same source with each bound to NULL.
+    /// </summary>
+    [Fact]
+    public async Task Report_values_become_native_markers_for_a_report_and_null_everywhere_else()
+    {
+        var source = Definition with { Source = "SELECT ID, LABEL, OWNER, :REPORT.periodStart AS PERIOD_START FROM CHOICES WHERE :REPORT.label IS NULL OR LABEL = :REPORT.label" };
+        var query = Assert.IsType<DataSourceReadQuery>(runtime.PrepareQuery(source, "{{Access}}"));
+        Assert.Contains("PERIOD_START", query.Columns);
+        foreach (var command in new[] { query.Preview(), query.Bind(User) })
+        {
+            Assert.Contains("@periodStart AS PERIOD_START", command.Sql);
+            Assert.Contains("@label IS NULL OR LABEL = @label", command.Sql);
+            Assert.DoesNotContain(command.Parameters.Keys, name => !name.StartsWith("ds", StringComparison.Ordinal));
+        }
+        var rows = (await new DataSourceQueries(runtime, new Users(User), []).QueryAsync(source, Context)).Rows;
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, row => Assert.Null(row["PERIOD_START"]));
+    }
+
     private sealed class Provider(Guid page, IReadOnlyDictionary<string, object?> values) : IBindVariableProvider
     {
         public List<FormExecutionContext> Seen { get; } = [];

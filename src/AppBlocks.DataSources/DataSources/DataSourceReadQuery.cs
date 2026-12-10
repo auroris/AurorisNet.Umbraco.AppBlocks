@@ -42,7 +42,8 @@ public sealed class DataSourceReadQuery
     private DataSourceQueryCommand Build(Func<BindVariable, object?> value, string? linkField = null, string? parentKey = null)
     {
         var parameters = plan.Parameters();
-        var from = plan.From(parameters, value);
+        // Interactive Reports binds the :REPORT. names itself, as the dialect's own markers with the bare name.
+        var from = plan.From(parameters, value, plan.Dialect.Marker);
         var restriction = plan.Restriction?.Render(parameters, value);
         var where = predicate is null ? restriction : predicate + (restriction is null ? "" : " AND (" + restriction + ")");
         var match = new List<(string Column, string Marker)>();
