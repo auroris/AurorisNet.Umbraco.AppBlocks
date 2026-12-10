@@ -730,3 +730,8 @@ AurorisNet.AppBlocks.SiteTimeZoneStore.SiteTimeZoneStore(Microsoft.Extensions.Co
 const AurorisNet.AppBlocks.SiteTimeZoneOptions.Section = "AppBlocks" -> string!
 const AurorisNet.AppBlocks.SiteTimeZoneStore.Problem = "Enter an IANA time zone id, such as America/Edmonton." -> string!
 static AurorisNet.AppBlocks.SiteTimeZoneStore.Find(string? id) -> System.TimeZoneInfo?
+AurorisNet.AppBlocks.Blocks.AppOtherBlock
+AurorisNet.AppBlocks.Blocks.AppOtherBlock.Alias.get -> string!
+AurorisNet.AppBlocks.Blocks.AppOtherBlock.AppOtherBlock(string! alias, System.Func<string!, string!>! text) -> void
+AurorisNet.AppBlocks.Blocks.AppOtherBlock.Text(string! property) -> string!
+abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Other(System.Guid key) -> AurorisNet.AppBlocks.Blocks.AppOtherBlock?

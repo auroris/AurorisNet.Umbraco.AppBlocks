@@ -127,6 +127,44 @@ WHERE OPENED_AT >= :REPORT.periodStart AND OPENED_AT < :REPORT.periodEnd
 - **On SQLite,** an instant binds as `yyyy-MM-dd HH:mm:ss[.fffffff]` text with trailing zeros removed, the form Microsoft.Data.Sqlite writes a `DateTime` in and AppBlocks' own stamps use. Such stamps compare correctly, a tie included. They do not compare with the `T…Z` text that `:NOW_UTC` binds on SQLite, so a column filled from `:NOW_UTC` and filtered by `:REPORT.periodStart` would be wrong by up to a day.
 - **Inline SQL on a report definition node** is Interactive Reports' own SQL and does not pass through AppBlocks' bind variables. It uses the database's placeholders directly, `@periodStart`, or `:periodStart` on Oracle.
 
+### Declaring parameters
+
+An Interactive Report block declares its parameters in **Parameters**, on its **Configuration** tab. Each is a **Report parameter**, and the list's order is the bar's order.
+
+| Property | Meaning |
+|---|---|
+| **Name** | The name the SQL uses: `:REPORT.name`. A letter, then up to 29 letters, digits or underscores. Names such as `ds0` are AppBlocks' own and are refused. |
+| **Type** | Text, Number, Date or Period. |
+| **Label** | The field's label in the bar, 1 to 100 characters. |
+| **Required** | The report runs only with a value. |
+| **Default** | Text: the text. Number: a number, such as `12.5`. Date: `today` or `2026-12-01`. Period: `thisMonth`, `lastMonth` or `lastQuarter`. |
+| **List of values** | Text only: the choices the bar offers. |
+
+The bar offers **Apply**, **Reset**, the presets This month, Last month and Last quarter, and "Data through {cutoff} ({zone})".
+
+- **Choices from a list of values** are read for each request, as the reader may read the list, as a select field's are. Each value is trimmed, and empty and repeated values are left out. A blank label shows the value.
+  - Set the list's **Maximum rows** to 200 or fewer, as a parameter offers at most 200 choices; publishing refuses more. A parameter with a list has no **Default**.
+  - A list with no rows, or with more rows than its **Maximum rows**, leaves a text input; the second is logged. A list that fails, or that holds a value longer than 200 characters, leaves no report, and the reader sees the report's error. Both are logged once per block.
+- **The time zone.** A report with parameters reads its dates in the site's zone, **Settings → AppBlocks → Time zone** or `AppBlocks:TimeZone`, so a period starts at the office's midnight. A change applies at once. Without a site zone, the web server's zone applies. A report without parameters gets no zone.
+  - **On Oracle,** a report with parameters sets the zone of the session it uses, and a pooled connection keeps it after the report returns it. Other statements on that connection then inherit it, unless Interactive Reports restores it. This changes `CURRENT_DATE`, `CURRENT_TIMESTAMP` and `TIMESTAMP WITH LOCAL TIME ZONE`, but not `:NOW`, `:NOW_UTC` or `SYSDATE`.
+- **The starting view** holds no parameter values or cutoff: **Use this view** leaves them out, and publishing refuses a starting view with them. Set defaults on the parameters. The preview declares the block's parameters, or those of the report it follows.
+- **Publishing refuses** a `:REPORT.` name in the SQL that no parameter binds, and Interactive Reports' own refusals, such as a default that does not fit its type, at most 20 parameters, or two names equal without regard to case.
+- **A data source changed after publishing** to name a value the report's parameters do not bind leaves no report, logged once per block.
+
+A **report definition node** declares parameters in **Report options (JSON)** as Interactive Reports' `parameters`, with fixed `choices`. Report options cannot contain `timeZone`: the site's zone applies, as for a block. A node whose data source names a `:REPORT.` value its parameters do not bind is refused.
+
+### Reports that follow another
+
+- **Parameters from** names another Interactive Report block on the page, by its **Heading**. The report then follows that block's parameters and cutoff and shows no bar. It declares none of its own: it takes the declarations of the report it follows, without choices. A report's SQL binds only the names it uses, so one declaration serves every report that follows it.
+  - The report it follows must be in the same block value, must have parameters and must not follow another itself. Publishing says so on the follower.
+  - When the report it follows is not on the page, such as one a Security condition leaves out, the follower shows that its source is missing. On the server it answers no report, logged once per block.
+- **Download only** makes the block a button, labelled by its **Heading**, that saves the report as a CSV file, with a status line. It needs a **Heading** and the `download` control. With **Parameters from** it saves with the values and cutoff of the report it follows, and its button waits for that report's first result; without, it shows its own bar. It has no row limit. It offers no Print link and no saved views.
+- Each report's element has the id `app-report-{block key}`, and a follower's `parameter-source` names its source's. The page puts a source in the document before its followers load, wherever they are placed.
+
+### Refreshes after a form
+
+A report that runs again after a form in a panel saves, or that a reader returns to from a form page, keeps its parameters and takes a fresh cutoff, so the record just saved is included. A follower refreshes when the report it follows does.
+
 ## Saved views
 
 A saved view belongs to one identity: the Member when a Member is signed in, otherwise the backoffice User.

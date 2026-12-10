@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="ec1c4c84-70a4-7b29-eb9b-32d100988728" Name="Application: Report parameter type" Id="Umbraco.RadioButtonList" EditorUiAlias="Umb.PropertyEditorUi.RadioButtonList" Folders="AppBlocks/Interactive+Reports" Configuration="{&#xA;  &quot;items&quot;: [&#xA;    &quot;Text&quot;,&#xA;    &quot;Number&quot;,&#xA;    &quot;Date&quot;,&#xA;    &quot;Period&quot;&#xA;  ]&#xA;}" />

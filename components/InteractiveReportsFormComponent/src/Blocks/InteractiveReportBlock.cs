@@ -11,15 +11,61 @@ using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 namespace AurorisNet.AppBlocks.InteractiveReports;
 
 public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
-    PublishedReportCatalog definitions, IContentService contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog managed) : IAppBlockPlugin
+    PublishedReportCatalog definitions, IContentService contents, AurorisNet.AppBlocks.Connections.ConnectionCatalog managed,
+    PublishedDataCatalog? lists = null) : IAppBlockPlugin
 {
     public string Alias => ReportBlocks.Alias;
     public string ViewPath => "~/Views/Partials/ApplicationBlocks/InteractiveReport.cshtml";
     /// <summary>The page resolves who is calling for this block, as for a form. An anonymous visitor may then use it where the page and its source allow.</summary>
     public bool RequiresUser => true;
-    public void Validate(JsonElement block, List<string> errors)
+
+    /// <summary>The lists of values a parameter picks, which publishing checks.</summary>
+    public Task LoadAsync() => lists?.LoadAsync() ?? Task.CompletedTask;
+
+    /// <summary>
+    /// The block's checks. A report that follows another, by Parameters from, is checked against that one block of the same block
+    /// value, from the follower's side, so every refusal is located on the follower.
+    /// </summary>
+    public void Validate(AppBlockValidation validation)
     {
-        var authored = definitions.ReadBlockReport(block.GetProperty("key").GetGuid(), property => Text(block, property), errors);
+        var block = validation.Element;
+        var errors = validation.Errors;
+        var key = block.GetProperty("key").GetGuid();
+        var own = ReportParameterDeclarations.Read(Text(block, "parameters"));
+        Dictionary<string, ReportParameterSpec>? parameters = null;
+        var follows = Text(block, "parameterSource").Trim();
+        if (follows.Length > 0)
+        {
+            if (own.Count > 0) errors.Add("A report that takes its parameters from another declares none of its own.");
+            var followed = Guid.TryParse(follows, out var sourceKey) ? validation.Other(sourceKey) : null;
+            if (sourceKey == key) errors.Add("Choose another report for Parameters from: a report cannot follow itself.");
+            else if (followed is null || followed.Alias != Alias) errors.Add("Choose a report on this page for Parameters from.");
+            else
+            {
+                var heading = followed.Text("heading").Trim() is { Length: > 0 } text ? text : "The chosen report";
+                var shared = ReportParameterDeclarations.Read(followed.Text("parameters"));
+                if (followed.Text("parameterSource").Trim().Length > 0) errors.Add($"{heading} follows another report. Choose the report that shows the parameter bar.");
+                else if (shared.Count == 0) errors.Add($"{heading} has no parameters to share.");
+                // The source's own declarations; their problems are the source's to report.
+                else parameters = ReportParameterDeclarations.Specs(shared, new List<string>());
+            }
+        }
+        else
+        {
+            ReportParameterDeclarations.Check(own, selection => lists?.FindList(selection), errors);
+            parameters = ReportParameterDeclarations.Specs(own, errors);
+        }
+        if (Text(block, "downloadOnly") is "1" or "true" or "True")
+        {
+            if (Text(block, "heading").Trim().Length == 0) errors.Add("A download-only report needs a Heading: it labels the button.");
+            if (Text(block, "controls").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } controls
+                && !controls.Any(control => ReportFeatures.Canonical(control) == ReportFeatures.Download))
+                errors.Add("A download-only report needs the download control.");
+        }
+        var reading = new List<string>();
+        var authored = definitions.ReadBlockReport(key, property => Text(block, property), reading, parameters);
+        // A follower without a usable source has nothing to check its SQL's names against: the refusal above says what to fix.
+        errors.AddRange(follows.Length > 0 && parameters is null ? reading.Where(error => !error.StartsWith(ReportParameterDeclarations.UnboundPrefix, StringComparison.Ordinal)) : reading);
         if (authored is null) return;
         var source = authored.Definition;
         var sourceName = authored.Alias;
@@ -59,6 +105,12 @@ public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
         if (Text(block, "initialState") is { Length: > 0 } state) {
             definition.DefaultState = JsonSerializer.Deserialize<ReportState>(state, IrJson.Options) ?? throw new JsonException("Starting view must be a report document.");
             if (definition.DefaultState.Tables?.Values.Any(t => t.Schema is { Count: > 0 }) == true) errors.Add("Capture the starting view without its transient schema cache.");
+            // A starting view with a cutoff would freeze the report at that moment, and its values belong on the parameters.
+            if (definition.DefaultState.Parameters is not null || definition.DefaultState.AsOf is not null)
+            {
+                errors.Add("Capture the starting view without parameter values. Set defaults on the parameters.");
+                return;
+            }
         }
         AurorisNet.AppBlocks.InteractiveReports.Connections.ManagedReportCompiler.CompileManaged(compiler, sourceName, definition, managed);
     }

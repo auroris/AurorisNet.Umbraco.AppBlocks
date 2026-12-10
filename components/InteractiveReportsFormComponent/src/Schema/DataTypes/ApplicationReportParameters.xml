@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataType Definition="3dc7fa49-d653-e0c0-0ec3-5f5cfec5adcb" Name="Application: Report parameters" Id="Umbraco.BlockList" EditorUiAlias="Umb.PropertyEditorUi.BlockList" Folders="AppBlocks/Interactive+Reports" Configuration="{&#xA;  &quot;blocks&quot;: [&#xA;    {&#xA;      &quot;contentElementTypeKey&quot;: &quot;fe01f367-4cb2-7766-0808-5300027ac892&quot;,&#xA;      &quot;label&quot;: &quot;{=label} ({=name}, {=type})&quot;&#xA;    }&#xA;  ]&#xA;}" />

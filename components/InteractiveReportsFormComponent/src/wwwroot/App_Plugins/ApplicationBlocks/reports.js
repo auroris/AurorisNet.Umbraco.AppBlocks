@@ -35,6 +35,25 @@ async function showSetupNote(template) {
     } catch { /* Only ever a pointer for an administrator; the report works without it. */ }
 }
 
+// A report that follows another finds it once, by id, when it loads, so the source's element must be in the document first. One
+// promise per report id settles when that report's template has been replaced, or has failed to be. Either side creates the entry:
+// a follower placed first in the document mounts before its source does.
+const mounted = new Map();
+function mountedReport(id) {
+    if (!mounted.has(id)) {
+        let settle;
+        const done = new Promise(resolve => { settle = resolve; });
+        mounted.set(id, { done, settle });
+    }
+    return mounted.get(id);
+}
+
+// A document to run again with a fresh cutoff: the reader's parameters stay, and asOf goes, or the record just saved would be missing.
+function withoutCutoff(state) {
+    if (state) delete state.asOf;
+    return state;
+}
+
 // One report block: its template becomes the widget, or the sign-in notice. Registered as a block, so it mounts with the
 // page and with markup a site mounts later. The function returned stops a mount still under way and its listeners.
 export function mountReport(template) {
@@ -44,7 +63,18 @@ export function mountReport(template) {
 }
 
 async function showReport(template, signal) {
+    const id = template.dataset.reportId;
+    try { await replaceTemplate(template, signal); }
+    finally { if (id) mountedReport(id).settle(); }
+}
+
+async function replaceTemplate(template, signal) {
     const gone = () => signal.aborted || !template.isConnected;
+    // A follower waits for its source to be in the document, when the source is on the page at all. One the page omits, such as
+    // one a Security condition leaves out, is not waited for, and the widget says its source is missing.
+    const source = template.dataset.parameterSource;
+    if (source && document.querySelector(`template[data-report-id="${CSS.escape(source)}"], #${CSS.escape(source)}`)) await mountedReport(source).done;
+    if (gone()) return;
     const refused = await refusedAnonymously(template);
     if (gone()) return;
     if (refused) { template.replaceWith(signInNotice(t("reportSignInNotice"))); return; }
@@ -75,7 +105,7 @@ async function showReport(template, signal) {
         if (saved) { report.initialDocument = JSON.parse(saved); sessionStorage.removeItem(stateKey); }
     } catch { /* Storage is optional; the published view remains usable. */ }
     const remember = () => {
-        try { sessionStorage.setItem(stateKey, JSON.stringify(report.getReportDocument())); } catch { /* No persistence required. */ }
+        try { sessionStorage.setItem(stateKey, JSON.stringify(withoutCutoff(report.getReportDocument()))); } catch { /* No persistence required. */ }
     };
     const openForm = event => {
         if (event.defaultPrevented) return;
@@ -84,7 +114,7 @@ async function showReport(template, signal) {
         if (id && url.origin === location.origin && report.closest("[data-form-panels]")?.dataset.formPanels.split(" ").includes(id)) {
             const panel = document.getElementById(id);
             const opened = panel?.matches("dialog[data-app-form-panel]") && !panel.dispatchEvent(new CustomEvent("app-form:open", { cancelable: true, detail: {
-                url, afterSave: () => report.submitReportDocument(report.getReportDocument()),
+                url, afterSave: () => report.submitReportDocument(withoutCutoff(report.getReportDocument())),
             } }));
             event.preventDefault();
             if (!opened) { remember(); location.assign(url); }
@@ -103,8 +133,8 @@ async function showReport(template, signal) {
         url.searchParams.set(template.dataset.printKeyParameter || "id", String(key));
         window.open(url, "_blank", "noopener");
     });
-    // Printing renders and delivers documents for an account, so it is not offered to someone with none.
-    if (template.dataset.anonymous !== "true") enableReportPrinting(report);
+    // Printing renders and delivers documents for an account, so it is not offered to someone with none, nor on a CSV button.
+    if (template.dataset.anonymous !== "true" && !report.hasAttribute("download-only")) enableReportPrinting(report);
     template.replaceWith(report);
 }
 

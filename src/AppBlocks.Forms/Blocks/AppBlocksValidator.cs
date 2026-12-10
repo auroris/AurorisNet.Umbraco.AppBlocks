@@ -115,7 +115,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 ValidateConditions(block, null, errors);
                 if (!visited.Add(key)) throw new InvalidOperationException("Blocks cannot be repeated or cyclic.");
                 // A field block or an Email link block refuses its place outside a form itself.
-                if (Plugin(alias) is { } plugin) plugin.Validate(new ValidationBlock(this, block, null, errors, warnings, target));
+                if (Plugin(alias) is { } plugin) plugin.Validate(new ValidationBlock(this, block, null, errors, warnings, target, data));
                 else if (alias == "appActions") errors.Add("Fields and form actions must be placed inside a form.");
                 Locate(start, errors.Count, locations, target);
                 var child = 0;
@@ -236,13 +236,13 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
                 if (definitions is not null && fieldBlock.OffersChoices && Text(child, "listOfValues") is { Length: > 0 } selected && definitions.FindList(selected) is null)
                     errors.Add($"Select a published list of values for '{binding}'.");
                 // The block's own settings, such as a Searchable select's maximum visible choices or a Display value's link page.
-                var validation = new ValidationBlock(this, child, resource, errors, warnings, target);
+                var validation = new ValidationBlock(this, child, resource, errors, warnings, target, data);
                 fieldBlock.Validate(validation);
                 if (!pluginBlocks.TryGetValue(fieldBlock, out var blocks)) pluginBlocks.Add(fieldBlock, blocks = []);
                 blocks.Add(validation);
             }
             else if (Plugin(alias) is { } plugin) {
-                var validation = new ValidationBlock(this, child, resource, errors, warnings, target);
+                var validation = new ValidationBlock(this, child, resource, errors, warnings, target, data);
                 plugin.Validate(validation);
                 if (!pluginBlocks.TryGetValue(plugin, out var blocks)) pluginBlocks.Add(plugin, blocks = []);
                 blocks.Add(validation);
@@ -291,7 +291,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
     }
 
     private sealed class ValidationBlock(AppBlocksValidator validator, BlockItemData item, IFormResource? resource,
-        List<string> errors, List<string>? warnings, BlockLocation location) : AppBlockValidation
+        List<string> errors, List<string>? warnings, BlockLocation location, IReadOnlyDictionary<Guid, BlockItemData> blocks) : AppBlockValidation
     {
         public BlockLocation Location => location;
         public override JsonElement Element => BlockValueSets.Element(item);
@@ -303,6 +303,8 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
         public override void CheckOwner(string name, string article, string things, string owned, string resourceAlias, string keyAlias)
             => validator.Owner(item, resource, new(name, article, things, owned), resourceAlias, keyAlias, errors);
         public override void CheckLinkPage(string? template) => ValidateLinkPage(item, template, errors);
+        public override AppOtherBlock? Other(Guid key) => blocks.TryGetValue(key, out var other)
+            ? new(validator.Alias(other), property => AppBlocksValidator.Text(other, property)) : null;
     }
 
     private IFormResource? FindResource(string alias) => resources.Find(alias);

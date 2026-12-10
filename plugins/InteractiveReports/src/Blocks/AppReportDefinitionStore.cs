@@ -16,7 +16,7 @@ public sealed class ConfiguredReportStore(IReportDefinitionStore value) { public
 
 public sealed class AppReportDefinitionStore(ConfiguredReportStore configured, ReportDefinitionCompiler compiler, PublishedReportCatalog catalog,
     DataSourceReportBindings bindings, ConnectionCatalog? managed = null, ReportSourcePreviews? previews = null,
-    IHttpContextAccessor? http = null, SavedViewStore? savedViews = null, IReportBlockSource? blocks = null)
+    IHttpContextAccessor? http = null, SavedViewStore? savedViews = null, IReportBlockSource? blocks = null, SiteTimeZoneStore? zones = null)
     : IReportDefinitionStore, IReportDefinitionAuthorizationStore
 {
     private bool CallerIsAnonymous => http?.HttpContext is { } context && context.User.Identity?.IsAuthenticated != true;
@@ -77,6 +77,8 @@ public sealed class AppReportDefinitionStore(ConfiguredReportStore configured, R
         if (catalog.IsUnavailableReport(name)) return (null, false);
         if (!catalog.ReportNodes.TryGetValue(name, out var node)) return (await configured.Value.Find(name, ct), true);
         var published = Copy(node.Definition);
+        // Read on each request, so a change on Settings → AppBlocks → Time zone applies at once.
+        if (published.Parameters is { Count: > 0 }) published.TimeZone = zones?.SiteTimeZone?.Id;
         if (node.DataSource is { } nodeSource) await bindings.BindAsync(published, nodeSource, ct);
         return (compiler.CompileManaged(node.Alias, published, managed), false);
     }

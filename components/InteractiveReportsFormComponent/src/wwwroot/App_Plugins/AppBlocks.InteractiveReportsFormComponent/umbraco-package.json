@@ -67,6 +67,18 @@
     },
     {
       "type": "propertyEditorUi",
+      "alias": "AppBlocks.ParameterSource",
+      "name": "Parameters from",
+      "element": "/App_Plugins/ApplicationBlocks/parameter-source-picker.js",
+      "meta": {
+        "label": "Parameters from",
+        "icon": "icon-link",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    },
+    {
+      "type": "propertyEditorUi",
       "alias": "AppBlocks.CreateForm",
       "name": "Create form",
       "element": "/App_Plugins/ApplicationBlocks/createform-picker.js",

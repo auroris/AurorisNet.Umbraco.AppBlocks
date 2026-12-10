@@ -22,12 +22,15 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
     ConnectionCatalog? managed = null, AurorisNet.AppBlocks.DocumentOutput.IAppDocumentLinks? documents = null,
     IHttpContextAccessor? http = null, AppPageAccess? pages = null, FormResourceRegistry? formResources = null, PublishedDataCatalog? dataCatalog = null,
     ILogger<AppReportDefinitionStore>? logger = null, IDataSourceUserResolver? users = null, Umbraco.Cms.Core.Services.IMemberGroupService? memberGroups = null,
-    IEnumerable<IAppBlockPlugin>? plugins = null, BlockConditions? conditions = null) : IReportBlockSource
+    IEnumerable<IAppBlockPlugin>? plugins = null, BlockConditions? conditions = null, ListOfValuesService? lists = null,
+    SiteTimeZoneStore? zones = null) : IReportBlockSource
 {
     /// <summary>Blocks already reported for an Open link without a key column, so the log says it once per block, not per request.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> MissingKeyColumnLogged = new();
     /// <summary>Blocks already reported for a starting view that does not read, likewise once per block.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> InvalidStartingViewLogged = new();
+    /// <summary>Blocks already reported for their parameters, or for a report that cannot be read, likewise once per block and reason.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid, string), bool> ParametersLogged = new();
     private bool CallerIsAnonymous => http?.HttpContext is { } context && context.User.Identity?.IsAuthenticated != true;
 
     /// <summary>
@@ -88,9 +91,25 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
         if (!ReportBlocks.ParseName(name, out var pageKey, out var blockKey)) return null;
         if (await ReportBlocks.ResolveAsync(content, name) is not { } instance) return null;
         var block = instance.Block.Content;
-        var authored = await catalog.ReadBlockReportAsync(block.Key, property => block.GetProperty(property)?.GetValue(instance.Culture), new List<string>());
-        if (authored?.DataSource is null) return null;
+        var declared = Declarations(instance.Page, block, instance.Culture, out var follower);
+        if (declared is null) return null;
+        var parameters = ReportParameterDeclarations.Specs(declared, new List<string>());
+        // Choices come from a list of values for the report that shows the bar. A follower shows none, and a choice is a filter value,
+        // not a permission, so it runs no list query.
+        if (!follower && parameters is not null && !await AddChoicesAsync(declared, parameters, instance.Page, block, ct)) return null;
+        var problems = new List<string>();
+        var authored = await catalog.ReadBlockReportAsync(block.Key, property => block.GetProperty(property)?.GetValue(instance.Culture), problems, parameters);
+        if (authored?.DataSource is null)
+        {
+            // A data source changed after the block was published, such as one naming a :REPORT. value nobody binds.
+            if (problems.Count > 0) LogOnce(block.Key, instance.Page.Key, "unreadable", "answers no report: " + string.Join(" ", problems));
+            return null;
+        }
         var result = Copy(authored.Definition);
+        // Only a report with parameters gets the site's zone, read on each request so a change applies at once.
+        if (result.Parameters is { Count: > 0 }) result.TimeZone = zones?.SiteTimeZone?.Id;
+        // A download-only report saves every row, as the definition nodes it replaces did.
+        if (DownloadOnly(block, instance.Culture)) result.MaxRows = 0;
         var (openTarget, createTarget) = ReportFormTarget.Resolve(block, instance.Page, instance.Culture);
         var detail = openTarget?.Relationship is not null ? openTarget : createTarget;
         var relationship = detail?.Relationship;
@@ -143,6 +162,64 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
             AurorisNet.AppBlocks.InteractiveReports.InteractiveReportPrintLinks.AddPrintAction(result, printKey);
         return compiler.CompileManaged(name, result, managed);
     }
+    /// <summary>Whether the block is a CSV button rather than a report.</summary>
+    internal static bool DownloadOnly(IPublishedElement block, string? culture) => block.Value<bool>("downloadOnly", culture: culture);
+
+    /// <summary>The raw Parameters block list of a block, as published.</summary>
+    private static string? RawParameters(IPublishedElement block, string? culture) => block.GetProperty("parameters")?.GetSourceValue(culture)?.ToString();
+
+    /// <summary>
+    /// The block's parameter declarations: its own, or for a follower those of the report it names on the same page, without choices.
+    /// Null when a follower's source is missing, has no parameters or follows another, which is logged once per block.
+    /// </summary>
+    private IReadOnlyList<ReportParameterDeclaration>? Declarations(IPublishedContent page, IPublishedElement block, string? culture, out bool follower)
+    {
+        follower = false;
+        try
+        {
+            if (block.Value<string>("parameterSource", culture: culture)?.Trim() is not { Length: > 0 } follows) return ReportParameterDeclarations.Read(RawParameters(block, culture));
+            follower = true;
+            var source = Guid.TryParse(follows, out var key) ? AppBlockContent.Flatten(AppBlockContent.Blocks(page, culture), culture)
+                .FirstOrDefault(item => item.ContentKey == key && item.Content.ContentType.Alias == ReportBlocks.Alias)?.Content : null;
+            string? problem = null;
+            IReadOnlyList<ReportParameterDeclaration> shared = [];
+            if (source is null) problem = "the report it takes its parameters from is not on the page";
+            else if (source.Value<string>("parameterSource", culture: culture)?.Trim() is { Length: > 0 }) problem = "the report it takes its parameters from follows another";
+            else if ((shared = ReportParameterDeclarations.Read(RawParameters(source, culture))).Count == 0) problem = "the report it takes its parameters from has none";
+            if (problem is null) return shared;
+            LogOnce(block.Key, page.Key, "source", "answers no report: " + problem);
+            return null;
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            LogOnce(block.Key, page.Key, "declarations", "answers no report: its parameters do not read: " + error.Message);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Gives the report's text parameters their choices from their lists of values, as the caller may read them. A list over its limit
+    /// is logged once per block and leaves a text input; a list that fails leaves no report, logged once per block.
+    /// </summary>
+    private async Task<bool> AddChoicesAsync(IReadOnlyList<ReportParameterDeclaration> declared, Dictionary<string, ReportParameterSpec> parameters,
+        IPublishedContent page, IPublishedElement block, CancellationToken ct)
+    {
+        if (!declared.Any(parameter => parameter.ListOfValues.Length > 0)) return true;
+        if (lists is null || http?.HttpContext is not { } request) return false;
+        var context = new FormExecutionContext(request.User, page.Key, block.Key, "", Parameters: DataSourceReportParameters.From(request));
+        var problem = await ReportParameterDeclarations.AddChoicesAsync(declared, parameters, lists, context,
+            note => LogOnce(block.Key, page.Key, "limit:" + note, "shows a text input: " + note), ct);
+        if (problem is null) return true;
+        LogOnce(block.Key, page.Key, "list", "answers no report: " + problem);
+        return false;
+    }
+
+    private void LogOnce(Guid block, Guid page, string reason, string problem)
+    {
+        if (ParametersLogged.TryAdd((block, reason), true))
+            logger?.LogWarning("Report block {Block} on page {Page} {Problem}.", block, page, problem.TrimEnd('.'));
+    }
+
     /// <summary>
     /// Whether this caller sees a link to the form page: the open link on each row (<paramref name="update"/>) or the create button.
     /// Hiding a link is a convenience, not a rule: the form refuses what its resource refuses whatever the report showed. The answer

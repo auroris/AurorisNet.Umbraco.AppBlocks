@@ -79,7 +79,6 @@ AurorisNet.AppBlocks.Testing.PaperReportsClient.PaperReportsClient(System.Net.Ht
 AurorisNet.AppBlocks.Testing.ReleaseCheck
 AurorisNet.AppBlocks.Testing.ReportsClient
 AurorisNet.AppBlocks.Testing.ReportsClient.DownloadAsync(string! report, string! format, System.Text.Json.JsonElement document, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
-AurorisNet.AppBlocks.Testing.ReportsClient.PreviewAsync(string! dataSource, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
 AurorisNet.AppBlocks.Testing.ReportsClient.ReportsClient(System.Net.Http.HttpClient! client, string! pathBase, string! apiRoot = "api") -> void
 AurorisNet.AppBlocks.Testing.ReportsClient.RowsAsync(string! report, string? query = null) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
 AurorisNet.AppBlocks.Testing.ReportsClient.SchemaAsync(string! report, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
@@ -179,3 +178,5 @@ static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.ResetPublishedContentServ
 static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(string! databasePath) -> string!
 static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.UseSingleServer(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.WaitForInstallAsync(System.IServiceProvider! services, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Testing.ReportsClient.PreviewAsync(string! dataSource, string? parameters = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ReportsClient.QueryAsync(string! report, object! document, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!

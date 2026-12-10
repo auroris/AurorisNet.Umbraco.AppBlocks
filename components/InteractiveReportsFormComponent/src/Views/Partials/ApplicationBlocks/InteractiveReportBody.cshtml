@@ -12,9 +12,11 @@ else
     <section class="app-block-report" data-form-panels="@report.PanelAnchors">
         @if (report.PrintUrl is not null) { <p class="app-report-actions"><a href="@(report.PrintUrl + Context.Request.QueryString)" target="_blank" rel="noopener">@Text["print", "Print"]</a></p> }
         <template data-parent-parameter="@report.ParentParameter" data-app-report data-state-key="@report.StateKey" data-print-url="@report.PrintUrl" data-anonymous="@(report.Anonymous ? "true" : null)"
-            data-setup-note="@report.SetupNote" data-print-key-column="@report.KeyColumn" data-print-key-parameter="@report.KeyParameter">
-            <interactive-report report="@report.Name" report-title="@report.Title" api-base="@report.Api" download-base="@report.Download"
-                initial-page-size="@report.PageSize" controls="@report.Controls" empty-message="@report.EmptyMessage"></interactive-report>
+            data-setup-note="@report.SetupNote" data-print-key-column="@report.KeyColumn" data-print-key-parameter="@report.KeyParameter"
+            data-report-id="@report.Id" data-parameter-source="@report.ParameterSource">
+            <interactive-report id="@report.Id" report="@report.Name" report-title="@report.Title" api-base="@report.Api" download-base="@report.Download"
+                initial-page-size="@report.PageSize" controls="@report.Controls" empty-message="@report.EmptyMessage"
+                parameter-source="@report.ParameterSource" download-only="@(report.DownloadOnly ? "" : null)"></interactive-report>
         </template>
     </section>
 }

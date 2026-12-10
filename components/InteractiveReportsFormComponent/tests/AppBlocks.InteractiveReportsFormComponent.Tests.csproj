@@ -4,6 +4,7 @@
     <Compile Include="../../../tests/AppBlocks.Site.Tests/PublicSite.cs" Link="PublicSite.cs" />
     <Using Include="AurorisNet.AppBlocks.Tests" />
     <Compile Include="../../../plugins/InteractiveReports/tests/StandaloneUmbracoCollection.cs" Link="StandaloneUmbracoCollection.cs" />
+    <Compile Include="../../../plugins/InteractiveReports/tests/ReportBlockSupport.cs" Link="ReportBlockSupport.cs" />
     <ProjectReference Include="../src/AppBlocks.InteractiveReportsFormComponent.csproj" />
   </ItemGroup>
 </Project>

@@ -27,5 +27,15 @@ public sealed class ReportBlockComponentTests
         Assert.True(files.GetFileInfo("Views/Partials/ApplicationBlocks/InteractiveReport.cshtml").Exists);
         Assert.True(files.GetFileInfo("Schema/DataTypes/ApplicationReportStartingView.xml").Exists);
         Assert.False(files.GetFileInfo("Schema/ContentTypes/reportdefinition.xml").Exists);
+        // Report parameters: the block's three settings, and the parameter element its Parameters list holds.
+        foreach (var alias in new[] { "parameters", "parameterSource", "downloadOnly" })
+            Assert.Equal(BlockDefinitionKeys.Key("appReport:" + alias).ToString(),
+                Assert.Single(report.Descendants("GenericProperty"), p => p.Element("Alias")!.Value == alias).Element("Key")!.Value);
+        using var parameterStream = files.GetFileInfo("Schema/ContentTypes/appreportparameter.xml").CreateReadStream();
+        var parameter = XElement.Load(parameterStream);
+        Assert.Equal(BlockDefinitionKeys.Key("appReportParameter"), PackageDefinitions.Key(parameter));
+        Assert.Equal(["name", "type", "label", "required", "defaultValue", "listOfValues"], parameter.Descendants("GenericProperty").Select(p => p.Element("Alias")!.Value));
+        foreach (var name in new[] { "ApplicationReportParameters", "ApplicationReportParameterType", "ApplicationParameterSource" })
+            Assert.True(files.GetFileInfo($"Schema/DataTypes/{name}.xml").Exists, name);
     }
 }

@@ -78,6 +78,17 @@ public abstract class AppBlockValidation
     public abstract void CheckOwner(string name, string article, string things, string owned, string resourceAlias, string keyAlias);
     /// <summary>The rule for a link template beside a linkPage property. It takes over the validator's private ValidateLinkPage method.</summary>
     public abstract void CheckLinkPage(string? template);
+    /// <summary>Another block of the same block value, by its content key, for a check that names it; null when the value has no block with that key.</summary>
+    public abstract AppOtherBlock? Other(Guid key);
+}
+
+/// <summary>Another block of the block value being validated: its element type alias and the saved text of its properties.</summary>
+public sealed class AppOtherBlock(string alias, Func<string, string> text)
+{
+    /// <summary>The block's element type alias; empty for a block AppBlocks does not know.</summary>
+    public string Alias { get; } = alias;
+    /// <summary>The saved text of one property of the block. Empty when unset.</summary>
+    public string Text(string property) => text(property);
 }
 
 /// <summary>The blocks of one plugin inside one form, after the form has been walked.</summary>

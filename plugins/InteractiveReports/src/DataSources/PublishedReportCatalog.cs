@@ -77,8 +77,9 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         || QueryOf(source).Query is not { BindsUser: false };
 
     /// <summary>Builds the report used to preview a selected source or display it with presentation settings.</summary>
+    /// <param name="parameters">The report block's parameter declarations (<see cref="ReportParameterDeclarations.Specs"/>); null for none.</param>
     public PublishedReport? ReadSourceReport(Guid key, DataSourceDefinition? source, string selection, ICollection<string> errors,
-        string title = "", string? defaultPageSize = null, string? controls = null)
+        string title = "", string? defaultPageSize = null, string? controls = null, IReadOnlyDictionary<string, ReportParameterSpec>? parameters = null)
     {
         if (source is null)
         {
@@ -88,7 +89,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         return ReadReport(key, title, property => property switch {
             "alias" => "appblocks-block-" + key.ToString("N"), "title" => title, "defaultPageSize" => defaultPageSize,
             "dataSource" => selection, "controls" => controls, _ => null,
-        }, errors, source);
+        }, errors, source, parameters);
     }
 
     /// <summary>A published report's columns when its data source's schema gives them; null for SQL that only a query would reveal.</summary>
@@ -98,8 +99,9 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     public IReadOnlyList<string>? SourceColumns(DataSourceDefinition source) => QueryOf(source).Query is { } plan
         ? plan.Columns : null;
 
+    /// <param name="parameters">A report block's parameter declarations, which a node declares in its options instead.</param>
     public PublishedReport? ReadReport(Guid key, string name, Func<string, object?> value, ICollection<string> errors,
-        DataSourceDefinition? blockSource = null)
+        DataSourceDefinition? blockSource = null, IReadOnlyDictionary<string, ReportParameterSpec>? parameters = null)
     {
         var start = errors.Count;
         var alias = Text(value, "alias");
@@ -111,6 +113,9 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         if (!string.IsNullOrEmpty(report.DataSource) || !string.IsNullOrEmpty(report.Provider)) errors.Add("Use a registered connection; report options cannot contain database connection strings or providers.");
         // Context parameters bind server-owned values: a data source's bind variables supply them, never content.
         if (report.ContextParams is { Count: > 0 }) errors.Add("Report options cannot contain contextParams; a data source's row restriction binds the signed-in person.");
+        // A report with parameters reads its dates in the site's zone, which each request sets, and no other report gets one.
+        if (report.TimeZone is not null) errors.Add("Report options cannot contain timeZone; the site's time zone applies.");
+        if (parameters is not null) report.Parameters = new(parameters);
         // The source name and authorization are the server's too: a node cannot borrow another report's access decisions or inject authorization rules via options JSON.
         report.DataSource = null; report.Provider = null; report.ContextParams = null; report.SourceName = null; report.Authorization = null;
         report.Name = alias;
@@ -134,6 +139,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
             else
             {
                 report.Connection = source.Connection;
+                ReportParameterDeclarations.CheckReportNames(source, report.Parameters, errors);
                 var command = plan.Preview();
                 report.Sql = command.Sql;
                 report.ContextParams = command.Parameters.ToDictionary(p => p.Key, _ => new ContextParamSpec { Claim = "appblocks-preview" });

@@ -400,6 +400,54 @@
       <Variations>Nothing</Variations>
       <LabelOnTop>false</LabelOnTop>
     </GenericProperty>
+    <GenericProperty>
+      <Key>67838ece-557f-ca39-ceec-b612badabe54</Key>
+      <Name>Parameters</Name>
+      <Alias>parameters</Alias>
+      <Definition>3dc7fa49-d653-e0c0-0ec3-5f5cfec5adcb</Definition>
+      <Type>Umbraco.BlockList</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Values the reader chooses in a parameter bar above the report, in this order. The report's SQL names them as :REPORT.name.]]></Description>
+      <SortOrder>6</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>51ebc33f-7d2c-832d-beb1-99cbad6d7c1e</Key>
+      <Name>Parameters from</Name>
+      <Alias>parameterSource</Alias>
+      <Definition>d55fe9ea-26a0-bde2-4b9e-5687ffdea890</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Another report on this page whose parameters and cutoff this report follows. It then shows no parameter bar and declares none of its own.]]></Description>
+      <SortOrder>7</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>57485ad4-70a1-37bc-2f30-1c966a594219</Key>
+      <Name>Download only</Name>
+      <Alias>downloadOnly</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Show a button, labelled by the Heading, that saves the report as a CSV file, instead of the report. It saves every row.]]></Description>
+      <SortOrder>8</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
   </GenericProperties>
   <Tabs>
     <Tab>

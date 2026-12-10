@@ -14,11 +14,16 @@ public sealed class ReportsClient(HttpClient client, string pathBase, string api
     private readonly string previewUrl = Http.ApiRoot(pathBase, "umbraco/management/api/v1/appblocks/report-preview");
 
     /// <summary>Creates a backoffice report preview and returns its name in the response.</summary>
-    public Task<HttpResponseMessage> PreviewAsync(string dataSource, CancellationToken ct = default)
-        => client.PostAsJsonAsync(previewUrl, new { dataSource }, ct);
+    /// <param name="parameters">The block's Parameters value, as a block list's JSON; null for none.</param>
+    public Task<HttpResponseMessage> PreviewAsync(string dataSource, string? parameters = null, CancellationToken ct = default)
+        => client.PostAsJsonAsync(previewUrl, new { dataSource, parameters }, ct);
 
     public Task<HttpResponseMessage> SchemaAsync(string report, string? query = null)
         => client.GetAsync(Http.WithQuery($"{root}/reports/{Uri.EscapeDataString(report)}/schema", query));
+
+    /// <summary>Runs a report document, such as one with chosen <c>parameters</c>, and answers <c>{ rows, document, ... }</c>.</summary>
+    public Task<HttpResponseMessage> QueryAsync(string report, object document, string? query = null)
+        => client.PostAsJsonAsync(Http.WithQuery($"{root}/reports/{Uri.EscapeDataString(report)}/query", query), document);
 
     /// <summary>The rows of the report's default view, <c>result.rows</c>; a refusal throws with the response.</summary>
     public async Task<JsonElement> RowsAsync(string report, string? query = null)

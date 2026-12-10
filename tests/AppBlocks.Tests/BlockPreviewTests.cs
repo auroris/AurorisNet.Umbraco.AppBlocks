@@ -27,7 +27,8 @@ public sealed class BlockPreviewTests
             .Where(block => block.TryGetProperty("settingsElementTypeKey", out var key) && key.ValueKind == JsonValueKind.String)
             .Select(block => block.GetProperty("settingsElementTypeKey").GetGuid())
             .ToHashSet();
-        string[] conditions = ["appFieldCondition", "appFieldRule", "appSecurityCondition", "appReadOnlyCondition", "appVisibilityCondition"];
+        // Items of a block list that Umbraco draws as labelled cards.
+        string[] conditions = ["appFieldCondition", "appFieldRule", "appSecurityCondition", "appReadOnlyCondition", "appVisibilityCondition", "appReportParameter"];
         string[] nativeCards = ["appFullWidth", "appFormFullWidth", "appThreeColumns", "appFormThreeColumns"];
         var blocks = files.Select(XElement.Load)
             .Where(type => (bool?)type.Element("Info")?.Element("IsElement") == true && !settings.Contains(PackageDefinitions.Key(type)))
