@@ -112,7 +112,7 @@ A report's parameters are values the reader chooses in a parameter bar above the
 
 ### Report bind variables
 
-The SQL of a block report's data source names the values as `:REPORT.name`. Each parameter binds its own name. A period named `period` binds `periodFrom` and `periodTo`, the first and last dates, and `periodStart` and `periodEnd`, the UTC instants that bound it: local midnight on the first date, and local midnight after the last date or the cutoff, whichever is earlier. It also binds `periodStartSeconds` and `periodEndSeconds`, the same instants as whole seconds since 1970-01-01 UTC. Every report with parameters binds `asOf`, the cutoff as a UTC instant, and `asOfSeconds`.
+The SQL of a block report's data source names the values as `:REPORT.name`. Each parameter binds its own name. A period named `period` binds `periodFrom` and `periodTo`, the first and last dates, and `periodStart` and `periodEnd`, the UTC instants that bound it: local midnight on the first date, and local midnight after the last date or the cutoff, whichever is earlier. It also binds `periodStartSeconds` and `periodEndSeconds`, the same instants as whole seconds since 1970-01-01 UTC. `periodEndMs` gives the same cutoff in milliseconds since 1970-01-01 UTC. Every report with parameters binds `asOf`, the cutoff as a UTC instant, and `asOfSeconds`.
 
 ```sql
 SELECT CASE_ID, OPENED_AT, :REPORT.periodStart AS PERIOD_START_UTC

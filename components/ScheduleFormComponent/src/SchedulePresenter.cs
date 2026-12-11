@@ -64,7 +64,7 @@ internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOp
             var data = await queries.LoadAsync(settings, window, http.User, view.Page.Key, item.ContentKey, parameters, http.RequestAborted);
             problem = data.Problem;
             if (problem is null)
-                layout = ScheduleLayout.Build(window, data.Rows!, data.Bars!, settings.LinkTemplate, http.Request.PathBase, settings.HideEmptyRows, limits.Weekend);
+                layout = ScheduleLayout.Build(window, data.Rows!, data.Bars!, settings.LinkTemplate, http.Request.PathBase, settings.HideEmptyRows, limits.Weekend, zones.SiteTimeZone);
         }
         var id = "schedule-" + item.ContentKey.ToString("N");
         return new(settings, limits, window, id, view.Heading("ah-schedule__title", id, settings.Heading), signIn, layout, problem,

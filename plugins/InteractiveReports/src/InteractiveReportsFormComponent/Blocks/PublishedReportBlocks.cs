@@ -109,7 +109,9 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
         // Only a report with parameters gets the site's zone, read on each request so a change applies at once.
         if (result.Parameters is { Count: > 0 }) result.TimeZone = zones?.SiteTimeZone?.Id;
         // A download-only report saves every row, as the definition nodes it replaces did.
-        if (DownloadOnly(block, instance.Culture)) result.MaxRows = 0;
+        if (DownloadOnly(block, instance.Culture) && http?.HttpContext?.Request.RouteValues["format"] is string
+            && http.HttpContext.Request.RouteValues["name"] is string requested && requested.Equals(name, StringComparison.OrdinalIgnoreCase))
+            result.MaxRows = 0;
         var (openTarget, createTarget) = ReportFormTarget.Resolve(block, instance.Page, instance.Culture);
         var detail = openTarget?.Relationship is not null ? openTarget : createTarget;
         var relationship = detail?.Relationship;

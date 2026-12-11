@@ -228,13 +228,15 @@ public static partial class ApplicationDatabase
 
     // SQLite's built-in localtime modifier only knows the server's zone. Application views can convert UTC
     // with the same time-zone rules as .NET, including the offset in effect at the stored instant.
-    private static void RegisterTimeZoneFunction(DbConnection connection)
+    public static T RegisterTimeZoneFunction<T>(T connection) where T : DbConnection
     {
         if (connection is SqliteConnection sqlite)
-            sqlite.CreateFunction<string?, string, string?>("appblocks_at_time_zone", (value, zone) =>
+            sqlite.CreateFunction<string?, string?, string?>("appblocks_at_time_zone", (value, zone) =>
                 DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
-                    ? TimeZoneInfo.ConvertTimeBySystemTimeZoneId(instant, zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                    && !string.IsNullOrWhiteSpace(zone) && TimeZoneInfo.TryFindSystemTimeZoneById(zone.Trim(), out var timeZone)
+                    ? TimeZoneInfo.ConvertTime(instant, timeZone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                     : null);
+        return connection;
     }
 
     private static bool IsEnsured(DbConnection connection, ApplicationSchema schema)

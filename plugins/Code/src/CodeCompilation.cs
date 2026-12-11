@@ -47,6 +47,7 @@ public sealed class CodeGeneration
     public int Number { get; }
     public Assembly? Assembly { get; }
     internal AssemblyLoadContext? Context { get; }
+    internal Task Registration { get; set; } = Task.CompletedTask;
     public DateTimeOffset Compiled { get; }
     /// <summary>The public classes implementing each of <see cref="CodeExtensionPoints.All"/>, in name order.</summary>
     public IReadOnlyDictionary<Type, IReadOnlyList<Type>> Implementations { get; }
@@ -90,6 +91,9 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private readonly ILogger<CodeCompilation> logger;
     private readonly SemaphoreSlim compiling = new(1, 1);
     private readonly Lock watching = new();
+    private readonly CancellationTokenSource shutdown = new();
+    private int active;
+    private bool disposed;
     private volatile CodeGeneration serving = CodeGeneration.Empty;
     private volatile CodeStatus status;
     private Task? initial;
@@ -143,7 +147,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         if (!CanCompile || !Folder.Exists) return;
         lock (watching)
         {
-            if (watcher is not null) return;
+            if (disposed || watcher is not null) return;
             Volatile.Write(ref initial, Task.Run(async () => {
                 try { await CompileAsync("startup", CancellationToken.None); }
                 catch (Exception error) { logger.LogError(error, "The C# folder could not be compiled on startup."); }
@@ -166,6 +170,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     {
         lock (watching)
         {
+            if (disposed) return;
             debounce ??= new Timer(_ => _ = CompileAsync("file change", CancellationToken.None).ContinueWith(task => logger.LogError(task.Exception, "The C# folder could not be compiled."), TaskContinuationOptions.OnlyOnFaulted));
             debounce.Change(Debounce, Timeout.InfiniteTimeSpan);
         }
@@ -182,8 +187,27 @@ public sealed class CodeCompilation : IHostedService, IDisposable
 
     public void Dispose()
     {
-        StopWatching();
-        compiling.Dispose();
+        lock (watching)
+        {
+            if (disposed) return;
+            disposed = true;
+            StopWatching();
+            active++;
+        }
+        try { shutdown.Cancel(); }
+        finally
+        {
+            lock (watching) { active--; DisposeIfIdle(); }
+        }
+    }
+
+    private void DisposeIfIdle()
+    {
+        if (disposed && active == 0)
+        {
+            compiling.Dispose();
+            shutdown.Dispose();
+        }
     }
 
     /// <summary>
@@ -192,8 +216,18 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     /// </summary>
     public async Task<CodeStatus> CompileAsync(string reason, CancellationToken ct, bool force = false)
     {
-        var completion = await StartCompilationAsync(reason, ct, force);
-        return await completion.WaitAsync(ct);
+        lock (watching)
+        {
+            if (disposed) throw new OperationCanceledException();
+            active++;
+        }
+        try
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, shutdown.Token);
+            var completion = await StartCompilationAsync(reason, linked.Token, force);
+            return await completion.WaitAsync(linked.Token);
+        }
+        finally { lock (watching) { active--; DisposeIfIdle(); } }
     }
 
     // Select and publish a generation under the lock. Concurrent saves of the same inputs share its registration task.
@@ -255,7 +289,14 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             using var symbols = new MemoryStream(output.Symbols!);
             var generation = new CodeGeneration(number, context.LoadFromStream(image, symbols), context, DateTimeOffset.UtcNow);
             Swap(generation);
-            return registration = Task.Run(() => DescribeAsync(generation, started, output, skipped, reason, sources.Count));
+            lock (watching) active++;
+            registration = Task.Run(async () =>
+            {
+                try { return await DescribeAsync(generation, started, output, skipped, reason, sources.Count); }
+                finally { lock (watching) { active--; DisposeIfIdle(); } }
+            });
+            generation.Registration = registration;
+            return registration;
         }
         finally { compiling.Release(); }
     }
@@ -263,12 +304,13 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     // User constructors may resolve other services or initiate compilation. This task owns no compile lock while running them.
     private async Task<CodeStatus> DescribeAsync(CodeGeneration generation, DateTimeOffset started, RoslynOutput output, List<CodeDiagnostic> skipped, string reason, int fileCount)
     {
-        var (classes, registration) = Register(generation, output.Locate);
+        var (classes, registration) = await RegisterAsync(generation, output.Locate);
         var diagnostics = skipped.Concat(output.Diagnostics).Concat(registration).ToArray();
         logger.LogInformation("Compiled the C# folder ({Reason}) into generation {Generation}: {Files} file(s), {Classes} class(es) in use, {Warnings} warning(s).",
             reason, generation.Number, fileCount, classes.Count, diagnostics.Count(d => !d.IsError));
         foreach (var problem in registration) logger.LogWarning("C# folder: {File}({Line}): {Message}", problem.File, problem.Line, problem.Message);
-        await compiling.WaitAsync(CancellationToken.None);
+        Task<CodeStatus>? newer;
+        await compiling.WaitAsync(shutdown.Token);
         try
         {
             if (ReferenceEquals(serving, generation))
@@ -278,20 +320,26 @@ public sealed class CodeCompilation : IHostedService, IDisposable
                     ? status with { Generation = generation.Number, Compiled = generation.Compiled, Classes = classes }
                     : new(true, Folder.Root, true, started, generation.Number, generation.Compiled, diagnostics, classes);
             }
-            return status;
+            newer = ReferenceEquals(serving, generation) ? null : this.registration;
+            if (newer is null) return status;
         }
         finally { compiling.Release(); }
+        return await newer;
     }
 
     private void Swap(CodeGeneration next)
     {
         var previous = serving;
         serving = next;
+        status = status with { Generation = next.Number, Compiled = next.Compiled, Classes = [] };
         if (previous.Context is { } context && previous != next)
         {
-            // Completes once nothing references the old classes; a request still running with them finishes first.
-            try { context.Unload(); }
-            catch (InvalidOperationException error) { logger.LogDebug(error, "Generation {Generation} could not be unloaded.", previous.Number); }
+            _ = previous.Registration.ContinueWith(_ =>
+            {
+                // Registration may still be constructing classes that load dependencies from this context.
+                try { context.Unload(); }
+                catch (InvalidOperationException error) { logger.LogDebug(error, "Generation {Generation} could not be unloaded.", previous.Number); }
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }
 
@@ -299,7 +347,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     /// Makes each compiled class once, in a scope of its own, to read its alias and report what AppBlocks will not use: a class that is not
     /// public, one that cannot be constructed, an alias that is not one, or an alias that code compiled into the site, or an earlier class, already has.
     /// </summary>
-    private (IReadOnlyList<CodeClass> Classes, IReadOnlyList<CodeDiagnostic> Problems) Register(CodeGeneration generation, Func<string, (string? File, int Line)?> locate)
+    private async Task<(IReadOnlyList<CodeClass> Classes, IReadOnlyList<CodeDiagnostic> Problems)> RegisterAsync(CodeGeneration generation, Func<string, (string? File, int Line)?> locate)
     {
         var classes = new List<CodeClass>();
         var problems = new List<CodeDiagnostic>();
@@ -312,7 +360,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         registering.Value = true;
         try
         {
-            using var scope = scopes.CreateScope();
+            await using var scope = scopes.CreateAsyncScope();
             var services = scope.ServiceProvider;
             var taken = new Dictionary<Type, HashSet<string>> {
                 [typeof(IFormResource)] = services.GetServices<IFormResource>().Select(r => r.Alias).ToHashSet(StringComparer.Ordinal),
@@ -322,15 +370,30 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             foreach (var point in CodeExtensionPoints.All)
                 foreach (var type in generation.Of(point))
                 {
-                    object instance;
-                    try { instance = ActivatorUtilities.CreateInstance(services, type); }
-                    catch (Exception error)
+                    string? alias;
+                    try
                     {
-                        problems.Add(Problem(type, "AB0002", $"{type.Name} cannot be constructed, so AppBlocks does not use it: {(error is TargetInvocationException { InnerException: { } inner } ? inner.Message : error.Message)}"));
+                        var instance = ActivatorUtilities.CreateInstance(services, type);
+                        try
+                        {
+                            alias = instance switch
+                            {
+                                IFormResource resource when point == typeof(IFormResource) => resource.Alias,
+                                IDataSourceHandler handler when point == typeof(IDataSourceHandler) => handler.Alias,
+                                _ => null
+                            };
+                        }
+                        finally
+                        {
+                            if (instance is IAsyncDisposable asyncDisposable) await asyncDisposable.DisposeAsync();
+                            else (instance as IDisposable)?.Dispose();
+                        }
+                    }
+                    catch (Exception error) when (error is not OperationCanceledException)
+                    {
+                        problems.Add(Problem(type, "AB0002", $"{type.Name} cannot be constructed or inspected, so AppBlocks does not use it: {error.GetBaseException().Message}"));
                         continue;
                     }
-                    string? alias = instance switch { IFormResource resource when point == typeof(IFormResource) => resource.Alias, IDataSourceHandler handler when point == typeof(IDataSourceHandler) => handler.Alias, _ => null };
-                    (instance as IDisposable)?.Dispose();
                     var where = locate(type.FullName!);
                     if (alias is not null)
                     {

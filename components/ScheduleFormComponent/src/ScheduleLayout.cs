@@ -81,8 +81,9 @@ public sealed class ScheduleLayout
     /// <param name="pathBase">Put before a link that starts with <c>/</c>, so templates are written from the site's root.</param>
     /// <param name="hideEmptyRows">Leave out rows, and vertical rows, with no bar in the window.</param>
     /// <param name="weekend">The days marked as the weekend; Saturday and Sunday when null, as <see cref="ScheduleOptions.Weekend"/> is by default.</param>
+    /// <param name="timeZone">Site time zone for timestamps with an explicit offset.</param>
     public static ScheduleLayout Build(ScheduleWindow window, DataSourceQueryResult rows, DataSourceQueryResult bars, string? linkTemplate = null, string pathBase = "",
-        bool hideEmptyRows = false, IReadOnlyCollection<DayOfWeek>? weekend = null)
+        bool hideEmptyRows = false, IReadOnlyCollection<DayOfWeek>? weekend = null, TimeZoneInfo? timeZone = null)
     {
         var columns = new ScheduleColumn[window.Columns];
         var today = window.TodayColumn;
@@ -108,14 +109,14 @@ public sealed class ScheduleLayout
         var known = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows.Rows)
         {
-            var key = ScheduleColumns.Text(row, rowKey);
+            var key = ScheduleColumns.Text(row, rowKey, timeZone);
             if (key.Length == 0 || known.ContainsKey(key)) continue;
             known[key] = ordered.Count;
-            var label = ScheduleColumns.Text(row, rowLabel);
-            var group = ScheduleColumns.Text(row, rowGroup);
-            var description = ScheduleColumns.Text(row, rowDescription);
+            var label = ScheduleColumns.Text(row, rowLabel, timeZone);
+            var group = ScheduleColumns.Text(row, rowGroup, timeZone);
+            var description = ScheduleColumns.Text(row, rowDescription, timeZone);
             ordered.Add(new(key, label.Length == 0 ? key : label, group.Length == 0 ? null : group, [], 1,
-                Vertical: ScheduleSettings.ParseFlag(ScheduleColumns.Text(row, rowOrientation)),
+                Vertical: ScheduleSettings.ParseFlag(ScheduleColumns.Text(row, rowOrientation, timeZone)),
                 Color: ScheduleColumns.Color(row, rowColor), TextColor: ScheduleColumns.Color(row, rowTextColor),
                 Description: description.Length == 0 ? null : description));
         }
@@ -130,28 +131,28 @@ public sealed class ScheduleLayout
         var last = columns.Length - 1;
         foreach (var bar in bars.Rows)
         {
-            if (!known.TryGetValue(ScheduleColumns.Text(bar, barRow), out var rowIndex)) continue;
-            if (ScheduleColumns.Moment(bar, barStart) is not { } startsAt) continue;
+            if (!known.TryGetValue(ScheduleColumns.Text(bar, barRow, timeZone), out var rowIndex)) continue;
+            if (ScheduleColumns.Moment(bar, barStart, timeZone) is not { } startsAt) continue;
             var owner = ordered[rowIndex];
-            var endsAt = ScheduleColumns.Moment(bar, barEnd);
+            var endsAt = ScheduleColumns.Moment(bar, barEnd, timeZone);
             if (endsAt is { } ends && ends < startsAt) endsAt = startsAt;
             var start = window.ColumnOf(startsAt);
             // A marker without an end is one column: a holiday has no "onward".
             var end = endsAt is { } moment ? window.ColumnOf(moment) : owner.Vertical ? start : last;
             if (start > last || end < 0) continue;
-            var kind = ScheduleColumns.Text(bar, barKind);
+            var kind = ScheduleColumns.Text(bar, barKind, timeZone);
             var kindIndex = 0;
             if (kind.Length > 0)
             {
                 kindIndex = kinds.FindIndex(k => k.Equals(kind, StringComparison.OrdinalIgnoreCase)) + 1;
                 if (kindIndex == 0) { kinds.Add(kind); kindIndex = kinds.Count; }
             }
-            var key = ScheduleColumns.Text(bar, barKey);
-            var label = ScheduleColumns.Text(bar, barLabel);
+            var key = ScheduleColumns.Text(bar, barKey, timeZone);
+            var label = ScheduleColumns.Text(bar, barLabel, timeZone);
             // A value the link rule refuses, such as a javascript: address, counts as no value, so the template applies.
-            var link = ScheduleColumns.Link(ScheduleColumns.Text(bar, barLink)) ?? Link(linkTemplate, bar) ?? "";
+            var link = ScheduleColumns.Link(ScheduleColumns.Text(bar, barLink, timeZone)) ?? Link(linkTemplate, bar, timeZone) ?? "";
             if (link.StartsWith('/') && !link.StartsWith("//", StringComparison.Ordinal)) link = pathBase + link;
-            var description = ScheduleColumns.Text(bar, barDescription);
+            var description = ScheduleColumns.Text(bar, barDescription, timeZone);
             var first = Math.Max(0, start);
             placed.Add((rowIndex, new(key, label.Length == 0 ? key : label, kind.Length == 0 ? null : kind, kindIndex, link.Length == 0 ? null : link,
                 startsAt, endsAt, first, Math.Min(last, end) - first + 1, 0,
@@ -195,7 +196,7 @@ public sealed class ScheduleLayout
     }
 
     /// <summary>The template with every <c>{name}</c> replaced by the bar's value for that column, URL-encoded; null when there is no template.</summary>
-    public static string? Link(string? template, IReadOnlyDictionary<string, object?> bar)
+    public static string? Link(string? template, IReadOnlyDictionary<string, object?> bar, TimeZoneInfo? timeZone = null)
     {
         if (string.IsNullOrWhiteSpace(template)) return null;
         var result = new StringBuilder();
@@ -209,7 +210,7 @@ public sealed class ScheduleLayout
             result.Append(text, position, open - position);
             var name = text[(open + 1)..close].Trim();
             var match = bar.Keys.FirstOrDefault(column => column.Equals(name, StringComparison.OrdinalIgnoreCase));
-            result.Append(match is null ? "" : Uri.EscapeDataString(ScheduleColumns.Text(bar, match)));
+            result.Append(match is null ? "" : Uri.EscapeDataString(ScheduleColumns.Text(bar, match, timeZone)));
             position = close + 1;
         }
         var resolved = result.ToString();
@@ -232,13 +233,13 @@ internal static partial class ScheduleColumns
         return expected.Where(name => !names.Contains(name)).ToArray();
     }
 
-    public static string Text(IReadOnlyDictionary<string, object?> row, string? column) => column is null ? "" : Text(row.GetValueOrDefault(column));
+    public static string Text(IReadOnlyDictionary<string, object?> row, string? column, TimeZoneInfo? timeZone = null) => column is null ? "" : Text(row.GetValueOrDefault(column), timeZone);
 
-    public static string Text(object? value) => value switch {
+    public static string Text(object? value, TimeZoneInfo? timeZone = null) => value switch {
         null or DBNull => "",
         string text => text.Trim(),
         DateTime moment => moment.TimeOfDay == TimeSpan.Zero ? moment.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : moment.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
-        DateTimeOffset moment => Text(moment.LocalDateTime),
+        DateTimeOffset moment => Text(TimeZoneInfo.ConvertTime(moment, timeZone ?? TimeZoneInfo.Local).DateTime),
         DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         bool flag => flag ? "true" : "false",
         _ => Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim() ?? "",
@@ -274,11 +275,11 @@ internal static partial class ScheduleColumns
     }
 
     /// <summary>A date or a date and time, from the provider's own value or from ISO text as SQLite stores it; null for anything else.</summary>
-    public static DateTime? Moment(IReadOnlyDictionary<string, object?> row, string? column) => column is null ? null : Moment(row.GetValueOrDefault(column));
+    public static DateTime? Moment(IReadOnlyDictionary<string, object?> row, string? column, TimeZoneInfo? timeZone = null) => column is null ? null : Moment(row.GetValueOrDefault(column), timeZone);
 
-    public static DateTime? Moment(object? value) => value switch {
+    public static DateTime? Moment(object? value, TimeZoneInfo? timeZone = null) => value switch {
         DateTime moment => moment,
-        DateTimeOffset moment => moment.LocalDateTime,
+        DateTimeOffset moment => TimeZoneInfo.ConvertTime(moment, timeZone ?? TimeZoneInfo.Local).DateTime,
         DateOnly date => date.ToDateTime(TimeOnly.MinValue),
         string text when DateTime.TryParse(text.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeLocal, out var parsed) => parsed,
         _ => null,

@@ -740,3 +740,5 @@ AurorisNet.AppBlocks.Blocks.AppOtherBlock.AppOtherBlock(string! alias, System.Fu
 AurorisNet.AppBlocks.Blocks.AppOtherBlock.Text(string! property) -> string!
 abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Other(System.Guid key) -> AurorisNet.AppBlocks.Blocks.AppOtherBlock?
 static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications.NotifyDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, System.Collections.Generic.IReadOnlyList<string!>! keys, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents!>! handlers, Microsoft.Extensions.Logging.ILogger! logger) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.get -> System.Action<System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult?>!>!>?
+AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.init -> void

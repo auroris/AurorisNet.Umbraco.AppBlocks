@@ -136,7 +136,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         return result with { Record = record with { Values = values } };
     }
 
-    internal bool HasAccessRule(string field) => Rules.Any(rule => rule.Field == field && rule.Action is "Show" or "Hide" or "Make read only");
+    internal bool HasAccessRule(string field) => Rules.Any(rule => rule.Field == field && rule.IsAccessRule);
 
     public Dictionary<string, string[]> Validate(JsonElement input, bool creating) => Validate(input, creating, null);
 

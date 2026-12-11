@@ -9,7 +9,7 @@ namespace AurorisNet.AppBlocks.InteractiveReports.Connections;
 
 internal sealed class ManagedConnectionFactory(IReportConnectionFactory inner, ConnectionCatalog catalog) : IReportConnectionFactory
 {
-    public DbConnection CreateConnection(string name) => catalog.Contains(name) ? catalog.Openable(name) : inner.CreateConnection(name);
+    public DbConnection CreateConnection(string name) => catalog.Contains(name) ? catalog.Openable(name) : AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFunction(inner.CreateConnection(name));
     public void SetDetectedDialect(string name, ReportDialect dialect) => inner.SetDetectedDialect(name, dialect);
 }
 

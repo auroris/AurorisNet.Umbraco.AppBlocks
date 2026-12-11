@@ -61,5 +61,9 @@ public sealed class AttachmentSettings
     /// </summary>
     public bool AllowAnonymousPendingWithAntiSpam { get; set; }
 
+    /// <summary>Maximum stored anonymous pending uploads, including removed links awaiting cleanup.</summary>
+    public int MaxAnonymousPendingFiles { get; set; } = 500;
+    public long MaxAnonymousPendingBytes { get; set; } = 1024L * 1024 * 1024;
+
     public string ConnectionName => string.IsNullOrWhiteSpace(Connection) ? DefaultConnection : Connection.Trim();
 }

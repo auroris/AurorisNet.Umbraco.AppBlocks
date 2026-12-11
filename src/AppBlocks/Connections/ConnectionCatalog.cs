@@ -191,7 +191,7 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
     /// <see cref="Databases.DatabaseInspector"/> also keeps a SQLite file from being created by opening this.
     /// </summary>
     public DbConnection Inspectable(string name) => Find(name) is { } material ? Create(material with { LocalDefault = false })
-        : Registered(name) ?? throw new ArgumentException("Choose an available connection.", nameof(name));
+        : AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFunction(Registered(name) ?? throw new ArgumentException("Choose an available connection.", nameof(name)));
 
     /// <summary>Whether opening this connection must initialize a registered application schema.</summary>
     public bool IsApplicationDatabase(string name) => registered?.Schemas.ContainsKey(name) == true;
@@ -283,7 +283,7 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
     internal static DbConnection Create(string provider, string value) => !DatabaseKinds.TryFromProvider(provider, out var kind)
         ? throw new ArgumentException($"Unsupported database provider {provider}.")
         : kind switch {
-            DatabaseDialect.Sqlite => new SqliteConnection(value),
+            DatabaseDialect.Sqlite => AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFunction(new SqliteConnection(value)),
             DatabaseDialect.SqlServer => new SqlConnection(value),
             DatabaseDialect.Postgres => DatabaseDrivers.PostgreSql.Create(value),
             _ => DatabaseDrivers.Oracle.Create(value),

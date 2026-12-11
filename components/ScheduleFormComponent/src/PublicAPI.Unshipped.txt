@@ -283,8 +283,6 @@ static AurorisNet.AppBlocks.Schedules.ScheduleGroup.operator ==(AurorisNet.AppBl
 static AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? left, AurorisNet.AppBlocks.Schedules.ScheduleHeaderGroup? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleLanes.Pack(System.Collections.Generic.IReadOnlyList<(int Start, int End)>! spans) -> (int[]! Lanes, int Count)
-static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Build(AurorisNet.AppBlocks.Schedules.ScheduleWindow! window, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! rows, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! bars, string? linkTemplate = null, string! pathBase = "", bool hideEmptyRows = false, System.Collections.Generic.IReadOnlyCollection<System.DayOfWeek>? weekend = null) -> AurorisNet.AppBlocks.Schedules.ScheduleLayout!
-static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Link(string? template, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! bar) -> string?
 static AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? left, AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry.operator ==(AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? left, AurorisNet.AppBlocks.Schedules.ScheduleLegendEntry? right) -> bool
 static AurorisNet.AppBlocks.Schedules.ScheduleRow.operator !=(AurorisNet.AppBlocks.Schedules.ScheduleRow? left, AurorisNet.AppBlocks.Schedules.ScheduleRow? right) -> bool
@@ -307,3 +305,5 @@ static readonly AurorisNet.AppBlocks.Schedules.ScheduleOptions.Default -> Aurori
 static readonly AurorisNet.AppBlocks.Schedules.ScheduleSettings.BarColumns -> string![]!
 static readonly AurorisNet.AppBlocks.Schedules.ScheduleSettings.RowColumns -> string![]!
 static readonly AurorisNet.AppBlocks.Schedules.ScheduleWindow.LastDay -> System.DateOnly
+static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Build(AurorisNet.AppBlocks.Schedules.ScheduleWindow! window, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! rows, AurorisNet.AppBlocks.DataSources.DataSourceQueryResult! bars, string? linkTemplate = null, string! pathBase = "", bool hideEmptyRows = false, System.Collections.Generic.IReadOnlyCollection<System.DayOfWeek>? weekend = null, System.TimeZoneInfo? timeZone = null) -> AurorisNet.AppBlocks.Schedules.ScheduleLayout!
+static AurorisNet.AppBlocks.Schedules.ScheduleLayout.Link(string? template, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! bar, System.TimeZoneInfo? timeZone = null) -> string?

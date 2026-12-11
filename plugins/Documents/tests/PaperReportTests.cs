@@ -342,6 +342,7 @@ public sealed class PaperReportTests
         var factory = new HttpFactory(_ => throw new InvalidOperationException("Local assets must not need HTTP."));
         var renderer = new SelfContainedHtml(new EnvironmentStub { WebRootFileProvider = provider }, factory, NullLogger<SelfContainedHtml>.Instance, Configuration());
         foreach (var (html, uri) in new[] {
+            ("<base><base href='http://['><base href='../reports/'><base href='/bad/'><noscript><base href='bad/'></noscript><img src='images/logo.png'>", "https://example.invalid/my-app/other/"),
             ("<img src='images/logo.png'>", "https://example.invalid/my-app/reports/"),
             ("<html><head><base href='../reports/'></head><body><img src='images/logo.png'></body></html>", "https://example.invalid/my-app/other/"),
         })

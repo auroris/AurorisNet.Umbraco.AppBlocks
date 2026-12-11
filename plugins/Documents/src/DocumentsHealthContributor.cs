@@ -65,7 +65,11 @@ internal sealed class DocumentsHealthContributor(DocumentSettingsStore settings,
             using var client = output.CreateClient(destination);
             using var cap = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cap.CancelAfter(ProbeCap);
-            using var response = await client.GetAsync(DocumentOutputService.ProbePath, HttpCompletionOption.ResponseHeadersRead, cap.Token);
+            using var health = await client.GetAsync("v1/health", HttpCompletionOption.ResponseHeadersRead, cap.Token);
+            using var printers = health.IsSuccessStatusCode && (item.HasApiKey || item.Output != "pdf")
+                ? await client.GetAsync(DocumentOutputService.ProbePath, HttpCompletionOption.ResponseHeadersRead, cap.Token)
+                : null;
+            var response = printers ?? health;
             if (response.IsSuccessStatusCode) return null;
             var status = (int)response.StatusCode;
             return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden

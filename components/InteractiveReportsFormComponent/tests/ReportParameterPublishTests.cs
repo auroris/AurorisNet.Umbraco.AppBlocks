@@ -80,7 +80,7 @@ public sealed class ReportParameterPublishTests : IDisposable
     public void A_name_the_SQL_uses_that_no_parameter_binds_is_refused()
     {
         var errors = Publish(Page(Report(Source, [("customer", "Text", "Customer", "")])));
-        Assert.Contains("The report's SQL uses :REPORT.periodStart, which none of its parameters binds. A period named p binds pFrom, pTo, pStart, pEnd, pStartSeconds and pEndSeconds, and every report with parameters binds asOf and asOfSeconds.", errors);
+        Assert.Contains("The report's SQL uses :REPORT.periodStart, which none of its parameters binds. A period named p binds pFrom, pTo, pStart, pEnd, pStartSeconds, pEndSeconds and pEndMs, and every report with parameters binds asOf and asOfSeconds.", errors);
         // Without any parameters, too, and matched without regard to case.
         Assert.Contains(Publish(Page(Report(Source, []))), error => error.Contains(":REPORT.customer"));
         Assert.Empty(Publish(Page(Report(Source.Replace(":REPORT.periodStart", ":report.PERIODSTART"), Period))));
@@ -146,7 +146,7 @@ public sealed class ReportParameterPublishTests : IDisposable
         Assert.Equal(JsonValueKind.Number, specs["limit"].Default!.Value.ValueKind);
         Assert.Equal(12.5m, specs["limit"].Default!.Value.GetDecimal());
         Assert.Equal("today", specs["on"].Default!.Value.GetString());
-        Assert.True(ReportParameterDeclarations.BindNames(specs).SetEquals(["period", "periodFrom", "periodTo", "periodStart", "periodEnd", "periodStartSeconds", "periodEndSeconds", "limit", "on", "asOf", "asOfSeconds"]));
+        Assert.True(ReportParameterDeclarations.BindNames(specs).SetEquals(["period", "periodFrom", "periodTo", "periodStart", "periodEnd", "periodStartSeconds", "periodEndSeconds", "periodEndMs", "limit", "on", "asOf", "asOfSeconds"]));
     }
 
     [Fact]

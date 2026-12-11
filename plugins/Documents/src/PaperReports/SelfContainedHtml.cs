@@ -37,15 +37,18 @@ public sealed partial class SelfContainedHtml(IWebHostEnvironment environment, I
         var document = new HtmlDocument();
         document.LoadHtml(html);
         var origin = documentUri;
-        var baseElement = document.DocumentNode.SelectSingleNode("//base[@href]");
-        if (baseElement is not null)
+        var resolvedBase = false;
+        foreach (var element in document.DocumentNode.SelectNodes("//base")?.ToArray() ?? [])
         {
-            if (Uri.TryCreate(documentUri, HtmlEntity.DeEntitize(baseElement.GetAttributeValue("href", "")), out var based))
+            element.Remove();
+            var href = element.GetAttributeValue("href", "");
+            if (resolvedBase || string.IsNullOrWhiteSpace(href)) continue;
+            if (Uri.TryCreate(origin, HtmlEntity.DeEntitize(href), out var based))
             {
                 documentUri = based;
-                baseElement.Remove();
+                resolvedBase = true;
             }
-            else logger.LogWarning("A paper report's base address {Base} is not a URL; its assets resolve against the page.", baseElement.GetAttributeValue("href", ""));
+            else logger.LogWarning("A paper report's base address {Base} is not a URL.", href);
         }
         // An asset that cannot be read is remembered as null, so a repeated reference is tried once per document.
         var assets = new Dictionary<Uri, (byte[] Bytes, string MediaType)?>();

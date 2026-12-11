@@ -41,6 +41,9 @@ public sealed record FormExecutionContext(ClaimsPrincipal Member, Guid PageKey, 
     /// </summary>
     public DataSources.DataSourceScope? ParentScope { get; init; }
 
+    /// <summary>Queue work that requires a validated submission and must finish before the resource saves.</summary>
+    public Action<Func<CancellationToken, Task<FormResult?>>>? BeforeSave { get; init; }
+
     /// <summary>
     /// The form's other named controls as the browser submitted them: anything inside the form that is not bound to a
     /// field, such as a captcha token or a honeypot. Never null, and empty on anything but a submission. It comes from the

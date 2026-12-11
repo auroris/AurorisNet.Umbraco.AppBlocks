@@ -48,7 +48,7 @@ internal static class LocalDatabaseFiles
     internal static SqliteConnection Create(string value, bool createDirectory = true)
     {
         var settings = new SqliteConnectionStringBuilder(value) { ForeignKeys = true };
-        var connection = new SqliteConnection(settings.ToString());
+        var connection = AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFunction(new SqliteConnection(settings.ToString()));
         var path = settings.DataSource;
         if (settings.Mode is SqliteOpenMode.Memory or SqliteOpenMode.ReadOnly || path.Length == 0 || path == ":memory:"
             || path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && (path.Contains("mode=memory", StringComparison.OrdinalIgnoreCase)

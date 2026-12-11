@@ -374,21 +374,23 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             ? connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
             : connection.BeginTransactionAsync(ct);
 
-    /// <summary>
-    /// Refuses a change that would take <paramref name="owner"/> past a quota. The transaction serializes changes
-    /// to the quota until the link is written. A call without a transaction is an early, unlocked check.
-    /// </summary>
-    private static async Task CheckQuotaAsync(DbConnection connection, DbTransaction? transaction, AttachmentOwner owner,
-        AttachmentSettings limits, long uploadBytes, AttachmentOwner? pending, CancellationToken ct)
+    /// <summary>Serialize uploads and adoption before acquiring a submission row lock.</summary>
+    public static Task LockPendingAsync(DbConnection connection, DbTransaction transaction, AttachmentOwner pending, CancellationToken ct)
     {
-        if (limits.MaxFilesPerOwner <= 0 && limits.MaxTotalBytesPerOwner <= 0) return;
+        if (!pending.IsPending) throw new ArgumentException("Expected a pending owner.", nameof(pending));
+        return LockOwnersAsync(connection, transaction, pending, null, false, ct);
+    }
+
+    private static async Task LockOwnersAsync(DbConnection connection, DbTransaction transaction, AttachmentOwner owner,
+        AttachmentOwner? pending, bool quotas, CancellationToken ct)
+    {
         var kind = DatabaseKinds.Of(connection);
-        if (transaction is not null && kind == DatabaseDialect.SqlServer)
+        if (kind == DatabaseDialect.SqlServer)
         {
             // A pending upload and its adoption share the uploader lock; each adoption also locks the target.
             // Use the same lock order on every connection, including when both owners are initially empty.
-            var owners = pending is null ? new[] { owner } : [owner, pending];
-            foreach (var resource in owners.Select(LockResource).Distinct().Order(StringComparer.Ordinal))
+            var owners = pending is null ? new[] { owner } : [pending, owner];
+            foreach (var resource in owners.Select(LockResource).Distinct())
             {
                 await using var command = Command(connection, transaction, """
                     DECLARE @result int;
@@ -398,19 +400,50 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
                 await command.ExecuteNonQueryAsync(ct);
             }
         }
-        else if (transaction is not null)
+        else
         {
             // No existing row can lock the first attachment of an owner. Serialize link changes before reading either
             // owner's totals, including uploads to the pending submission while its links are being adopted.
             var lockSql = kind switch
             {
                 DatabaseDialect.Sqlite => "UPDATE APP_ATTACHMENT_LINK SET UPDATED_AT = UPDATED_AT WHERE 1 = 0",
-                _ when transaction.IsolationLevel is IsolationLevel.Serializable or IsolationLevel.RepeatableRead or IsolationLevel.Snapshot
+                _ when quotas && transaction.IsolationLevel is IsolationLevel.Serializable or IsolationLevel.RepeatableRead or IsolationLevel.Snapshot
                     => throw new InvalidOperationException("Checking attachment quotas requires a read committed PostgreSQL or Oracle transaction."),
                 _ => "LOCK TABLE APP_ATTACHMENT_LINK IN SHARE ROW EXCLUSIVE MODE",
             };
             await using (var command = Command(connection, transaction, lockSql))
                 await command.ExecuteNonQueryAsync(ct);
+        }
+    }
+
+    private static string? Uploader(AttachmentOwner target) => target.IsPending && target.Key.Length > 37 && target.Key[36] == ':'
+        && Guid.TryParseExact(target.Key[..36], "D", out _) ? target.Key[37..] : null;
+
+    private static string LockResource(AttachmentOwner target)
+    {
+        var identity = target.IsPending && target.Key.Length == 37 && target.Key.EndsWith(':') ? "anonymous-pending"
+            : Uploader(target) is { } user ? "pending-uploader:" + user : "record:" + target.Alias + "\0" + target.Key;
+        return "AppBlocks:Attachments:" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity.ToUpperInvariant())));
+    }
+
+    /// <summary>
+    /// Refuses a change that would take <paramref name="owner"/> past a quota. The transaction serializes changes
+    /// to the quota until the link is written. A call without a transaction is an early, unlocked check.
+    /// </summary>
+    private static async Task CheckQuotaAsync(DbConnection connection, DbTransaction? transaction, AttachmentOwner owner,
+        AttachmentSettings limits, long uploadBytes, AttachmentOwner? pending, CancellationToken ct)
+    {
+        var anonymous = owner.IsPending && owner.Key.Length == 37 && owner.Key.EndsWith(':');
+        var quotas = anonymous || limits.MaxFilesPerOwner > 0 || limits.MaxTotalBytesPerOwner > 0;
+        if (!quotas && !owner.IsPending && pending is null) return;
+        if (transaction is not null) await LockOwnersAsync(connection, transaction, owner, pending, quotas, ct);
+        var kind = DatabaseKinds.Of(connection);
+        if (!quotas) return;
+        if (anonymous)
+        {
+            var totals = await TotalsAsync(owner, anonymousPool: true);
+            if (totals.Count >= limits.MaxAnonymousPendingFiles || uploadBytes > limits.MaxAnonymousPendingBytes - totals.Bytes)
+                throw new AttachmentQuotaException("The anonymous upload limit has been reached.", true);
         }
         var (additionalCount, additionalBytes) = pending is null ? (1L, uploadBytes) : await TotalsAsync(pending);
         if (additionalCount == 0) return;
@@ -424,22 +457,19 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
                 ? VisitorText.Text["fileUploadTotal", "Uploading this file would exceed the total file size allowed for this record."]
                 : VisitorText.Text["fileTotalExceeded", "Adding these files would exceed the total file size allowed for this record."], true);
 
-        static string? Uploader(AttachmentOwner target) => target.IsPending && target.Key.Length > 37 && target.Key[36] == ':'
-            && Guid.TryParseExact(target.Key[..36], "D", out _) ? target.Key[37..] : null;
-
-        static string LockResource(AttachmentOwner target)
-        {
-            var identity = Uploader(target) is { } user ? "pending-uploader:" + user : "record:" + target.Alias + "\0" + target.Key;
-            return "AppBlocks:Attachments:" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity.ToUpperInvariant())));
-        }
-
-        async Task<(long Count, long Bytes)> TotalsAsync(AttachmentOwner target, string? uploader = null)
+        async Task<(long Count, long Bytes)> TotalsAsync(AttachmentOwner target, string? uploader = null, bool anonymousPool = false)
         {
             // Locking reads also see current links when a caller uses SQL Server snapshot isolation.
             var hint = kind == DatabaseDialect.SqlServer ? " WITH (READCOMMITTEDLOCK)" : "";
             var ownerFilter = "l.OWNER_ALIAS = @alias AND l.OWNER_KEY = @key";
             (string, object?)[] parameters = [("@alias", target.Alias), ("@key", target.Key)];
-            if (uploader is not null)
+            if (anonymousPool)
+            {
+                var length = kind == DatabaseDialect.SqlServer ? "LEN" : "LENGTH";
+                ownerFilter = $"l.OWNER_ALIAS LIKE 'pending:%' AND {length}(l.OWNER_KEY) = 37 AND l.OWNER_KEY LIKE '%:'";
+                parameters = [];
+            }
+            else if (uploader is not null)
             {
                 var suffix = kind == DatabaseDialect.SqlServer ? "SUBSTRING(l.OWNER_KEY, 38, 4000)" : "SUBSTR(l.OWNER_KEY, 38)";
                 ownerFilter = $"l.OWNER_ALIAS LIKE 'pending:%' AND {suffix} = @uploader";
@@ -448,7 +478,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             await using var command = Command(connection, transaction, $"""
                 SELECT COUNT(*), COALESCE(SUM(a.SIZE), 0)
                 FROM APP_ATTACHMENT_LINK l{hint} JOIN APP_ATTACHMENT a{hint} ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
-                WHERE {ownerFilter} AND l.REMOVED_AT IS NULL
+                WHERE {ownerFilter} {(anonymousPool ? "" : "AND l.REMOVED_AT IS NULL")}
                 """, parameters);
             await using var reader = await command.ExecuteReaderAsync(ct);
             await reader.ReadAsync(ct);

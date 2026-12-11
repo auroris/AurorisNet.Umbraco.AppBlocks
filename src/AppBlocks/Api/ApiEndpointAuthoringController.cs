@@ -35,7 +35,7 @@ public sealed class ApiEndpointAuthoringController(IContentService content, IAut
 {
     [HttpGet("settings")]
     [Authorize(Policy = AuthorizationPolicies.SectionAccessContent)]
-    public IActionResult Settings() => Ok(new { basePath = ApiEndpointRoutes.BasePath(configuration) });
+    public IActionResult Settings() => Ok(new { basePath = Request.PathBase.Value + ApiEndpointRoutes.BasePath(configuration) });
 
     [HttpPost("test")]
     [Authorize(Policy = AuthorizationPolicies.SectionAccessContent)]
@@ -65,7 +65,7 @@ public sealed class ApiEndpointAuthoringController(IContentService content, IAut
         // The User as the site sees a backoffice ticket; the resolver reads their current standing and groups from the store.
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Key.ToString())], Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType));
         var result = await runner.RunAsync(endpoint, principal, route, query, ct, diagnostics: true);
-        var path = ApiEndpointRoutes.BasePath(configuration) + "/" + string.Join('/', endpoint.Route.Segments.Select(s => Uri.EscapeDataString(s.IsParameter ? route[s.Value] : s.Value)))
+        var path = Request.PathBase.Value + ApiEndpointRoutes.BasePath(configuration) + "/" + string.Join('/', endpoint.Route.Segments.Select(s => Uri.EscapeDataString(s.IsParameter ? route[s.Value] : s.Value)))
             + (query.Count == 0 ? "" : "?" + string.Join('&', query.Select(pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value))));
         return Ok(new ApiEndpointTestResult([], result.Status, result.Body, path));
     }

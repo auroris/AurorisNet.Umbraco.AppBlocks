@@ -257,7 +257,6 @@ AurorisNet.AppBlocks.Blocks.AppBlocksViewComponent.AppBlocksViewComponent(Aurori
 AurorisNet.AppBlocks.Blocks.AppBlocksViewComponent.InvokeAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IViewComponentResult!>!
 AurorisNet.AppBlocks.Blocks.AppPageAccess
 AurorisNet.AppBlocks.Blocks.AppPageAccess.AdmittedAsync(Microsoft.AspNetCore.Http.HttpContext! context, Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, bool includeMember = true) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
-AurorisNet.AppBlocks.Blocks.AppPageAccess.AppPageAccess(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, Umbraco.Cms.Core.Security.IPublicAccessChecker! access, Microsoft.AspNetCore.Http.IHttpContextAccessor! http, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! applicationAccess, Umbraco.Cms.Core.Services.IPublicAccessService! publicAccess, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Authentication.IProtectedPageAdmission!>! admissions) -> void
 AurorisNet.AppBlocks.Blocks.AppPageAccess.IsOpen(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page) -> bool
 AurorisNet.AppBlocks.Blocks.AppPageAccess.UserAsync(System.Guid pageKey, bool includeMember = true) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
 AurorisNet.AppBlocks.Blocks.AppPageAccess.UserAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, bool includeMember = true) -> System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?>!
@@ -2756,3 +2755,8 @@ virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.Equals(AurorisNet.AppBlock
 virtual AurorisNet.AppBlocks.Setup.PackageDefinitions.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override AurorisNet.AppBlocks.DataSources.BindVariableValues.Equals(object obj) -> bool
 ~override AurorisNet.AppBlocks.DataSources.BindVariableValues.ToString() -> string
+AurorisNet.AppBlocks.Blocks.IPageAccessPolicy
+static AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFunction<T>(T! connection) -> T!
+AurorisNet.AppBlocks.Blocks.AppPageAccess.AppPageAccess(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, Umbraco.Cms.Core.Security.IPublicAccessChecker! access, Microsoft.AspNetCore.Http.IHttpContextAccessor! http, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! applicationAccess, Umbraco.Cms.Core.Services.IPublicAccessService! publicAccess, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Authentication.IProtectedPageAdmission!>! admissions, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IPageAccessPolicy!>? policies = null) -> void
+AurorisNet.AppBlocks.Blocks.IPageAccessPolicy.AllowsAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, System.Security.Claims.ClaimsPrincipal! member, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+AurorisNet.AppBlocks.Blocks.IPageAccessPolicy.IsRestricted(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page) -> bool

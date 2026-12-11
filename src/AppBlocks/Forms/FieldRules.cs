@@ -167,6 +167,8 @@ public sealed record FieldRule(string Field, string Action, string Match, string
         }
     }
 
+    internal bool IsAccessRule => Action is "Show" or "Hide" or "Make read only";
+
     internal static Dictionary<string, string[]> Validate(IReadOnlyList<FieldRule> rules, JsonElement values, JsonElement submitted, FormRecord? stored, IReadOnlySet<string> requiredOnForm)
     {
         var errors = new Dictionary<string, string[]>();

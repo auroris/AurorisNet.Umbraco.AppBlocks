@@ -147,7 +147,7 @@ public sealed class BlockConditionsTests
         var independentRule = new FieldRule("publicField", "Validate", "All", "Cannot be bad", [new FieldCondition("publicField", "text", "Is not", "bad", "")]);
         var form = new FormDefinition(page, formBlock, Element("appFormInterface"), resource, [publicBlock, secretBlock])
         {
-            Rules = [dependentRule, independentRule],
+            Rules = [dependentRule, independentRule, dependentRule with { Action = "Make read only" }],
         };
 
         var conditions = CreateConditions(MemberUser());
@@ -161,8 +161,10 @@ public sealed class BlockConditionsTests
         Assert.False(scoped.CanWrite(secretBlock));
         Assert.True(scoped.CanWrite(publicBlock));
 
-        // Dependent field rule is removed from server Rules as well as ClientRules.
-        Assert.Single(scoped.Rules, independentRule);
+        // Server-side access rules may consult the stored secret without exposing it in the client rules.
+        Assert.Equal([independentRule, dependentRule with { Action = "Make read only" }], scoped.Rules);
+        var changed = JsonSerializer.SerializeToElement(new { publicField = "changed" });
+        Assert.Contains("publicField", FieldRule.Validate(scoped.Rules, JsonSerializer.SerializeToElement(record.Values), changed, record, new HashSet<string>()));
         Assert.Single(scoped.ClientRules, independentRule);
 
         // Projection omits secretFlag from Values AND does not leak it in ReadOnlyFields (stays null when no visible field is locked).
@@ -173,6 +175,19 @@ public sealed class BlockConditionsTests
         // Submission attempting to write the excluded field is rejected.
         var errors = scoped.Validate(JsonSerializer.SerializeToElement(new { secretFlag = "Hacked" }), creating: false);
         Assert.Contains("secretFlag", errors);
+    }
+
+    [Fact]
+    public void Sql_updates_only_send_submitted_parent_and_processor_changed_values()
+    {
+        var resource = StubResource(new FormField("name", "Name", "text"));
+        var name = GridItem(Guid.NewGuid(), Element("appText", ("field", "name")));
+        var form = new FormDefinition(Page(), GridItem(Guid.NewGuid(), Element("appForm"), name), Element("appFormInterface"), resource, [name]);
+        var submitted = JsonSerializer.SerializeToElement(new { name = (string?)null });
+        var before = JsonSerializer.SerializeToElement(new { name = (string?)null, masked = "****", parent = "1", owner = "old" });
+        var processed = JsonSerializer.SerializeToElement(new { name = (string?)null, masked = "****", parent = "1", owner = "new" });
+        var update = FormSubmissionService.SqlUpdateValues(form, submitted, before, processed, "parent");
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(new { name = (string?)null, parent = "1", owner = "new" }), update));
     }
 
     [Fact]

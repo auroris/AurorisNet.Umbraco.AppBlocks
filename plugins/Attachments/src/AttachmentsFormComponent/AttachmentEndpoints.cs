@@ -39,6 +39,8 @@ public static class AttachmentEndpoints
     internal static void MapAttachments(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup(Route(endpoints.ServiceProvider.GetService<IConfiguration>()) + "/{pageKey:guid}/{blockKey:guid}");
+        if (endpoints.ServiceProvider.GetService<IConfiguration>()?["AppBlocks:RateLimitPolicy"] is { Length: > 0 } policy)
+            group.RequireRateLimiting(policy);
         group.MapGet("", (Guid pageKey, Guid blockKey, HttpContext http, AttachmentAccess access, AttachmentStore store, CancellationToken ct)
             => List(access.ResolveAsync(pageKey, blockKey, ct), http, store, ct));
         group.MapPost("", (Guid pageKey, Guid blockKey, HttpContext http, AttachmentAccess access, AttachmentStore store, CancellationToken ct)
@@ -116,11 +118,11 @@ public static class AttachmentEndpoints
         if (!MediaTypeHeaderValue.TryParse(stored?.Trim(), out var parsed) || !parsed.MediaType.HasValue)
             return MediaTypeNames.Application.Octet;
         var media = parsed.MediaType.Value;
-        return media.Equals("text/html", StringComparison.OrdinalIgnoreCase)
-            || media.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase)
-            || media.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase)
-            || media.Equals("text/javascript", StringComparison.OrdinalIgnoreCase)
-            || media.Equals("application/javascript", StringComparison.OrdinalIgnoreCase)
+        return media.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)
+            || media.StartsWith("text/javascript", StringComparison.OrdinalIgnoreCase)
+            || media.ToLowerInvariant() is "text/html" or "text/xml" or "application/xml" or "text/xsl"
+                or "application/javascript" or "application/ecmascript" or "text/ecmascript" or "application/x-javascript"
+                or "text/x-javascript" or "application/x-ecmascript" or "text/x-ecmascript" or "text/jscript" or "text/livescript"
             ? MediaTypeNames.Application.Octet : media;
     }
 

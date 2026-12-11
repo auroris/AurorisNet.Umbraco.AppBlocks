@@ -51,6 +51,7 @@ public sealed class DefaultReportAccessPolicy(ApplicationAccessPolicy access, IO
         if (request.User.Identity?.IsAuthenticated != true) return AnonymousReportAccess.Allows(request);
         if (AppBlockContent.ParseBlockName(request.Resource.ReportName, out _, out _)
             && request.Action == InteractiveReportAction.SelectDefaultReport) return false;
+        if (!await DataSourceReportAccess.MayAccessSavedViewAsync(request, cancellationToken)) return false;
         var admin = await IsAdministratorAsync(request.User);
         var saved = request.Resource.SavedReport;
         var owner = saved is not null && OwnerKey(request.User, reportOptions.CurrentValue.IdentityClaim) is { } id && saved.Owner == id;

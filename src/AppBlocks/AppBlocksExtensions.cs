@@ -129,10 +129,12 @@ public static class AppBlocksExtensions
     internal static void MapAppBlocks(this IEndpointRouteBuilder endpoints)
     {
         var visitor = endpoints.MapGroup("").AddEndpointFilter(VisitorText.ForRequest);
+        if (endpoints.ServiceProvider.GetService<IConfiguration>()?["AppBlocks:RateLimitPolicy"] is { Length: > 0 } policy)
+            visitor.RequireRateLimiting(policy);
         visitor.MapApplicationForms();
         visitor.MapTabular();
         visitor.MapApiEndpoints();
-        AppBlocksAuthorization.MapAntiforgeryToken(endpoints);
+        AppBlocksAuthorization.MapAntiforgeryToken(visitor);
     }
 
 }

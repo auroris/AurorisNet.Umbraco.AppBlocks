@@ -84,7 +84,7 @@ public static class FormConditions
             ReadOnlyBlocks = locked, ReadOnlyFields = lockedFields,
             Fields = allFields.Where(f => !denied.Contains(f.ContentKey)).ToArray(),
             Rules = allRules.Where(r => !excludedFields.Contains(r.Field)
-                && r.Conditions.All(c => !excludedFields.Contains(c.Field) && !excludedFields.Contains(c.OtherField))).ToArray(),
+                && (r.IsAccessRule || r.Conditions.All(c => !excludedFields.Contains(c.Field) && !excludedFields.Contains(c.OtherField)))).ToArray(),
         };
     }
 }

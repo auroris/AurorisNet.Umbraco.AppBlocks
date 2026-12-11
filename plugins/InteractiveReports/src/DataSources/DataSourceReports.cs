@@ -74,6 +74,19 @@ public sealed class DataSourceContextParameters(OriginalContextParameters origin
 public sealed class DataSourceReportAccess(PublishedReportCatalog catalog, DataSourceQueries queries, IHttpContextAccessor http,
     IReportBlockSource? blocks = null, ReportSourcePreviews? previews = null)
 {
+    public static async Task<bool> MayAccessSavedViewAsync(InteractiveReportAuthorizationRequest request, CancellationToken ct)
+    {
+        var name = request.Resource.SourceReportName ?? request.Resource.ReportName;
+        if (request.Action is not (InteractiveReportAction.ListSavedReports or InteractiveReportAction.ReadSavedReport
+            or InteractiveReportAction.UpdateSavedReport or InteractiveReportAction.DeleteSavedReport or InteractiveReportAction.CreateSavedReport)
+            || !AppBlockContent.ParseBlockName(name, out _, out _)) return true;
+        var access = request.RequestServices.GetService<DataSourceReportAccess>();
+        return access is not null && await access.RestrictAsync(new InteractiveReportRowRestrictionRequest
+        {
+            User = request.User, UserId = null, ReportName = name, RequestServices = request.RequestServices
+        }, ct) == RowRestriction.Unrestricted;
+    }
+
     public async ValueTask<RowRestriction> RestrictAsync(InteractiveReportRowRestrictionRequest request, CancellationToken ct)
     {
         var alias = request.SourceReportName ?? request.ReportName;

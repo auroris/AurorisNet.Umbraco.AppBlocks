@@ -225,6 +225,21 @@ public sealed class AttachmentStoreTests
     }
 
     [Fact]
+    public async Task Anonymous_pending_limits_span_resources_and_submission_keys()
+    {
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("anonymous-pending-").FullName, "attachments.db");
+        var store = Store($"Data Source={file};Pooling=False", text => new SqliteConnection(text),
+            limits: new AttachmentSettings { Connection = "FilesDb", MaxFilesPerOwner = 0, MaxTotalBytesPerOwner = 0, MaxAnonymousPendingFiles = 1 });
+        var visitor = new System.Security.Claims.ClaimsPrincipal();
+        var first = AttachmentOwner.Pending("first", Guid.NewGuid(), visitor);
+        var second = AttachmentOwner.Pending("second", Guid.NewGuid(), visitor);
+        var fileData = Upload("draft.pdf", "application/pdf", "draft");
+        var item = await store.AddAsync(first, fileData, null, null, null, "anonymous", default);
+        Assert.True(await store.RemoveAsync(first, item.Id, "anonymous", default));
+        await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AddAsync(second, fileData, null, null, null, "anonymous", default));
+    }
+
+    [Fact]
     public async Task Pending_files_belong_to_their_uploader_move_to_the_record_and_expire_on_sqlite()
     {
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-pending-").FullName, "attachments.db");

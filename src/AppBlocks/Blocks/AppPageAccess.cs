@@ -9,8 +9,14 @@ using AurorisNet.AppBlocks.Authentication;
 
 namespace AurorisNet.AppBlocks.Blocks;
 
+public interface IPageAccessPolicy
+{
+    bool IsRestricted(IPublishedContent page);
+    Task<bool> AllowsAsync(IPublishedContent page, ClaimsPrincipal member, CancellationToken ct);
+}
+
 public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker access, IHttpContextAccessor http,
-    ApplicationAccessPolicy applicationAccess, IPublicAccessService publicAccess, IEnumerable<IProtectedPageAdmission> admissions)
+    ApplicationAccessPolicy applicationAccess, IPublicAccessService publicAccess, IEnumerable<IProtectedPageAdmission> admissions, IEnumerable<IPageAccessPolicy>? policies = null)
 {
     /// <summary>The member admitted by Umbraco Public Access, or null for an unsigned visitor. Sites opting into backoffice website sessions can also admit a User.</summary>
     public async Task<ClaimsPrincipal?> UserAsync(Guid pageKey, bool includeMember = true)
@@ -28,6 +34,10 @@ public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker 
     {
         if (http.HttpContext is not { } context) return null;
         var member = includeMember ? await context.AuthenticateAsync(IdentityConstants.ApplicationScheme) : null;
+        if (includeMember)
+            foreach (var policy in policies ?? [])
+                if (policy.IsRestricted(page) && (member is not { Succeeded: true, Principal: { } principal }
+                    || !await policy.AllowsAsync(page, principal, context.RequestAborted))) return null;
         if (member is { Succeeded: true } && member.Principal?.Identity?.IsAuthenticated == true)
         {
             if (await access.HasMemberAccessToContentAsync(page.Id, member.Principal) != PublicAccessStatus.AccessAccepted) return null;
@@ -79,7 +89,7 @@ public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker 
         => await content.PageAsync(pageKey) is { } page ? await VisitorAsync(page) : null;
 
     /// <summary>Whether Umbraco's Public Access leaves this page open, on the page itself and on every ancestor.</summary>
-    public bool IsOpen(IPublishedContent page) => !publicAccess.IsProtected(page.Path).Success;
+    public bool IsOpen(IPublishedContent page) => !publicAccess.IsProtected(page.Path).Success && policies?.Any(policy => policy.IsRestricted(page)) != true;
 
     /// <summary>The principal an anonymous visitor is represented by: never null, never authenticated, with no claims.</summary>
     public static ClaimsPrincipal Anonymous => new(new ClaimsIdentity());

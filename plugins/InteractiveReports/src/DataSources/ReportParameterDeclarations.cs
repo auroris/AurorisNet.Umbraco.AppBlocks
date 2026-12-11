@@ -29,7 +29,7 @@ public static partial class ReportParameterDeclarations
     /// <summary>How the refusal of a <c>:REPORT.</c> name that no parameter binds begins.</summary>
     public const string UnboundPrefix = "The report's SQL uses :REPORT.";
 
-    private static readonly string[] PeriodSuffixes = ["From", "To", "Start", "End", "StartSeconds", "EndSeconds"];
+    private static readonly string[] PeriodSuffixes = ["From", "To", "Start", "End", "StartSeconds", "EndSeconds", "EndMs"];
 
     [GeneratedRegex(@"\Ads[0-9]+\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex OwnParameterName();
@@ -107,7 +107,7 @@ public static partial class ReportParameterDeclarations
     {
         var bound = BindNames(parameters);
         foreach (var name in source.ReportNames().Where(name => !bound.Contains(name)))
-            errors.Add($"{UnboundPrefix}{name}, which none of its parameters binds. A period named p binds pFrom, pTo, pStart, pEnd, pStartSeconds and pEndSeconds, and every report with parameters binds asOf and asOfSeconds.");
+            errors.Add($"{UnboundPrefix}{name}, which none of its parameters binds. A period named p binds pFrom, pTo, pStart, pEnd, pStartSeconds, pEndSeconds and pEndMs, and every report with parameters binds asOf and asOfSeconds.");
     }
 
     /// <summary>

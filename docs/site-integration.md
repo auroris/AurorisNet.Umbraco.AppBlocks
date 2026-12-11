@@ -254,6 +254,9 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:AllowSystemConnectionsInReportBlocks` | `false` | Allow report blocks to query system connections. |
 | `Attachments:MaxFilesPerOwner` | `50` | Maximum active files per record or pending submission. Zero disables the count limit. |
 | `Attachments:MaxTotalBytesPerOwner` | `104857600` | Maximum combined active file size in bytes per record or pending submission. Zero disables the size limit. |
+| `AppBlocks:RateLimitPolicy` | none | Name of an ASP.NET Core rate limiter policy registered by the host. Enable `UseRateLimiter` after routing. Applies to forms, tabular data, APIs, antiforgery and attachments. For public uploads, partition by client IP and allow for multiple files and list refreshes per form. |
+| `Attachments:MaxAnonymousPendingFiles` | `500` | Maximum anonymous pending files across the store, including removed files awaiting cleanup. |
+| `Attachments:MaxAnonymousPendingBytes` | `1073741824` | Maximum combined anonymous pending bytes across the store. |
 | `Attachments:AllowAnonymousPendingWithAntiSpam` | `false` | Allow anonymous pending uploads before a form with Anti-spam has been submitted. |
 | `Attachments:Connection` | `AppBlocksDb` | The database that stores uploads. See [Connections](connections.md). |
 | `Attachments:MaxFileSize` | `26214400` (25 MB) | The largest file any Attachments block accepts, in bytes. |

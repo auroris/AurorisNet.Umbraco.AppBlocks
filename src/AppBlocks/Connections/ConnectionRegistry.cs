@@ -71,7 +71,7 @@ public sealed class ConnectionRegistry
 
     /// <summary>A connection to <paramref name="name"/> for use, which ensures the schema when it opens if the name is an application database.</summary>
     internal DbConnection Create(string name, Func<DbConnection> create, IServiceProvider provider)
-        => Schemas.TryGetValue(name, out var schema) ? ApplicationDatabase.EnsureOnOpen(create(), create, name, schema, provider) : create();
+        => Schemas.TryGetValue(name, out var schema) ? ApplicationDatabase.EnsureOnOpen(create(), create, name, schema, provider) : ApplicationDatabase.RegisterTimeZoneFunction(create());
 
     /// <summary>
     /// What a registered name opens, for callers that come to the registration first, such as the report engine asking an unopened

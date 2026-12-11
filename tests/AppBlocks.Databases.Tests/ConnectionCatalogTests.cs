@@ -21,6 +21,27 @@ public sealed class ConnectionCatalogTests
     }
 
     [Fact]
+    public void Inspections_support_time_zone_conversion_without_a_schema()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-time-zone-").FullName;
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:umbracoDbDSN"] = "Data Source=:memory:",
+            ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
+        }).Build();
+        var catalog = new ConnectionCatalog(config, new Environment(root), new EphemeralDataProtectionProvider());
+        using var connection = catalog.Inspectable(ConnectionCatalog.UmbracoConnection);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT appblocks_at_time_zone('2025-12-01T00:00:00Z', ' UTC '), appblocks_at_time_zone('2025-12-01', NULL), appblocks_at_time_zone('2025-12-01', 'invalid/zone')";
+        using var reader = command.ExecuteReader();
+        Assert.True(reader.Read());
+        Assert.Equal("2025-12-01 00:00:00", reader.GetString(0));
+        Assert.True(reader.IsDBNull(1));
+        Assert.True(reader.IsDBNull(2));
+    }
+
+    [Fact]
     public async Task Connections_default_to_AppBlocks_and_round_trip_encrypted_changes_without_a_restart()
     {
         var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-connections-").FullName;

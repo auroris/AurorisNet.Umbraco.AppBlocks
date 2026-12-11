@@ -95,6 +95,9 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             linked[scope.Field] = JsonSerializer.SerializeToElement(scope.Value);
             values = JsonSerializer.SerializeToElement(linked);
         }
+        var beforeSave = new List<Func<CancellationToken, Task<FormResult?>>>();
+        context = context with { BeforeSave = beforeSave.Add };
+        var beforeProcessors = values;
         foreach (var processor in processors ?? []) {
             var processed = await processor.ProcessAsync(form, values, stored, context, ct);
             if (processed.Refusal is { } denied) return Result(denied);
@@ -118,11 +121,11 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         }
         var choiceErrors = await choices.ValidateAsync(form, values, context, ct, stored?.Values);
         if (choiceErrors.Count > 0) return Result(new(422, Errors: choiceErrors));
-        // SQL merges partial updates with the row under its write lock. Leave read-only and excluded columns out so a concurrent
-        // staff edit survives even on a source configured for last-write-wins.
-        if (key is not null && form.Resource is SqlDataSource && form.ReadOnlyFields.Count > 0)
-            values = JsonSerializer.SerializeToElement(values.EnumerateObject().Where(p => !form.IsFieldReadOnly(p.Name))
-                .ToDictionary(p => p.Name, p => p.Value));
+        foreach (var action in beforeSave)
+            if (await action(ct) is { } refusal) return Result(refusal);
+        // SQL merges partial updates with the locked row. Loaded values can be masked or stale.
+        if (key is not null && form.Resource is SqlDataSource)
+            values = SqlUpdateValues(form, submission.Values, beforeProcessors, values, context.ParentScope?.Field);
         if (details is not null) return await SaveWithDetailsAsync(form, key, values, submission.Checksum, details, context, operation, member, antiforgeryToken, ct);
         var result = key is null ? await form.Resource.CreateAsync(values, context, ct)
             : await form.Resource.UpdateAsync(key, values, submission.Checksum, context, ct);
@@ -239,6 +242,14 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             answers.Add(await detail.AnswerAsync(form, owner, rows, antiforgeryToken, ct));
         }
         return new(200, new { record, details = answers });
+    }
+
+    internal static JsonElement SqlUpdateValues(FormDefinition form, JsonElement submitted, JsonElement beforeProcessors, JsonElement processed, string? parentField)
+    {
+        return JsonSerializer.SerializeToElement(processed.EnumerateObject()
+            .Where(p => !form.IsFieldReadOnly(p.Name) && (submitted.TryGetProperty(p.Name, out _) || p.Name == parentField
+                || !beforeProcessors.TryGetProperty(p.Name, out var previous) || !JsonElement.DeepEquals(previous, p.Value)))
+            .ToDictionary(p => p.Name, p => p.Value));
     }
 
     private void Audit(FormOperation operation, string resource, string? key, ClaimsPrincipal member, int status)

@@ -331,3 +331,8 @@ static AurorisNet.AppBlocks.Attachments.AttachmentsExtensions.AddAttachments(thi
 static AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentExtensions.AddAttachmentsFormComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Tables -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxAnonymousPendingFiles.get -> int
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxAnonymousPendingFiles.set -> void
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxAnonymousPendingBytes.get -> long
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxAnonymousPendingBytes.set -> void
+static AurorisNet.AppBlocks.Attachments.AttachmentStore.LockPendingAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
