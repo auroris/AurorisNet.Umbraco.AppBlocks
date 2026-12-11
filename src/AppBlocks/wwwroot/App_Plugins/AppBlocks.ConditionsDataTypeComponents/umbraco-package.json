@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../umbraco-package-schema.json",
+  "id": "AppBlocks.ConditionsDataTypeComponents",
+  "name": "AppBlocks block conditions",
+  "version": "0.1.0-alpha.11",
+  "extensions": [
+    {
+      "type": "propertyValuePreset",
+      "alias": "AppBlocks.PropertyValuePreset.BlockCondition",
+      "name": "Visibility, Security and Read Only condition defaults",
+      "forPropertyEditorSchemaAlias": "Umbraco.RadioButtonList",
+      "api": "/App_Plugins/ApplicationBlocks/condition-preset.js"
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.ConditionItem",
+      "name": "Condition item",
+      "element": "/App_Plugins/ApplicationBlocks/condition-item.js",
+      "meta": {
+        "label": "Condition item",
+        "icon": "icon-link",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.ConditionValue",
+      "name": "Condition value",
+      "element": "/App_Plugins/ApplicationBlocks/condition-value.js",
+      "meta": {
+        "label": "Condition value",
+        "icon": "icon-link",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    }
+  ]
+}

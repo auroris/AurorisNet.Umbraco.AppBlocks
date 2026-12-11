@@ -49,7 +49,7 @@ public static class AppBlocksExtensions
         connections.AddConnection(ConnectionCatalog.ApplicationConnection, provider => provider.GetRequiredService<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection));
         configure?.Invoke(connections);
         ConnectionRegistry.AddApplicationConnectionFactory(services);
-        services.AddSingleton(new Setup.PackageDefinitions(typeof(AppBlocksExtensions).Assembly));
+        Setup.PackageDefinitions.Register(services, typeof(AppBlocksExtensions).Assembly);
         // The default packs: the core package installs them, and their definitions install with its own.
         builder.AddBasicDataTypeComponents();
         builder.AddConditionsDataTypeComponents();
@@ -77,13 +77,7 @@ public static class AppBlocksExtensions
         services.TryAddScoped<ApplicationAccessPolicy>();
         // Load-balanced sites are not supported: says so once in the startup log, as the health check does.
         services.AddHostedService<AurorisNet.AppBlocks.Databases.ServerRoleStartupWarning>();
-        var mvc = services.AddControllersWithViews();
-        foreach (var assembly in new[] {
-            typeof(AppBlocksExtensions).Assembly, typeof(AppBlocksText).Assembly, typeof(ConnectionCatalog).Assembly,
-            typeof(ApplicationAccessPolicy).Assembly, typeof(Setup.SchemaInstaller).Assembly, typeof(SqlDialect).Assembly,
-            typeof(DataSourceRuntime).Assembly, typeof(DataSourceCatalog).Assembly, typeof(AppBlockContent).Assembly,
-            typeof(FormResourceRegistry).Assembly, typeof(ApiEndpointCatalog).Assembly,
-        }.Distinct()) mvc.AddApplicationPart(assembly);
+        services.AddControllersWithViews().AddApplicationPart(typeof(AppBlocksExtensions).Assembly);
         services.AddScoped<AppBlockContent>();
         services.AddSingleton<Umbraco.Cms.Infrastructure.Manifest.IPackageManifestReader, BlockTypeAliasesManifest>();
         // The texts the blocks show, with whatever sources a host registers (its Umbraco dictionary among them) answering first.

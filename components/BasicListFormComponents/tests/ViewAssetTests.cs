@@ -31,7 +31,7 @@ public sealed partial class ViewAssetTests
     public void Every_script_and_stylesheet_a_view_emits_is_shipped()
     {
         var root = Root();
-        var views = Directory.EnumerateFiles(Path.Combine(root, "components", "BasicListFormComponents", "src", "Views"), "*.cshtml", SearchOption.AllDirectories).ToArray();
+        var views = Directory.EnumerateFiles(Path.Combine(root, "src", "AppBlocks", "Views"), "*.cshtml", SearchOption.AllDirectories).ToArray();
         Assert.NotEmpty(views);
         var wwwroots = new[] { "src", "components", "plugins" }.Select(folder => Path.Combine(root, folder)).Where(Directory.Exists).SelectMany(Wwwroots).ToArray();
         Assert.NotEmpty(wwwroots);

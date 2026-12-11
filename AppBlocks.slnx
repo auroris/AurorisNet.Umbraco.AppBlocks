@@ -4,15 +4,6 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
-    <Project Path="src/AppBlocks.Api/AppBlocks.Api.csproj" />
-    <Project Path="src/AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
-    <Project Path="src/AppBlocks.DataSources.Published/AppBlocks.DataSources.Published.csproj" />
-    <Project Path="src/AppBlocks.DataSources/AppBlocks.DataSources.csproj" />
-    <Project Path="src/AppBlocks.Databases/AppBlocks.Databases.csproj" />
-    <Project Path="src/AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
-    <Project Path="src/AppBlocks.Forms/AppBlocks.Forms.csproj" />
-    <Project Path="src/AppBlocks.Identity/AppBlocks.Identity.csproj" />
-    <Project Path="src/AppBlocks.Sql/AppBlocks.Sql.csproj" />
     <Project Path="src/AppBlocks.Testing/AppBlocks.Testing.csproj" />
     <Project Path="src/AppBlocks/AppBlocks.csproj" />
   </Folder>
@@ -56,52 +47,34 @@
     <Project Path="plugins/InteractiveReports/tests/AppBlocks.InteractiveReports.Tests.csproj" />
   </Folder>
   <Folder Name="/components/InteractiveReportsFormComponent/">
-    <Project Path="components/InteractiveReportsFormComponent/src/AppBlocks.InteractiveReportsFormComponent.csproj" />
     <Project Path="components/InteractiveReportsFormComponent/tests/AppBlocks.InteractiveReportsFormComponent.Tests.csproj" />
   </Folder>
   <Folder Name="/components/AntiSpamFormComponent/">
-    <Project Path="components/AntiSpamFormComponent/src/AppBlocks.AntiSpamFormComponent.csproj" />
     <Project Path="components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj" />
   </Folder>
   <Folder Name="/components/AttachmentsFormComponent/">
-    <Project Path="components/AttachmentsFormComponent/src/AppBlocks.AttachmentsFormComponent.csproj" />
     <Project Path="components/AttachmentsFormComponent/tests/AppBlocks.AttachmentsFormComponent.Tests.csproj" />
   </Folder>
   <Folder Name="/components/PeoplePickerFormComponent/">
-    <Project Path="components/PeoplePickerFormComponent/src/AppBlocks.PeoplePickerFormComponent.csproj" />
     <Project Path="components/PeoplePickerFormComponent/tests/AppBlocks.PeoplePickerFormComponent.Tests.csproj" />
   </Folder>
   <Folder Name="/components/ScheduleFormComponent/">
     <Project Path="components/ScheduleFormComponent/src/AppBlocks.ScheduleFormComponent.csproj" />
     <Project Path="components/ScheduleFormComponent/tests/AppBlocks.ScheduleFormComponent.Tests.csproj" />
   </Folder>
-  <Folder Name="/components/BasicDataTypeComponents/">
-    <Project Path="components/BasicDataTypeComponents/src/AppBlocks.BasicDataTypeComponents.csproj" />
-  </Folder>
-  <Folder Name="/components/ConditionsDataTypeComponents/">
-    <Project Path="components/ConditionsDataTypeComponents/src/AppBlocks.ConditionsDataTypeComponents.csproj" />
-  </Folder>
-  <Folder Name="/components/GroupPickerDataTypeComponent/">
-    <Project Path="components/GroupPickerDataTypeComponent/src/AppBlocks.GroupPickerDataTypeComponent.csproj" />
-  </Folder>
   <Folder Name="/components/ContentFormComponents/">
-    <Project Path="components/ContentFormComponents/src/AppBlocks.ContentFormComponents.csproj" />
     <Project Path="components/ContentFormComponents/tests/AppBlocks.ContentFormComponents.Tests.csproj" />
   </Folder>
   <Folder Name="/components/LayoutFormComponents/">
-    <Project Path="components/LayoutFormComponents/src/AppBlocks.LayoutFormComponents.csproj" />
     <Project Path="components/LayoutFormComponents/tests/AppBlocks.LayoutFormComponents.Tests.csproj" />
   </Folder>
   <Folder Name="/components/BasicFormComponents/">
-    <Project Path="components/BasicFormComponents/src/AppBlocks.BasicFormComponents.csproj" />
     <Project Path="components/BasicFormComponents/tests/AppBlocks.BasicFormComponents.Tests.csproj" />
   </Folder>
   <Folder Name="/components/BasicListFormComponents/">
-    <Project Path="components/BasicListFormComponents/src/AppBlocks.BasicListFormComponents.csproj" />
     <Project Path="components/BasicListFormComponents/tests/AppBlocks.BasicListFormComponents.Tests.csproj" />
   </Folder>
   <Folder Name="/components/TabularFormComponent/">
-    <Project Path="components/TabularFormComponent/src/AppBlocks.TabularFormComponent.csproj" />
     <Project Path="components/TabularFormComponent/tests/AppBlocks.TabularFormComponent.Tests.csproj" />
   </Folder>
 </Solution>

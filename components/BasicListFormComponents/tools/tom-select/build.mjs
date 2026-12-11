@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const modules = new URL('node_modules/', import.meta.url);
-const output = new URL('../../src/wwwroot/App_Plugins/ApplicationBlocks/', import.meta.url);
+const output = new URL('../../../../src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/', import.meta.url);
 const read = path => readFile(new URL(path, modules), 'utf8');
 const write = (name, contents) => writeFile(new URL(name, output), contents);
 

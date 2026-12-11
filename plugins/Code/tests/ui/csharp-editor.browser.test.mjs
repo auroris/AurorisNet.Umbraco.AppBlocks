@@ -24,7 +24,7 @@ async function mount({ canEdit = true, files = [] } = {}) {
     const errors = [], requests = [];
     const contents = new Map(files);
     const state = {
-        canEdit, package: "Umbraco.Cms.DevelopmentMode.Backoffice", folder: "AppBlocks/Code",
+        canEdit, package: "Microsoft.CodeAnalysis.CSharp", folder: "AppBlocks/Code",
         entries: files.map(([path]) => ({ path, isFolder: false, size: 10, modified: "2026-11-02T10:00:00Z" })),
         compile: { succeeded: true, attempted: null, generation: 0, compiled: null, diagnostics: [], classes: [] },
     };
@@ -140,9 +140,9 @@ test("the wizard creates a backing class, its messages show, and the backing-cla
     await page.close();
 });
 
-test("without a compiler the section lists and shows files but changes nothing", async () => {
+test("when compilation is disabled the section lists and shows files read-only", async () => {
     const { page, errors, requests } = await mount({ canEdit: false, files: [["Orders.cs", "namespace SiteCode;\n"]] });
-    assert.match(await page.getByRole("note").textContent(), /Read-only\..*Umbraco\.Cms\.DevelopmentMode\.Backoffice/s);
+    assert.match(await page.getByRole("note").textContent(), /Read-only\..*Development.*AppBlocks:EnableRuntimeCompilation/s);
     assert.ok(await page.getByRole("button", { name: "New file" }).isDisabled());
     assert.ok(await page.getByRole("button", { name: "New folder" }).isDisabled());
     await page.getByRole("button", { name: "Orders.cs", exact: true }).click();

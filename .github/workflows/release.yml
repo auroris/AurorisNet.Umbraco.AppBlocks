@@ -46,6 +46,7 @@ defaults:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE }}
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
 
 jobs:

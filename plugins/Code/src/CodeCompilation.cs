@@ -14,8 +14,8 @@ public sealed class CodeOptions
     /// <summary>The C# folder, relative to the content root unless rooted. Keep it equal to the <c>AppBlocksCodeDirectory</c> MSBuild property.</summary>
     public string CodeDirectory { get; set; } = CodeFolder.DefaultDirectory;
     /// <summary>
-    /// Allows runtime C# compilation outside the Development environment when a Roslyn compiler assembly is present.
-    /// Defaults to false so production sites that transitively ship Roslyn never execute backoffice-authored C# unintentionally.
+    /// Allows runtime C# compilation outside the Development environment for the installed Code plugin.
+    /// Defaults to false.
     /// </summary>
     public bool EnableRuntimeCompilation { get; set; }
 }
@@ -77,7 +77,7 @@ public sealed record CodeClass(string Type, string ExtensionPoint, string? Alias
 /// change the file watcher sees. A generation serves until the next one compiles without errors, so a broken save never takes working classes
 /// away. The previous context is then unloaded, which the runtime completes only once nothing holds its types, so unloading is not guaranteed:
 /// a static cache or a running request that still references an old class keeps its assembly in memory.
-/// Without a compiler (<see cref="RoslynCompiler"/>) nothing is compiled, and the classes in the folder are not used at all.
+/// With runtime compilation disabled, the folder supplies no classes to the site.
 /// </summary>
 public sealed class CodeCompilation : IHostedService, IDisposable
 {
@@ -100,7 +100,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
 
     public CodeCompilation(IHostEnvironment environment, IOptions<CodeOptions> options, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
         : this(CodeFolder.Under(environment.ContentRootPath, options.Value.CodeDirectory),
-            environment.IsDevelopment() || options.Value.EnableRuntimeCompilation ? RoslynCompiler.Find() : null, scopes, logger) { }
+            environment.IsDevelopment() || options.Value.EnableRuntimeCompilation ? new RoslynCompiler() : null, scopes, logger) { }
 
     internal CodeCompilation(CodeFolder folder, RoslynCompiler? compiler, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
     {
@@ -109,7 +109,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     }
 
     public CodeFolder Folder { get; }
-    /// <summary>Whether the site has a compiler; without one the section is read-only.</summary>
+    /// <summary>Whether runtime compilation is enabled for this site.</summary>
     public bool CanCompile => compiler is not null;
     public CodeStatus Status => status;
 

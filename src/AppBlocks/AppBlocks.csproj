@@ -13,31 +13,29 @@
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AppBlocks.Api.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.BasicFormComponents.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.BasicListFormComponents.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.Blocks.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.ContentFormComponents.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.DataSources.Published.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.DataSources.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.Databases.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.Forms.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.Identity.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.LayoutFormComponents.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.Sql.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.TabularFormComponent.Tests" />
+    <InternalsVisibleTo Include="AppBlocks.TestFixtures" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="$(SqliteVersion)" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
-    <ProjectReference Include="../AppBlocks.Databases/AppBlocks.Databases.csproj" />
-    <ProjectReference Include="../AppBlocks.Identity/AppBlocks.Identity.csproj" />
-    <ProjectReference Include="../AppBlocks.Definitions/AppBlocks.Definitions.csproj" />
-    <ProjectReference Include="../AppBlocks.Sql/AppBlocks.Sql.csproj" />
-    <ProjectReference Include="../AppBlocks.DataSources/AppBlocks.DataSources.csproj" />
-    <ProjectReference Include="../AppBlocks.DataSources.Published/AppBlocks.DataSources.Published.csproj" />
-    <ProjectReference Include="../AppBlocks.Blocks/AppBlocks.Blocks.csproj" />
-    <ProjectReference Include="../AppBlocks.Forms/AppBlocks.Forms.csproj" />
-    <ProjectReference Include="../AppBlocks.Api/AppBlocks.Api.csproj" />
-    <ProjectReference Include="../../components/BasicDataTypeComponents/src/AppBlocks.BasicDataTypeComponents.csproj" />
-    <ProjectReference Include="../../components/BasicFormComponents/src/AppBlocks.BasicFormComponents.csproj" />
-    <ProjectReference Include="../../components/BasicListFormComponents/src/AppBlocks.BasicListFormComponents.csproj" />
-    <ProjectReference Include="../../components/ConditionsDataTypeComponents/src/AppBlocks.ConditionsDataTypeComponents.csproj" />
-    <ProjectReference Include="../../components/ContentFormComponents/src/AppBlocks.ContentFormComponents.csproj" />
-    <ProjectReference Include="../../components/LayoutFormComponents/src/AppBlocks.LayoutFormComponents.csproj" />
-    <ProjectReference Include="../../components/TabularFormComponent/src/AppBlocks.TabularFormComponent.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
-    <!-- No database driver: Microsoft.Data.Sqlite and Microsoft.Data.SqlClient come through AppBlocks.Databases, and a site installs
-         Npgsql or Oracle.ManagedDataAccess.Core itself, which Connections/DatabaseDrivers.cs loads by name. -->
   </ItemGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />

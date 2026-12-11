@@ -1,4 +1,5 @@
 using AurorisNet.AppBlocks.Setup;
+using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.Extensions.FileProviders;
@@ -9,6 +10,23 @@ namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class PackageSchemaTests
 {
+    private sealed record FeatureDefinitions(string Feature) : PackageDefinitions(typeof(PackageSchemaTests).Assembly)
+    {
+        public override string Id => Feature;
+    }
+
+    [Fact]
+    public void Independent_definition_providers_can_share_one_assembly()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<PackageDefinitions>(new FeatureDefinitions("one"));
+        services.AddSingleton<PackageDefinitions>(new FeatureDefinitions("two"));
+        PackageDefinitions.Register(services, typeof(PackageSchemaTests).Assembly);
+        PackageDefinitions.Register(services, typeof(PackageSchemaTests).Assembly);
+        using var provider = services.BuildServiceProvider();
+        Assert.Equal(["one", "two", typeof(PackageSchemaTests).Assembly.GetName().Name], provider.GetServices<PackageDefinitions>().Select(package => package.Id));
+    }
+
     [Fact]
     public void Package_schema_contains_native_blocks_without_a_page_type_or_template_and_has_unique_definition_keys()
     {

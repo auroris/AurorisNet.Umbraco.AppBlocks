@@ -1,4 +1,0 @@
-#nullable enable
-AurorisNet.AppBlocks.BasicListFormComponents.BasicListFormComponentsExtensions
-static AurorisNet.AppBlocks.BasicListFormComponents.BasicListFormComponentsExtensions.AddBasicListFormComponents(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
-static AurorisNet.AppBlocks.BasicListFormComponents.BasicListFormComponentsExtensions.Blocks.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Blocks.IAppBlockPlugin!>!

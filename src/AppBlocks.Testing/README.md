@@ -7,7 +7,7 @@ HTTP test clients, Umbraco in-process test helpers, and database schema/content 
 ## Install
 
 ```powershell
-dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.1
+dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.11
 ```
 
 ## What's included

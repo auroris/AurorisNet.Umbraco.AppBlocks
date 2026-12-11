@@ -18,10 +18,7 @@ const libraries = Object.keys(assets.libraries);
 assert.ok(!libraries.some(name => /usync|UmbracoAppHost|StarterKit/i.test(name)), 'No non-AppBlocks CMS plugins.');
 assert.ok(Object.values(assets.libraries).every(library => library.type === 'package'), 'Consume NuGet packages, not project references.');
 const companions = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.InteractiveReports/'));
-const pluginNames = ['AccountPickers', 'AntiSpam', 'AntiSpamFormComponent', 'Attachments', 'AttachmentsFormComponent', 'Code', 'Documents', 'GroupPickerDataTypeComponent', 'InteractiveReports', 'InteractiveReportsFormComponent', 'PeoplePickerFormComponent', 'ScheduleFormComponent'];
-// The core package installs its default packs in every stage, and each reports its own definitions.
-const defaultPacks = ['BasicDataTypeComponents', 'ConditionsDataTypeComponents', 'ContentFormComponents', 'LayoutFormComponents', 'BasicFormComponents', 'BasicListFormComponents', 'TabularFormComponent'];
-assert.ok(defaultPacks.every(name => libraries.some(id => id.startsWith('AurorisNet.Umbraco.AppBlocks.' + name + '/'))), 'The core package brings its default packs');
+const pluginNames = ['AccountPickers', 'AntiSpam', 'Attachments', 'Code', 'Documents', 'InteractiveReports', 'ScheduleFormComponent'];
 const installedPlugins = pluginNames.filter(name => libraries.some(id => id.startsWith('AurorisNet.Umbraco.AppBlocks.' + name + '/')));
 const documents = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.Documents/'));
 const output = resolve(site, '../results');
@@ -61,7 +58,7 @@ await anonymous.dispose();
 const publicClient = await request.newContext({ baseURL: url });
 passed('Fresh Umbraco administrator can sign in');
 
-const packages = ['AppBlocks', ...defaultPacks.map(name => 'AppBlocks.' + name), ...installedPlugins.filter(name => name !== 'Code' && name !== 'AccountPickers' && name !== 'AntiSpam' && name !== 'Attachments').map(name => 'AppBlocks.' + name)];
+const packages = ['AppBlocks', ...installedPlugins.filter(name => name !== 'Code').map(name => 'AppBlocks.' + name)];
 // An unattended site's management API accepts logins while its started notification is still installing definitions.
 await expect.poll(async () => {
   const response = await admin.get('/umbraco/management/api/v1/appblocks/definitions');
@@ -90,10 +87,10 @@ for (const name of packages) {
       assert.equal(definition.id, key);
       if (key === '97b36051-4abe-e750-6667-9cb7ee6a9a99') {
         const pluginBlocks = {
-          AntiSpamFormComponent: 'bb529b16-87cc-a2f5-2806-165bb5edcd8c',
-          AttachmentsFormComponent: '0ebcb1a4-fee4-67c0-ffeb-000cf35c2be6',
-          InteractiveReportsFormComponent: '9c1967ea-a547-54e4-524c-02ac6c281a06',
-          PeoplePickerFormComponent: '56d572c9-2339-06cc-1ce8-4276cd9eeb7b',
+          AntiSpam: 'bb529b16-87cc-a2f5-2806-165bb5edcd8c',
+          Attachments: '0ebcb1a4-fee4-67c0-ffeb-000cf35c2be6',
+          InteractiveReports: '9c1967ea-a547-54e4-524c-02ac6c281a06',
+          AccountPickers: '56d572c9-2339-06cc-1ce8-4276cd9eeb7b',
           ScheduleFormComponent: 'e3f870e7-e565-c78a-a924-8853afc0acac',
         };
         await expect.poll(async () => {
@@ -101,9 +98,9 @@ for (const name of packages) {
           assert.ok(grid.ok(), await grid.text());
           const blocks = (await grid.json()).values.find(property => property.alias === 'blocks').value;
           const offered = new Set(blocks.map(block => block.contentElementTypeKey));
-          return Object.keys(pluginBlocks).filter(name => offered.has(pluginBlocks[name]));
+          return Object.keys(pluginBlocks).filter(name => offered.has(pluginBlocks[name])).sort();
         }, { timeout: 90000, message: 'The Forms container offers each installed plugin block' })
-          .toEqual(installedPlugins.filter(name => Object.hasOwn(pluginBlocks, name)));
+          .toEqual(installedPlugins.filter(name => Object.hasOwn(pluginBlocks, name)).sort());
         passed('The Forms container offers exactly the installed plugin blocks');
       }
       if (key === 'e40346b8-4576-8645-4dff-f8032990c127') {
@@ -143,7 +140,7 @@ for (const path of ['/umbraco/management/api/v1/appblocks/connections', '/umbrac
   assert.ok([401, 403].includes((await publicClient.get(path)).status()), 'Anonymous management request denied: ' + path);
 }
 passed('Management endpoints reject anonymous access');
-const assetRoots = [resolve(root, 'src/AppBlocks/wwwroot'), ...[...defaultPacks, ...installedPlugins].map(name => ['plugins', 'components'].map(folder => resolve(root, folder, name, 'src/wwwroot')).find(existsSync)).filter(Boolean)];
+const assetRoots = [resolve(root, 'src/AppBlocks/wwwroot'), ...installedPlugins.map(name => ['plugins', 'components'].map(folder => resolve(root, folder, name, 'src/wwwroot')).find(existsSync)).filter(Boolean)];
 for (const base of assetRoots) {
   for (const file of await readdir(base, { recursive: true })) {
     if (!/\.(js|css|json)$/.test(file)) continue;
@@ -348,7 +345,7 @@ try {
     return { html: block.nestedGrid({ contentData, layout }), preset, hasPicker: keys.length === 2, regions, writable };
   });
   assert.match(preview.html, /<input disabled type="text"/);
-  assert.equal(preview.hasPicker, installedPlugins.includes('PeoplePickerFormComponent'));
+  assert.equal(preview.hasPicker, installedPlugins.includes('AccountPickers'));
   assert.equal(preview.html.includes('Find account'), preview.hasPicker);
   assert.equal(preview.preset, 'Always visible');
   assert.deepEqual(preview.writable, ['title']);
@@ -368,7 +365,7 @@ try {
       const manifest = umbExtensionsRegistry.getByAlias('AppBlocks.' + name);
       if (!manifest || !await createExtensionElement(manifest)) throw new Error('Could not load ' + name);
     }
-  }, { withReports: companions, withPickers: installedPlugins.includes('PeoplePickerFormComponent') });
+  }, { withReports: companions, withPickers: installedPlugins.includes('AccountPickers') });
   for (const entry of ['ApplicationBlocks/field-picker-element.js', 'ApplicationBlocks/parent-form-picker-element.js',
       'ApplicationBlocks/data-source-picker-element.js', 'DataSourceAuthoring/api-route-element.js'])
     assert.ok(stampedEntries.has('/App_Plugins/' + entry), 'Umbraco loads the stamped ' + entry);

@@ -32,8 +32,7 @@ public sealed class DefinitionsTests
 {
     private const string Api = "/umbraco/management/api/v1/appblocks/definitions";
     private static readonly Guid FormsContainerGrid = Guid.Parse("97b36051-4abe-e750-6667-9cb7ee6a9a99");
-    /// <summary>The packages whose definitions a site with the core alone installs: the core and its default packs.</summary>
-    private static readonly string[] CorePackages = ["AppBlocks", "AppBlocks.BasicDataTypeComponents", "AppBlocks.ConditionsDataTypeComponents", "AppBlocks.ContentFormComponents", "AppBlocks.LayoutFormComponents", "AppBlocks.BasicFormComponents", "AppBlocks.BasicListFormComponents", "AppBlocks.TabularFormComponent"];
+    private static readonly string[] CorePackages = ["AppBlocks"];
 
     /// <summary>What the installer reports for all the packages together.</summary>
     private static DefinitionsPackage Together(DefinitionsStatus status) => new("", "", "", status.Packages.Sum(p => p.Declared), status.Packages.Sum(p => p.Installed),
@@ -203,7 +202,7 @@ public sealed class DefinitionsTests
         using (var actual = JsonDocument.Parse(JsonSerializer.Serialize(gridAfter.ConfigurationData)))
             Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
         Assert.Contains(types.Get(DataSourceSchema.RootAlias)!.AllowedContentTypes!, child => child.Alias == DataSourceSchema.SqlAlias);
-        foreach (var definition in services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).SelectMany(s => s.Definitions("ContentTypes")))
+        foreach (var definition in services.GetServices<PackageDefinitions>().Distinct().SelectMany(s => s.Definitions("ContentTypes")))
             Assert.Null(types.Get(PackageDefinitions.Key(definition))!.ListView);
 
         // The site's content and its own type, which uses the package's grid, are as they were, and the page still works.
@@ -232,7 +231,7 @@ public sealed class DefinitionsTests
         await WaitForInstallAsync(types);
         var keyValues = services.GetRequiredService<IKeyValueService>();
         var installer = services.GetRequiredService<SchemaInstaller>();
-        var schemas = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).ToArray();
+        var schemas = services.GetServices<PackageDefinitions>().Distinct().ToArray();
         var schema = schemas.Single(s => s.Assembly == typeof(AppBlocksExtensions).Assembly);
         var declared = schemas.Sum(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes")).Count());
         async Task<DefinitionsPackage> StatusAsync() => Together(await installer.StatusAsync(default));
@@ -372,7 +371,7 @@ public sealed class DefinitionsTests
         var contentFolders = services.GetRequiredService<IContentTypeContainerService>();
         var dataFolders = services.GetRequiredService<IDataTypeContainerService>();
         await WaitForInstallAsync(types);
-        var schemas = services.GetServices<PackageDefinitions>().DistinctBy(s => s.Assembly).ToArray();
+        var schemas = services.GetServices<PackageDefinitions>().Distinct().ToArray();
         var declared = schemas.Sum(s => s.Definitions("ContentTypes").Concat(s.Definitions("DataTypes")).Count());
         using var administrator = await bare.SignInAsAdministratorAsync();
         var installer = services.GetRequiredService<SchemaInstaller>();

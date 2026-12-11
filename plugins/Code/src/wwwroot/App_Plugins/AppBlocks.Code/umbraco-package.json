@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
   "name": "AppBlocks Code",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.11",
   "extensions": [
     {
       "type": "condition",

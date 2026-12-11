@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <Import Project="../../../tests/TestProject.props" />
   <ItemGroup>
-    <ProjectReference Include="../src/AppBlocks.LayoutFormComponents.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
     <None Include="Baseline/*.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

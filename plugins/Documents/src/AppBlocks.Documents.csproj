@@ -12,7 +12,7 @@
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
     <PressroomRoot Condition="'$(PressroomRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\AurorisNet.Pressroom</PressroomRoot>
     <!-- Build against a Pressroom checkout beside AppBlocks when there is one. -->
-    <UsePressroomSource Condition="'$(UsePressroomSource)' == '' And Exists('$(PressroomRoot)/src/Pressroom.Client/Pressroom.Client.csproj')">true</UsePressroomSource>
+    <UsePressroomSource Condition="'$(UsePressroomSource)' == ''">false</UsePressroomSource>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

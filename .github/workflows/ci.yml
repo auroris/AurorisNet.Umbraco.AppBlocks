@@ -20,6 +20,7 @@ defaults:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE }}
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
 
 jobs:
@@ -95,14 +96,21 @@ jobs:
         if: contains(needs.build.outputs.browser, 'anti-spam.browser.test.mjs')
         run: dotnet build components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj -c Release
       - run: npm ci
-      - name: Read the Interactive Reports package version
+      - name: Read the reports browser fixture revision from the restored package
         if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         id: reports
         run: |
-          $project = [xml](Get-Content plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj -Raw)
-          $package = $project.SelectSingleNode('//PackageReference[@Include="AurorisNet.InteractiveReports"]')
-          if (!$package.Version) { throw "Missing Interactive Reports package version" }
-          "ref=v$($package.Version)" >> $env:GITHUB_OUTPUT
+          dotnet restore plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $assets = Get-Content plugins/InteractiveReports/src/obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
+          $key = $assets.libraries.Keys -like 'AurorisNet.InteractiveReports/*' | Select-Object -First 1
+          if (!$key) { throw 'The reports client package was not restored.' }
+          $nuspec = $assets.packageFolders.Keys | ForEach-Object { Join-Path $_ "$($assets.libraries[$key].path)/aurorisnet.interactivereports.nuspec" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          $commit = ([xml](Get-Content -LiteralPath $nuspec -Raw)).package.metadata.repository.commit
+          if ($commit -notmatch '^[0-9a-f]{40}$') { throw 'The reports package must identify its source commit for the browser fixtures.' }
+          $client = Get-ChildItem -Path (Join-Path (Split-Path $nuspec) 'lib/*/InteractiveReport.Client.Json.dll') | Select-Object -First 1
+          "assembly=$($client.FullName)" >> $env:GITHUB_OUTPUT
+          "ref=$commit" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         with:
@@ -110,13 +118,18 @@ jobs:
           ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
-      - name: Build the matching reports widget for the browser fixtures
+      - name: Extract the widget shipped by the restored reports package
         if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         working-directory: test-dependencies/InteractiveReports
+        env:
+          CLIENT_ASSEMBLY: ${{ steps.reports.outputs.assembly }}
         run: |
-          npm ci
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build:client
+          $assembly = [Reflection.Assembly]::LoadFile($env:CLIENT_ASSEMBLY)
+          $widget = $assembly.GetManifestResourceStream('InteractiveReport.Client.Json.Ui.ir.js')
+          if (!$widget) { throw 'The reports client package is missing its browser widget.' }
+          $dist = New-Item -ItemType Directory -Force -Path src/InteractiveReport.Client.Json/Ui/dist
+          $file = [IO.File]::Create((Join-Path $dist.FullName 'ir.js'))
+          try { $widget.CopyTo($file) } finally { $file.Dispose(); $widget.Dispose() }
       - run: npx playwright install chromium
       - run: |
           $files = @(ConvertFrom-Json $env:BROWSER_FILES)
@@ -181,20 +194,8 @@ jobs:
             src
             plugins/AccountPickers/src
             plugins/AntiSpam/src
-            components/AntiSpamFormComponent/src
             plugins/Attachments/src
-            components/AttachmentsFormComponent/src
-            components/BasicDataTypeComponents/src
-            components/BasicFormComponents/src
-            components/BasicListFormComponents/src
             plugins/Code/src
-            components/ConditionsDataTypeComponents/src
-            components/ContentFormComponents/src
             plugins/Documents/src
-            components/GroupPickerDataTypeComponent/src
             plugins/InteractiveReports/src
-            components/InteractiveReportsFormComponent/src
-            components/LayoutFormComponents/src
-            components/PeoplePickerFormComponent/src
             components/ScheduleFormComponent/src
-            components/TabularFormComponent/src

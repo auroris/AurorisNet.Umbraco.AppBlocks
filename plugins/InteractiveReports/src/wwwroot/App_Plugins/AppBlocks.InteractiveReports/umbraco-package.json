@@ -2,7 +2,7 @@
   "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
   "id": "AppBlocks.InteractiveReports",
   "name": "AppBlocks Interactive Reports",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.11",
   "extensions": [
     {
       "type": "condition", "alias": "AppBlocks.InteractiveReports.Administrator", "name": "Interactive Reports administrator access",

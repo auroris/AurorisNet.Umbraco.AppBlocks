@@ -4,12 +4,20 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.AccountPickers</PackageId>
     <Title>AppBlocks AccountPickers</Title>
-    <Description>Looks up Umbraco members and backoffice Users for AppBlocks account pickers on Umbraco 18. The Umbraco Account Picker block is in AurorisNet.Umbraco.AppBlocks.PeoplePickerFormComponent. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Looks up Umbraco members and backoffice Users for AppBlocks account pickers on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;accountpickers</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AppBlocks.PeoplePickerFormComponent.Tests" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema$([System.IO.Path]::DirectorySeparatorChar)%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Update="Schema/**/*.xml;Views/**/*.cshtml" Pack="false" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" />

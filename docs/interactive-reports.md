@@ -1,6 +1,6 @@
 # Interactive Reports package
 
-`AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` adds the **Interactive Report** block, powered by [Interactive Reports](https://github.com/auroris/AurorisNet.InteractiveReports). This page covers the block's source, who may see a report, its links to a form page, saved views, downloads, printing, storage and administration.
+`AurorisNet.Umbraco.AppBlocks.InteractiveReports` adds the **Interactive Report** block, powered by [Interactive Reports](https://github.com/auroris/AurorisNet.InteractiveReports). This page covers the block's source, who may see a report, its links to a form page, saved views, downloads, printing, storage and administration.
 
 The package supplies the report block and its rendering partials, the report editors, the browser runtime, the JSON and download endpoints, saved views and report authorization. AppBlocks supplies the connections, data sources, forms and page access.
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks Attachments",
+  "version": "0.1.0-alpha.11",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.Attachments.NestedPreview",
+      "name": "Attachments nested block preview",
+      "js": "/App_Plugins/AppBlocks.Attachments/block-preview-entrypoint.js"
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appAttachments",
+      "name": "Attachments preview",
+      "element": "/App_Plugins/AppBlocks.Attachments/block-preview-entrypoint.js",
+      "forContentTypeAlias": "appAttachments",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

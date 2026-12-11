@@ -52,15 +52,25 @@ Umbraco test sites write an Information-level log under `umbraco/Logs/test-site.
 
 ### Where a test goes
 
-A test that starts no site lives in `tests/AppBlocks.<Layer>.Tests`, in the project of the lowest layer that references every layer the test uses. Each of these projects references its own layer, so the compiler rejects a test that uses a higher one. A layer test project at or above Databases also references `tests/AppBlocks.TestFixtures`, which supplies connections, temporary folders, LocalDB checks and block grid values. A test that starts a site, or that needs the views, definitions or registrations of `src/AppBlocks`, lives in `tests/AppBlocks.Tests`, the site suite, a plugin's tests or a component's tests, which reference `tests/AppBlocks.TestSupport`.
+A test that starts no site goes in the corresponding feature suite under `tests/AppBlocks.<Feature>.Tests`. These suites reference the consolidated core or Abstractions. Shared connection, temporary-folder, LocalDB and block-grid fixtures live in `tests/AppBlocks.TestFixtures`. A test that starts a site, or that needs the views, definitions or registrations of `src/AppBlocks`, lives in `tests/AppBlocks.Tests`, the site suite, a plugin's tests or a component's tests, which reference `tests/AppBlocks.TestSupport`.
 
-A test goes with the code it tests. A test of one component's blocks, endpoints or browser code lives in `components/<Name>/tests`, and its browser tests in `components/<Name>/tests/ui`; a test of a plugin's store or services lives in `plugins/<Name>/tests`. A test that crosses several blocks, such as a form with fields, conditions and rules, stays in `tests/`. A validator or form built without a site gets the default packs' blocks from `ShippedBlocks` in `tests/AppBlocks.TestSupport`: pass `plugins: ShippedBlocks.All` to `AppBlocksValidator`, or call `AddShippedBlocks()` on its services. It uses the production pack registrations. The Forms suite links that fixture explicitly so the database and SQL suites compile against their own layers.
+A test goes with the code it tests. A test of one component's blocks, endpoints or browser code lives in `components/<Name>/tests`, and its browser tests in `components/<Name>/tests/ui`; a test of a plugin's store or services lives in `plugins/<Name>/tests`. A test that crosses several blocks, such as a form with fields, conditions and rules, stays in `tests/`. A validator or form built without a site gets the default packs' blocks from `ShippedBlocks` in `tests/AppBlocks.TestSupport`: pass `plugins: ShippedBlocks.All` to `AppBlocksValidator`, or call `AddShippedBlocks()` on its services. It uses the production pack registrations. The Forms suite links that fixture explicitly so it can exercise the same registrations.
 
 ## Dependencies from sibling checkouts
 
-The companions restore their dependencies from NuGet: `AurorisNet.InteractiveReports`, `AurorisNet.InteractiveReports.AspNetCore` and `AurorisNet.InteractiveReports.Client.FileDownload` for reports, and `AurorisNet.Pressroom.Client` for documents. The reports companion builds against Interactive Reports' source when a checkout sits at `../AurorisNet.InteractiveReports`; the `InteractiveReportsRoot` property names another location, and `-p:UseInteractiveReportsSource=false` forces the packages. Without a checkout it uses the 1.1.0 packages or later, which report parameters need. Until Interactive Reports 1.1.0 is published, keep a checkout beside AppBlocks. The Pressroom client always comes from its NuGet package.
+The reports and documents plugins restore their dependencies from NuGet. The reports plugin needs the InteractiveReports client, Core, ASP.NET Core adapter and FileDownload packages at 1.1.0. For a staged build, add their feed alongside nuget.org. For example, from a checkout with the four packages in `artifacts/packages`:
 
-The core `AppBlocks` project builds without either.
+```powershell
+$feed = (Resolve-Path artifacts/packages).Path
+$env:RestoreAdditionalProjectSources = $feed
+dotnet restore AppBlocks.slnx
+```
+
+A site consuming the packed plugin can register this directory with `dotnet nuget add source`. If its NuGet configuration uses package source mapping, map `AurorisNet.InteractiveReports*` to the dependency feed. A public AppBlocks release that depends on InteractiveReports 1.1.0 needs those dependencies available to consumers.
+
+For CI, release dry runs and scheduled Umbraco checks, set the GitHub Actions repository variable `AURORIS_DEPENDENCY_SOURCE` to a NuGet feed the runners can access. The report browser job checks out the fixture commit recorded in the restored client package. For the [clean-install test](#clean-install-test), pass the same feed using `-InteractiveReportsFeed`.
+
+To edit a sibling dependency, set `UseInteractiveReportsSource` or `UsePressroomSource` to `true` in an untracked `Directory.Build.user.props`. Build the InteractiveReports client and help assets in that checkout first. Routine C# builds consume those assets. Core builds independently of both optional dependencies.
 
 ## Live database tests
 
@@ -123,7 +133,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Two report tests need a sibling checkout of Interactive Reports at `../AurorisNet.InteractiveReports`. Run `npm ci` and `npm run build:client` there first. They load its matching widget and fixtures. The root package in AppBlocks supplies Playwright. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
+The report browser fixtures need a sibling checkout of Interactive Reports at `../AurorisNet.InteractiveReports`. Run `npm ci` and `npm run build:client` there first. They load its matching widget and fixtures. The root package in AppBlocks supplies Playwright. Set `INTERACTIVE_REPORTS_ROOT` for a checkout elsewhere. Set `BROWSER_PATH` to an installed Chromium browser when Playwright's own is missing.
 
 ## Clean-install test
 
@@ -134,7 +144,7 @@ npm ci
 pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 ```
 
-The script packs all core layers, plugins and components. Interactive Reports and the Pressroom client restore from NuGet.
+The script packs core, Abstractions, Testing and the optional features. Interactive Reports and the Pressroom client restore from NuGet.
 
 ## The demo site
 
@@ -142,7 +152,7 @@ The script packs all core layers, plugins and components. Interactive Reports an
 dotnet run --project samples/AppBlocks.Demo --urls http://localhost:5079
 ```
 
-The demo references InteractiveReports and Code. Both bring in AppBlocks. It also references `Umbraco.Cms.DevelopmentMode.Backoffice`, so in the ASP.NET Core `Development` environment **Settings → AppBlocks → C# code** edits and compiles its `AppBlocks/Code` folder, which git ignores. Remove that package reference to see [C# code](../plugins/Code/src/README.md) read-only.
+The demo references InteractiveReports and Code. The Code plugin includes Roslyn and enables the C# editor in Development.
 
 The demo can seed sample content: a task table, and an article page with a Block List and a Block Grid. The seed is website code in the demo, outside the packages. Turn it on with `AppBlocksDemo:SeedContent` in the demo's `appsettings.Development.local.json`, which git ignores and publishing leaves out. Use it on a local SQLite installation only.
 
@@ -168,21 +178,17 @@ For SQL Server integration tests, `using var database = new TemporarySqlServerDa
 
 ## Tom Select assets
 
-The searchable select uses Tom Select's browser module and stylesheet. To refresh its packaged assets after updating the pinned dependency, run `npm ci` and `npm run build` in `components/BasicListFormComponents/tools/tom-select`. The build writes `tom-select.js`, `tom-select.css` and `tom-select-LICENSE.txt` under `components/BasicListFormComponents/src/wwwroot/App_Plugins/ApplicationBlocks`.
+The searchable select uses Tom Select's browser module and stylesheet. To refresh its packaged assets after updating the pinned dependency, run `npm ci` and `npm run build` in `components/BasicListFormComponents/tools/tom-select`. The build writes `tom-select.js`, `tom-select.css` and `tom-select-LICENSE.txt` under `src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks`.
 
 ## Uppy assets
 
-The attachment uploader is a bundle of Uppy's Core, Dashboard and XHR Upload. Its pinned dependencies and bundler are in `components/AttachmentsFormComponent/tools/uppy`. After updating them, run `npm ci` and `npm run build` there. Commit the lockfile and the generated `uppy.js`, `uppy.css` and `uppy-LICENSE.txt` under `components/AttachmentsFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks`.
+The attachment uploader is a bundle of Uppy's Core, Dashboard and XHR Upload. Its pinned dependencies and bundler are in `components/AttachmentsFormComponent/tools/uppy`. After updating them, run `npm ci` and `npm run build` there. Commit the lockfile and the generated `uppy.js`, `uppy.css` and `uppy-LICENSE.txt` under `plugins/Attachments/src/wwwroot/App_Plugins/ApplicationBlocks`.
 
 .NET builds and sites use the committed files, so they need neither Node.js nor a CDN. The browser loads the bundle when someone opens **Upload**.
 
 ## Code organization
 
-The core composes ten supporting assemblies, its layers. Each layer references the lower layers it uses. Beside them are two kinds of package:
-
-- A **plugin** is a provider: a service a block calls, such as the attachment store, the anti-spam services or the report engine. Its API names no page, block or block property. It references the core and registers its own composer, controllers, definitions and assets.
-- A **component** is a face: one kind of block an editor uses and everything that reads it, its definitions, settings reader, access checks, endpoints, view, browser code, styles and backoffice preview. A form component ships element types editors place on pages; a data type component ships data types. A component references the one plugin it presents, or layers only when it has none, and never another form component.
-- A **default pack** is a component that `src/AppBlocks/AppBlocks.csproj` references, so the core package installs it. It references layers only, has no composer, and `AddAppBlocks` calls its `Add<Name>` method.
+The core assembly contains connection management, identity, definitions, SQL and data sources, forms, API endpoints and the default blocks. Abstractions and Testing have their own packages. Each optional plugin contains its services, block and backoffice assets. Schedule ships separately.
 
 A block becomes known to the engine by registering an `IAppBlockPlugin`: its alias, its view and how it validates. A field block registers an `IAppFieldBlock`, which also answers what the form engine asks of a field: which resource fields it accepts, whether it writes, whether it offers choices, whether a value holds several items or free text, how a submitted value is checked beyond its kind, and the kind the page runtime reads. The form renders a field's frame, its label, required mark, help text and error line, and the block's view renders its control inside it from an `AppFieldControl`.
 
@@ -197,14 +203,11 @@ A block becomes known to the engine by registering an `IAppBlockPlugin`: its ali
 | Source | Built into | Contents |
 | --- | --- | --- |
 | `src/AppBlocks.Abstractions` | Abstractions | Shared block, field block, form resource, document and localisation contracts |
-| `src/AppBlocks.Databases`, `src/AppBlocks.Identity`, `src/AppBlocks.Definitions` | Infrastructure | Connection registration, Umbraco accounts and installation services |
-| `src/AppBlocks.Sql`, `src/AppBlocks.DataSources`, `src/AppBlocks.DataSources.Published` | Data access | SQL planning, execution and published data source discovery |
-| `src/AppBlocks.Blocks`, `src/AppBlocks.Forms`, `src/AppBlocks.Api` | Page features | Block conditions, form binding, the field frame's model and transactional detail saving, HTTP endpoints |
-| `src/AppBlocks` | AppBlocks | Composition, shared views including the field frame in `Block.cshtml`, the form runtime and settings schema |
-| `plugins/<Name>/src` and `plugins/<Name>/tests` | Plugin and tests | A provider: composer, service implementation, its own settings screens and their tests |
-| `components/<Name>/src` and `components/<Name>/tests` | Component and tests | A face: block definitions, block classes, views, page scripts, styles, previews, and their rendering and browser tests |
-| `components/BasicFormComponents`, `BasicListFormComponents`, `TabularFormComponent`, `ContentFormComponents`, `LayoutFormComponents`, `BasicDataTypeComponents`, `ConditionsDataTypeComponents` | Default packs | The core's own blocks and data types, which `AurorisNet.Umbraco.AppBlocks` installs |
-| `Migrations/Runtime/` | Databases, Definitions and Published | Release SQL, definition installers and owned-node factories |
+| `src/AppBlocks` | AppBlocks | Core services and default blocks, Razor views, browser assets and Umbraco definitions |
+| `src/AppBlocks/Migrations` | AppBlocks | Schema installation and release planning |
+| `plugins/<Name>/src` | Optional plugin | Provider, composer, associated block, backoffice editors and controls |
+| `components/ScheduleFormComponent/src` | ScheduleFormComponent | Standalone schedule block, rendering and timeline query |
+| `tests`, `plugins/<Name>/tests`, `components/<Name>/tests` | Test suites | Core, feature, browser and release tests |
 | `<project>/Schema/` | Owning component or plugin | Native Umbraco document type and data type definitions |
 | `Migrations/<snapshot>/<package>/` | Owning package | Versioned database installation files |
 | `tests/AppBlocks.TestFixtures` | Test fixtures | Connections, temporary folders, LocalDB checks, block grid values for tests that start no site |
@@ -230,7 +233,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 1. Find the definition by alias in the owning project’s `Schema/ContentTypes/` or `Schema/DataTypes/`. The package is the component that owns the block, such as `AppBlocks.BasicFormComponents` for `appText`. Keep existing keys. For a new property on a field block, use the neighboring property's data type and tab as a guide. For a new `suffix` property on `appText`, for example, derive the key with `BlockDefinitionKeys.Key("appText:suffix")`.
 2. For a new block, register its `IAppBlockPlugin` and preview entry in the owning component and add it to the appropriate Block Grid or Block List data type.
-3. For a field setting, read it in the field pack's view, such as `components/BasicFormComponents/src/Views/Partials/ApplicationBlocks/BasicField.cshtml`, and draw it in the pack's `block-preview.js`. A setting every field shares, such as `hidden` or `width`, goes in `AppBlockField.cs` and the frame in `src/AppBlocks/Views/Partials/ApplicationBlocks/Block.cshtml`. When publishing needs to enforce a constraint on it, check it in the block's `Validate`; when the form engine must act on it, answer through the block's `IAppFieldBlock` members. Update `runtime.css` if its presentation changes.
+3. For a field setting, read it in the field pack's view, such as `src/AppBlocks/Views/Partials/ApplicationBlocks/BasicField.cshtml`, and draw it in the pack's `block-preview.js`. A setting every field shares, such as `hidden` or `width`, goes in `AppBlockField.cs` and the frame in `src/AppBlocks/Views/Partials/ApplicationBlocks/Block.cshtml`. When publishing needs to enforce a constraint on it, check it in the block's `Validate`; when the form engine must act on it, answer through the block's `IAppFieldBlock` members. Update `runtime.css` if its presentation changes.
 4. Run `SchemaCheckTests` for snapshot drift, `PackageSchemaTests` for definition keys, `BlockConditionSchemaTests` for condition properties and `BlockPreviewTests` for the preview alias table. Exercise the changed output with the component's rendering test, such as `BasicFieldRenderingTests` or `ColorPickerTests`. Check the actual preview, tab order and feature guide by hand.
 5. Build and restart the demo. Startup applies the changed package definitions.
 
@@ -250,7 +253,7 @@ Saved block values are read through Umbraco's Block Grid, Block List and Single 
 
 ## Who owns the definitions
 
-Each package project’s `Schema/` folder defines its current element types, data types and document types. A block's element type belongs to its component, such as `appSelect` to `AppBlocks.BasicListFormComponents`. A node type that a service reads as stored configuration stays with that service: data sources, lists of values and API endpoints with `AppBlocks`, report definitions with `AppBlocks.InteractiveReports`, paper reports with `AppBlocks.Documents`. A definition that moved to another package keeps its key and alias. Startup installs missing definitions through Umbraco’s package importer. On each boot the package repairs differences from its definitions, including backoffice edits.
+Each package project’s `Schema/` folder defines its current element types, data types and document types. Core owns the default block definitions, including `appSelect`. Each plugin owns the element types for its optional blocks. A node type that a service reads as stored configuration stays with that service: data sources, lists of values and API endpoints with `AppBlocks`, report definitions with `AppBlocks.InteractiveReports`, paper reports with `AppBlocks.Documents`. A definition that moved to another package keeps its key and alias. Startup installs missing definitions through Umbraco’s package importer. On each boot the package repairs differences from its definitions, including backoffice edits.
 
 ### Definitions a new version changes
 

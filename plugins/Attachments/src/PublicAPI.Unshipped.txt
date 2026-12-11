@@ -1,4 +1,36 @@
 #nullable enable
+AurorisNet.AppBlocks.Attachments.AttachmentAccess
+AurorisNet.AppBlocks.Attachments.AttachmentAccess.AttachmentAccess(AurorisNet.AppBlocks.Blocks.BlockOwnerAccess! owners, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings!>! settings) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentAccess.ResolveAsync(System.Guid pageKey, System.Guid blockKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentScope!>!
+AurorisNet.AppBlocks.Attachments.AttachmentAccess.ResolveNewAsync(System.Guid pageKey, System.Guid blockKey, System.Guid submissionKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentScope!>!
+AurorisNet.AppBlocks.Attachments.AttachmentAccess.ResolveSavedAsync(System.Guid pageKey, System.Guid blockKey, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentScope!>!
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentAdoption!
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.AttachmentAdoption(string? Key) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.Deconstruct(out string? Key) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.Equals(AurorisNet.AppBlocks.Attachments.AttachmentAdoption? other) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.Key.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentAdoption.Key.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentBlock!
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.AttachmentBlock(string? Heading, string? Help, string? OwnerResource, string? OwnerKey, System.Collections.Generic.IReadOnlyList<string!>! Purposes, AurorisNet.AppBlocks.Attachments.AttachmentLimits! Limits, bool ReadOnly) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Deconstruct(out string? Heading, out string? Help, out string? OwnerResource, out string? OwnerKey, out System.Collections.Generic.IReadOnlyList<string!>! Purposes, out AurorisNet.AppBlocks.Attachments.AttachmentLimits! Limits, out bool ReadOnly) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Equals(AurorisNet.AppBlocks.Attachments.AttachmentBlock? other) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Heading.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Heading.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Help.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Help.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Limits.get -> AurorisNet.AppBlocks.Attachments.AttachmentLimits!
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Limits.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnedByForm.get -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerKey.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerKey.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerResource.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerResource.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Purposes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.Purposes.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentBlock.ReadOnly.init -> void
 AurorisNet.AppBlocks.Attachments.AttachmentCleanupJob
 AurorisNet.AppBlocks.Attachments.AttachmentCleanupJob.AttachmentCleanupJob(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
 AurorisNet.AppBlocks.Attachments.AttachmentContent
@@ -26,6 +58,7 @@ AurorisNet.AppBlocks.Attachments.AttachmentDownload.FileName.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentDownload.Id.get -> long
 AurorisNet.AppBlocks.Attachments.AttachmentDownload.Sha256.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentDownload.Size.get -> long
+AurorisNet.AppBlocks.Attachments.AttachmentEndpoints
 AurorisNet.AppBlocks.Attachments.AttachmentItem
 AurorisNet.AppBlocks.Attachments.AttachmentItem.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentItem!
 AurorisNet.AppBlocks.Attachments.AttachmentItem.AttachmentItem(long Id, string! FileName, string! ContentType, long Size, string! Sha256, string? Purpose, string? Label, string? Notes, string! UploadedBy, System.DateTime UploadedAt, string! UpdatedBy, System.DateTime UpdatedAt) -> void
@@ -55,6 +88,17 @@ AurorisNet.AppBlocks.Attachments.AttachmentItem.UploadedAt.get -> System.DateTim
 AurorisNet.AppBlocks.Attachments.AttachmentItem.UploadedAt.init -> void
 AurorisNet.AppBlocks.Attachments.AttachmentItem.UploadedBy.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentItem.UploadedBy.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentLimits
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentLimits!
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Accept.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Accepts(string! fileName) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.AttachmentLimits(long MaxFileSize, System.Collections.Generic.IReadOnlyList<string!>! Extensions) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Deconstruct(out long MaxFileSize, out System.Collections.Generic.IReadOnlyList<string!>! Extensions) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Equals(AurorisNet.AppBlocks.Attachments.AttachmentLimits? other) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.Extensions.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.MaxFileSize.get -> long
+AurorisNet.AppBlocks.Attachments.AttachmentLimits.MaxFileSize.init -> void
 AurorisNet.AppBlocks.Attachments.AttachmentOwner
 AurorisNet.AppBlocks.Attachments.AttachmentOwner.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentOwner!
 AurorisNet.AppBlocks.Attachments.AttachmentOwner.Alias.get -> string!
@@ -87,11 +131,44 @@ AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.RetentionDays.init -> vo
 AurorisNet.AppBlocks.Attachments.AttachmentQuotaException
 AurorisNet.AppBlocks.Attachments.AttachmentQuotaException.AttachmentQuotaException(string! message, bool sizeExceeded) -> void
 AurorisNet.AppBlocks.Attachments.AttachmentQuotaException.SizeExceeded.get -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentRename
+AurorisNet.AppBlocks.Attachments.AttachmentRename.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentRename!
+AurorisNet.AppBlocks.Attachments.AttachmentRename.AttachmentRename(string? FileName) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentRename.Deconstruct(out string? FileName) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentRename.Equals(AurorisNet.AppBlocks.Attachments.AttachmentRename? other) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentRename.FileName.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentRename.FileName.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope
+AurorisNet.AppBlocks.Attachments.AttachmentScope.<Clone>$() -> AurorisNet.AppBlocks.Attachments.AttachmentScope!
+AurorisNet.AppBlocks.Attachments.AttachmentScope.AttachmentScope(int Status, string? Problem = null, AurorisNet.AppBlocks.Attachments.AttachmentBlock? Block = null, System.Security.Claims.ClaimsPrincipal? User = null, AurorisNet.AppBlocks.Attachments.AttachmentOwner? Owner = null, bool CanWrite = false, System.Guid? SubmissionKey = null, bool CanAdd = false, AurorisNet.AppBlocks.Forms.IFormResource? Resource = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters = null) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Block.get -> AurorisNet.AppBlocks.Attachments.AttachmentBlock?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Block.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.CanAdd.get -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentScope.CanAdd.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.CanWrite.get -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentScope.CanWrite.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Deconstruct(out int Status, out string? Problem, out AurorisNet.AppBlocks.Attachments.AttachmentBlock? Block, out System.Security.Claims.ClaimsPrincipal? User, out AurorisNet.AppBlocks.Attachments.AttachmentOwner? Owner, out bool CanWrite, out System.Guid? SubmissionKey, out bool CanAdd, out AurorisNet.AppBlocks.Forms.IFormResource? Resource, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters) -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Equals(AurorisNet.AppBlocks.Attachments.AttachmentScope? other) -> bool
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Owner.get -> AurorisNet.AppBlocks.Attachments.AttachmentOwner?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Owner.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Parameters.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Problem.get -> string?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Problem.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Resource.get -> AurorisNet.AppBlocks.Forms.IFormResource?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Resource.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Status.get -> int
+AurorisNet.AppBlocks.Attachments.AttachmentScope.Status.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.SubmissionKey.get -> System.Guid?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.SubmissionKey.init -> void
+AurorisNet.AppBlocks.Attachments.AttachmentScope.User.get -> System.Security.Claims.ClaimsPrincipal?
+AurorisNet.AppBlocks.Attachments.AttachmentScope.User.init -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowAnonymousPendingWithAntiSpam.get -> bool
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowAnonymousPendingWithAntiSpam.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowedExtensions.get -> System.Collections.Generic.List<string!>!
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowedExtensions.set -> void
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowsExtension(string! extension) -> bool
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.AttachmentSettings() -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.Connection.get -> string!
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.Connection.set -> void
@@ -109,14 +186,14 @@ AurorisNet.AppBlocks.Attachments.AttachmentSettings.RetentionDays.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentStore
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AddAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, AurorisNet.AppBlocks.Attachments.AttachmentUpload! file, string? purpose, string? label, string? notes, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentItem!>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AddStreamAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, AurorisNet.AppBlocks.Attachments.AttachmentUploadStream! file, string? purpose, string? label, string? notes, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentItem!>!
-AurorisNet.AppBlocks.Attachments.AttachmentStore.ExpirePendingIfDueAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
-AurorisNet.AppBlocks.Attachments.AttachmentStore.OpenReadAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, long id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentDownload?>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.AttachmentStore(AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory! connections, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings!>! settings, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Attachments.AttachmentStore!>! logger) -> void
 AurorisNet.AppBlocks.Attachments.AttachmentStore.ExpirePendingAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+AurorisNet.AppBlocks.Attachments.AttachmentStore.ExpirePendingIfDueAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.ListAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Attachments.AttachmentItem!>!>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.MigrateOwnerAsync(string! fromAlias, string! toAlias, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.OpenConnectionAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Data.Common.DbConnection!>!
+AurorisNet.AppBlocks.Attachments.AttachmentStore.OpenReadAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, long id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentDownload?>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.PendingForOthersAsync(AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, System.Guid submissionKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeAsync(System.DateTime removedBefore, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(string! resource, string! recordKey, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
@@ -158,11 +235,29 @@ AurorisNet.AppBlocks.Attachments.AttachmentsExtensions
 AurorisNet.AppBlocks.Attachments.AttachmentsManagementController
 AurorisNet.AppBlocks.Attachments.AttachmentsManagementController.AttachmentsManagementController(AurorisNet.AppBlocks.Attachments.AttachmentStore! store, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Attachments.AttachmentSettings!>! settings) -> void
 AurorisNet.AppBlocks.Attachments.AttachmentsManagementController.Purge(AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentComposer
+AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentComposer.AttachmentsFormComponentComposer() -> void
+AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentExtensions
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.AllowedTypesAlias = "allowedTypes" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.HeadingAlias = "heading" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.HelpAlias = "helpText" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.MaxSizeAlias = "maxSize" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerKeyAlias = "ownerKey" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.OwnerResourceAlias = "ownerResource" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.PurposesAlias = "purposes" -> string!
+const AurorisNet.AppBlocks.Attachments.AttachmentBlock.ReadOnlyAlias = "readOnly" -> string!
 const AurorisNet.AppBlocks.Attachments.AttachmentOwner.PendingPrefix = "pending:" -> string!
 const AurorisNet.AppBlocks.Attachments.AttachmentSettings.DefaultConnection = "AppBlocksDb" -> string!
 const AurorisNet.AppBlocks.Attachments.AttachmentSettings.DefaultDatabaseFile = "Attachments.sqlite.db" -> string!
 const AurorisNet.AppBlocks.Attachments.AttachmentSettings.Section = "Attachments" -> string!
 const AurorisNet.AppBlocks.Attachments.AttachmentSettings.SeparateConnection = "AttachmentsDb" -> string!
+override AurorisNet.AppBlocks.Attachments.AttachmentAdoption.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Attachments.AttachmentAdoption.GetHashCode() -> int
+override AurorisNet.AppBlocks.Attachments.AttachmentAdoption.ToString() -> string!
+override AurorisNet.AppBlocks.Attachments.AttachmentBlock.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Attachments.AttachmentBlock.GetHashCode() -> int
+override AurorisNet.AppBlocks.Attachments.AttachmentBlock.ToString() -> string!
 override AurorisNet.AppBlocks.Attachments.AttachmentCleanupJob.RunJobAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 override AurorisNet.AppBlocks.Attachments.AttachmentContent.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Attachments.AttachmentContent.GetHashCode() -> int
@@ -170,6 +265,9 @@ override AurorisNet.AppBlocks.Attachments.AttachmentContent.ToString() -> string
 override AurorisNet.AppBlocks.Attachments.AttachmentItem.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Attachments.AttachmentItem.GetHashCode() -> int
 override AurorisNet.AppBlocks.Attachments.AttachmentItem.ToString() -> string!
+override AurorisNet.AppBlocks.Attachments.AttachmentLimits.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Attachments.AttachmentLimits.GetHashCode() -> int
+override AurorisNet.AppBlocks.Attachments.AttachmentLimits.ToString() -> string!
 override AurorisNet.AppBlocks.Attachments.AttachmentOwner.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Attachments.AttachmentOwner.GetHashCode() -> int
 override AurorisNet.AppBlocks.Attachments.AttachmentOwner.ToString() -> string!
@@ -179,13 +277,32 @@ override AurorisNet.AppBlocks.Attachments.AttachmentPurge.ToString() -> string!
 override AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.GetHashCode() -> int
 override AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.ToString() -> string!
+override AurorisNet.AppBlocks.Attachments.AttachmentRename.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Attachments.AttachmentRename.GetHashCode() -> int
+override AurorisNet.AppBlocks.Attachments.AttachmentRename.ToString() -> string!
+override AurorisNet.AppBlocks.Attachments.AttachmentScope.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Attachments.AttachmentScope.GetHashCode() -> int
+override AurorisNet.AppBlocks.Attachments.AttachmentScope.ToString() -> string!
 override AurorisNet.AppBlocks.Attachments.AttachmentUpload.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.Attachments.AttachmentUpload.GetHashCode() -> int
 override AurorisNet.AppBlocks.Attachments.AttachmentUpload.ToString() -> string!
+static AurorisNet.AppBlocks.Attachments.AttachmentAccess.Actor(System.Security.Claims.ClaimsPrincipal! user) -> string!
+static AurorisNet.AppBlocks.Attachments.AttachmentAccess.AllowsNewUploadsAsync(AurorisNet.AppBlocks.Attachments.AttachmentBlock! block, AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Security.Claims.ClaimsPrincipal! user, System.Guid pageKey, System.Guid blockKey, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? parameters, System.Threading.CancellationToken ct, AurorisNet.AppBlocks.Attachments.AttachmentSettings? attachmentSettings = null) -> System.Threading.Tasks.Task<bool>!
+static AurorisNet.AppBlocks.Attachments.AttachmentAdoption.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentAdoption? left, AurorisNet.AppBlocks.Attachments.AttachmentAdoption? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentAdoption.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentAdoption? left, AurorisNet.AppBlocks.Attachments.AttachmentAdoption? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentBlock.ParsePurposes(string? text) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.Attachments.AttachmentBlock.Read(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement! block, AurorisNet.AppBlocks.Attachments.AttachmentSettings! settings) -> AurorisNet.AppBlocks.Attachments.AttachmentBlock!
+static AurorisNet.AppBlocks.Attachments.AttachmentBlock.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentBlock? left, AurorisNet.AppBlocks.Attachments.AttachmentBlock? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentBlock.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentBlock? left, AurorisNet.AppBlocks.Attachments.AttachmentBlock? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentContent.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentContent? left, AurorisNet.AppBlocks.Attachments.AttachmentContent? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentContent.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentContent? left, AurorisNet.AppBlocks.Attachments.AttachmentContent? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentEndpoints.Route(Microsoft.Extensions.Configuration.IConfiguration? configuration) -> string!
 static AurorisNet.AppBlocks.Attachments.AttachmentItem.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentItem? left, AurorisNet.AppBlocks.Attachments.AttachmentItem? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentItem.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentItem? left, AurorisNet.AppBlocks.Attachments.AttachmentItem? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentLimits.For(long? blockMegabytes, string? blockExtensions, AurorisNet.AppBlocks.Attachments.AttachmentSettings! settings) -> AurorisNet.AppBlocks.Attachments.AttachmentLimits!
+static AurorisNet.AppBlocks.Attachments.AttachmentLimits.Parse(string? text) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AurorisNet.AppBlocks.Attachments.AttachmentLimits.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentLimits? left, AurorisNet.AppBlocks.Attachments.AttachmentLimits? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentLimits.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentLimits? left, AurorisNet.AppBlocks.Attachments.AttachmentLimits? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentOwner.ForResource(AurorisNet.AppBlocks.Forms.IFormResource! resource, string! key) -> AurorisNet.AppBlocks.Attachments.AttachmentOwner!
 static AurorisNet.AppBlocks.Attachments.AttachmentOwner.Pending(string! resourceAlias, System.Guid submissionKey, System.Security.Claims.ClaimsPrincipal! uploader) -> AurorisNet.AppBlocks.Attachments.AttachmentOwner!
 static AurorisNet.AppBlocks.Attachments.AttachmentOwner.ResourceId(AurorisNet.AppBlocks.Forms.IFormResource! resource) -> string!
@@ -195,6 +312,11 @@ static AurorisNet.AppBlocks.Attachments.AttachmentPurge.operator !=(AurorisNet.A
 static AurorisNet.AppBlocks.Attachments.AttachmentPurge.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentPurge? left, AurorisNet.AppBlocks.Attachments.AttachmentPurge? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? left, AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? left, AurorisNet.AppBlocks.Attachments.AttachmentPurgeRequest? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentRename.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentRename? left, AurorisNet.AppBlocks.Attachments.AttachmentRename? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentRename.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentRename? left, AurorisNet.AppBlocks.Attachments.AttachmentRename? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentScope.Refused(int status, string! problem) -> AurorisNet.AppBlocks.Attachments.AttachmentScope!
+static AurorisNet.AppBlocks.Attachments.AttachmentScope.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentScope? left, AurorisNet.AppBlocks.Attachments.AttachmentScope? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentScope.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentScope? left, AurorisNet.AppBlocks.Attachments.AttachmentScope? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, AurorisNet.AppBlocks.Attachments.AttachmentSettings! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.AdoptIntoNewRecordAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, AurorisNet.AppBlocks.Attachments.AttachmentOwner! pending, AurorisNet.AppBlocks.Attachments.AttachmentOwner! owner, string! by, AurorisNet.AppBlocks.Attachments.AttachmentSettings! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
@@ -202,10 +324,10 @@ static AurorisNet.AppBlocks.Attachments.AttachmentStore.ClearPendingAsync(System
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, System.Collections.Generic.IEnumerable<(string! Resource, string! RecordKey)>! owners, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, System.Collections.Generic.IEnumerable<string!>! resources, string! recordKey, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
 static AurorisNet.AppBlocks.Attachments.AttachmentStore.PurgeOwnerAsync(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, string! resource, string! recordKey, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentPurge!>!
-static AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.CreateAsync(string! fileName, string! contentType, System.IO.Stream! source, long? maxBytes = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentUploadStream?>!
 static AurorisNet.AppBlocks.Attachments.AttachmentUpload.operator !=(AurorisNet.AppBlocks.Attachments.AttachmentUpload? left, AurorisNet.AppBlocks.Attachments.AttachmentUpload? right) -> bool
 static AurorisNet.AppBlocks.Attachments.AttachmentUpload.operator ==(AurorisNet.AppBlocks.Attachments.AttachmentUpload? left, AurorisNet.AppBlocks.Attachments.AttachmentUpload? right) -> bool
+static AurorisNet.AppBlocks.Attachments.AttachmentUploadStream.CreateAsync(string! fileName, string! contentType, System.IO.Stream! source, long? maxBytes = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Attachments.AttachmentUploadStream?>!
 static AurorisNet.AppBlocks.Attachments.AttachmentsExtensions.AddAttachments(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
+static AurorisNet.AppBlocks.AttachmentsFormComponent.AttachmentsFormComponentExtensions.AddAttachmentsFormComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Tables -> System.Collections.Generic.IReadOnlyList<string!>!
-AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowsExtension(string! extension) -> bool

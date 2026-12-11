@@ -90,8 +90,9 @@ public sealed partial class LayoutBlockRenderingTests
         Assert.All(LayoutBlock.All, block => Assert.True(((IAppBlockPlugin)block).OccupiesCell(null!)));
         Assert.Equal(["Fieldset.cshtml", "Layout.cshtml", "Region.cshtml"], LayoutBlock.All.Select(block => Path.GetFileName(block.ViewPath)).Distinct().Order(StringComparer.Ordinal));
         var definitions = new PackageDefinitions(typeof(LayoutFormComponentsExtensions).Assembly);
-        Assert.Equal(11, definitions.Definitions("ContentTypes").Count());
-        Assert.Equal(["Application: Column split"], definitions.Definitions("DataTypes").Select(type => PackageDefinitions.Alias(type)));
+        var aliases = definitions.Definitions("ContentTypes").Select(PackageDefinitions.Alias).ToHashSet();
+        Assert.All(LayoutBlock.All, block => Assert.Contains(block.Alias, aliases));
+        Assert.Contains("Application: Column split", definitions.Definitions("DataTypes").Select(PackageDefinitions.Alias));
     }
 
     [Fact]

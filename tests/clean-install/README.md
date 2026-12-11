@@ -14,15 +14,18 @@ pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 | Parameter | Default | What it does |
 |---|---|---|
 | `-Port` | `5189` | The port the test sites listen on |
+| `-InteractiveReportsFeed` | `AURORIS_DEPENDENCY_SOURCE` environment variable | Directory or NuGet service URL containing the four InteractiveReports 1.1.0 packages |
+
+For a checkout with the staged dependency packages, run `./tests/clean-install/Invoke-CleanInstall.ps1 -InteractiveReportsFeed ./artifacts/packages`. The test packs fresh AppBlocks packages and uses a separate NuGet cache for the run.
 
 The browser is Playwright's Chromium, or Microsoft Edge. The test sites run only while the checks run.
 
 ## What it sets up
 
-The script packs the core layers and all seven plugins into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
+The script packs core, Abstractions, Testing and all seven optional features into a local feed. The sites restore their declared dependencies from NuGet and use the Umbraco template version in `AppBlocks.Versions.props`.
 
 1. **core**: AppBlocks alone.
-2. **companions**: AppBlocks with AccountPickers, AntiSpam, Attachments, AttachmentsFormComponent, Code, Documents, InteractiveReports, InteractiveReportsFormComponent, PeoplePickerFormComponent and ScheduleFormComponent.
+2. **companions**: AppBlocks with AccountPickers, AntiSpam, Attachments, Code, Documents, InteractiveReports and ScheduleFormComponent.
 
 Each run has new SQLite databases and its own NuGet cache, in the `appblocks-install-*` system temporary folder printed at startup. The sites use package references and the template's unchanged startup code, with no other CMS packages.
 

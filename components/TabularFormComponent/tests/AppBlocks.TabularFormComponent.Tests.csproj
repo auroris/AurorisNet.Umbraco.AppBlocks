@@ -2,6 +2,6 @@
   <Import Project="../../../tests/TestProject.props" />
   <ItemGroup>
     <Compile Include="../../../tests/AppBlocks.Tests/StandaloneUmbracoCollection.cs" Link="StandaloneUmbracoCollection.cs" />
-    <ProjectReference Include="../src/AppBlocks.TabularFormComponent.csproj" />
+    <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
   </ItemGroup>
 </Project>

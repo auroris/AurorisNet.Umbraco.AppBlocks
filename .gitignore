@@ -19,3 +19,4 @@ artifacts-*.log
 samples/AppBlocks.Demo/AppBlocks/Code/
 
 TestResults/
+/Directory.Build.user.props

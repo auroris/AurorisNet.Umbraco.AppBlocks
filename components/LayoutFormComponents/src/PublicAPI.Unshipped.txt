@@ -1,3 +1,0 @@
-#nullable enable
-AurorisNet.AppBlocks.LayoutFormComponents.LayoutFormComponentsExtensions
-static AurorisNet.AppBlocks.LayoutFormComponents.LayoutFormComponentsExtensions.AddLayoutFormComponents(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

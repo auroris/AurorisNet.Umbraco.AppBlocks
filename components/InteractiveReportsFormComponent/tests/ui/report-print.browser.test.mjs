@@ -20,7 +20,7 @@ after(async () => browser?.close());
 async function mount({ available = true, failure = false, fallback = false, culture = 'en' } = {}) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const requests = [], errors = [];
-    const strings = culture === 'fr-CA' ? Object.assign({}, ...await Promise.all(['src/AppBlocks.Abstractions', 'components/InteractiveReportsFormComponent/src'].map(async project => JSON.parse(await readFile(resolve(root, project, 'Localisation/fr.json'), 'utf8'))))) : {};
+    const strings = culture === 'fr-CA' ? Object.assign({}, ...await Promise.all(['src/AppBlocks.Abstractions', 'plugins/InteractiveReports/src'].map(async project => JSON.parse(await readFile(resolve(root, project, 'Localisation/fr.json'), 'utf8'))))) : {};
     page.on("pageerror", error => errors.push(error.message));
     const destinations = available ? [
         { id: "11111111-1111-1111-1111-111111111111", name: "Office", output: "printer", printer: "Office printer" },

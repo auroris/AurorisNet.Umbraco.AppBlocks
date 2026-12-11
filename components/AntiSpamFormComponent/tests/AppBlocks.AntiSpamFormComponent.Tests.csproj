@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <Import Project="../../../tests/TestProject.props" />
   <ItemGroup>
-    <ProjectReference Include="../src/AppBlocks.AntiSpamFormComponent.csproj" />
+    <ProjectReference Include="../../../plugins/AntiSpam/src/AppBlocks.AntiSpam.csproj" />
     <Compile Include="../../../plugins/AntiSpam/tests/AntiSpamStandIns.cs" Link="AntiSpamStandIns.cs" />
   </ItemGroup>
 </Project>

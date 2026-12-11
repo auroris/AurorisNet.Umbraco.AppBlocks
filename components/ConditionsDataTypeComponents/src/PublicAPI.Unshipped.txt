@@ -1,3 +1,0 @@
-#nullable enable
-AurorisNet.AppBlocks.ConditionsDataTypeComponents.ConditionsDataTypeComponentsExtensions
-static AurorisNet.AppBlocks.ConditionsDataTypeComponents.ConditionsDataTypeComponentsExtensions.AddConditionsDataTypeComponents(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

@@ -1,3 +1,0 @@
-#nullable enable
-AurorisNet.AppBlocks.ContentFormComponents.ContentFormComponentsExtensions
-static AurorisNet.AppBlocks.ContentFormComponents.ContentFormComponentsExtensions.AddContentFormComponents(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

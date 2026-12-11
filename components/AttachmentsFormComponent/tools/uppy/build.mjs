@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const output = resolve(here, '../../src/wwwroot/App_Plugins/ApplicationBlocks');
+const output = resolve(here, '../../../../plugins/Attachments/src/wwwroot/App_Plugins/ApplicationBlocks');
 const result = await build({
     absWorkingDir: here, entryPoints: ['entry.js'], outfile: resolve(output, 'uppy.js'),
     bundle: true, format: 'esm', target: 'es2022', minify: true, metafile: true,

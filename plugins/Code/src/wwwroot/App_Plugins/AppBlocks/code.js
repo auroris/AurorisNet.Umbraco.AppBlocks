@@ -288,7 +288,7 @@ export default class CodeWorkspace extends UmbLitElement {
             <div aria-live="polite">${this.error ? html`<div class="error" role="alert">${this.error}</div>` : ""}${this.message ? html`<div class="notice" role="status">${this.message}</div>` : ""}</div>
             ${this.loading ? html`<p role="status">Loading the C# folder…</p>` : !this.state ? "" : html`
                 ${this.state.canEdit ? html`<p>C# here is compiled into the site while it runs, the way development mode compiles views. Classes implementing IFormResource, IDataSourceHandler, IDataSourcePolicy or IBindVariableProvider are used beside the site's own; the site's own keep an alias they share. Code saved here runs with the site's full rights.</p>`
-                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> Runtime compilation requires the ASP.NET Core <code>Development</code> environment or <code>AppBlocks:EnableRuntimeCompilation</code>, and the <code>${this.state.package}</code> compiler package.</div>`}
+                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> Runtime compilation requires the ASP.NET Core <code>Development</code> environment or <code>AppBlocks:EnableRuntimeCompilation</code>.</div>`}
                 <div class="layout">${this.renderTree()}<section aria-label="Editor">${this.view === "file" && this.open ? this.renderFile() : this.view === "new" ? this.renderNew() : this.view === "wizard" && this.wizard ? this.renderWizard()
                     : html`<p>${this.state.entries.length ? "Choose a file to open it." : ""}</p>`}</section></div>
                 ${this.renderCompile()}`}

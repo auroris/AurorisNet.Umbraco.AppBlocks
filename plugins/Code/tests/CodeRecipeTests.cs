@@ -164,7 +164,7 @@ public sealed class CodeRecipeTests
         collection.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         collection.AddTestConnections(connections => connections.AddConnection("Business", _ => new SqliteConnection($"Data Source={file};Pooling=False")));
         collection.AddSingleton<IDataSourceUserResolver, Users>();
-        collection.AddSingleton(provider => new CodeCompilation(new CodeFolder(Path.Combine(directory, "Code")), RoslynCompiler.Find(),
+        collection.AddSingleton(provider => new CodeCompilation(new CodeFolder(Path.Combine(directory, "Code")), new RoslynCompiler(),
             provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<ILogger<CodeCompilation>>()));
         collection.AddScoped<CompiledTypes>();
         collection.AddScoped<ICompiledTypes>(services => services.GetRequiredService<CompiledTypes>());

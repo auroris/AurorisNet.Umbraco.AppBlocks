@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../../src/AppBlocks.Databases/AppBlocks.Databases.csproj" />
+    <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
     <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
     <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <Using Include="Xunit" />

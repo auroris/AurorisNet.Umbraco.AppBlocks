@@ -50,7 +50,7 @@ What differs from `PARAMETERS.md` and matters here:
 
 ## R1. Interactive Reports dependency
 
-- **Until IR releases.** Build and test with `-p:UseInteractiveReportsSource=true -p:InteractiveReportsRoot=<checkout of IR main with WP-19>`. The `ProjectReference` items and `InteractiveReports.targets` in `plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj` already support this and build IR's browser bundle from that checkout. The browser fixtures read the widget from `INTERACTIVE_REPORTS_ROOT`, or from `../AurorisNet.InteractiveReports`, after `npm ci` and `npm run build:client` there.
+- **Until IR releases.** Build and test with `-p:UseInteractiveReportsSource=true -p:InteractiveReportsRoot=<checkout of IR main with WP-19>`. Build IR's browser assets in that checkout before building AppBlocks. The project references consume its existing assets. The browser fixtures read the widget from `INTERACTIVE_REPORTS_ROOT`, or from `../AurorisNet.InteractiveReports`, after `npm ci` and `npm run build:client` there.
 - **When IR releases.** Change the three `PackageReference` versions from `1.0.8` to `1.1.0` (D7). NuGet reads a version as a lower bound, so there is no pin.
 - **The upgrade brings more than parameters.** IR `main` has 103 commits after 1.0.8, including the Preact client and the visualization redesign, which changed the `chart` composable.
   - The first commit (R1) is the upgrade alone. It fixes what no longer compiles and any fixture or browser test that reads the widget's DOM, and it changes nothing else.
@@ -208,33 +208,33 @@ A period that ends today has `periodEnd` equal to the cutoff, so the record just
 
 | File | Change |
 |---|---|
-| `src/AppBlocks.Sql/DataSources/SqlTemplate.cs` | The `Report` kind, parsing, where it is allowed, and the marker function for `Render`. |
-| `src/AppBlocks.Sql/DataSources/DataSourceDefinition.cs` | `ReportNames`. |
-| `src/AppBlocks.DataSources/DataSources/DataSourceReadQuery.cs` | Renders report variables as native markers. |
-| `src/AppBlocks.Forms/Blocks/AppBlocksValidator.cs` | Field defaults refuse `:REPORT.`. |
-| `src/AppBlocks.Sql/PublicAPI.Unshipped.txt` and the other changed projects' `PublicAPI.Unshipped.txt` | New members. |
+| `src/AppBlocks/DataSources/SqlTemplate.cs` | The `Report` kind, parsing, where it is allowed, and the marker function for `Render`. |
+| `src/AppBlocks/DataSources/DataSourceDefinition.cs` | `ReportNames`. |
+| `src/AppBlocks/DataSources/DataSourceReadQuery.cs` | Renders report variables as native markers. |
+| `src/AppBlocks/Blocks/AppBlocksValidator.cs` | Field defaults refuse `:REPORT.`. |
+| `src/AppBlocks/PublicAPI.Unshipped.txt` and the other changed projects' `PublicAPI.Unshipped.txt` | New members. |
 
 ### R3 and R4
 
 | File | Change |
 |---|---|
-| `components/InteractiveReportsFormComponent/src/Schema/ContentTypes/appreport.xml` | `parameters`, `parameterSource`, `downloadOnly`, with keys from `BlockDefinitionKeys.Key("appReport:...")`. |
-| `components/InteractiveReportsFormComponent/src/Schema/ContentTypes/appreportparameter.xml` (new) | The element type. |
-| `components/InteractiveReportsFormComponent/src/Schema/DataTypes/ApplicationReportParameters.xml` (new) | The Block List. |
-| `components/InteractiveReportsFormComponent/src/Schema/DataTypes/ApplicationReportParameterType.xml` (new) | The radio list. |
-| `components/InteractiveReportsFormComponent/src/Schema/DataTypes/ApplicationParameterSource.xml` (new) | A text box with editor `AppBlocks.ParameterSource`. |
-| `components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/parameter-source-picker.js` (new), its `umbraco-package.json` | The picker. |
+| `plugins/InteractiveReports/src/Schema/ContentTypes/appreport.xml` | `parameters`, `parameterSource`, `downloadOnly`, with keys from `BlockDefinitionKeys.Key("appReport:...")`. |
+| `plugins/InteractiveReports/src/Schema/ContentTypes/appreportparameter.xml` (new) | The element type. |
+| `plugins/InteractiveReports/src/Schema/DataTypes/ApplicationReportParameters.xml` (new) | The Block List. |
+| `plugins/InteractiveReports/src/Schema/DataTypes/ApplicationReportParameterType.xml` (new) | The radio list. |
+| `plugins/InteractiveReports/src/Schema/DataTypes/ApplicationParameterSource.xml` (new) | A text box with editor `AppBlocks.ParameterSource`. |
+| `plugins/InteractiveReports/src/wwwroot/App_Plugins/ApplicationBlocks/parameter-source-picker.js` (new), its `umbraco-package.json` | The picker. |
 | `plugins/InteractiveReports/src/DataSources/ReportParameterDeclarations.cs` (new) | Reading, publishing checks, normalised choices. |
 | `plugins/InteractiveReports/src/DataSources/PublishedReportCatalog.cs` | Refuses `timeZone`, checks a node's `:REPORT.` names, and passes declarations to `ReadSourceReport`. |
 | `plugins/InteractiveReports/src/Blocks/AppReportDefinitionStore.cs` | The zone on a node's request copy. |
 | `plugins/InteractiveReports/src/Reports/ReportSourcePreviewController.cs` | The request takes the parameters. |
-| `src/AppBlocks.Abstractions/Blocks/IAppBlockPlugin.cs` (`AppBlockValidation`), `src/AppBlocks.Forms/Blocks/AppBlocksValidator.cs` | `Other(Guid key)` and its implementation over the value's blocks. |
-| `components/InteractiveReportsFormComponent/src/Blocks/InteractiveReportBlock.cs` | `Validate(AppBlockValidation)` with every refusal above. |
-| `components/InteractiveReportsFormComponent/src/Blocks/PublishedReportBlocks.cs` | Declarations (own or the source's), choices on the source only, zone, the stale-name check and `MaxRows` for download-only, in `Find`. |
-| `components/InteractiveReportsFormComponent/src/InteractiveReportPresenter.cs`, `Views/Partials/ApplicationBlocks/InteractiveReportBody.cshtml` | The id, `parameter-source`, `download-only` and data attributes. |
-| `components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/reports.js` | Mount order, `asOf` removed in `remember()` and after a panel save, and no printing on download-only. |
-| `components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/report-state.js` | Sends the parameters to the preview, and strips `parameters` and `asOf` from the captured view. |
-| `components/InteractiveReportsFormComponent/src/wwwroot/App_Plugins/AppBlocks.InteractiveReports/block-preview.js` | Download-only and follower previews. |
+| `src/AppBlocks.Abstractions/Blocks/IAppBlockPlugin.cs` (`AppBlockValidation`), `src/AppBlocks/Blocks/AppBlocksValidator.cs` | `Other(Guid key)` and its implementation over the value's blocks. |
+| `plugins/InteractiveReports/src/InteractiveReportsFormComponent/Blocks/InteractiveReportBlock.cs` | `Validate(AppBlockValidation)` with every refusal above. |
+| `plugins/InteractiveReports/src/InteractiveReportsFormComponent/Blocks/PublishedReportBlocks.cs` | Declarations (own or the source's), choices on the source only, zone, the stale-name check and `MaxRows` for download-only, in `Find`. |
+| `plugins/InteractiveReports/src/InteractiveReportsFormComponent/InteractiveReportPresenter.cs`, `Views/Partials/ApplicationBlocks/InteractiveReportBody.cshtml` | The id, `parameter-source`, `download-only` and data attributes. |
+| `plugins/InteractiveReports/src/wwwroot/App_Plugins/ApplicationBlocks/reports.js` | Mount order, `asOf` removed in `remember()` and after a panel save, and no printing on download-only. |
+| `plugins/InteractiveReports/src/wwwroot/App_Plugins/ApplicationBlocks/report-state.js` | Sends the parameters to the preview, and strips `parameters` and `asOf` from the captured view. |
+| `plugins/InteractiveReports/src/wwwroot/App_Plugins/AppBlocks.InteractiveReports/block-preview.js` | Download-only and follower previews. |
 
 ### R5
 
@@ -279,7 +279,7 @@ A period that ends today has `periodEnd` equal to the cutoff, so the record just
 | `docs/interactive-reports.md` | A new section, **Report parameters**: declaring them, `:REPORT.` names, lists of values, the zone, **Parameters from**, **Download only**, and what happens to saved views, refreshes and printing. Inline SQL on nodes uses IR's placeholders. On SQLite, `:REPORT.` instants compare correctly with stamps stored as `yyyy-MM-dd HH:mm:ss[.fffffff]`, including values written from `:NOW_UTC`. On Oracle, a report with parameters sets the pooled session's zone, which other statements on that connection inherit unless IR restores it (WP-19). |
 | `docs/business-rules.md` | One paragraph under **Row restriction and bind variables** for `:REPORT.`, pointing to the section above. |
 | `docs/site-integration.md` | The `AppBlocks:TimeZone` row adds report parameters. |
-| `components/InteractiveReportsFormComponent/src/README.md` | One paragraph. |
+| `plugins/InteractiveReports/src/InteractiveReportsFormComponent/README.md` | One paragraph. |
 
 ## Decisions
 

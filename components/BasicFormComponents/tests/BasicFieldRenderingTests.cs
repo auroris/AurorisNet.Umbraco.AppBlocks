@@ -37,9 +37,8 @@ public sealed partial class BasicFieldRenderingTests
         Assert.Equal([AppBlocksAliases.AppDisplay], BasicFormComponentsExtensions.Blocks.OfType<IAppFieldBlock>().Where(block => !block.Writes).Select(block => block.Alias));
         Assert.DoesNotContain(BasicFormComponentsExtensions.Blocks.OfType<IAppFieldBlock>(), block => block.OffersChoices);
         var definitions = new PackageDefinitions(typeof(BasicFormComponentsExtensions).Assembly);
-        Assert.Equal(["appCheckbox", "appColor", "appDate", "appDateTime", "appDisplay", "appEmailLink", "appNumber", "appText", "appTextArea", "appTime"],
-            definitions.Definitions("ContentTypes").Select(type => PackageDefinitions.Alias(type)).Order(StringComparer.Ordinal));
-        Assert.Empty(definitions.Definitions("DataTypes"));
+        var aliases = definitions.Definitions("ContentTypes").Select(PackageDefinitions.Alias).ToHashSet();
+        Assert.All(BasicFormComponentsExtensions.Blocks, block => Assert.Contains(block.Alias, aliases));
     }
 
     [Fact]
@@ -108,7 +107,7 @@ public sealed partial class BasicFieldRenderingTests
         // Each button shares a row with its control. Hide Today button and a read-only date field leave the Today button out.
         Assert.Equal(["title", "due"], document.DocumentNode.SelectNodes("//div[@class='app-field-control']")!
             .Select(row => row.SelectSingleNode("input")!.GetAttributeValue("data-field", "")));
-        Assert.Equal("app-field-control", document.DocumentNode.SelectSingleNode("//button[@data-copy-field]")!.ParentNode.GetAttributeValue("class", ""));
+        Assert.Equal("app-field-control", document.DocumentNode.SelectSingleNode("//button[@data-copy-field]")?.ParentNode?.GetAttributeValue("class", ""));
         Assert.Equal(["due"], document.DocumentNode.SelectNodes("//button[@data-today-for]")!.Select(button => button.GetAttributeValue("data-today-for", "")));
         Assert.Contains("data-field=\"until\" data-kind=\"date\" data-readonly=\"false\" type=\"date\"", html);
         Assert.Contains("data-field=\"closed\" data-kind=\"date\" data-readonly=\"true\" type=\"date\"", html);

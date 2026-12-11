@@ -27,7 +27,7 @@ public static class ScheduleExtensions
         });
         services.AddSingleton<Registration>();
         var assembly = typeof(SchedulesComposer).Assembly;
-        services.AddSingleton(new PackageDefinitions(assembly));
+        PackageDefinitions.Register(services, assembly);
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
         services.AddOptions<ScheduleOptions>().Bind(builder.Config.GetSection(ScheduleOptions.Section))

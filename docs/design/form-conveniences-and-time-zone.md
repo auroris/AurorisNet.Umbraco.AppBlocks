@@ -54,7 +54,7 @@ Publishing refuses, through `FieldRule.Problems`, a **Matches pattern** conditio
 | File | Change |
 |---|---|
 | `src/AppBlocks/Schema/DataTypes/ruleOperator.xml` | Add the item. |
-| `src/AppBlocks.Forms/Forms/FieldRules.cs` | In `FieldCondition`: `IsComparison` accepts the new comparison, and `Compare` handles it before delegating to `BlockConditions.Compare`. In `Problems`: the checks above. |
+| `src/AppBlocks/Forms/FieldRules.cs` | In `FieldCondition`: `IsComparison` accepts the new comparison, and `Compare` handles it before delegating to `BlockConditions.Compare`. In `Problems`: the checks above. |
 | `src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/field-rules.js` | `matchesCondition` handles the comparison. |
 | `docs/business-rules.md` | One bullet under **Conditional field rules**, with the four-digit example `[0-9]{4}` and the note on `.` and `\s`. |
 | `tests/shared/field-patterns.json` (new) | One table of `{ pattern, value, matches }` rows. Both `FieldRuleTests` and `tests/js/field-patterns.test.mjs` read it, so the two engines are checked against the same rows. The rows cover a trailing newline, an anchor escape attempt, an empty value, Unicode text, and the accepted patterns `\(?[0-9]{3}\)?` and `[(?]`. |

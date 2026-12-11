@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks AntiSpamFormComponent",
+  "version": "0.1.0-alpha.11",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.AntiSpam.NestedPreview",
+      "name": "AntiSpam nested block preview",
+      "js": "/App_Plugins/AppBlocks.AntiSpam/block-preview-entrypoint.js"
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.AntiSpamServicePicker",
+      "name": "Application anti-spam service",
+      "element": "/App_Plugins/ApplicationBlocks/anti-spam-picker.js",
+      "meta": {
+        "label": "Anti-spam service",
+        "icon": "icon-shield",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appAntiSpam",
+      "name": "Anti-spam preview",
+      "element": "/App_Plugins/AppBlocks.AntiSpam/block-preview-entrypoint.js",
+      "forContentTypeAlias": "appAntiSpam",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

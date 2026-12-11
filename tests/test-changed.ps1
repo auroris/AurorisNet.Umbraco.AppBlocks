@@ -21,31 +21,31 @@ $projects = @(Find-Files @('tests/*/*.Tests.csproj', 'plugins/*/tests/*.Tests.cs
 $browser = @(Find-Files @('tests/ui/*.browser.test.mjs', 'plugins/*/tests/ui/*.browser.test.mjs', 'components/*/tests/ui/*.browser.test.mjs'))
 $selection = @{}
 
-function Read-References([string] $Path) {
-    $project = [xml](Get-Content -LiteralPath (Join-Path $repo $Path) -Raw)
-    @($project.SelectNodes('//ProjectReference') | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Include) })
+$references = @{}
+$linkedTests = @{}
+foreach ($test in $projects) {
+    $file = Join-Path $repo $test
+    $project = [xml](Get-Content -LiteralPath $file -Raw)
+    $references[$test] = @($project.SelectNodes('//ProjectReference') | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Include) })
+    foreach ($link in $project.SelectNodes('//Compile[@Link]')) {
+        $source = [IO.Path]::GetFullPath($link.Include, [IO.Path]::GetDirectoryName($file))
+        $path = [IO.Path]::GetRelativePath($repo, $source).Replace('\', '/')
+        if (!$linkedTests.ContainsKey($path)) { $linkedTests[$path] = @() }
+        $linkedTests[$path] += $test
+    }
 }
 
-# Plugins and components by project name. The project name is also the migration folder name, and differs
-# from the folder under plugins/ or components/. The project references say which plugin a component presents.
-$units = @{}
-foreach ($path in Find-Files @('plugins/*/src/*.csproj', 'components/*/src/*.csproj')) {
-    $name = [IO.Path]::GetFileNameWithoutExtension($path)
-    $units[$name] = [pscustomobject]@{ Name = $name; Folder = $path.Substring(0, $path.IndexOf('/src/')); References = @(Read-References $path) }
-}
-# A default pack is a component that src/AppBlocks references, so the core package installs it.
-$defaultPacks = @(Read-References 'src/AppBlocks/AppBlocks.csproj' | Where-Object { $units.ContainsKey($_) -and $units[$_].Folder -like 'components/*' })
-
-function Find-Unit([string] $Folder) { $units.Values | Where-Object Folder -eq $Folder | Select-Object -First 1 }
-
-# The tests of a plugin or component folder, with those of each component that references it: the face of a
-# plugin, or the form component whose definitions use a data type component.
+# Pair feature tests with their package using project references. Browser tests live beside those suites.
 function Get-UnitChecks([string] $Folder) {
     ($projects + $browser) -like "$Folder/*"
-    $unit = Find-Unit $Folder
-    if ($unit) {
-        foreach ($component in $units.Values | Where-Object { $_.Folder -like 'components/*' -and $_.References -contains $unit.Name }) {
-            ($projects + $browser) -like "$($component.Folder)/*"
+    $source = Find-Files "$Folder/src/*.csproj" | Select-Object -First 1
+    if (!$source) { return }
+    $name = [IO.Path]::GetFileNameWithoutExtension($source)
+    foreach ($test in $projects -like 'components/*') {
+        if ($references[$test] -contains $name) {
+            $test
+            $testFolder = $test.Substring(0, $test.LastIndexOf('/'))
+            $browser -like "$testFolder/*"
         }
     }
 }
@@ -64,48 +64,19 @@ function Add-Project([string] $Name, [string] $FilterClass = '') {
     foreach ($path in $projects -like "*/$Name.csproj") { Add-Check $path $FilterClass }
 }
 
-# A plugin or component folder. -Core adds what src/AppBlocks selects, for a default pack's code or definitions.
-function Add-Unit([string] $Folder, [switch] $Core) {
+function Add-Unit([string] $Folder) {
     $checks = @(Get-UnitChecks $Folder)
-    if ($Core) { Add-Project 'AppBlocks.Forms.Tests'; Add-Core -Release }
-    elseif (!$checks) { Add-Unrecognised; return }
+    if (!$checks) { Add-Unrecognised; return }
     foreach ($path in $checks) { Add-Check $path }
     if ($Site) { Add-Project 'AppBlocks.Site.Tests' }
 }
 
 function Add-Core([switch] $Release) {
-    Add-Project 'AppBlocks.Tests'
-    Add-Project 'AppBlocks.Site.Tests'
-    if ($Release) { Add-Project 'AppBlocks.Release.Tests' }
-    foreach ($path in ($projects + $browser) -match '^(plugins|components)/') { Add-Check $path }
-    foreach ($path in $browser -like 'tests/ui/*') { Add-Check $path }
+    foreach ($path in $projects + $browser) {
+        if ($Release -or $path -notlike '*/AppBlocks.Release.Tests.csproj') { Add-Check $path }
+    }
 }
-
-# The project references are the source of truth for the transitive layer consumers.
-$layers = @{}
-foreach ($path in Find-Files 'src/AppBlocks.*/*.csproj') {
-    $name = [IO.Path]::GetFileNameWithoutExtension($path)
-    if ($name -eq 'AppBlocks.Testing') { continue }
-    $project = [xml](Get-Content -LiteralPath (Join-Path $repo $path) -Raw)
-    $layers[$name] = @($project.SelectNodes('//ProjectReference') | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Include) })
-}
-function Add-Layer([string] $Name, [switch] $Release) {
-    $affected = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    [void]$affected.Add($Name)
-    do {
-        $previous = $affected.Count
-        foreach ($layer in $layers.Keys) {
-            if ($affected.Overlaps([string[]]$layers[$layer])) { [void]$affected.Add($layer) }
-        }
-    } while ($previous -ne $affected.Count)
-    foreach ($layer in $affected) { Add-Project "$layer.Tests" }
-    Add-Core -Release:$Release
-}
-
-function Add-Unrecognised {
-    Add-Core -Release
-    foreach ($layer in $layers.Keys) { Add-Project "$layer.Tests" }
-}
+function Add-Unrecognised { Add-Core -Release }
 
 # git from PATH, or the copy GitHub Desktop installs when PATH has none.
 $git = (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -151,6 +122,7 @@ if ($All) {
     foreach ($path in $projects + $browser) { Add-Check $path }
 } else {
     foreach ($path in $paths) {
+        foreach ($test in $linkedTests[$path]) { Add-Check $test }
         switch -Regex ($path) {
             '^docs/site-integration\.md$|^src/AppBlocks/SettingsSchema/' {
                 Add-Project 'AppBlocks.Site.Tests' 'AurorisNet.AppBlocks.Tests.SettingsSchemaTests'
@@ -171,32 +143,18 @@ if ($All) {
             }
             '^(plugins|components)/([^/]+)/' {
                 $folder = "$($Matches[1])/$($Matches[2])"
-                $unit = Find-Unit $folder
-                Add-Unit $folder -Core:($unit -and $defaultPacks -contains $unit.Name -and $path -like "$folder/src/*")
+                Add-Unit $folder
                 break
             }
-            '^Migrations/[^/]+/(AppBlocks\.[^/]+)/' {
-                $name = $Matches[1]
+            '^Migrations/[^/]+/AppBlocks\.([^/]+)/' {
                 Add-Project 'AppBlocks.Release.Tests'
-                if ($units.ContainsKey($name)) { Add-Unit $units[$name].Folder -Core:($defaultPacks -contains $name) }
-                else { Add-Unrecognised }
+                Add-Unit ("plugins/" + $Matches[1])
                 break
             }
-            '^Migrations/Runtime/Setup/OwnedNodes\.Factories\.cs$' { Add-Layer 'AppBlocks.DataSources.Published' -Release; break }
-            '^Migrations/Runtime/Setup/' { Add-Layer 'AppBlocks.Definitions' -Release; break }
-            '^Migrations/Runtime/(Databases/|[^/]+\.cs$)' { Add-Layer 'AppBlocks.Databases' -Release; break }
             '^tests/AppBlocks\.TestSupport/ShippedBlocks\.cs$' { Add-Project 'AppBlocks.Forms.Tests'; Add-Core -Release; break }
             '^tests/(AppBlocks\.TestFixtures/|LayerTestProject\.props$|TestProject\.props$)' { Add-Unrecognised; break }
             '^tests/(AppBlocks\.(?!Tests/)[^/]+\.Tests)/' { Add-Project $Matches[1]; break }
-            '^src/(AppBlocks\.(?!Testing/)[^/]+)/' {
-                if ($layers.ContainsKey($Matches[1])) { Add-Layer $Matches[1]; break }
-                Add-Unrecognised
-                break
-            }
-            '^src/(AppBlocks|AppBlocks\.Testing)/|^Migrations/([^/]+/AppBlocks|Testing)/|^tests/AppBlocks\.(Tests|TestSupport)/' {
-                Add-Core -Release
-                break
-            }
+            '^src/|^Migrations/|^tests/AppBlocks\.(Tests|TestSupport)/' { Add-Core -Release; break }
             '^docs/|\.md$' { break }
             default { Add-Unrecognised }
         }

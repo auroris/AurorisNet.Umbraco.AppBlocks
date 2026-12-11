@@ -2,30 +2,21 @@
 
 ## Unreleased
 
-### Components: one package for each kind of block
+### Consolidated packages
 
-Each block now ships in a *component* package with everything that reads it: its definitions, view, browser code, styles and backoffice preview. A *plugin* package holds the service a block calls and no block. Installing a component installs its plugin. Definition keys and aliases, routes, setting keys, view paths, browser file URLs and manifest aliases are unchanged.
+`AurorisNet.Umbraco.AppBlocks` contains the database, SQL, identity, definitions, data-source, form, block and API implementations. It also includes the default fields, content, layout, tabular and conditional components. Sites can remove direct references to the former internal-layer and default component packages. Recompile consumers against the new assemblies. Existing namespaces, Umbraco definition keys and aliases, view paths and browser asset URLs are preserved.
 
-| To use | Install |
+Each optional plugin now includes its own blocks. The following names use the package prefix `AurorisNet.Umbraco.AppBlocks.`.
+
+| Former component package | Package to reference |
 |---|---|
-| Forms, fields, content blocks, layouts, conditions, tabular forms, data sources, API endpoints | `AurorisNet.Umbraco.AppBlocks`, which installs the default packs below |
-| Attachments | `AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent` (installs `AppBlocks.Attachments`) |
-| Schedule | `AurorisNet.Umbraco.AppBlocks.ScheduleFormComponent`, which replaces `AurorisNet.Umbraco.AppBlocks.Schedules` |
-| Anti-spam | `AurorisNet.Umbraco.AppBlocks.AntiSpamFormComponent` (installs `AppBlocks.AntiSpam`) |
-| Umbraco Account Picker | `AurorisNet.Umbraco.AppBlocks.PeoplePickerFormComponent` (installs `AppBlocks.AccountPickers`) |
-| Interactive Report | `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` (installs `AppBlocks.InteractiveReports` and `AppBlocks.GroupPickerDataTypeComponent`) |
-| C# editor, Documents | `AurorisNet.Umbraco.AppBlocks.Code`, `AurorisNet.Umbraco.AppBlocks.Documents`, as before |
+| `PeoplePickerFormComponent` | `AccountPickers` |
+| `AntiSpamFormComponent` | `AntiSpam` |
+| `AttachmentsFormComponent` | `Attachments` |
+| `InteractiveReportsFormComponent`, `GroupPickerDataTypeComponent` | `InteractiveReports` |
+| `Schedules` | `ScheduleFormComponent` |
 
-The default packs `AppBlocks.BasicFormComponents` (text, text area, number, date, time, date and time, checkbox, color, display value and email link), `AppBlocks.BasicListFormComponents` (select, searchable select, shuttle and the list-of-values picker), `AppBlocks.TabularFormComponent` (tabular rows), `AppBlocks.ContentFormComponents`, `AppBlocks.LayoutFormComponents`, `AppBlocks.BasicDataTypeComponents` and `AppBlocks.ConditionsDataTypeComponents` are new packages that `AurorisNet.Umbraco.AppBlocks` installs. A site that references the AppBlocks projects from source references them too. Each package embeds native Umbraco definitions from its own `Schema/` folder. During startup each registered package restores its owned data types and content types to their declared settings, including backoffice changes.
-
-**Types that moved to another assembly, namespace unchanged.** Recompile code that uses them; `using` lines stay.
-
-- To `AppBlocks.PeoplePickerFormComponent`: `AccountPickerBlock`, `AccountPickerSettings`, `AccountPickerDefinition`, `AccountPickerForm`, `AccountPickerLookup`, `UmbracoAccountPickerBlock`, `UmbracoAccountPickerSettings`.
-- To `AppBlocks.AttachmentsFormComponent`: `AttachmentAccess`, `AttachmentAdoption`, `AttachmentBlock`, `AttachmentEndpoints`, `AttachmentLimits`, `AttachmentRename`, `AttachmentScope`.
-- To `AppBlocks.AntiSpamFormComponent`: `AntiSpamBlock`, `AntiSpamGate`, `AntiSpamResult`.
-- To `AppBlocks.InteractiveReportsFormComponent`: `InteractiveReportBlock`, `ReportBlocks`, `ReportLinkRule` and `ReportLinkVisibility`. The report engine resolves page-owned definitions through `IReportBlockSource`.
-- To `AppBlocks.TabularFormComponent`: `TabularBlock`, `TabularOptions`, `TabularAccess`, `TabularExtensions`, `TabularEndpoints`, `TabularScope`, `TabularSubmission` and `TabularChange`. Sites using `AddTabular` and `MapTabular` can keep those calls.
-- To `AppBlocks.ScheduleFormComponent`: every public type of the former `AppBlocks.Schedules`, in `AurorisNet.AppBlocks.Schedules`.
+`Abstractions`, `Testing`, `Documents`, `Code` and `ScheduleFormComponent` remain separate packages. The optional Code plugin directly references the Roslyn C# compiler. Runtime compilation requires Development or an explicit `AppBlocks:EnableRuntimeCompilation` setting and remains available only to built-in Umbraco administrators.
 
 **Public members added, changed or removed.**
 

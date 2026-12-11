@@ -30,8 +30,10 @@ public sealed partial class ContentBlockRenderingTests
         Assert.All(ContentBlock.All, block => Assert.False(block.RequiresUser));
         Assert.Equal([true, false, false, false], ContentBlock.All.Select(block => block.OccupiesCell(null!)));
         var definitions = new PackageDefinitions(typeof(ContentFormComponentsExtensions).Assembly);
-        Assert.Equal(["appCss", "appHtml", "appRichText", "appScript"], definitions.Definitions("ContentTypes").Select(type => PackageDefinitions.Alias(type)).Order(StringComparer.Ordinal));
-        Assert.Equal(4, definitions.Definitions("DataTypes").Count());
+        var aliases = definitions.Definitions("ContentTypes").Select(PackageDefinitions.Alias).ToHashSet();
+        Assert.All(ContentBlock.All, block => Assert.Contains(block.Alias, aliases));
+        var dataTypes = definitions.Definitions("DataTypes").Select(PackageDefinitions.Alias).ToHashSet();
+        Assert.All(new[] { "Application: CSS", "Application: HTML", "Application: JavaScript", "Application: Rich text" }, name => Assert.Contains(name, dataTypes));
     }
 
     [Fact]

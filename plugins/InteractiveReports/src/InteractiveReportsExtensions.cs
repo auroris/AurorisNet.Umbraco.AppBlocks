@@ -49,7 +49,7 @@ public static class InteractiveReportsExtensions
         services.TryAddScoped<IReportAccessPolicy, DefaultReportAccessPolicy>();
         services.AddControllersWithViews().AddApplicationPart(typeof(InteractiveReportsExtensions).Assembly);
         services.AddAppBlocksTranslations(typeof(InteractiveReportsExtensions).Assembly);
-        services.AddSingleton(new PackageDefinitions(typeof(InteractiveReportsExtensions).Assembly));
+        PackageDefinitions.Register(services, typeof(InteractiveReportsExtensions).Assembly);
         services.AddScoped<IAppBlocksCatalogueContributor, ReportCatalogueContributor>();
         services.AddSingleton<ReportPrintPreviews>();
         services.AddSingleton<ReportSourcePreviews>();

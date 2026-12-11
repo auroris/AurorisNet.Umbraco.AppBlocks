@@ -4,15 +4,25 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.AntiSpam</PackageId>
     <Title>AppBlocks AntiSpam</Title>
-    <Description>Adds the anti-spam verification services and their settings to AppBlocks on Umbraco 18. The Anti-spam block is in AurorisNet.Umbraco.AppBlocks.AntiSpamFormComponent. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds the anti-spam verification services and their settings to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;antispam</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <RazorCompileOnBuild>true</RazorCompileOnBuild>
     <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AppBlocks.AntiSpamFormComponent.Tests" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema$([System.IO.Path]::DirectorySeparatorChar)%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Remove="Localisation/**" />
+    <None Remove="Localisation/**" />
+    <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
+    <Content Update="Schema/**/*.xml;Views/**/*.cshtml" Pack="false" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
     <InternalsVisibleTo Include="AppBlocks.AntiSpam.Tests" />

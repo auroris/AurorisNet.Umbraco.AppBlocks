@@ -137,7 +137,7 @@ public sealed class SchemaInstallerRetryTests
         Assert.True(process.ExitCode == 0, $"The {stage} stage: {text}");
     }
 
-    private static IEnumerable<PackageDefinitions> Schemas(IServiceProvider services) => services.GetServices<PackageDefinitions>().DistinctBy(schema => schema.Assembly);
+    private static IEnumerable<PackageDefinitions> Schemas(IServiceProvider services) => services.GetServices<PackageDefinitions>().Distinct();
 
     private static async Task AssertNothingInstalledAsync(IServiceProvider services)
     {

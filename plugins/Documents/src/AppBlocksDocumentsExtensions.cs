@@ -37,7 +37,7 @@ public static class AppBlocksDocumentsExtensions
         builder.Services.TryAddScoped<IDocumentPresentationProvider, DefaultDocumentPresentationProvider>();
         builder.Services.TryAddSingleton<IAppDocumentLinks, DocumentLinks>();
         builder.Services.AddAppBlocksTranslations(typeof(AppBlocksDocumentsExtensions).Assembly);
-        builder.Services.AddSingleton(new PackageDefinitions(typeof(AppBlocksDocumentsExtensions).Assembly));
+        PackageDefinitions.Register(builder.Services, typeof(AppBlocksDocumentsExtensions).Assembly);
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(AppBlocksDocumentsExtensions).Assembly);
         PaperReportExtensions.RegisterPaperReports(builder);
         builder.Services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("AppBlocks.Documents")

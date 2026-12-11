@@ -2,7 +2,7 @@
   "$schema": "../../../umbraco-package-schema.json",
   "id": "AppBlocks",
   "name": "AppBlocks",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.11",
   "extensions": [
     {
       "type": "menu",

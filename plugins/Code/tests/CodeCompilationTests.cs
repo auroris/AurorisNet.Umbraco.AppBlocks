@@ -34,7 +34,7 @@ public sealed class CodeCompilationTests : IDisposable
         var collection = new ServiceCollection();
         collection.AddLogging(builder => builder.AddProvider(log));
         collection.AddSingleton<Greeting>();
-        collection.AddSingleton(provider => new CodeCompilation(new CodeFolder(root), compiler ? RoslynCompiler.Find() : RoslynCompiler.Find("No.Such.Compilation, No.Such.Assembly"),
+        collection.AddSingleton(provider => new CodeCompilation(new CodeFolder(root), compiler ? new RoslynCompiler() : null,
             provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<ILogger<CodeCompilation>>()));
         collection.AddScoped<CompiledTypes>();
         collection.AddScoped<ICompiledTypes>(services => services.GetRequiredService<CompiledTypes>());
@@ -380,14 +380,6 @@ public sealed class CodeCompilationTests : IDisposable
         Assert.Same(lookup, await Task.WhenAny(lookup, Task.Delay(TimeSpan.FromSeconds(30))));
         Assert.Equal("orders.rules", (await lookup)?.Alias);
         await compilation.StopAsync(default);
-    }
-
-    [Fact]
-    public void A_missing_compiler_type_is_no_compiler()
-    {
-        Assert.Null(RoslynCompiler.Find("No.Such.Compilation, No.Such.Assembly"));
-        Assert.Null(RoslynCompiler.Find("System.String"));
-        Assert.NotNull(RoslynCompiler.Find());
     }
 
     private sealed class SiteOrders : IFormResource

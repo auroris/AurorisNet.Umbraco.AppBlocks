@@ -186,7 +186,7 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
         }
     }
 
-    /// <summary>A write, which a site without a compiler refuses: its section is read-only.</summary>
+    /// <summary>A write requires runtime compilation to be enabled for the site.</summary>
     private Task<IActionResult> Write(Func<Task<IActionResult>> action) => Run(() => compilation.CanCompile ? action()
-        : Task.FromResult<IActionResult>(Problem($"The C# section is read-only. Runtime compilation requires the ASP.NET Core Development environment or AppBlocks:EnableRuntimeCompilation, and the {RoslynCompiler.Package} compiler package.", statusCode: 409)));
+        : Task.FromResult<IActionResult>(Problem("The C# section is read-only. Runtime compilation requires the ASP.NET Core Development environment or AppBlocks:EnableRuntimeCompilation.", statusCode: 409)));
 }

@@ -8,10 +8,10 @@ namespace AurorisNet.AppBlocks.InteractiveReportsFormComponent.Tests;
 public sealed class ReportBlockComponentTests
 {
     [Fact]
-    public void Component_owns_the_report_block_schema_views_and_editors_and_references_the_reports_plugin()
+    public void Reports_plugin_ships_its_block_and_report_definitions_together()
     {
         var assembly = typeof(InteractiveReportsFormComponentExtensions).Assembly;
-        Assert.Contains(assembly.GetReferencedAssemblies(), a => a.Name == "AppBlocks.InteractiveReports");
+        Assert.Equal("AppBlocks.InteractiveReports", assembly.GetName().Name);
         var files = new ManifestEmbeddedFileProvider(assembly);
         using var stream = files.GetFileInfo("Schema/ContentTypes/appreport.xml").CreateReadStream();
         var report = XElement.Load(stream);
@@ -26,7 +26,7 @@ public sealed class ReportBlockComponentTests
         Assert.True(files.GetFileInfo("Views/Partials/blocklist/Components/appReport.cshtml").Exists);
         Assert.True(files.GetFileInfo("Views/Partials/ApplicationBlocks/InteractiveReport.cshtml").Exists);
         Assert.True(files.GetFileInfo("Schema/DataTypes/ApplicationReportStartingView.xml").Exists);
-        Assert.False(files.GetFileInfo("Schema/ContentTypes/reportdefinition.xml").Exists);
+        Assert.True(files.GetFileInfo("Schema/ContentTypes/reportdefinition.xml").Exists);
         // Report parameters: the block's three settings, and the parameter element its Parameters list holds.
         foreach (var alias in new[] { "parameters", "parameterSource", "downloadOnly" })
             Assert.Equal(BlockDefinitionKeys.Key("appReport:" + alias).ToString(),

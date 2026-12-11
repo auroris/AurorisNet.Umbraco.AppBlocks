@@ -2,7 +2,7 @@
   <Import Project="../LayerTestProject.props" />
   <ItemGroup>
     <Compile Include="../../Migrations/Tests/ApplicationDatabaseTests.cs" />
-    <ProjectReference Include="../../src/AppBlocks.DataSources/AppBlocks.DataSources.csproj" />
+    <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <ProjectReference Include="../AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />

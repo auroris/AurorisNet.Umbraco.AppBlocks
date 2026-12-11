@@ -4,7 +4,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.Attachments</PackageId>
     <Title>AppBlocks Attachments</Title>
-    <Description>Adds the attachment upload store to AppBlocks on Umbraco 18. The Attachments block is in AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds the attachment upload store to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;attachments</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
@@ -14,6 +14,11 @@
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AppBlocks.AttachmentsFormComponent.Tests" />
+    <AppBlocksDefinition Include="Schema/**/*.xml" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema$([System.IO.Path]::DirectorySeparatorChar)%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Views/**/*.cshtml" />
+    <Content Update="Schema/**/*.xml;Views/**/*.cshtml" Pack="false" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />

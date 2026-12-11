@@ -7,7 +7,7 @@ Generates self-contained HTML or PDF documents from [AppBlocks](https://github.c
 ## Install
 
 ```powershell
-dotnet add package AurorisNet.Umbraco.AppBlocks.Documents --version 0.1.0-alpha.1
+dotnet add package AurorisNet.Umbraco.AppBlocks.Documents --version 0.1.0-alpha.11
 ```
 
 Auto-registers via a composer, installs the **Document** (`paperReport`) content type, and adds **Settings → AppBlocks → Documents**.

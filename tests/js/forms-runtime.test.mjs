@@ -10,7 +10,7 @@ const { setBlockHidden, drawnHidden, revealSummary } = await import(runtime + 'r
 const { clientErrors } = await import(runtime + 'forms.js');
 const { registerBlock, mountBlocks, claimElement, releaseElement, formPartsFor, formPartsOf } = await import(runtime + 'form-coordination.js');
 // The site serves component and core modules from the same ApplicationBlocks directory.
-const tabular = new URL('../../components/TabularFormComponent/src/wwwroot/App_Plugins/ApplicationBlocks/tabular.js', import.meta.url);
+const tabular = new URL('../../src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/tabular.js', import.meta.url);
 const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
         if (context.parentURL === tabular.href && specifier.startsWith('./')) {

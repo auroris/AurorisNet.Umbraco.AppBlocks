@@ -1,6 +1,0 @@
-#nullable enable
-AurorisNet.AppBlocks.GroupPickerDataTypeComponent.GroupPickerDataTypeComponentComposer
-AurorisNet.AppBlocks.GroupPickerDataTypeComponent.GroupPickerDataTypeComponentComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
-AurorisNet.AppBlocks.GroupPickerDataTypeComponent.GroupPickerDataTypeComponentComposer.GroupPickerDataTypeComponentComposer() -> void
-AurorisNet.AppBlocks.GroupPickerDataTypeComponent.GroupPickerDataTypeComponentExtensions
-static AurorisNet.AppBlocks.GroupPickerDataTypeComponent.GroupPickerDataTypeComponentExtensions.AddGroupPickerDataTypeComponent(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

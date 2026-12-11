@@ -221,7 +221,6 @@ public sealed class DataSourceAuthoringHttpTests
             Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
             var detail = (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
             Assert.Contains("AppBlocks:EnableRuntimeCompilation", detail);
-            Assert.Contains("compiler package", detail);
         }
         finally { await app.StopAsync(); }
     }

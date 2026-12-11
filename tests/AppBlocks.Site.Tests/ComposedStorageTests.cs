@@ -104,8 +104,8 @@ public sealed class ComposedStorageTests
         builder.AddAppBlocks(connections => connections.AddConnection("After", _ => new SqliteConnection("Data Source=:memory:"))
             .AddConnection("Declared", _ => new SqliteConnection("Data Source=:memory:"), DatabaseDialect.Oracle11g));
         Assert.Equal(count, services.Count);
-        // Alongside the default packs, the report provider, report block, group picker and attachment block each own definitions.
-        Assert.Equal(coreDefinitionCount + 4, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
+        // Each optional plugin registers one schema provider for its services and blocks.
+        Assert.Equal(coreDefinitionCount + 2, services.Count(d => d.ServiceType == typeof(PackageDefinitions)));
         Assert.Single(services, d => d.ServiceType == typeof(IAppBlockPlugin) && d.ImplementationType == typeof(InteractiveReportBlock));
         // This storage fixture has no running Umbraco host or virtual-path URL rewriting.
         services.AddSingleton(AurorisNet.AppBlocks.Tests.TestStubs.Stub<Umbraco.Cms.Core.Hosting.IHostingEnvironment>((method, _) => method.Name == "get_ApplicationVirtualPath" ? "/" : throw new NotSupportedException(method.Name)));

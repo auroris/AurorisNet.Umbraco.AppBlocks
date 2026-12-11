@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [int] $Port = 5189
+    [int] $Port = 5189,
+    [string] $InteractiveReportsFeed = $env:AURORIS_DEPENDENCY_SOURCE
 )
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -72,8 +73,7 @@ try {
     }
     $solutionPath = Join-Path $run 'packages.slnx'
     $packageSolution.Save($solutionPath)
-    Invoke-Checked 'pack.log' { & $packCommand pack $solutionPath -c Release -o $feed.FullName --nologo -v minimal -p:UseInteractiveReportsSource=false -p:UsePressroomSource=false }
-    @'
+    $config = [xml]@'
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
@@ -87,7 +87,25 @@ try {
   </packageSourceMapping>
   <config><add key="globalPackagesFolder" value="cache" /></config>
 </configuration>
-'@ | Set-Content (Join-Path $run 'NuGet.Config')
+'@
+    if ($InteractiveReportsFeed) {
+        $source = if ($InteractiveReportsFeed -match '^https?://') { $InteractiveReportsFeed } else { (Resolve-Path -LiteralPath $InteractiveReportsFeed).Path }
+        $entry = $config.CreateElement('add')
+        $entry.SetAttribute('key', 'reports')
+        $entry.SetAttribute('value', $source)
+        $null = $config.configuration.packageSources.AppendChild($entry)
+        $mapping = $config.CreateElement('packageSource')
+        $mapping.SetAttribute('key', 'reports')
+        $pattern = $config.CreateElement('package')
+        $pattern.SetAttribute('pattern', 'AurorisNet.InteractiveReports*')
+        $null = $mapping.AppendChild($pattern)
+        $null = $config.configuration.packageSourceMapping.AppendChild($mapping)
+    }
+    $configPath = Join-Path $run 'NuGet.Config'
+    $config.Save($configPath)
+    Invoke-Checked 'pack.log' {
+        & $packCommand pack $solutionPath -c Release --artifacts-path (Join-Path $run 'build') -o $feed.FullName --nologo -v minimal "-p:RestoreConfigFile=$configPath" -p:UseInteractiveReportsSource=false -p:UsePressroomSource=false
+    }
     foreach ($mode in @('core', 'companions')) {
         $site = Join-Path $run $mode
         if ($mode -eq 'core') {

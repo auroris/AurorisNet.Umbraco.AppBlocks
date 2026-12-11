@@ -5,7 +5,6 @@
     <Using Include="AurorisNet.AppBlocks.Tests" />
     <ProjectReference Include="../src/AppBlocks.InteractiveReports.csproj" />
     <!-- The test site's pages hold report blocks, whose element type, view and publish checks the component composes. -->
-    <ProjectReference Include="../../../components/InteractiveReportsFormComponent/src/AppBlocks.InteractiveReportsFormComponent.csproj" />
     <!-- The drivers AppBlocks leaves to a site. SQLite and SQL Server come through Umbraco.Cms. -->
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />

@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks AccountPickers",
+  "version": "0.1.0-alpha.11",
+  "extensions": [
+    {
+      "type": "appEntryPoint",
+      "alias": "AppBlocks.AccountPickers.NestedPreview",
+      "name": "AccountPickers nested block preview",
+      "js": "/App_Plugins/AppBlocks.AccountPickers/block-preview-entrypoint.js"
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.WritableTextFieldPicker",
+      "name": "Writable text field on this form",
+      "element": "/App_Plugins/ApplicationBlocks/writable-text-field-picker.js",
+      "meta": {
+        "label": "Writable text field",
+        "icon": "icon-edit",
+        "group": "Application",
+        "propertyEditorSchemaAlias": "Umbraco.TextBox"
+      }
+    },
+    {
+      "type": "blockEditorCustomView",
+      "alias": "AppBlocks.Preview.appUmbracoAccountPicker",
+      "name": "Umbraco Account Picker preview",
+      "element": "/App_Plugins/AppBlocks.AccountPickers/block-preview-entrypoint.js",
+      "forContentTypeAlias": "appUmbracoAccountPicker",
+      "forBlockEditor": "block-grid"
+    }
+  ]
+}

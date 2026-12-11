@@ -70,7 +70,7 @@ The address is the path the page is served at, with its path base. A report page
 | File | Change |
 |---|---|
 | `forms.js` | At form start-up, read and check `return`; rewrite the Cancel links' `href`; use it after a delete or a save with no record. The post-create redirect keeps reading `form.dataset.return`. |
-| `components/InteractiveReportsFormComponent/src/Blocks/ReportFormTarget.cs`, `PublishedReportBlocks.cs` | `Url` adds `return` for a target on another page. |
+| `plugins/InteractiveReports/src/InteractiveReportsFormComponent/Blocks/ReportFormTarget.cs`, `PublishedReportBlocks.cs` | `Url` adds `return` for a target on another page. |
 | `docs/business-rules.md` | One paragraph after the text on the **Return page** ("A success without a record means …"). |
 | `docs/interactive-reports.md` | One sentence in **Linking a report to a form**. |
 | Tests | Browser fixture: a same-site `return` rewrites Cancel and is where a delete goes; `//other.example/`, `/\other.example`, `https://other.example/` and an absent parameter leave the Return page; Cancel with unsaved changes asks, leaving after a delete does not; a sidebar ignores it. A report-block test: the Open link to another page carries the report page's address, one to the same page does not. |
@@ -94,11 +94,11 @@ The address is the path the page is served at, with its path base. A report page
 
 | File | Change |
 |---|---|
-| `components/PeoplePickerFormComponent/src/Schema/ContentTypes/appumbracoaccountpicker.xml` | The property. |
-| `components/PeoplePickerFormComponent/src/AccountPickerBlock.cs` | `UseMyDetails` and `OwnKey` on `AccountPickerSettings`. |
-| `components/PeoplePickerFormComponent/src/UmbracoAccountPickerBlock.cs` | Reads the property; the settings' `OwnKey`. |
-| `components/PeoplePickerFormComponent/src/AccountPickerLookup.cs` | The `own` query. |
-| `components/PeoplePickerFormComponent/src/AccountPickerPresenter.cs`, `Views/Partials/ApplicationBlocks/AccountPickerBody.cshtml` | Draw `<button type="button" data-use-my-details>` after **Find** for a signed-in visitor. |
+| `plugins/AccountPickers/src/Schema/ContentTypes/appumbracoaccountpicker.xml` | The property. |
+| `plugins/AccountPickers/src/PeoplePickerFormComponent/AccountPickerBlock.cs` | `UseMyDetails` and `OwnKey` on `AccountPickerSettings`. |
+| `plugins/AccountPickers/src/PeoplePickerFormComponent/UmbracoAccountPickerBlock.cs` | Reads the property; the settings' `OwnKey`. |
+| `plugins/AccountPickers/src/PeoplePickerFormComponent/AccountPickerLookup.cs` | The `own` query. |
+| `plugins/AccountPickers/src/PeoplePickerFormComponent/AccountPickerPresenter.cs`, `Views/Partials/ApplicationBlocks/AccountPickerBody.cshtml` | Draw `<button type="button" data-use-my-details>` after **Find** for a signed-in visitor. |
 | `account-picker.js` | The button asks the endpoint with `own=1` and applies the answer through the same code a key selection uses (`select` split into a request and an apply step); it is hidden while the picker is not editable. |
 | `account-picker-text.js`, `Localisation/fr.json`, `docs/localisation.md` | The strings. |
 | The component's `block-preview-entrypoint.js` | The button in the preview when the property is on. |

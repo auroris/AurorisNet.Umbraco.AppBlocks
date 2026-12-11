@@ -4,7 +4,7 @@ How AppBlocks installs into an Umbraco site, how its blocks render and are style
 
 ## Installation
 
-Reference the `AurorisNet.Umbraco.AppBlocks` package, or `src/AppBlocks/AppBlocks.csproj` during development. Its Umbraco composer registers the core services, backoffice screens and routes. The core package also installs its default packs, the components that hold its own blocks: the basic and list fields, the content blocks, the layouts and the shared data types. Add `AurorisNet.Umbraco.AppBlocks.AttachmentsFormComponent`, `.ScheduleFormComponent`, `.AntiSpamFormComponent`, `.PeoplePickerFormComponent`, `.InteractiveReportsFormComponent`, `.Code` or `.Documents` for the features your site uses. A component installs the plugin it presents, and each registers its own services.
+Reference `AurorisNet.Umbraco.AppBlocks` for forms, data sources, default blocks, backoffice screens and routes. Add the feature packages your site uses: `.Attachments`, `.ScheduleFormComponent`, `.AntiSpam`, `.AccountPickers`, `.InteractiveReports`, `.Code` or `.Documents`. Each optional package contains its associated blocks and services.
 
 At startup AppBlocks installs its element types and data types through Umbraco's package importer.
 
@@ -18,7 +18,7 @@ At startup AppBlocks installs its element types and data types through Umbraco's
 
 AppBlocks does not support load-balanced (multi-server) sites at this time. Run it on a single server. The [health check](#health-check) warns when Umbraco reports a server role that shows several servers.
 
-Install `AurorisNet.Umbraco.AppBlocks.InteractiveReportsFormComponent` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
+Install `AurorisNet.Umbraco.AppBlocks.InteractiveReports` for interactive reports and `AurorisNet.Umbraco.AppBlocks.Documents` for documents. Each depends on AppBlocks and registers itself. See the [Interactive Reports](interactive-reports.md) and [Documents](documents.md) guides.
 
 ## Rendering
 
@@ -265,7 +265,7 @@ The companions add settings of their own: `AppBlocks:ReportAdministratorGroups`,
 
 ## Companion packages
 
-A companion package adds blocks, controllers, content nodes and pages of its own beside the ones AppBlocks provides. AppBlocks divides its own the same way: a plugin is a service, and a component is a block with everything that reads it. A component references the plugin it presents.
+A companion package adds blocks, controllers, content nodes and pages of its own beside the ones AppBlocks provides. Each AppBlocks plugin ships its services alongside the block definitions, views and browser assets that use them.
 
 ### Blocks
 
