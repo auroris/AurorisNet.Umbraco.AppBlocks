@@ -4,6 +4,7 @@ AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner
 AurorisNet.AppBlocks.Attachments.IAddOnlyAttachmentOwner.MayAddAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.Attachments.IAttachmentOwner
 AurorisNet.AppBlocks.Attachments.IAttachmentOwner.MayWriteAttachmentsAsync(AurorisNet.AppBlocks.Forms.FormRecord! record, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications
 AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents
 AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents.RecordCreatedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents.RecordDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
@@ -723,6 +724,9 @@ AurorisNet.AppBlocks.SiteTimeZoneOptions.SiteTimeZoneOptions() -> void
 AurorisNet.AppBlocks.SiteTimeZoneOptions.TimeZone.get -> string?
 AurorisNet.AppBlocks.SiteTimeZoneOptions.TimeZone.set -> void
 AurorisNet.AppBlocks.SiteTimeZoneStore
+AurorisNet.AppBlocks.SiteTimeZoneSavedNotification
+AurorisNet.AppBlocks.SiteTimeZoneSavedNotification.SiteTimeZoneSavedNotification() -> void
+AurorisNet.AppBlocks.SiteTimeZoneStore.SiteTimeZoneStore(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.Extensions.Hosting.IHostEnvironment! environment, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes) -> void
 AurorisNet.AppBlocks.SiteTimeZoneStore.IsConfigured.get -> bool
 AurorisNet.AppBlocks.SiteTimeZoneStore.SaveAsync(string? id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.SiteTimeZoneStore.SiteTimeZone.get -> System.TimeZoneInfo?
@@ -735,3 +739,4 @@ AurorisNet.AppBlocks.Blocks.AppOtherBlock.Alias.get -> string!
 AurorisNet.AppBlocks.Blocks.AppOtherBlock.AppOtherBlock(string! alias, System.Func<string!, string!>! text) -> void
 AurorisNet.AppBlocks.Blocks.AppOtherBlock.Text(string! property) -> string!
 abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Other(System.Guid key) -> AurorisNet.AppBlocks.Blocks.AppOtherBlock?
+static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications.NotifyDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, System.Collections.Generic.IReadOnlyList<string!>! keys, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents!>! handlers, Microsoft.Extensions.Logging.ILogger! logger) -> System.Threading.Tasks.Task!

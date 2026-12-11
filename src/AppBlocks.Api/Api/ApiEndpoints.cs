@@ -18,6 +18,8 @@ public sealed record ApiEndpointResult(int Status, object Body);
 /// </summary>
 public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndpointRunner> logger)
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, long> RowLimitWarnings = new();
+
     /// <param name="route">The route parameter values, which win over query parameters of the same name.</param>
     /// <param name="query">The query string's parameters, bounded as <see cref="FormRequestValues.Parameters"/> bounds them.</param>
     public Task<ApiEndpointResult> RunAsync(ApiEndpointDefinition endpoint, ClaimsPrincipal principal, IReadOnlyDictionary<string, string> route,
@@ -44,6 +46,14 @@ public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndp
             return items.Length > 0 ? new(200, items[0]) : Problem(404);
         }
         catch (UnauthorizedAccessException) { return Problem(principal.Identities.Any(identity => identity.IsAuthenticated) ? 403 : 401); }
+        catch (DataSourceRowLimitException error)
+        {
+            var now = Environment.TickCount64;
+            if (RowLimitWarnings.TryAdd(endpoint.Key, now) ||
+                RowLimitWarnings.TryGetValue(endpoint.Key, out var last) && now - last >= 60_000 && RowLimitWarnings.TryUpdate(endpoint.Key, now, last))
+                logger.LogWarning("API endpoint {Alias} ({Route}) exceeded its limit of {MaximumRows} rows.", endpoint.Alias, endpoint.Route, endpoint.MaximumRows);
+            return new(422, new { status = 422, title = "The result exceeds the row limit.", detail = diagnostics ? error.Message : null });
+        }
         catch (Exception error) when (error is DataSourceException or DbException)
         {
             logger.LogError(error, "API endpoint {Alias} ({Route}) failed.", endpoint.Alias, endpoint.Route);

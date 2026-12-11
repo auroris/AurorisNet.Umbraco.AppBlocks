@@ -96,6 +96,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         var settings = new Dictionary<string, string?> {
             ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
+            ["AllowedHosts"] = "127.0.0.1",
             ["AppBlocks:DataRoot"] = root,
             ["AppBlocks:AntiSpam:standin:SecretKey"] = StandInSecret,
             ["AppBlocks:AntiSpam:recaptchaV3:SecretKey"] = PastedSecret,

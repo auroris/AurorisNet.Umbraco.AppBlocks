@@ -176,6 +176,19 @@ public sealed class BlockConditionsTests
     }
 
     [Fact]
+    public void An_update_preserves_an_existing_blank_required_field_and_rejects_a_new_blank()
+    {
+        var resource = StubResource(new FormField("name", "Name", "text", Required: true));
+        var name = GridItem(Guid.NewGuid(), Element("appText", ("field", "name")));
+        var form = new FormDefinition(Page(), GridItem(Guid.NewGuid(), Element("appForm"), name), Element("appFormInterface"), resource, [name]);
+        var blank = JsonSerializer.SerializeToElement(new { name = "" });
+
+        Assert.Empty(form.Validate(blank, false, new Dictionary<string, object?> { ["name"] = "" }));
+        Assert.Contains("name", form.Validate(blank, false, new Dictionary<string, object?> { ["name"] = "Pat" }));
+        Assert.Contains("name", form.Validate(blank, true));
+    }
+
+    [Fact]
     public async Task Reevaluating_ForFormAsync_after_state_transition_recomputes_from_full_published_fields()
     {
         var page = Page();

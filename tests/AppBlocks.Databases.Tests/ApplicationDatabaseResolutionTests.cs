@@ -49,6 +49,7 @@ public sealed class ApplicationDatabaseResolutionTests : IDisposable
         Assert.Equal(Path.Combine(folder, Name + ".sqlite.db"), connection.DataSource);
         connection.Open();
         Assert.True(HasTables(connection.DataSource));
+        AssertSqliteSettings(connection);
         Assert.False(File.Exists(DefaultFile));
         Assert.False(File.Exists(Path.Combine(folder, "Umbraco.sqlite.db")));
     }
@@ -57,11 +58,22 @@ public sealed class ApplicationDatabaseResolutionTests : IDisposable
     public void A_configured_connection_string_gets_the_schema_once_per_process()
     {
         var site = Site(Configured());
-        Open(site.Connections);
+        using var configured = (SqliteConnection)site.Connections.CreateConnection(Name);
+        configured.Open();
+        AssertSqliteSettings(configured);
         Open(site.Connections);
         Assert.True(HasTables(OtherFile));
         Assert.False(File.Exists(DefaultFile));
         Assert.Equal(1, steps);
+    }
+
+    private static void AssertSqliteSettings(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys";
+        Assert.Equal(1L, command.ExecuteScalar());
+        command.CommandText = "PRAGMA journal_mode";
+        Assert.Equal("wal", command.ExecuteScalar());
     }
 
     [Fact]
@@ -115,7 +127,10 @@ public sealed class ApplicationDatabaseResolutionTests : IDisposable
         var schemaRoot = SchemaFolder("CREATE TABEL NOPE (ID INTEGER);");
         var site = Site(ApplicationSchema.FromDirectory(schemaRoot), Configured());
         using (var failing = site.Connections.CreateConnection(Name))
+        {
             Assert.Throws<ApplicationSchemaException>(() => failing.Open());
+            Assert.Equal(System.Data.ConnectionState.Closed, failing.State);
+        }
         File.WriteAllText(Path.Combine(schemaRoot, "sqlite", "001-things.sql"), "CREATE TABLE IF NOT EXISTS THINGS (ID INTEGER PRIMARY KEY);");
         Open(site.Connections);
         Assert.True(HasTables(OtherFile));

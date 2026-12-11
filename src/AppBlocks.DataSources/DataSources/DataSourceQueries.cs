@@ -7,6 +7,9 @@ namespace AurorisNet.AppBlocks.DataSources;
 public sealed record DataSourceQueryColumn(string Name, string Field, string Kind);
 public sealed record DataSourceQueryResult(IReadOnlyList<DataSourceQueryColumn> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows);
 
+/// <summary>The caller must narrow the query or raise its configured row limit.</summary>
+public sealed class DataSourceRowLimitException(string message) : DataSourceException(message);
+
 /// <summary>The shared read path for lists and paper reports. All callers keep the source's own access rules.</summary>
 public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null,
     DataSourceHandlers? handlers = null)
@@ -53,7 +56,7 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         while (await reader.ReadAsync(ct))
         {
             if (rows.Count == maximumRows && firstRows) break;
-            if (rows.Count == maximumRows) throw new DataSourceException($"The query returned more than {maximumRows} rows. Narrow the query or increase its row limit.");
+            if (rows.Count == maximumRows) throw new DataSourceRowLimitException($"The query returned more than {maximumRows} rows. Narrow the query or increase its row limit.");
             var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < plan.Columns.Count; i++)
             {
@@ -93,7 +96,7 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         foreach (var source in sequence)
         {
             if (rows.Count == maximumRows && firstRows) break;
-            if (rows.Count == maximumRows) throw new DataSourceException($"The backing class returned more than {maximumRows} rows. Narrow the query or increase its row limit.");
+            if (rows.Count == maximumRows) throw new DataSourceRowLimitException($"The backing class returned more than {maximumRows} rows. Narrow the query or increase its row limit.");
             var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (var column in plan.Columns) row[column.Column] = Lookup(source, column.Column);
             rows.Add(row);

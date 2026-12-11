@@ -124,7 +124,7 @@ WHERE OPENED_AT >= :REPORT.periodStart AND OPENED_AT < :REPORT.periodEnd
 - Only a row source may use them. [Business rules](business-rules.md#report-bind-variables) lists what refuses them.
 - In a report, Interactive Reports binds them with their types: text, a decimal, a date, an instant or a 64-bit integer. Outside a report, such as in a form over the same data source, they bind NULL.
 - The seconds are for arithmetic that must run on more than one database, such as `(:REPORT.asOfSeconds - :REPORT.periodStartSeconds) / 86400` whole days.
-- **On SQLite,** an instant binds as `yyyy-MM-dd HH:mm:ss[.fffffff]` text with trailing zeros removed, the form Microsoft.Data.Sqlite writes a `DateTime` in and AppBlocks' own stamps use. Such stamps compare correctly, a tie included. They do not compare with the `T…Z` text that `:NOW_UTC` binds on SQLite, so a column filled from `:NOW_UTC` and filtered by `:REPORT.periodStart` would be wrong by up to a day.
+- **On SQLite,** an instant binds as `yyyy-MM-dd HH:mm:ss[.fffffff]` text with trailing zeros removed, the form Microsoft.Data.Sqlite writes a `DateTime` in and AppBlocks' own stamps use. Such stamps compare correctly, a tie included. SQLite binds `:NOW_UTC` in the same format.
 - **Inline SQL on a report definition node** is Interactive Reports' own SQL and does not pass through AppBlocks' bind variables. It uses the database's placeholders directly, `@periodStart`, or `:periodStart` on Oracle.
 
 ### Declaring parameters

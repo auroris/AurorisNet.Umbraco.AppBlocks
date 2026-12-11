@@ -478,4 +478,4 @@ public sealed class SqlParameters(SqlDialect dialect, int commandTimeout = DataS
 }
 
 /// <summary>A problem the editor or the caller can act on, reported as a message rather than a server error.</summary>
-public sealed class DataSourceException(string message, Exception? inner = null) : Exception(message, inner);
+public class DataSourceException(string message, Exception? inner = null) : Exception(message, inner);

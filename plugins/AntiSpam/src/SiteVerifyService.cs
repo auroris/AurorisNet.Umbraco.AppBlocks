@@ -55,10 +55,10 @@ public abstract class SiteVerifyService(IHttpClientFactory clients) : IAntiSpamS
         catch (JsonException) { return Unreadable(); }
     }
 
-    /// <summary>Whether the answer names a host other than the one the form was sent to. An answer with no host name, as for an app rather than a page, has nothing to compare.</summary>
+    /// <summary>Whether the answer names a host other than the one the form was sent to. A verified hostname must be present when the check is enabled.</summary>
     private static bool SolvedElsewhere(JsonElement reply, AntiSpamVerification request)
-        => request.Hostname is { Length: > 0 } expected && reply.TryGetProperty("hostname", out var hostname) && hostname.ValueKind == JsonValueKind.String
-            && hostname.GetString() is { Length: > 0 } solved && !solved.TrimEnd('.').Equals(expected.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
+        => request.Hostname is { Length: > 0 } expected && (!reply.TryGetProperty("hostname", out var hostname) || hostname.ValueKind != JsonValueKind.String
+            || hostname.GetString() is not { Length: > 0 } solved || !solved.TrimEnd('.').Equals(expected.TrimEnd('.'), StringComparison.OrdinalIgnoreCase));
 
     private AntiSpamAnswer Refused(string[] codes) => codes.All(TokenCodes.Contains) ? AntiSpamAnswer.Failed : AntiSpamAnswer.Unavailable(Explain(codes));
 

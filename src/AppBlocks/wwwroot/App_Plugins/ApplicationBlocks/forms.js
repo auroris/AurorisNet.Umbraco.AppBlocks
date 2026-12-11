@@ -7,13 +7,14 @@ import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./fo
 // The checks the browser would make on submit, shaped as the server's errors: each field's first failing message under its
 // name, from the control a field pack mounted for it or the field itself, and under "" any other control of the form that
 // fails, named by its label. checkValidity fires each control's invalid event and shows nothing, so the form shows them.
-export function clientErrors(fields, controlOf, others = []) {
+export function clientErrors(fields, controlOf, others = [], unchangedBlank = () => false) {
     const errors = {};
     const checked = new Set();
     for (const field of fields) {
         const control = controlOf(field)?.control ?? field;
         checked.add(field); checked.add(control);
         const failing = [control, field].find(candidate => candidate.checkValidity?.() === false);
+        if (failing?.validity?.valueMissing && unchangedBlank(field)) continue;
         if (failing) (errors[field.dataset.field] ??= []).push(failing.validationMessage);
     }
     for (const control of others) {
@@ -73,6 +74,12 @@ export function mountForm(form, panel) {
     // The parts the form's blocks registered, such as a field pack's controls, which name the field they show (contracts.js FieldControl).
     const parts = formPartsFor(form);
     const controlOf = field => parts.all.find(part => part.field === field);
+    const fieldsWithRules = new Set(JSON.parse(form.dataset.fieldRules || "[]").map(rule => rule.field));
+    function unchangedBlank(field) {
+        const key = field.dataset.field, stored = state.record.values;
+        return !!state.record.key && !fieldsWithRules.has(key) && Object.hasOwn(stored, key)
+            && !field.value && (stored[key] === null || stored[key] === "");
+    }
     const applyRules = mountFieldRules(form, fields, controlOf, field => {
         if (field.type === "checkbox") return field.checked;
         if ((field.type === "datetime-local" || dateTimes.has(field) && shownAsText(field)) && field.value) {
@@ -109,7 +116,7 @@ export function mountForm(form, panel) {
             for (const text of entries) {
                 const item = document.createElement("li");
                 // A hidden field cannot take focus, so its message names the field instead of linking to it.
-                if (control?.type === "hidden") item.textContent = `${field.dataset.label ?? key}: ${text}`;
+                if (control?.type === "hidden" || control?.closest("[hidden]")) item.textContent = `${field.dataset.label ?? key}: ${text}`;
                 else if (control) {
                     const link = document.createElement("a"); link.href = `#${control.id}`; link.textContent = text;
                     // Following the link moves to the field without adding to the history or changing the address.
@@ -126,7 +133,7 @@ export function mountForm(form, panel) {
         // Looked for once a save under way has enabled the form again.
         errors.append(list); revealSummary(errors);
         if (focus) queueMicrotask(() => fields.map(field => controlOf(field)?.control ?? field)
-            .find(control => control.getAttribute("aria-invalid") === "true" && control.type !== "hidden" && !control.matches(":disabled"))?.focus());
+            .find(control => control.getAttribute("aria-invalid") === "true" && control.type !== "hidden" && !control.closest("[hidden]") && !control.matches(":disabled"))?.focus());
     }
     // A field's own error mark and message; the summary keeps its entry.
     function clearField(field) {
@@ -217,7 +224,7 @@ export function mountForm(form, panel) {
         // The fields' own checks, including a field rule's Validate message, go through the same summary as the server's,
         // all at once, rather than the browser's bubble for the first that fails.
         if (!remove) {
-            const failed = clientErrors(fields, controlOf, [...form.elements]);
+            const failed = clientErrors(fields, controlOf, [...form.elements], unchangedBlank);
             if (Object.keys(failed).length) { showErrors(failed); return; }
         }
         if (remove && !window.confirm(t("confirmDelete"))) return;
@@ -233,7 +240,7 @@ export function mountForm(form, panel) {
                 value = value === original.shown ? original.value : fromLocalInput(value);
             }
             else if (value === "" && !["shuttle", "csv"].includes(field.dataset.kind)) value = null;
-            values[field.dataset.field] = value;
+            values[field.dataset.field] = unchangedBlank(field) ? state.record.values[field.dataset.field] : value;
         }
         // The pending rows of the form's tabular blocks go with the record, so the server saves them together.
         const details = [];
@@ -397,7 +404,10 @@ export function mountForm(form, panel) {
     }
     form.addEventListener("input", edited);
     form.addEventListener("change", edited);
-    form.addEventListener("submit", event => { event.preventDefault(); submit(); });
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        submit().finally(() => form.dispatchEvent(new CustomEvent("app-form:submit-ended")));
+    });
     form.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => submit(true)));
     // Another script changed the record behind the form, such as a block that saves part of it through its own endpoint, and says
     // so with an app-form:refresh event on the document. A form showing a saved record with no unsaved edits reads it again; one

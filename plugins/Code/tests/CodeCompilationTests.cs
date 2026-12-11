@@ -75,6 +75,7 @@ public sealed class CodeCompilationTests : IDisposable
         {
             [Required, MaxLength(20)] public string? Title { get; init; }
             public string[]? Tags { get; init; }
+            [System.Text.Json.Serialization.JsonPropertyName("external_code"), MaxLength(2)] public string? Code { get; init; }
         }
 
         public sealed class Notes : FormResource<NoteInput, NoteInput>
@@ -130,6 +131,8 @@ public sealed class CodeCompilationTests : IDisposable
         var invalid = await notes.CreateAsync(JsonDocument.Parse("""{"title":""}""").RootElement, context, default);
         Assert.Equal(422, invalid.Status);
         Assert.Contains("title", invalid.Errors!.Keys);
+        var renamed = await notes.CreateAsync(JsonSerializer.SerializeToElement(new { title = "Hi", external_code = "123" }), context, default);
+        Assert.Contains("external_code", renamed.Errors!.Keys);
         var unknown = await notes.UpdateAsync("1", JsonSerializer.SerializeToElement(new { extra = true }), null, context, default);
         Assert.Equal(422, unknown.Status);
         Assert.Equal("The form does not accept the property 'extra' at $.extra.", Assert.Single(unknown.Errors!["extra"]));
@@ -149,6 +152,39 @@ public sealed class CodeCompilationTests : IDisposable
         var values = await services.GetRequiredService<BindVariableProviders>().ResolveAsync(context, default);
         Assert.Equal("compiled", values["tenant"]);
         Assert.Equal("site", values["shared"]);
+    }
+
+    [Fact]
+    public async Task A_generation_that_bound_and_validated_a_form_is_collectible()
+    {
+        await Write("Orders/Classes.cs", Classes);
+        var site = Site();
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        var previous = await ValidateGeneration(site, compilation);
+        // System.Text.Json expires its reflection accessors on a subsequent metadata lookup after one second.
+        // Exercise that lookup by binding the next generation, as a site does after a successful recompile.
+        await Task.Delay(TimeSpan.FromMilliseconds(1250), TestContext.Current.CancellationToken);
+        Assert.True((await compilation.CompileAsync("replace", default, force: true)).Succeeded);
+        await ValidateGeneration(site, compilation);
+        for (var i = 0; i < 10 && previous.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        Assert.False(previous.IsAlive);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> ValidateGeneration(ServiceProvider site, CodeCompilation compilation)
+    {
+        using var scope = site.CreateScope();
+        var notes = await scope.ServiceProvider.GetRequiredService<FormResourceRegistry>().FindAsync("notes");
+        using var input = JsonDocument.Parse("{}");
+        var result = await notes!.CreateAsync(input.RootElement, new(new ClaimsPrincipal(), Guid.Empty, Guid.Empty, "1"), default);
+        Assert.Contains("title", result.Errors!.Keys);
+        return new WeakReference(compilation.Serving.Context!);
     }
 
     [Fact]
@@ -322,10 +358,14 @@ public sealed class CodeCompilationTests : IDisposable
     {
         await Write("Rules.cs", """
             namespace Site.Code;
-            public sealed class Rules(AurorisNet.AppBlocks.DataSources.DataSourceHandlers handlers) : AurorisNet.AppBlocks.DataSources.IDataSourceHandler
+            public sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler
             {
+                public Rules(AurorisNet.AppBlocks.Code.CodeCompilation compilation, AurorisNet.AppBlocks.DataSources.DataSourceHandlers handlers)
+                {
+                    compilation.CompileAsync("constructor", default).GetAwaiter().GetResult();
+                    _ = handlers.All.Count;
+                }
                 public string Alias => "orders.rules";
-                public int Peers => handlers.All.Count;
             }
             """);
         var site = Site();

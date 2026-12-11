@@ -1,4 +1,5 @@
 using AurorisNet.AppBlocks.Forms;
+using Microsoft.Extensions.Logging;
 
 namespace AurorisNet.AppBlocks.Attachments;
 
@@ -19,4 +20,19 @@ public interface IAttachmentRecordEvents
 
     /// <summary>A record was deleted: its files are deleted with their links.</summary>
     Task RecordDeletedAsync(IFormResource resource, string key, CancellationToken ct);
+}
+
+/// <summary>Dispatches committed record deletions to the installed attachment services.</summary>
+public static class AttachmentRecordNotifications
+{
+    public static async Task NotifyDeletedAsync(IFormResource resource, IReadOnlyList<string> keys, IEnumerable<IAttachmentRecordEvents> handlers, Microsoft.Extensions.Logging.ILogger logger)
+    {
+        foreach (var key in keys)
+            foreach (var handler in handlers)
+            {
+                // The delete is committed even if the originating request disconnects.
+                try { await handler.RecordDeletedAsync(resource, key, CancellationToken.None); }
+                catch (Exception error) { logger.LogError(error, "The files of {Resource}/{Key} could not be deleted with the record.", resource.Alias, key); }
+            }
+    }
 }

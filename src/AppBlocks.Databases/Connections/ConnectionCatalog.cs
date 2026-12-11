@@ -275,8 +275,10 @@ public sealed class ConnectionCatalog(IConfiguration configuration, IWebHostEnvi
     public static string Provider(string value) => DatabaseKinds.NormalizeProvider(value);
     private static bool IsOracle(string provider) => DatabaseKinds.TryFromProvider(provider, out var kind) && kind is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g;
     /// <exception cref="ArgumentException">The material cannot be opened, for its <see cref="ConnectionMaterial.Problem"/> or a connection string the provider refuses.</exception>
-    internal static DbConnection Create(ConnectionMaterial material) => material.Problem is { } problem ? throw new ArgumentException(problem)
-        : material.LocalDefault ? LocalDatabaseFiles.Create(material.Value) : Create(material.Provider, material.Value);
+    internal static DbConnection Create(ConnectionMaterial material, bool applicationDatabase = false) => material.Problem is { } problem ? throw new ArgumentException(problem)
+        : material.LocalDefault ? LocalDatabaseFiles.Create(material.Value)
+        : applicationDatabase && DatabaseKinds.TryFromProvider(material.Provider, out var kind) && kind == DatabaseDialect.Sqlite
+            ? LocalDatabaseFiles.Create(material.Value, createDirectory: false) : Create(material.Provider, material.Value);
 
     internal static DbConnection Create(string provider, string value) => !DatabaseKinds.TryFromProvider(provider, out var kind)
         ? throw new ArgumentException($"Unsupported database provider {provider}.")

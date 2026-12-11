@@ -47,7 +47,7 @@ internal sealed record ScheduleViewModel(ScheduleSettings Settings, ScheduleOpti
         + (column.Marker is { } marker ? " app-schedule-col--marked" + (marker.Color is null ? KindClass(marker.KindIndex) : "") : "");
 }
 
-internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOptions<ScheduleOptions> options, ScheduleQueries queries, AppBlocksText text)
+internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOptions<ScheduleOptions> options, ScheduleQueries queries, AppBlocksText text, SiteTimeZoneStore zones)
 {
     public async Task<ScheduleViewModel> PrepareAsync(AppBlockView view, HttpContext http)
     {
@@ -55,7 +55,7 @@ internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOp
         var settings = ScheduleSettings.Read(item.Content, variation.VariationContext?.Culture, http.Request.PathBase);
         var limits = options.Value;
         var parameters = FormRequestValues.Parameters(http.Request.Query);
-        var window = ScheduleWindow.Resolve(settings, parameters, DateTime.Now, limits);
+        var window = ScheduleWindow.Resolve(settings, parameters, TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zones.SiteTimeZone ?? TimeZoneInfo.Local), limits);
         var signIn = !view.Admitted || view.Anonymous && !await queries.AllowsAnonymousReadAsync(settings);
         ScheduleLayout? layout = null;
         string? problem = null;

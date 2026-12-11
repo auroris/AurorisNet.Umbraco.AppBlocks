@@ -55,6 +55,7 @@ public sealed class PublishedDefinitionTests
         var (plain, accepted) = Read("notes", "SELECT 1 AS ID", ("controls", "search Search sort"), ("defaultPageSize", "20"), ("maxPageSize", "200"),
             ("options", """{ "sourceName": "orders" }"""));
         Assert.Empty(accepted);
+        Assert.Contains("application connection", Assert.Single(Read("notes", "SELECT 1 AS ID", ("connection", "UmbracoDb")).Errors));
         Assert.Equal(new[] { "search", "sort" }, plain!.Definition.Features);
         Assert.Null(plain.Definition.ContextParams);
         Assert.Null(plain.Definition.SourceName); // Another report's identity would borrow its row-access decisions.

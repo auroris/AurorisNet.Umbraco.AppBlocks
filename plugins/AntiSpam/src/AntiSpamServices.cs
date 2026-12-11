@@ -38,7 +38,20 @@ public sealed class AntiSpamServices(IEnumerable<IAntiSpamService> services, Ant
                 ? "The saved secret key cannot be read with this installation's Data Protection keys. Save it again." : "No secret key is set.");
         // No token, nothing to ask about: a bot that leaves it out costs the service no call.
         if (!formData.TryGetValue(found.TokenField, out var token) || string.IsNullOrWhiteSpace(token)) return AntiSpamOutcome.Failed;
-        var hostname = settings.VerifyHostname ? requests?.HttpContext?.Request.Host.Host : null;
+        string? hostname = null;
+        if (settings.VerifyHostname)
+        {
+            var request = requests?.HttpContext;
+            var host = request?.Request.Host.Host.TrimEnd('.');
+            if (string.IsNullOrEmpty(host)) return Unavailable(found.Alias, "No public site hostname is available for token verification.");
+            if (!settings.AllowsHost(host))
+            {
+                var domains = request!.RequestServices.GetService<Umbraco.Cms.Core.Services.IDomainService>();
+                if (domains is null || !(await domains.GetAllAsync(false)).Any(domain => AntiSpamSettings.HostOf(domain.DomainName) == host.ToLowerInvariant()))
+                    return Unavailable(found.Alias, "Configure the site's domain in Umbraco or name its public host in AllowedHosts for token verification.");
+            }
+            hostname = host;
+        }
         var answer = await AskAsync(found, new(token, secret, key, scoreThreshold, hostname), ct);
         if (answer.Outcome == AntiSpamOutcome.Unavailable)
             return Unavailable(found.Alias, (answer.Problem ?? $"{found.Name} gave no answer.").Replace(secret, "[secret key]").Replace(token, "[token]"));

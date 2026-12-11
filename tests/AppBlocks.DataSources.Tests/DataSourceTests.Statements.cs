@@ -105,7 +105,7 @@ public sealed partial class DataSourceTests
     }
 
     [Fact]
-    public async Task NOW_UTC_binds_the_same_reading_as_NOW_as_ISO_text_with_Z_in_SQLite()
+    public async Task NOW_UTC_binds_the_same_reading_as_NOW_using_SQLite_column_format()
     {
         // A server six hours behind UTC, at 23:30 local: the UTC date has already turned.
         var zone = TimeZoneInfo.CreateCustomTimeZone("Test-06", TimeSpan.FromHours(-6), "Test-06", "Test-06");
@@ -119,8 +119,8 @@ public sealed partial class DataSourceTests
             return source;
         }
         var restricted = Western(("rowRestriction",
-            "OWNER_SID = :USER_SID AND :NOW_UTC = '2026-10-24T05:30:00Z' AND :NOW = '2026-10-23 23:30:00'"
-            + " AND strftime('%s', :NOW_UTC) - strftime('%s', :NOW) = 21600 AND :NOW_UTC > '2026-10-24T05:29:59Z'"));
+            "OWNER_SID = :USER_SID AND :NOW_UTC = '2026-10-24 05:30:00' AND :NOW = '2026-10-23 23:30:00'"
+            + " AND strftime('%s', :NOW_UTC) - strftime('%s', :NOW) = 21600 AND :NOW_UTC > '2026-10-24 05:29:59'"));
         Assert.Equal(200, (await restricted.LoadAsync("1", Context(Owner), default)).Status);
         var defaults = await Western(("insertDefaults", "OWNER_SID = :USER_SID\nDUE_DATE = :NOW_UTC\nTAG = :NOW_UTC"))
             .InitializeAsync(Context(Owner), default);
@@ -149,7 +149,7 @@ public sealed partial class DataSourceTests
         var bound = Assert.IsType<TypedValue>(SqlDialect.For(kind)!.NowUtc(moment));
         var wall = bound.Value switch { DateTimeOffset value => Assert.IsType<DateTimeOffset>(value).UtcDateTime, var value => Assert.IsType<DateTime>(value) };
         Assert.Equal(moment, DateTime.SpecifyKind(wall, DateTimeKind.Utc));
-        Assert.Equal("2026-10-24T05:30:00Z", SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite)!.NowUtc(moment));
+        Assert.Equal("2026-10-24 05:30:00", SqlDialect.For(AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite)!.NowUtc(moment));
     }
 
     [Fact]

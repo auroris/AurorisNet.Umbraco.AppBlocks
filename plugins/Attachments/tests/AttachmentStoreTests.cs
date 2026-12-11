@@ -249,6 +249,10 @@ public sealed class AttachmentStoreTests
         Assert.False(await store.PendingForOthersAsync(mine, submission, default));
         Assert.False(await store.PendingForOthersAsync(mine, Guid.NewGuid(), default));
 
+        var limited = Store(connectionString, text => new SqliteConnection(text), limits: new AttachmentSettings { Connection = "FilesDb", MaxFilesPerOwner = 1 });
+        var anotherSubmission = AttachmentOwner.Pending("another-resource", Guid.NewGuid(), Member("7"));
+        await Assert.ThrowsAsync<AttachmentQuotaException>(() => limited.AddAsync(anotherSubmission, Upload("another.pdf", "application/pdf", "more"), null, null, null, "member:7", default));
+
         // Only the uploader's own pending files move, and they keep their ids.
         Assert.Equal(0, await store.AdoptAsync(theirs, Order, "member:8", default));
         Assert.Equal(1, await store.AdoptAsync(mine, Order, "member:7", default));

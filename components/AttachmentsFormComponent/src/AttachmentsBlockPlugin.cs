@@ -26,7 +26,7 @@ internal sealed class AttachmentsBlockPlugin(IOptions<AttachmentSettings>? attac
         {
             var normalized = (extension.StartsWith('.') ? extension : "." + extension).ToLowerInvariant();
             if (normalized.Length < 2 || normalized.Skip(1).Any(c => !char.IsAsciiLetterOrDigit(c))) errors.Add($"'{extension}' is not a file extension; write them as .pdf .png.");
-            else if (settings.AllowedExtensions.Count > 0 && !settings.AllowedExtensions.Any(allowed => (allowed.StartsWith('.') ? allowed : "." + allowed).Equals(normalized, StringComparison.OrdinalIgnoreCase)))
+            else if (!settings.AllowsExtension(normalized))
                 errors.Add($"The site does not accept {normalized} files (Attachments:AllowedExtensions).");
         }
     }

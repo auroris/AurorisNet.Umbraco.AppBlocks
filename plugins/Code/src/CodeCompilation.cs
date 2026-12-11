@@ -94,6 +94,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private volatile CodeStatus status;
     private Task? initial;
     private string? attemptedHash;
+    private Task<CodeStatus>? registration;
     private FileSystemWatcher? watcher;
     private Timer? debounce;
 
@@ -191,7 +192,14 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     /// </summary>
     public async Task<CodeStatus> CompileAsync(string reason, CancellationToken ct, bool force = false)
     {
-        if (compiler is null) return status;
+        var completion = await StartCompilationAsync(reason, ct, force);
+        return await completion.WaitAsync(ct);
+    }
+
+    // Select and publish a generation under the lock. Concurrent saves of the same inputs share its registration task.
+    private async Task<Task<CodeStatus>> StartCompilationAsync(string reason, CancellationToken ct, bool force)
+    {
+        if (compiler is null) return Task.FromResult(status);
         await compiling.WaitAsync(ct);
         try
         {
@@ -208,14 +216,16 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             }
             // What is left out counts too, so a file growing past the limit is reported although nothing compiled has changed.
             var hash = Hash([.. sources, .. skipped.Select(d => ("\0" + d.File, d.Message))]);
-            if (!force && hash == attemptedHash) return status;
+            if (!force && hash == attemptedHash)
+                return registration is not null && !registering.Value ? registration : Task.FromResult(status);
             attemptedHash = hash;
             var started = DateTimeOffset.UtcNow;
             if (sources.Count == 0)
             {
                 Swap(CodeGeneration.Empty);
                 logger.LogInformation("The C# folder has no files to compile ({Reason}); no compiled classes are in use.", reason);
-                return status = new(true, Folder.Root, true, started, 0, null, skipped, []);
+                registration = null;
+                return Task.FromResult(status = new(true, Folder.Root, true, started, 0, null, skipped, []));
             }
             var number = serving.Number + 1;
             RoslynOutput output;
@@ -228,6 +238,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             }
             if (output.Image is null)
             {
+                registration = null;
                 var errors = output.Diagnostics.Count(d => d.IsError);
                 logger.LogWarning("The C# folder did not compile ({Reason}): {Errors} error(s). Generation {Generation} stays in use.", reason, errors, serving.Number);
                 foreach (var diagnostic in output.Diagnostics.Where(d => d.IsError))
@@ -237,19 +248,37 @@ public sealed class CodeCompilation : IHostedService, IDisposable
                     else
                         logger.LogError("CSC : error {Id}: {Message}", diagnostic.Id, diagnostic.Message);
                 }
-                return status = status with { Succeeded = false, Attempted = started, Diagnostics = [.. skipped, .. output.Diagnostics] };
+                return Task.FromResult(status = status with { Succeeded = false, Attempted = started, Diagnostics = [.. skipped, .. output.Diagnostics] });
             }
             var context = new AssemblyLoadContext($"AppBlocks.Code.{number}", isCollectible: true);
             using var image = new MemoryStream(output.Image);
             using var symbols = new MemoryStream(output.Symbols!);
             var generation = new CodeGeneration(number, context.LoadFromStream(image, symbols), context, DateTimeOffset.UtcNow);
             Swap(generation);
-            var (classes, registration) = Register(generation, output.Locate);
-            var diagnostics = skipped.Concat(output.Diagnostics).Concat(registration).ToArray();
-            logger.LogInformation("Compiled the C# folder ({Reason}) into generation {Generation}: {Files} file(s), {Classes} class(es) in use, {Warnings} warning(s).",
-                reason, number, sources.Count, classes.Count, diagnostics.Count(d => !d.IsError));
-            foreach (var problem in registration) logger.LogWarning("C# folder: {File}({Line}): {Message}", problem.File, problem.Line, problem.Message);
-            return status = new(true, Folder.Root, true, started, number, generation.Compiled, diagnostics, classes);
+            return registration = Task.Run(() => DescribeAsync(generation, started, output, skipped, reason, sources.Count));
+        }
+        finally { compiling.Release(); }
+    }
+
+    // User constructors may resolve other services or initiate compilation. This task owns no compile lock while running them.
+    private async Task<CodeStatus> DescribeAsync(CodeGeneration generation, DateTimeOffset started, RoslynOutput output, List<CodeDiagnostic> skipped, string reason, int fileCount)
+    {
+        var (classes, registration) = Register(generation, output.Locate);
+        var diagnostics = skipped.Concat(output.Diagnostics).Concat(registration).ToArray();
+        logger.LogInformation("Compiled the C# folder ({Reason}) into generation {Generation}: {Files} file(s), {Classes} class(es) in use, {Warnings} warning(s).",
+            reason, generation.Number, fileCount, classes.Count, diagnostics.Count(d => !d.IsError));
+        foreach (var problem in registration) logger.LogWarning("C# folder: {File}({Line}): {Message}", problem.File, problem.Line, problem.Message);
+        await compiling.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (ReferenceEquals(serving, generation))
+            {
+                // A newer failed attempt keeps serving this generation, along with its own diagnostics.
+                status = this.registration is null
+                    ? status with { Generation = generation.Number, Compiled = generation.Compiled, Classes = classes }
+                    : new(true, Folder.Root, true, started, generation.Number, generation.Compiled, diagnostics, classes);
+            }
+            return status;
         }
         finally { compiling.Release(); }
     }

@@ -237,7 +237,7 @@ public sealed class DataSourceSql : IAsyncDisposable
             contractError?.Invoke(error);
             return error;
         }
-        var template = SqlTemplate.Parse(sql, SqlUse.Handler, "The backing class's statement", errors) ?? throw ContractError(string.Join(" ", errors));
+        var template = SqlTemplate.ParseFor(sql, SqlUse.Handler, "The backing class's statement", errors, plan.Dialect) ?? throw ContractError(string.Join(" ", errors));
         var arguments = Arguments(args);
         foreach (var variable in template.Variables)
         {

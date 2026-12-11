@@ -96,7 +96,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var binder = new Binder(plan, user, context, runtime.Now(definition), null, await AppAsync(context, ct));
         return await RunAsync(plan, write: false, async (connection, _) => {
             if (ParentMatch(plan, context, out var scope) is { } invalid) return invalid;
-            if (await ReadAsync(plan, connection, null, keys, binder, ct) is not { } row || !InScope(row, scope)) return FormResult.Missing();
+            if (await ReadAsync(plan, connection, null, keys, binder, ct) is not { } row || !InScope(row, scope) || FormatKey(plan, row.Values) != key) return FormResult.Missing();
             var stored = Json(plan, row.Values);
             var shown = stored;
             if (Handler is not null)
@@ -222,7 +222,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var binder = new Binder(plan, user, context, now, null, app);
         if (scope is null && ParentMatch(plan, context, out scope) is { } invalid) return invalid;
         await LockAsync(plan, connection, transaction, keys, ct);
-        if (await ReadAsync(plan, connection, transaction, keys, binder, ct) is not { } current || !InScope(current, scope)) return FormResult.Missing();
+        if (await ReadAsync(plan, connection, transaction, keys, binder, ct) is not { } current || !InScope(current, scope) || FormatKey(plan, current.Values) != key) return FormResult.Missing();
         if (Token(plan, current) is { } expected && expected != checksum) return FormResult.Conflict();
         // Only what differs from the stored record is checked and written: the endpoint sends every field back.
         if (Parse(plan, input, current.Values, out var rejected) is not { } values) return rejected!;
@@ -298,7 +298,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var binder = new Binder(plan, user, context, runtime.Now(definition), null, app);
         if (scope is null && ParentMatch(plan, context, out scope) is { } invalid) return invalid;
         await LockAsync(plan, connection, transaction, keys, ct);
-        if (await ReadAsync(plan, connection, transaction, keys, binder, ct) is not { } current || !InScope(current, scope)) return FormResult.Missing();
+        if (await ReadAsync(plan, connection, transaction, keys, binder, ct) is not { } current || !InScope(current, scope) || FormatKey(plan, current.Values) != key) return FormResult.Missing();
         if (Token(plan, current) is { } expected && expected != checksum) return FormResult.Conflict();
         var outcome = DataSourceOutcome.Continue;
         if (Handler is not null)
@@ -564,12 +564,15 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             catch (DataSourceException) { return false; }
             values[i] = value;
         }
-        return true;
+        return key == FormatKey(values);
     }
 
     private static string FormatKey(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> values)
+        => FormatKey(plan.Keys.Select(k => values[k]));
+
+    private static string FormatKey(IEnumerable<object?> values)
     {
-        var parts = plan.Keys.Select(k => Convert.ToString(FieldValues.ToIdentity(values[k]), CultureInfo.InvariantCulture) ?? "").ToArray();
+        var parts = values.Select(value => Convert.ToString(FieldValues.ToIdentity(value), CultureInfo.InvariantCulture) ?? "").ToArray();
         return parts.Length == 1 ? parts[0] : string.Join('|', parts.Select(part => part.Replace("%", "%25").Replace("|", "%7C")));
     }
 

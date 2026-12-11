@@ -107,7 +107,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
 
     /// <summary>
     /// Files an upload that <see cref="AttachmentUploadStream.CreateAsync"/> has counted and hashed, writing its bytes from its stream.
-    /// SQLite and SQL Server take the bytes as a stream; PostgreSQL and Oracle take them in one buffer, read from the stream once.
+    /// The provider streams the content into the database.
     /// The caller keeps the upload and disposes it.
     /// </summary>
     public Task<AttachmentItem> AddStreamAsync(AttachmentOwner owner, AttachmentUploadStream file, string? purpose, string? label, string? notes, string by, CancellationToken ct)
@@ -144,9 +144,9 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
     }
 
     /// <summary>
-    /// The file of one of the owner's live links, opened for reading; null when it is not one. SQLite and SQL Server stream the
-    /// bytes from the database with <see cref="CommandBehavior.SequentialAccess"/>, keeping the connection open until the download
-    /// is disposed; PostgreSQL and Oracle read them into memory first and close the connection at once. Dispose the result, for a
+    /// The file of one of the owner's live links, opened for reading; null when it is not one. The download streams the
+    /// bytes with <see cref="CommandBehavior.SequentialAccess"/>, keeping the connection open until the download
+    /// is disposed. Dispose the result, for a
     /// response with <c>HttpResponse.RegisterForDisposeAsync</c>.
     /// </summary>
     public Task<AttachmentDownload?> OpenReadAsync(AttachmentOwner owner, long id, CancellationToken ct) => GuardAsync<AttachmentDownload?>(write: false, async () =>
@@ -156,14 +156,12 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         DbDataReader? reader = null;
         try
         {
-            var kind = DatabaseKinds.Of(connection);
             command = Command(connection, null, """
                 SELECT a.ATTACHMENT_ID, a.FILE_NAME, a.CONTENT_TYPE, a.SIZE, a.SHA256, a.CONTENT
                 FROM APP_ATTACHMENT_LINK l JOIN APP_ATTACHMENT a ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
                 WHERE l.OWNER_ALIAS = @alias AND l.OWNER_KEY = @key AND l.REMOVED_AT IS NULL AND l.ATTACHMENT_ID = @id
                 """, ("@alias", owner.Alias), ("@key", owner.Key), ("@id", id));
-            var streams = kind is DatabaseDialect.Sqlite or DatabaseDialect.SqlServer;
-            reader = await command.ExecuteReaderAsync(streams ? CommandBehavior.SequentialAccess | CommandBehavior.SingleRow : CommandBehavior.SingleRow, ct);
+            reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess | CommandBehavior.SingleRow, ct);
             if (!await reader.ReadAsync(ct))
             {
                 await DisposeAllAsync(reader, command, connection);
@@ -171,10 +169,11 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             }
             // Sequential access reads the columns in order, the content last.
             var (fileId, name, type, size, sha256) = (reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3), reader.GetString(4));
-            if (streams) return new AttachmentDownload(fileId, name, type, size, sha256, reader.GetStream(5), reader, command, connection);
-            var bytes = (byte[])reader.GetValue(5);
-            await DisposeAllAsync(reader, command, connection);
-            return new AttachmentDownload(fileId, name, type, size, sha256, new MemoryStream(bytes, writable: false));
+            // Oracle inherits DbDataReader.GetStream, which buffers GetBytes. Its native BLOB locator is a stream.
+            var content = DatabaseKinds.Of(connection) is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g
+                ? (Stream)reader.GetType().GetMethod("GetOracleBlob", [typeof(int)])!.Invoke(reader, [5])!
+                : reader.GetStream(5);
+            return new AttachmentDownload(fileId, name, type, size, sha256, content, reader, command, connection);
         }
         catch
         {
@@ -376,23 +375,36 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             : connection.BeginTransactionAsync(ct);
 
     /// <summary>
-    /// Refuses a change that would take <paramref name="owner"/> past a quota. With a transaction it first locks the link table
-    /// until that transaction ends, so the totals cannot change before its link is written; without one it is only an early,
-    /// unlocked look, which the locked check repeats.
+    /// Refuses a change that would take <paramref name="owner"/> past a quota. The transaction serializes changes
+    /// to the quota until the link is written. A call without a transaction is an early, unlocked check.
     /// </summary>
     private static async Task CheckQuotaAsync(DbConnection connection, DbTransaction? transaction, AttachmentOwner owner,
         AttachmentSettings limits, long uploadBytes, AttachmentOwner? pending, CancellationToken ct)
     {
         if (limits.MaxFilesPerOwner <= 0 && limits.MaxTotalBytesPerOwner <= 0) return;
         var kind = DatabaseKinds.Of(connection);
-        if (transaction is not null)
+        if (transaction is not null && kind == DatabaseDialect.SqlServer)
+        {
+            // A pending upload and its adoption share the uploader lock; each adoption also locks the target.
+            // Use the same lock order on every connection, including when both owners are initially empty.
+            var owners = pending is null ? new[] { owner } : [owner, pending];
+            foreach (var resource in owners.Select(LockResource).Distinct().Order(StringComparer.Ordinal))
+            {
+                await using var command = Command(connection, transaction, """
+                    DECLARE @result int;
+                    EXEC @result = sys.sp_getapplock @Resource = @resourceName, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000;
+                    IF @result < 0 THROW 50001, 'Could not acquire the attachment quota lock.', 1;
+                    """, ("@resourceName", resource));
+                await command.ExecuteNonQueryAsync(ct);
+            }
+        }
+        else if (transaction is not null)
         {
             // No existing row can lock the first attachment of an owner. Serialize link changes before reading either
             // owner's totals, including uploads to the pending submission while its links are being adopted.
             var lockSql = kind switch
             {
                 DatabaseDialect.Sqlite => "UPDATE APP_ATTACHMENT_LINK SET UPDATED_AT = UPDATED_AT WHERE 1 = 0",
-                DatabaseDialect.SqlServer => "SELECT TOP (1) LINK_ID FROM APP_ATTACHMENT_LINK WITH (TABLOCKX, HOLDLOCK)",
                 _ when transaction.IsolationLevel is IsolationLevel.Serializable or IsolationLevel.RepeatableRead or IsolationLevel.Snapshot
                     => throw new InvalidOperationException("Checking attachment quotas requires a read committed PostgreSQL or Oracle transaction."),
                 _ => "LOCK TABLE APP_ATTACHMENT_LINK IN SHARE ROW EXCLUSIVE MODE",
@@ -402,7 +414,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         }
         var (additionalCount, additionalBytes) = pending is null ? (1L, uploadBytes) : await TotalsAsync(pending);
         if (additionalCount == 0) return;
-        var (count, bytes) = await TotalsAsync(owner);
+        var (count, bytes) = await TotalsAsync(owner, Uploader(owner));
         if (limits.MaxFilesPerOwner > 0 && additionalCount > limits.MaxFilesPerOwner - count)
             throw new AttachmentQuotaException(pending is null
                 ? VisitorText.Format("fileCountReached", "This record already has the maximum of {0} files.", limits.MaxFilesPerOwner)
@@ -412,15 +424,32 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
                 ? VisitorText.Text["fileUploadTotal", "Uploading this file would exceed the total file size allowed for this record."]
                 : VisitorText.Text["fileTotalExceeded", "Adding these files would exceed the total file size allowed for this record."], true);
 
-        async Task<(long Count, long Bytes)> TotalsAsync(AttachmentOwner target)
+        static string? Uploader(AttachmentOwner target) => target.IsPending && target.Key.Length > 37 && target.Key[36] == ':'
+            && Guid.TryParseExact(target.Key[..36], "D", out _) ? target.Key[37..] : null;
+
+        static string LockResource(AttachmentOwner target)
+        {
+            var identity = Uploader(target) is { } user ? "pending-uploader:" + user : "record:" + target.Alias + "\0" + target.Key;
+            return "AppBlocks:Attachments:" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity.ToUpperInvariant())));
+        }
+
+        async Task<(long Count, long Bytes)> TotalsAsync(AttachmentOwner target, string? uploader = null)
         {
             // Locking reads also see current links when a caller uses SQL Server snapshot isolation.
             var hint = kind == DatabaseDialect.SqlServer ? " WITH (READCOMMITTEDLOCK)" : "";
+            var ownerFilter = "l.OWNER_ALIAS = @alias AND l.OWNER_KEY = @key";
+            (string, object?)[] parameters = [("@alias", target.Alias), ("@key", target.Key)];
+            if (uploader is not null)
+            {
+                var suffix = kind == DatabaseDialect.SqlServer ? "SUBSTRING(l.OWNER_KEY, 38, 4000)" : "SUBSTR(l.OWNER_KEY, 38)";
+                ownerFilter = $"l.OWNER_ALIAS LIKE 'pending:%' AND {suffix} = @uploader";
+                parameters = [("@uploader", uploader)];
+            }
             await using var command = Command(connection, transaction, $"""
                 SELECT COUNT(*), COALESCE(SUM(a.SIZE), 0)
                 FROM APP_ATTACHMENT_LINK l{hint} JOIN APP_ATTACHMENT a{hint} ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
-                WHERE l.OWNER_ALIAS = @alias AND l.OWNER_KEY = @key AND l.REMOVED_AT IS NULL
-                """, ("@alias", target.Alias), ("@key", target.Key));
+                WHERE {ownerFilter} AND l.REMOVED_AT IS NULL
+                """, parameters);
             await using var reader = await command.ExecuteReaderAsync(ct);
             await reader.ReadAsync(ct);
             return (Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture), Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture));
@@ -544,7 +573,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
     /// <summary>
     /// Inserts a counted and hashed upload's file row from its stream. SQLite inserts a zero-filled blob of the file's length and
     /// writes the bytes into it in place; SQL Server takes the stream as a varbinary(max) parameter, which its client sends in
-    /// pieces. PostgreSQL and Oracle, whose drivers' stream parameters this store has not been run against, get one buffer.
+    /// pieces. PostgreSQL streams a binary parameter and Oracle streams into a temporary BLOB locator.
     /// </summary>
     private static async Task<long> InsertFileAsync(DbConnection connection, DbTransaction transaction, AttachmentUploadStream file, string by, DateTime now, CancellationToken ct)
     {
@@ -563,10 +592,16 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
                 await file.CopyToAsync(blob, ct);
             return id;
         }
-        if (kind == DatabaseDialect.SqlServer)
-            return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, file.Length, file.Sha256, file.Content, by, now, ct);
-        var bytes = await file.ReadAllBytesAsync(ct);
-        return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, bytes.LongLength, file.Sha256, bytes, by, now, ct);
+        if (kind is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
+        {
+            // ODP.NET binds a temporary OracleBlob locator. Write it in chunks and free it after the command consumes it.
+            var type = connection.GetType().Assembly.GetType("Oracle.ManagedDataAccess.Types.OracleBlob", throwOnError: true)!;
+            await using var blob = (Stream)Activator.CreateInstance(type, connection)!;
+            await file.CopyToAsync(blob, ct);
+            blob.Position = 0;
+            return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, file.Length, file.Sha256, blob, by, now, ct);
+        }
+        return await InsertFileAsync(connection, transaction, file.FileName, file.ContentType, file.Length, file.Sha256, file.Content, by, now, ct);
     }
 
     private static async Task<long> InsertFileAsync(DbConnection connection, DbTransaction transaction, string fileName, string contentType, long size, string sha256,
@@ -678,7 +713,8 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             // which holds 2000 bytes. SQLite and PostgreSQL bind by the value's type: a blob, and for PostgreSQL a UTC time as timestamptz.
             if (kind == DatabaseDialect.SqlServer && value is byte[] or Stream) { parameter.DbType = DbType.Binary; parameter.Size = -1; }
             else if (kind == DatabaseDialect.SqlServer && value is DateTime) parameter.DbType = DbType.DateTime2;
-            else if (isOracle && value is byte[] && parameter.GetType().GetProperty("OracleDbType") is { CanWrite: true } type && type.PropertyType.IsEnum)
+            else if (kind == DatabaseDialect.Postgres && value is Stream) parameter.DbType = DbType.Binary;
+            else if (isOracle && value is byte[] or Stream && parameter.GetType().GetProperty("OracleDbType") is { CanWrite: true } type && type.PropertyType.IsEnum)
                 type.SetValue(parameter, Enum.Parse(type.PropertyType, "Blob"));
             else if (isOracle && value is DateTime) parameter.DbType = DbType.DateTime;
             command.Parameters.Add(parameter);

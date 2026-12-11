@@ -76,14 +76,14 @@ public sealed class ApiEndpointHttpTests
         Assert.Equal(404, missing.GetProperty("status").GetInt32());
         Assert.Equal(5, (await Json(anonymous, "orders/latest", HttpStatusCode.OK)).GetProperty("orderId").GetInt32());
 
-        // More rows than the endpoint's maximum is a server error that names nothing of the query.
+        // The limit refusal tells the caller to narrow the result and keeps the underlying query private.
         using (var over = await anonymous.GetAsync(Api + "lines"))
         {
-            Assert.Equal(HttpStatusCode.InternalServerError, over.StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, over.StatusCode);
             var text = await over.Content.ReadAsStringAsync();
             Assert.DoesNotContain("ORDER_LINES", text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("rows", text, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(500, JsonDocument.Parse(text).RootElement.GetProperty("status").GetInt32());
+            Assert.Contains("row limit", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(422, JsonDocument.Parse(text).RootElement.GetProperty("status").GetInt32());
         }
 
         // Unknown routes, empty segment values and other methods.

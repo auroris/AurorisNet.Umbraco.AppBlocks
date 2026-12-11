@@ -87,6 +87,8 @@ public sealed class ApiEndpointRunnerTests
         Assert.Equal(200, answer.Status);
         var items = JsonSerializer.SerializeToElement(answer.Body).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("orderId").GetDecimal()).ToArray();
         Assert.Equal([99m, 2m, 1m], items);
+        var over = await runner.RunAsync(endpoint with { MaximumRows = 1 }, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
+        Assert.Equal(422, over.Status);
         var single = await runner.RunAsync(endpoint with { Shape = AurorisNet.AppBlocks.Api.ApiEndpointShape.Single }, Context(Owner).Member, new Dictionary<string, string>(), new Dictionary<string, string>(), default);
         Assert.Equal("Code only", JsonSerializer.SerializeToElement(single.Body).GetProperty("customer").GetString());
     }

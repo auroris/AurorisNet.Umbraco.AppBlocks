@@ -156,11 +156,14 @@ AurorisNet.AppBlocks.DataSources.DataSourceRequest.Transaction.get -> System.Dat
 AurorisNet.AppBlocks.DataSources.DataSourceRequest.Transaction.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRequest.User.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
 AurorisNet.AppBlocks.DataSources.DataSourceRequest.User.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceRowLimitException
+AurorisNet.AppBlocks.DataSources.DataSourceRowLimitException.DataSourceRowLimitException(string! message) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourceRowsResult!
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.DataSourceRowsResult(int Status, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormRecord!>? Rows = null, AurorisNet.AppBlocks.Forms.FormRecord? NewRow = null, int? Index = null, System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>? Errors = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Deconstruct(out int Status, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormRecord!>? Rows, out AurorisNet.AppBlocks.Forms.FormRecord? NewRow, out int? Index, out System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>? Errors) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Equals(AurorisNet.AppBlocks.DataSources.DataSourceRowsResult? other) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.DeletedKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>?
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Errors.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Index.get -> int?

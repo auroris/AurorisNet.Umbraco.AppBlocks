@@ -241,7 +241,7 @@ public sealed class PostgresLiveTests(ITestOutputHelper output)
         Assert.Equal(new[] { "a", "d" }, first.Rows.Select(row => (string)row["title"]!));
         var ascending = await queries.QueryOrderedAsync(definition, live.Context(), 10, [("title", false)], firstRows: true, Ct);
         Assert.Equal(new[] { "a", "b", "c", "d" }, ascending.Rows.Select(row => (string)row["title"]!));
-        var ex = await Assert.ThrowsAsync<DataSourceException>(() => queries.QueryOrderedAsync(definition, live.Context(), 3, [("score", false)], firstRows: false, Ct));
+        var ex = await Assert.ThrowsAsync<DataSourceRowLimitException>(() => queries.QueryOrderedAsync(definition, live.Context(), 3, [("score", false)], firstRows: false, Ct));
         Assert.Contains("more than 3 rows", ex.Message, StringComparison.Ordinal);
         Assert.Equal(4, (await queries.QueryOrderedAsync(definition, live.Context(), 4, null, firstRows: false, Ct)).Rows.Count);
     }

@@ -47,7 +47,7 @@ Column names are matched in any letter case, by the column's own name or by the 
 | `kind` | bars | Groups bars for the legend and gives them a colour, the first eight kinds in turn. |
 | `link` | bars | Where the bar leads: a path from the site's root, starting with one `/`, or an `http`, `https`, `mailto` or `tel` address. Empty, or anything else, falls back to the link template. |
 
-Rows appear in the order the data source returns them. A SQL row source takes a table name or a `SELECT` without `ORDER BY`. The schedule requests no sort, so SQL row order can vary. Bars that overlap in time within one row are packed into lanes, so each stays visible. A schedule reads at most 2000 rows and 5000 bars, or `AppBlocks:Schedule:MaxRows` and `MaxBars`; beyond them it shows a problem in place of the table, and the query needs narrowing.
+Rows appear in the order the data source returns them. A SQL row source takes a table name or a `SELECT` without `ORDER BY`. The schedule requests no sort, so SQL row order can vary. Bars that overlap in time within one row are packed into lanes, so each stays visible. A schedule reads at most 2000 rows and 5000 bars, or `AppBlocks:Schedule:MaxRows` and `MaxBars`; beyond them it shows a problem in place of the table, and the query needs narrowing. A window also permits at most 50,000 row-by-column cells. The configured site time zone supplies today’s date and current hour.
 
 The same sources may carry four more columns. None is required.
 

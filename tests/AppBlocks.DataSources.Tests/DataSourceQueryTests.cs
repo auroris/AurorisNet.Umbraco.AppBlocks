@@ -116,7 +116,7 @@ public sealed class DataSourceQueryTests : IDisposable
     public async Task Query_parameters_are_bound_and_oversized_lists_do_not_silently_truncate()
     {
         var queries = new DataSourceQueries(runtime, new Users(User), []);
-        await Assert.ThrowsAsync<DataSourceException>(() => queries.QueryAsync(Definition, Context, maximumRows: 1));
+        await Assert.ThrowsAsync<DataSourceRowLimitException>(() => queries.QueryAsync(Definition, Context, maximumRows: 1));
         var source = Definition with { Source = "SELECT ID, LABEL, OWNER FROM CHOICES WHERE LABEL = :PARAM.label" };
         var result = await queries.QueryAsync(source, Context with { Parameters = new Dictionary<string, string> { ["label"] = "One' OR 1=1 --" } });
         Assert.Empty(result.Rows);

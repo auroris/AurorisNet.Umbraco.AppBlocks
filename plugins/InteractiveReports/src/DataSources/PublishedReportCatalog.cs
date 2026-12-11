@@ -153,6 +153,8 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         {
             report.Connection = Text(value, "connection"); report.Sql = Text(value, "sql");
             if (report.Connection.Length == 0 || report.Sql.Length == 0) errors.Add("Select a data source, or enter both a registered connection and SQL.");
+            else if (AurorisNet.AppBlocks.Connections.ConnectionCatalog.IsSystemConnection(report.Connection))
+                errors.Add("Inline report SQL requires an application connection.");
             // Only a callback in code decides {{RowRestriction}}; without one, Interactive Reports refuses the report when it runs.
             else if (report.Sql.Contains(RowRestrictionMarker, StringComparison.Ordinal) && !HasRowRestrictionCallback(alias))
                 errors.Add("Inline SQL can use {{RowRestriction}} only where a row-access callback in code decides it, and none decides this report. Select a data source instead, whose row restriction and read groups apply to every request.");

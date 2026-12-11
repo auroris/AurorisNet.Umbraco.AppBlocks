@@ -95,16 +95,6 @@ public sealed class AttachmentUploadStream : IAsyncDisposable
         finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
 
-    /// <summary>The upload's bytes in one array, for a database whose stream parameters the store does not use.</summary>
-    internal async Task<byte[]> ReadAllBytesAsync(CancellationToken ct)
-    {
-        if (Length > Array.MaxLength) throw new InvalidOperationException("The upload is too large to send to this database in one piece.");
-        Rewind();
-        var bytes = new byte[Length];
-        await Content.ReadExactlyAsync(bytes, ct);
-        return bytes;
-    }
-
     public ValueTask DisposeAsync() => owned ? Content.DisposeAsync() : ValueTask.CompletedTask;
 }
 

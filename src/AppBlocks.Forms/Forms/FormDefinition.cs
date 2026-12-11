@@ -138,7 +138,9 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
 
     internal bool HasAccessRule(string field) => Rules.Any(rule => rule.Field == field && rule.Action is "Show" or "Hide" or "Make read only");
 
-    public Dictionary<string, string[]> Validate(JsonElement input, bool creating)
+    public Dictionary<string, string[]> Validate(JsonElement input, bool creating) => Validate(input, creating, null);
+
+    internal Dictionary<string, string[]> Validate(JsonElement input, bool creating, IReadOnlyDictionary<string, object?>? stored, bool checkValues = true)
     {
         var errors = new Dictionary<string, string[]>();
         if (input.ValueKind != JsonValueKind.Object) { errors[""] = [VisitorText.Text["formObject", "Form values must be an object."]]; return errors; }
@@ -150,7 +152,9 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
             if (field is null || !bindings.TryGetValue(property.Name, out var block) || field.ReadOnly || !CanWrite(block)) {
                 errors[property.Name] = [VisitorText.Text["fieldLocked", "This field cannot be changed through this form."]]; continue;
             }
+            if (!checkValues) continue;
             var value = property.Value;
+            if (stored?.TryGetValue(field.Key, out var previous) == true && FieldValues.Unchanged(value, previous)) continue;
             var fieldBlock = FieldBlockOf(block);
             var settings = AppBlockSettings.Of(block.Content);
             if (fieldBlock?.Check(value) is { } refusal) {

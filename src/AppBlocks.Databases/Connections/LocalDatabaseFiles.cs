@@ -45,11 +45,15 @@ internal static class LocalDatabaseFiles
     internal static string ConnectionString(string path)
         => new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = true }.ToString();
 
-    internal static SqliteConnection Create(string value)
+    internal static SqliteConnection Create(string value, bool createDirectory = true)
     {
-        var connection = new SqliteConnection(value);
-        var path = new SqliteConnectionStringBuilder(value).DataSource;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var settings = new SqliteConnectionStringBuilder(value) { ForeignKeys = true };
+        var connection = new SqliteConnection(settings.ToString());
+        var path = settings.DataSource;
+        if (settings.Mode is SqliteOpenMode.Memory or SqliteOpenMode.ReadOnly || path.Length == 0 || path == ":memory:"
+            || path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && (path.Contains("mode=memory", StringComparison.OrdinalIgnoreCase)
+                || path.Contains("mode=ro", StringComparison.OrdinalIgnoreCase) || path.StartsWith("file::memory:", StringComparison.OrdinalIgnoreCase))) return connection;
+        if (createDirectory) Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         connection.StateChange += (_, change) =>
         {
             if (change.CurrentState != ConnectionState.Open || Initialized.ContainsKey(path)) return;
@@ -58,8 +62,16 @@ internal static class LocalDatabaseFiles
                 if (Initialized.ContainsKey(path)) return;
                 using var command = connection.CreateCommand();
                 command.CommandText = "PRAGMA journal_mode=WAL";
-                if (!string.Equals(Convert.ToString(command.ExecuteScalar()), "wal", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("The application database could not enable write-ahead logging.");
+                try
+                {
+                    if (!string.Equals(Convert.ToString(command.ExecuteScalar()), "wal", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("The application database could not enable write-ahead logging.");
+                }
+                catch
+                {
+                    connection.Close();
+                    throw;
+                }
                 Initialized[path] = true;
             }
         };

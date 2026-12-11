@@ -20,7 +20,7 @@ A site key is public and can go on the block. A secret key stays on the server: 
 
 ## Host check
 
-Turnstile, reCAPTCHA and hCaptcha say which host a token was solved on. AppBlocks refuses a token solved on a host other than the one the form was sent to, so a token from another site with the same keys fails.
+Turnstile, reCAPTCHA and hCaptcha say which host a token was solved on. AppBlocks checks the provider's hostname against the public host of the request. Configure this host in Umbraco's domains, UmbracoApplicationUrl, or an explicit AllowedHosts entry.
 
 Set `AppBlocks:AntiSpam:VerifyHostname` to `false` in two cases:
 

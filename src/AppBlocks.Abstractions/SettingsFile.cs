@@ -11,6 +11,7 @@ namespace AurorisNet.AppBlocks;
 public sealed class SettingsFile<T>(Func<string> path, Func<string?, T> parse)
 {
     private sealed record Version(string Path, bool Exists, DateTime Written, long Length, T Value);
+    private readonly SemaphoreSlim writes = new(1, 1);
     private volatile Version? current;
 
     public T Read()
@@ -25,7 +26,12 @@ public sealed class SettingsFile<T>(Func<string> path, Func<string?, T> parse)
         string? text = null;
         if (exists)
         {
-            try { text = File.ReadAllText(file.FullName); }
+            try
+            {
+                using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                text = reader.ReadToEnd();
+            }
             catch (FileNotFoundException) { exists = false; written = default; length = 0L; }
         }
         var value = parse(text);
@@ -40,6 +46,7 @@ public sealed class SettingsFile<T>(Func<string> path, Func<string?, T> parse)
         var target = path();
         if (Path.GetDirectoryName(target) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
         var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        await writes.WaitAsync(ct);
         try
         {
             await File.WriteAllTextAsync(temporary, content, ct);
@@ -47,8 +54,8 @@ public sealed class SettingsFile<T>(Func<string> path, Func<string?, T> parse)
         }
         finally
         {
-            if (File.Exists(temporary)) File.Delete(temporary);
-            Invalidate();
+            try { File.Delete(temporary); }
+            finally { Invalidate(); writes.Release(); }
         }
     }
 

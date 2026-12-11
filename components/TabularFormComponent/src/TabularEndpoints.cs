@@ -90,6 +90,8 @@ public static class TabularEndpoints
         }
         var result = await scope.Source!.SaveRowsAsync(scope.Scope!, changes!, context, block.MaxRows, ct);
         if (result.Status != 200) return Audited(http, "save", scope, Failure(result), result.Status);
+        await Attachments.AttachmentRecordNotifications.NotifyDeletedAsync(scope.Source, result.DeletedKeys,
+            http.RequestServices.GetServices<Attachments.IAttachmentRecordEvents>(), http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AurorisNet.AppBlocks.ApplicationTabular"));
         return Audited(http, "save", scope, Results.Json(await Answer(scope, result, http, ct)), 200);
     }
 

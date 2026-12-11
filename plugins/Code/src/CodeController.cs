@@ -22,7 +22,7 @@ public sealed record CodeRecipeRequest(string Connection, string Table, string R
 
 /// <summary>
 /// The C# section: the folder's files, the compiler's messages and the New file wizard. Saving code here runs it inside the site, so every
-/// endpoint checks AppBlocks administration as well as Umbraco's Settings section access, every write is refused when the site has no
+/// endpoint checks current Umbraco Administrators membership as well as Umbraco's Settings section access, every write is refused when the site has no
 /// compiler, and every save, create, rename and delete goes to Umbraco's audit log.
 /// </summary>
 [ApiVersion("1.0")]
@@ -36,11 +36,15 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
     private const string AuditEntity = "AppBlocks C#";
     private CodeFolder Folder => compilation.Folder;
 
+    private async Task<bool> MayManageCodeAsync()
+        => (await access.ActiveUserAsync(User))?.Groups.Any(group =>
+            group.Alias.Equals(Umbraco.Cms.Core.Constants.Security.AdminGroupAlias, StringComparison.OrdinalIgnoreCase)) == true;
+
     [HttpGet("access")]
     public async Task<IActionResult> Access()
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(new { allowed = await access.IsBackOfficeAdministratorAsync(User) });
+        return Ok(new { allowed = await MayManageCodeAsync() });
     }
 
     [HttpGet]
@@ -165,7 +169,7 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
     private async Task<IActionResult> Run(Func<Task<IActionResult>> action)
     {
         Response.Headers.CacheControl = "no-store";
-        if (!await access.IsBackOfficeAdministratorAsync(User)) return Forbid();
+        if (!await MayManageCodeAsync()) return Forbid();
         try { return await action(); }
         catch (CodePathException error) { return Problem(error.Message, statusCode: 422); }
         catch (CodeRecipeException error) { return Problem(error.Message, statusCode: 422); }

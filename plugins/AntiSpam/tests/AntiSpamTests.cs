@@ -133,8 +133,8 @@ public sealed class AntiSpamTests
     [InlineData("""{"success":true,"hostname":"www.example.org"}""", "www.example.org", AntiSpamOutcome.Passed)]
     [InlineData("""{"success":true,"hostname":"WWW.Example.org"}""", "www.example.org", AntiSpamOutcome.Passed)]
     [InlineData("""{"success":true,"hostname":"elsewhere.example"}""", "www.example.org", AntiSpamOutcome.Failed)]
-    // Nothing to compare: no host name in the answer, or the site turned the check off.
-    [InlineData("""{"success":true}""", "www.example.org", AntiSpamOutcome.Passed)]
+    // A missing hostname cannot satisfy verification. A site may explicitly disable the check.
+    [InlineData("""{"success":true}""", "www.example.org", AntiSpamOutcome.Failed)]
     [InlineData("""{"success":true,"hostname":"elsewhere.example"}""", null, AntiSpamOutcome.Passed)]
     public async Task A_token_solved_on_another_host_fails(string reply, string? hostname, AntiSpamOutcome outcome)
     {

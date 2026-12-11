@@ -101,7 +101,7 @@ Every answer is `application/json; charset=utf-8` with `Cache-Control: no-store`
 - **Single**: the first row as one object, in Order by's order when it is set, and 404 when there is none. A second row is no error.
 - **Errors**: `{ "status": 404, "title": "Not Found" }` and the like, with no SQL, column names or connection details; those go to the log.
 
-A collection returns every row up to **Maximum rows**, with no paging. A larger result is a 500, logged with its reason: narrow the query or raise the limit. An unknown route is 404, and any method except GET is 405 with `Allow: GET`.
+A collection returns every row up to **Maximum rows**, with no paging. A larger result returns HTTP 422. Narrow the query or raise its limit. The server logs at most one row-limit warning per endpoint per minute. An unknown route is 404, and any method except GET is 405 with `Allow: GET`.
 
 ## Base path
 

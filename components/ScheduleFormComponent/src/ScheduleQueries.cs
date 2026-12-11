@@ -83,7 +83,10 @@ public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries q
             await sources.AuthorizeAsync(rows, person, ct);
             await sources.AuthorizeAsync(bars, person, ct);
             var limits = options.Value;
-            var rowData = await queries.QueryAsync(rows.Definition, Context(rows), limits.MaxRows, ct);
+            var columns = window.Columns;
+            const int maximumCells = 50_000;
+            if (columns is <= 0 or > maximumCells) return ScheduleData.Failed("Select a valid schedule window with fewer columns.");
+            var rowData = await queries.QueryAsync(rows.Definition, Context(rows), Math.Min(limits.MaxRows, maximumCells / columns), ct);
             var barData = await queries.QueryAsync(bars.Definition, Context(bars), limits.MaxBars, ct);
             return new(rowData, barData, null);
         }

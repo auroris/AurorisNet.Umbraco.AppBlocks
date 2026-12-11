@@ -58,7 +58,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
         // A resource may let a caller it does not let write add files all the same.
         var add = write || !block.ReadOnly && !viewOnly && scope.Resource is IAddOnlyAttachmentOwner additions
             && await additions.MayAddAttachmentsAsync(scope.Record!, context, ct);
-        return new(200, null, block, scope.User, AttachmentOwner.ForResource(scope.Resource!, scope.OwnerKey), write, CanAdd: add,
+        return new(200, null, block, scope.User, AttachmentOwner.ForResource(scope.Resource!, scope.Record?.Key ?? scope.OwnerKey), write, CanAdd: add,
             Resource: scope.Resource, Parameters: scope.Parameters);
     }
 
@@ -96,6 +96,7 @@ public sealed class AttachmentAccess(BlockOwnerAccess owners, IOptions<Attachmen
         IReadOnlyDictionary<string, string>? parameters, CancellationToken ct, AttachmentSettings? attachmentSettings = null)
     {
         if (block.ReadOnly || !block.OwnedByForm || form.ViewOnly || FormResourceAccess.Refusal(form.Resource, user) is not null) return false;
+        if (user.Identities.Any(identity => identity.IsAuthenticated) && string.IsNullOrEmpty(ApplicationAccessPolicy.UserKey(user))) return false;
         if (user.Identity?.IsAuthenticated != true && form.IsSubmissionGuarded && attachmentSettings?.AllowAnonymousPendingWithAntiSpam != true) return false;
         var initialized = await form.Resource.InitializeAsync(new FormExecutionContext(user, pageKey, form.Block.ContentKey, form.Revision, Parameters: parameters), ct);
         if (initialized.Status != 200 || initialized.Record is not { Capabilities.Create: true } record) return false;

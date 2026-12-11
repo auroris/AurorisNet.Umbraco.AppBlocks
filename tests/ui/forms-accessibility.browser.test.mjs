@@ -6,7 +6,7 @@ const requiredForm = form('').replace('data-field="title"', 'data-field="title" 
 const activeIs = (page, selector) => page.evaluate(selector => document.activeElement?.matches(selector) ?? false, selector);
 
 test('client checks go through the form\'s alert summary, mark the field, move focus to it and clear when it changes', async () => {
-    const { page, requests, errors } = await mount(requiredForm + runtime(''), ({ method, body }) => formAnswer(record('1', method === 'GET' ? { title: '' } : body.values)));
+    const { page, requests, errors } = await mount(requiredForm + runtime(''), ({ method, body }) => formAnswer(record(method === 'GET' ? null : '1', method === 'GET' ? { title: '' } : body.values)));
     try {
         await page.locator('#title:enabled').waitFor();
         await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -31,6 +31,30 @@ test('client checks go through the form\'s alert summary, mark the field, move f
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await page.getByText('Saved.', { exact: true }).waitFor();
         assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+});
+
+test('saving another field preserves a required value that was already blank', async () => {
+    const body = requiredForm.replace('</fieldset>', '<input id="notes" data-field="notes"></fieldset>');
+    const { page, requests } = await mount(body + runtime(''), ({ method, body }) => formAnswer(record('1', method === 'GET' ? { title: '', notes: '' } : body.values)));
+    try {
+        await page.locator('#notes:enabled').fill('Changed');
+        await page.locator('[data-save]').click();
+        await page.getByText('Saved.', { exact: true }).waitFor();
+        assert.deepEqual(requests.find(request => request.method === 'PUT').body.values, { title: '', notes: 'Changed' });
+    } finally { await page.close(); }
+});
+
+test('an error on a field inside a hidden container leaves focus on the visible field', async () => {
+    const markup = form('<div hidden><input id="concealed" data-field="concealed"></div>');
+    const { page } = await mount(markup + runtime(''), ({ method }) => method === 'GET' ? formAnswer(record('1'))
+        : json({ errors: { concealed: ['Check the stored value.'], title: ['Enter the title.'] } }, 422));
+    try {
+        await page.locator('#title:enabled').waitFor();
+        await page.locator('[data-save]').click();
+        await page.locator('.app-form-errors').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('.app-form-errors a[href="#concealed"]').count(), 0);
+        await page.waitForFunction(() => document.activeElement?.id === 'title');
     } finally { await page.close(); }
 });
 

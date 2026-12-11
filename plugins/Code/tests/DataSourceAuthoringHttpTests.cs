@@ -141,12 +141,11 @@ public sealed class DataSourceAuthoringHttpTests
             users.Save(editor);
             Assert.DoesNotContain(editor.Groups, group => group.Alias == Constants.Security.AdminGroupAlias);
             await ExpectPreviews(client, HttpStatusCode.OK);
-            Assert.True((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
+            Assert.False((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
             Assert.True((await client.GetFromJsonAsync<JsonElement>(administratorPath)).GetProperty("allowed").GetBoolean());
-            var codeState = await client.GetFromJsonAsync<JsonElement>(codePath);
-            var canCompile = codeState.GetProperty("canEdit").GetBoolean();
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath)).StatusCode);
             using var createCode = await client.PostAsJsonAsync(codePath + "/file/new", codeFile);
-            Assert.Equal(canCompile ? HttpStatusCode.OK : HttpStatusCode.Conflict, createCode.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, createCode.StatusCode);
 
             // Umbraco's own Administrators continue to pass the same rule without additional configuration.
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");

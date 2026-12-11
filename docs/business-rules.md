@@ -293,12 +293,12 @@ A date-time field reads and writes its column in that convention, so a form show
 
 | Database | `:NOW_UTC` binds | Compare with |
 |---|---|---|
-| SQLite | ISO-8601 text with `Z`, such as `2026-11-01T07:30:00Z` | Text stamps in the same form, which sort in time order, or SQLite's date functions, which read the `Z` as UTC |
+| SQLite | UTC text, such as `2026-11-01 07:30:00.1234567` | AppBlocks date-time columns in the UTC convention |
 | SQL Server | A `datetime2` holding the UTC wall time, as `SYSUTCDATETIME()` returns | `datetime2` columns your SQL writes in UTC, as `SYSUTCDATETIME()` does; a `datetimeoffset` column compares as the same moment |
 | PostgreSQL | A `timestamptz` | `timestamptz` columns |
 | Oracle | A `DATE` holding the UTC wall time, as `SYS_EXTRACT_UTC(SYSTIMESTAMP)` returns | `DATE` or `TIMESTAMP` columns your SQL writes in UTC, as `SYS_EXTRACT_UTC(SYSTIMESTAMP)` does |
 
-Date-times that the engine writes in SQLite use a space between date and time, such as `2026-11-01 07:30:00`, so they do not compare as text with `:NOW_UTC`, which has a `T` and a `Z`. Compare them with `:NOW` under the `Utc` **Date-times** convention, or through `datetime()`, as in `datetime(COL) <= datetime(:NOW_UTC)`.
+SQLite stores and binds the date and time with a space between them and up to seven fractional digits, omitting trailing zeroes. UTC columns can compare directly with `:NOW_UTC`.
 
 A posting window stored as UTC text in SQLite becomes a row source condition such as `WHERE POST_FROM <= :NOW_UTC AND (POST_UNTIL IS NULL OR POST_UNTIL > :NOW_UTC)`. Field defaults and insert defaults accept both names. As a default, `:NOW_UTC` fills a date or time field with the UTC date or time, a date-time field with the UTC moment written with `+00:00`, and a text field with the ISO form with `Z`. A date-time value carries its offset, so `:NOW` and `:NOW_UTC` give a date-time field the same moment, which its data source then stores in its own convention.
 

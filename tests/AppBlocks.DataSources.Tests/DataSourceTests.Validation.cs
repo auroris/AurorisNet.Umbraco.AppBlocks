@@ -99,7 +99,7 @@ public sealed partial class DataSourceTests
         var western = Runtime(new ZonedTime(new DateTimeOffset(2026, 10, 24, 5, 30, 0, TimeSpan.Zero), zone));
         Execute("UPDATE TASKS SET DUE_DATE = '2026-11-01 12:00:00' WHERE TASK_ID = 1");
         var mapping = """{ "dueDate": { "kind": "datetime" }, "done": { "kind": "checkbox" }, "createdAt": { "kind": "datetime" }, "updatedAt": { "kind": "datetime" } }""";
-        var source = Ready(western, Tasks(("dateTimeMode", "Utc"), ("mapping", mapping), ("rowRestriction", ":NOW = '2026-10-24 05:30:00' AND :NOW_UTC = '2026-10-24T05:30:00Z'")));
+        var source = Ready(western, Tasks(("dateTimeMode", "Utc"), ("mapping", mapping), ("rowRestriction", ":NOW = '2026-10-24 05:30:00' AND :NOW_UTC = '2026-10-24 05:30:00'")));
         Assert.Equal(DataSourceDateTimes.Utc, source.Definition.DateTimes);
 
         var loaded = await source.LoadAsync("1", Context(Owner), default);

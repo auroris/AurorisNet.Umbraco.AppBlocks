@@ -26,6 +26,7 @@ public static class AttachmentsExtensions
     internal static IUmbracoBuilder AddAttachments(this IUmbracoBuilder builder, IConfiguration configuration)
     {
         builder.Services.AddOptions<AttachmentSettings>().Bind(configuration.GetSection(AttachmentSettings.Section))
+            .Configure<Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.ContentSettings>>((options, content) => options.Content = content.Value)
             .Validate(options => options.MaxFilesPerOwner >= 0, "Attachments:MaxFilesPerOwner must be at least 0.")
             .Validate(options => options.MaxTotalBytesPerOwner >= 0, "Attachments:MaxTotalBytesPerOwner must be at least 0.")
             .Validate(options => options.RetentionDays >= 0, "Attachments:RetentionDays must be at least 0.")

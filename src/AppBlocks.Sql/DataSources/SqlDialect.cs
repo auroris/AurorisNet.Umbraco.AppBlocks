@@ -284,10 +284,9 @@ public sealed class SqliteDialect : SqlDialect
         return name is "INTEGER" or "INT" or "TINYINT" or "SMALLINT" or "MEDIUMINT" or "BIGINT" or "INT2" or "INT4" or "INT8" or "UNSIGNED BIG INT";
     }
 
-    public override object Now(DateTime now) => now.ToString("yyyy-MM-dd HH:mm:ss", Invariant);
+    public override object Now(DateTime now) => now.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", Invariant);
 
-    // ISO-8601 with Z: SQLite's date functions read it as UTC, and fixed-width text sorts in time order.
-    public override object NowUtc(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", Invariant);
+    public override object NowUtc(DateTime utc) => Now(utc);
 
     public override string CompileOnly(string statement) => "EXPLAIN " + statement;
 

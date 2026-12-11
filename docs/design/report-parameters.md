@@ -46,7 +46,7 @@ What differs from `PARAMETERS.md` and matters here:
 2. **IR needs an IANA id or `UTC`.** It refuses Windows ids (`HasIanaId`). AppBlocks' site zone already refuses non-IANA ids, so the two agree.
 3. **A definition's `defaultState` may carry `parameters` and `asOf`.** IR keeps an earlier `asOf`, so a starting view with `asOf` would freeze the report at that moment. R3 refuses it.
 4. **The follower looks up its source once, with `ownerDocument.getElementById`, when it loads.** The source need only be in the document, not loaded. AppBlocks mounts each report from a `<template>` asynchronously, so R4 puts a source in the document before its followers load.
-5. **Instants on SQLite.** IR binds them as Microsoft.Data.Sqlite's `DateTime` text, `yyyy-MM-dd HH:mm:ss[.fffffff]` with trailing zeros trimmed. AppBlocks and the RDAO portal store their stamps in the same form, so an exact tie compares equal. They do not compare with the `T…Z` text that `:NOW_UTC` binds on SQLite. A column filled from `:NOW_UTC` and filtered by `:REPORT.periodStart` would be wrong by up to a day.
+5. **Instants on SQLite.** IR binds them as Microsoft.Data.Sqlite's `DateTime` text, `yyyy-MM-dd HH:mm:ss[.fffffff]` with trailing zeros trimmed. AppBlocks and the RDAO portal store their stamps in the same form, so an exact tie compares equal. SQLite binds `:NOW_UTC` in the same format.
 
 ## R1. Interactive Reports dependency
 
@@ -276,7 +276,7 @@ A period that ends today has `periodEnd` equal to the cutoff, so the record just
 
 | File | Change |
 |---|---|
-| `docs/interactive-reports.md` | A new section, **Report parameters**: declaring them, `:REPORT.` names, lists of values, the zone, **Parameters from**, **Download only**, and what happens to saved views, refreshes and printing. Inline SQL on nodes uses IR's placeholders. On SQLite, `:REPORT.` instants compare correctly with stamps stored as `yyyy-MM-dd HH:mm:ss[.fffffff]`, not with the `T…Z` text that `:NOW_UTC` binds there. On Oracle, a report with parameters sets the pooled session's zone, which other statements on that connection inherit unless IR restores it (WP-19). |
+| `docs/interactive-reports.md` | A new section, **Report parameters**: declaring them, `:REPORT.` names, lists of values, the zone, **Parameters from**, **Download only**, and what happens to saved views, refreshes and printing. Inline SQL on nodes uses IR's placeholders. On SQLite, `:REPORT.` instants compare correctly with stamps stored as `yyyy-MM-dd HH:mm:ss[.fffffff]`, including values written from `:NOW_UTC`. On Oracle, a report with parameters sets the pooled session's zone, which other statements on that connection inherit unless IR restores it (WP-19). |
 | `docs/business-rules.md` | One paragraph under **Row restriction and bind variables** for `:REPORT.`, pointing to the section above. |
 | `docs/site-integration.md` | The `AppBlocks:TimeZone` row adds report parameters. |
 | `components/InteractiveReportsFormComponent/src/README.md` | One paragraph. |
@@ -341,7 +341,7 @@ The SQL lives in `Migrations/1.0.0-Current/Installation/RdaoReportQueries.cs` an
 | `:APP.rdaoStartSec`, `:APP.rdaoEndSec`, `:APP.rdaoAsOfSec` | `:REPORT.periodStartSeconds`, `:REPORT.periodEndSeconds`, `:REPORT.asOfSeconds` (D4) |
 | `:APP.rdaoEndMs` | `1000 * :REPORT.periodEndSeconds`. The age is in whole days, so whole seconds are enough. |
 | `:APP.rdaoService`, `rdaoSubtype`, `rdaoUnit`, `rdaoOwner`, `rdaoStage`, `rdaoOutcome` | `:REPORT.service`, `subtype`, `unit`, `owner`, `stage`, `outcome` |
-| `:APP.rdaoExported` | `:NOW_UTC`. On SQLite this binds ISO text with `T` and `Z`. |
+| `:APP.rdaoExported` | `:NOW_UTC`. On SQLite this binds UTC text in the same format as date-time columns. |
 | `:APP.rdaoUser` | `:USER_KEY` |
 | `:APP.rdaoZone`, `:APP.rdaoFilters` | Dropped (D5) |
 | `:APP.rdaoMemberSid` (not reporting: `RequestEvents.cs` and the intake defaults in `RequestApplication.cs`) | `:USER_SID`, which binds the same `IDataSourceUserResolver` SID |

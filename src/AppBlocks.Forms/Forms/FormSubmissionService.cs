@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using AurorisNet.AppBlocks.Attachments;
+using static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 
@@ -39,14 +40,18 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             var current = await (baseline ?? form.LoadAsync(key!, context, ct));
             if (current.Record is null) return Result(current);
             if (current.Record.Checksum is { } expected && expected != submission.Checksum) return Result(FormResult.Conflict());
+            key = current.Record.Key ?? key;
             var deletion = await form.Resource.DeleteAsync(key!, submission.Checksum, context, ct);
             Audit(operation, form.Resource.Alias, key, member, deletion.Status);
             // The runtime reads only an empty answer as "the record is gone", so a class that reports success with no record means just that.
             if (deletion is not { Status: >= 200 and < 300, Record: null }) return Result(await ProjectAsync(form, deletion, member, ct));
-            await RecordDeletedAsync(form.Resource, key!, ct);
+            await NotifyDeletedAsync(form.Resource, [key!], recordEvents ?? [], logger);
             return new(204);
         }
-        var errors = form.Validate(submission.Values, key is null);
+        // Check the shape and field permissions before the gates. For an update, compare field values with the
+        // stored record only after admission, unless the access rules already needed that record.
+        var stored = key is null || baseline is null ? null : (await baseline).Record;
+        var errors = form.Validate(submission.Values, key is null, stored?.Values, checkValues: key is null || stored is not null);
         if (errors.Count > 0) return Result(new(422, Errors: errors));
         // Each detail handler checks its rows before anything is written.
         IReadOnlyList<FormDetail>? details = null;
@@ -66,20 +71,21 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             }
             context = context with { FormData = check.FormData };
         }
-        var values = submission.Values;
-        FormRecord? stored = null;
-        if (key is not null) {
-            var current = await (baseline ?? form.LoadAsync(key, context, ct));
-            if (current.Record is null) return Result(current);
+        if (key is not null && stored is null)
+        {
+            var current = await form.LoadAsync(key, context, ct);
             stored = current.Record;
+            if (stored is null) return Result(current);
+            errors = form.Validate(submission.Values, false, stored.Values);
+            if (errors.Count > 0) return Result(new(422, Errors: errors));
+        }
+        var values = submission.Values;
+        if (key is not null && stored is not null) {
+            key = stored.Key ?? key;
             if (stored.Checksum is { } expected && expected != submission.Checksum) return Result(FormResult.Conflict());
             // Omission preserves the current value. Explicit null remains a deliberate change.
-            var merged = current.Record.Values.Where(p => form.Resource.Fields.Any(f => f.Key == p.Key && !f.ReadOnly)).ToDictionary(p => p.Key, p => p.Value);
+            var merged = stored.Values.Where(p => form.Resource.Fields.Any(f => f.Key == p.Key && !f.ReadOnly)).ToDictionary(p => p.Key, p => p.Value);
             foreach (var value in values.EnumerateObject()) merged[value.Name] = value.Value.Clone();
-            var writableBindings = form.Fields.Where(form.CanWrite)
-                .Select(f => f.Content.Value<string>("field")!).ToHashSet(StringComparer.Ordinal);
-            var mergedErrors = form.Validate(JsonSerializer.SerializeToElement(merged.Where(p => writableBindings.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value)), false);
-            if (mergedErrors.Count > 0) return Result(new(422, Errors: mergedErrors));
             values = JsonSerializer.SerializeToElement(merged);
         }
         if (context.ParentScope is { } scope) {
@@ -198,6 +204,9 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
                 return DetailRefusal(failed.Batch.Block, refusal.Status, refusal.Index, refusal.Errors);
             }
             if (result.Record is null) return Result(result);
+            if (saved.Details is { } committed)
+                for (var i = 0; i < committed.Count; i++)
+                    await NotifyDeletedAsync(details[i].Batch.Source, committed[i].DeletedKeys, recordEvents ?? [], logger);
             // A retry answered from its receipt never reached the check, nor did a record whose read back differs from what was checked.
             form = afterSave is not null && ReferenceEquals(checkedRecord, result.Record) ? afterSave
                 : await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(result.Record), false, ct);
@@ -226,31 +235,10 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             var rows = await batch.Source.SaveRowsAsync(new DataSourceScope(batch.LinkField, owner), batch.Changes, batch.Context, batch.MaximumRows, ct);
             detail.Audit(owner, rows.Status);
             if (rows.Status != 200) return DetailRefusal(batch.Block, rows.Status, rows.Index, rows.Errors, record, answers);
+            await NotifyDeletedAsync(batch.Source, rows.DeletedKeys, recordEvents ?? [], logger);
             answers.Add(await detail.AnswerAsync(form, owner, rows, antiforgeryToken, ct));
         }
         return new(200, new { record, details = answers });
-    }
-
-    /// <summary>
-    /// Tells the attachment layer, when it is installed, that a record is gone, so its files go with it. The record is deleted
-    /// whatever happens here: a failure is logged and the visitor still gets the completed delete.
-    /// </summary>
-    /// <remarks>
-    /// There is no matching call after a create. A create answered from its receipt looks the same here as one that inserted, and
-    /// a duplicate request can be answered, and its files adopted, before the inserting request reaches this point; a purge after
-    /// a create could then delete files just adopted. Discarding a reused key's old files belongs in the create transaction,
-    /// as <see cref="ISubmittedAttachmentOwner"/> resources do.
-    /// </remarks>
-    private async Task RecordDeletedAsync(IFormResource resource, string key, CancellationToken ct)
-    {
-        foreach (var events in recordEvents ?? [])
-        {
-            try { await events.RecordDeletedAsync(resource, key, ct); }
-            catch (Exception error) when (error is not OperationCanceledException)
-            {
-                logger.LogError(error, "The files of {Resource}/{Key} could not be deleted with the record.", resource.Alias, key);
-            }
-        }
     }
 
     private void Audit(FormOperation operation, string resource, string? key, ClaimsPrincipal member, int status)

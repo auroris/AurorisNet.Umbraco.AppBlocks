@@ -233,7 +233,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:TimeZone` | none | The site's time zone, as an IANA id such as `America/Edmonton`. Date-and-time fields, date-time text, the Today button, documents and reports with parameters then use its clock, not the browser's or the web server's. Unset, they behave as before. Set here, it wins over **Settings → AppBlocks → Time zone**, which keeps its value in `App_Data/AppBlocks/site.json` on each server: a site with several servers sets it here. A value that is not an IANA id stops the start. |
 | `AppBlocks:ApiBasePath` | `/api/data` | Where [API endpoints](api-endpoints.md#base-path) answer. |
 | `AppBlocks:ApiEndpoints:MaxRouteSegments` | `8` | The most segments an API endpoint's route may have. |
-| `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens, the C# code editor, and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
+| `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
 | `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](../plugins/Code/src/README.md) folder. |
 | `AppBlocks:DataRoot` | the content root | The folder whose `App_Data` holds AppBlocks' settings files and its fallback database files. |
 | `AppBlocks:Forms:MaxBodySize` | `1048576` | The largest form submission, in bytes. A larger one is answered with 413. |
@@ -257,7 +257,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `Attachments:AllowAnonymousPendingWithAntiSpam` | `false` | Allow anonymous pending uploads before a form with Anti-spam has been submitted. |
 | `Attachments:Connection` | `AppBlocksDb` | The database that stores uploads. See [Connections](connections.md). |
 | `Attachments:MaxFileSize` | `26214400` (25 MB) | The largest file any Attachments block accepts, in bytes. |
-| `Attachments:AllowedExtensions` | any | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. |
+| `Attachments:AllowedExtensions` | excludes executable and script types | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. |
 | `Attachments:RetentionDays` | `30` | How long a removed file stays before an administrator's purge deletes it. |
 | `Attachments:PendingLifetimeHours` | `24` | How long a file uploaded to an unsaved record waits for the save. An hourly Umbraco job deletes expired pending uploads, and pending-file requests run the same cleanup at most once a minute for each server process. |
 

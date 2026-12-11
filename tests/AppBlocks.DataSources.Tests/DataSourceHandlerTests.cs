@@ -322,7 +322,7 @@ public sealed class DataSourceHandlerTests : IDisposable
         // Null reads the row source as before.
         Assert.Equal(["Hangar Co", "Runway Ltd"], (await queries.QueryAsync(definition, Context(Owner, new() { ["engine"] = "1" }))).Rows.Select(row => row["CUSTOMER"]));
         // The row limit and the order apply to the class's rows as to the engine's.
-        await Assert.ThrowsAsync<DataSourceException>(() => queries.QueryAsync(definition, Context(Owner), maximumRows: 2));
+        await Assert.ThrowsAsync<DataSourceRowLimitException>(() => queries.QueryAsync(definition, Context(Owner), maximumRows: 2));
     }
 
     [Fact]
@@ -623,8 +623,10 @@ public sealed class DataSourceHandlerTests : IDisposable
         DataSourceChange[] corrected = [Change(RowOperation.Create, values: new { product = "Bolt" }), Change(RowOperation.Delete, "1")];
         var saved = await lines.SaveRowsAsync(scope, corrected, context, 1, default);
         Assert.Equal(200, saved.Status);
+        Assert.Equal(["1"], saved.DeletedKeys);
         Assert.Equal("Bolt", Assert.Single(saved.Rows!).Values["product"]);
         var retried = await lines.SaveRowsAsync(scope, corrected, context, 1, default);
+        Assert.Empty(retried.DeletedKeys);
         Assert.Equal(saved.Rows![0].Key, Assert.Single(retried.Rows!).Key);
         Assert.Equal(1L, Scalar("SELECT COUNT(*) FROM ORDER_LINES"));
     }

@@ -5,7 +5,10 @@ namespace AurorisNet.AppBlocks.Tests;
 public sealed class AttachmentLimitsTests
 {
     [Theory]
-    [InlineData("", "", "file.exe", true)]
+    [InlineData("", "", "file.exe", false)]
+    [InlineData("", "ps1", "file.PS1", false)]
+    [InlineData("", "", "file.msi", false)]
+    [InlineData("ps1", "ps1", "file.ps1", true)]
     [InlineData("pdf", "", "file.PDF", true)]
     [InlineData("pdf", "", "file.exe", false)]
     [InlineData("", ".docx", "file.docx", true)]

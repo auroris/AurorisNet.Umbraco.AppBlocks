@@ -85,7 +85,7 @@ public sealed class ConnectionRegistry
     /// </summary>
     /// <exception cref="ConnectionNotRegisteredException">Neither knows the name.</exception>
     internal DbConnection CreateConnection(string name, ConnectionCatalog? catalog, IServiceProvider provider)
-        => catalog?.Find(name) is { } material ? Create(name, () => ConnectionCatalog.Create(material), provider)
+        => catalog?.Find(name) is { } material ? Create(name, () => ConnectionCatalog.Create(material, applicationDatabase: LookOnlyConnections.ContainsKey(name)), provider)
             : Connections.TryGetValue(name, out var factory) ? Create(name, () => factory(provider), provider)
             : throw NotRegistered(name);
 

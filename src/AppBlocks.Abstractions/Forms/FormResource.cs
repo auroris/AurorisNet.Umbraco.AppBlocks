@@ -1,5 +1,6 @@
 using AurorisNet.AppBlocks.Blocks;
 using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -94,6 +95,8 @@ public interface IFormResource
 public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCreate : class where TUpdate : class
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) {
+        // Keep serialization contracts with this resource's lifetime, including collectible command types.
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
@@ -121,11 +124,43 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
             return Task.FromResult(BindingError<T>(error.Path));
         }
         if (value is null) return Task.FromResult(FormResult.Invalid("", VisitorText.Text["formRecord", "Enter a form record."]));
-        var errors = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, true))
-            return Task.FromResult(new FormResult(422, Errors: errors.SelectMany(e => e.MemberNames.DefaultIfEmpty("").Select(name => (name, e.ErrorMessage)))
-                .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.name)).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage ?? VisitorText.Text["fieldInvalidValue", "Invalid value."]).ToArray())));
-        return execute(value);
+        var properties = Json.GetTypeInfo(typeof(T)).Properties;
+        var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Add(ValidationResult? result, string fallback)
+        {
+            if (result is null) return;
+            foreach (var name in result.MemberNames.DefaultIfEmpty(fallback))
+            {
+                var key = properties.FirstOrDefault(p => (p.AttributeProvider as MemberInfo)?.Name == name)?.Name ?? name;
+                if (!errors.TryGetValue(key, out var messages)) errors[key] = messages = [];
+                messages.Add(result.ErrorMessage ?? VisitorText.Text["fieldInvalidValue", "Invalid value."]);
+            }
+        }
+
+        // Validator/TypeDescriptor keep process-wide metadata for validated types. Use the JSON contract so a
+        // discarded runtime-compiled generation (and its annotated inputs) can be collected.
+        foreach (var property in properties)
+        {
+            if (property.Get is null || property.AttributeProvider is not MemberInfo member) continue;
+            var propertyValue = property.Get(value);
+            var context = new ValidationContext(value) { MemberName = member.Name, DisplayName = member.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? member.Name };
+            var attributes = member.GetCustomAttributes<ValidationAttribute>(true).ToArray();
+            if (attributes.OfType<RequiredAttribute>().FirstOrDefault()?.GetValidationResult(propertyValue, context) is { } required)
+            {
+                Add(required, property.Name);
+                continue;
+            }
+            foreach (var attribute in attributes.Where(attribute => attribute is not RequiredAttribute))
+                Add(attribute.GetValidationResult(propertyValue, context), property.Name);
+        }
+        var objectContext = new ValidationContext(value) { DisplayName = typeof(T).Name };
+        if (errors.Count == 0)
+            foreach (var attribute in typeof(T).GetCustomAttributes<ValidationAttribute>(true))
+                Add(attribute.GetValidationResult(value, objectContext), "");
+        if (errors.Count == 0 && value is IValidatableObject validatable)
+            foreach (var result in validatable.Validate(objectContext)) Add(result, "");
+        return errors.Count == 0 ? execute(value) : Task.FromResult(new FormResult(422,
+            Errors: errors.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())));
     }
 
     // System.Text.Json uses dot notation for simple names and brackets for array indexes and quoted names.

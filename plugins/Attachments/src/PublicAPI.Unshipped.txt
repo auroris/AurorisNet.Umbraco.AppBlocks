@@ -208,3 +208,4 @@ static AurorisNet.AppBlocks.Attachments.AttachmentUpload.operator ==(AurorisNet.
 static AurorisNet.AppBlocks.Attachments.AttachmentsExtensions.AddAttachments(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Schema -> AurorisNet.AppBlocks.Databases.ApplicationSchema!
 static readonly AurorisNet.AppBlocks.Attachments.AttachmentStore.Tables -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.AllowsExtension(string! extension) -> bool

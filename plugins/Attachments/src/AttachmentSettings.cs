@@ -1,3 +1,6 @@
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Extensions;
+
 namespace AurorisNet.AppBlocks.Attachments;
 
 /// <summary>
@@ -20,8 +23,22 @@ public sealed class AttachmentSettings
     /// <summary>The largest file any block accepts, in bytes. 25 MB unless configured.</summary>
     public long MaxFileSize { get; set; } = 25L * 1024 * 1024;
 
-    /// <summary>Extensions such as <c>.pdf</c> every block is limited to. Empty allows any; a block then chooses its own.</summary>
+    /// <summary>Extensions such as <c>.pdf</c> every block is limited to. Empty uses the default exclusions for executable and script files.</summary>
     public List<string> AllowedExtensions { get; set; } = [];
+
+    internal ContentSettings Content { get; set; } = new();
+
+    private static readonly HashSet<string> Executables = new(StringComparer.OrdinalIgnoreCase)
+        { ".exe", ".msi", ".msp", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".scr", ".dll", ".hta", ".lnk", ".sh" };
+
+    /// <summary>Whether an extension may be uploaded to the site. An explicit attachment allowlist replaces the default policy.</summary>
+    public bool AllowsExtension(string extension)
+    {
+        var suffix = extension.TrimStart('.');
+        return AllowedExtensions.Count > 0
+            ? AllowedExtensions.Any(entry => suffix.Equals(entry.TrimStart('.'), StringComparison.OrdinalIgnoreCase))
+            : !Executables.Contains("." + suffix) && Content.IsFileAllowedForUpload(suffix);
+    }
 
     /// <summary>How many days a removed file stays before an administrator's purge deletes its rows. The purge takes another value when asked.</summary>
     public int RetentionDays { get; set; } = 30;
@@ -32,10 +49,10 @@ public sealed class AttachmentSettings
     /// </summary>
     public int PendingLifetimeHours { get; set; } = 24;
 
-    /// <summary>Maximum number of active files permitted per record or pending submission. 50 unless configured.</summary>
+    /// <summary>Maximum number of active files permitted per record or signed-in pending uploader (per submission for anonymous files). 50 unless configured.</summary>
     public int MaxFilesPerOwner { get; set; } = 50;
 
-    /// <summary>Maximum combined bytes of active files permitted per record or pending submission. 100 MB unless configured.</summary>
+    /// <summary>Maximum combined bytes of active files permitted per record or signed-in pending uploader (per submission for anonymous files). 100 MB unless configured.</summary>
     public long MaxTotalBytesPerOwner { get; set; } = 100L * 1024 * 1024;
 
     /// <summary>

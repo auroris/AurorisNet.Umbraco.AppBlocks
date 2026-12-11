@@ -61,6 +61,18 @@ public sealed class AntiSpamSettings(IConfiguration configuration, IWebHostEnvir
     /// </summary>
     public bool VerifyHostname => configuration.GetValue($"{Section}:VerifyHostname", true);
 
+    internal bool AllowsHost(string host)
+        => string.Equals(HostOf(configuration["Umbraco:CMS:WebRouting:UmbracoApplicationUrl"]), host, StringComparison.OrdinalIgnoreCase)
+            || (configuration["AllowedHosts"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Any(entry => string.Equals(HostOf(entry), host, StringComparison.OrdinalIgnoreCase));
+
+    internal static string? HostOf(string? domain)
+    {
+        if (string.IsNullOrWhiteSpace(domain) || domain.Contains('*') || domain.StartsWith('/')) return null;
+        return Uri.TryCreate(domain.Contains("://", StringComparison.Ordinal) ? domain : "https://" + domain, UriKind.Absolute, out var address)
+            && address.Scheme is "http" or "https" ? address.Host.TrimEnd('.').ToLowerInvariant() : null;
+    }
+
     /// <summary>The secret key to verify with, or null when there is none to use.</summary>
     internal string? SecretKey(string service)
     {

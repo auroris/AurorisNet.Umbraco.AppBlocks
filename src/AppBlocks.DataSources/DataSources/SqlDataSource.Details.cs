@@ -137,7 +137,7 @@ public sealed partial class SqlDataSource
                     failed = (i, listed);
                     return new FormResult(listed.Status, Errors: listed.Errors);
                 }
-                rows.Add(listed);
+                rows.Add(batch.Done ? listed : listed with { DeletedKeys = DeletedKeys(batch.Detail.Changes) });
             }
             await transaction!.CommitAsync(ct);
             return written;

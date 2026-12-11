@@ -81,13 +81,7 @@ When a compilation succeeds, the previous assembly's load context is unloaded. T
 
 ## Who can use it
 
-The section appears to backoffice Users in the Administrators group and in any User Group whose alias `AppBlocks:AdministratorGroups` lists:
-
-```json
-{ "AppBlocks": { "AdministratorGroups": [ "developers" ] } }
-```
-
-AppBlocks' other Settings screens and its data source and API endpoint **Test** actions use the same administrator rule. The setting gives a User AppBlocks access without membership of Umbraco's Administrators group.
+Only active members of Umbraco's Administrators group can access this section. The groups in `AppBlocks:AdministratorGroups` can manage other AppBlocks settings and run data source previews.
 
 Every endpoint of the section checks the rule and also requires access to the Settings section. Editing requires the development-mode package as well. Every save, create, rename and delete is written to Umbraco's audit log with the entity type `AppBlocks C#` and the path.
 

@@ -61,14 +61,23 @@ public static partial class ApplicationDatabase
     /// <summary>Ensures the schema when <paramref name="connection"/> opens, on another connection from <paramref name="create"/>.</summary>
     internal static DbConnection EnsureOnOpen(DbConnection connection, Func<DbConnection> create, string name, ApplicationSchema schema, IServiceProvider provider)
     {
+        RegisterTimeZoneFunction(connection);
         // Startup validation creates and disposes a connection without opening it, so nothing happens before an open.
         connection.StateChange += (sender, change) => {
             if (change.CurrentState != ConnectionState.Open || sender is not DbConnection opened || IsEnsured(opened, schema)) return;
-            using var separate = create();
-            separate.Open();
-            if (EnsureOnceAsync(separate, schema, sync: true, default).GetAwaiter().GetResult() is { } scripts)
-                provider.GetService<ILoggerFactory>()?.CreateLogger(typeof(ApplicationDatabase)).LogInformation(
-                    "Ensured the schema of connection {Connection} ({Dialect}): {Scripts} scripts.", name, Dialect(separate), scripts);
+            try
+            {
+                using var separate = create();
+                separate.Open();
+                if (EnsureOnceAsync(separate, schema, sync: true, default).GetAwaiter().GetResult() is { } scripts)
+                    provider.GetService<ILoggerFactory>()?.CreateLogger(typeof(ApplicationDatabase)).LogInformation(
+                        "Ensured the schema of connection {Connection} ({Dialect}): {Scripts} scripts.", name, Dialect(separate), scripts);
+            }
+            catch
+            {
+                opened.Close();
+                throw;
+            }
         };
         return connection;
     }
@@ -199,11 +208,11 @@ public static partial class ApplicationDatabase
     private static DbConnection Create(IServiceProvider provider, string name, string? defaultFile, bool forUse)
     {
         // A catalog has already answered for a configured or saved string by the time this runs; a builder with no catalog behind it still has the configuration.
-        if (ConnectionCatalog.Configured(provider.GetRequiredService<IConfiguration>(), name) is { } configured) return ConnectionCatalog.Create(configured);
+        if (ConnectionCatalog.Configured(provider.GetRequiredService<IConfiguration>(), name) is { } configured) return ConnectionCatalog.Create(configured, applicationDatabase: forUse);
         var file = ApplicationDatabase.DataFile(provider, defaultFile ?? name + ".sqlite.db");
         // SQLite creates the file on open but not its folder. Something only looking, such as the setup screen, leaves the disk as it found it.
-        if (forUse) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = file }.ToString());
+        var value = LocalDatabaseFiles.ConnectionString(file);
+        return forUse ? LocalDatabaseFiles.Create(value) : new SqliteConnection(value);
     }
 
     /// <summary>A named application's SQLite file beside the CMS SQLite file, or under App_Data without a file-backed SQLite CMS.</summary>
@@ -217,6 +226,17 @@ public static partial class ApplicationDatabase
         return !File.Exists(path) && File.Exists(previous) ? previous : path;
     }
 
+    // SQLite's built-in localtime modifier only knows the server's zone. Application views can convert UTC
+    // with the same time-zone rules as .NET, including the offset in effect at the stored instant.
+    private static void RegisterTimeZoneFunction(DbConnection connection)
+    {
+        if (connection is SqliteConnection sqlite)
+            sqlite.CreateFunction<string?, string, string?>("appblocks_at_time_zone", (value, zone) =>
+                DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
+                    ? TimeZoneInfo.ConvertTimeBySystemTimeZoneId(instant, zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                    : null);
+    }
+
     private static bool IsEnsured(DbConnection connection, ApplicationSchema schema)
         => Ensured.TryGetValue((connection.ConnectionString, Dialect(connection), schema.Id), out var memo) && memo.Done;
 
@@ -228,6 +248,7 @@ public static partial class ApplicationDatabase
     private static async Task<int?> EnsureOnceAsync(DbConnection connection, ApplicationSchema schema, bool sync, CancellationToken ct, HashSet<string>? visiting = null)
     {
         if (connection.State != ConnectionState.Open) throw new InvalidOperationException("A schema is ensured on an open connection.");
+        if (visiting is null) RegisterTimeZoneFunction(connection);
         foreach (var dependency in schema.Dependencies)
         {
             visiting ??= new HashSet<string>(StringComparer.Ordinal) { schema.Id };

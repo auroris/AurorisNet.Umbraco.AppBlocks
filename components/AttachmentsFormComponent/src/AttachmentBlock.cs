@@ -6,6 +6,8 @@ namespace AurorisNet.AppBlocks.Attachments;
 /// <summary>The size and type limits that apply to one block: the page's choice within the site's configured maxima.</summary>
 public sealed record AttachmentLimits(long MaxFileSize, IReadOnlyList<string> Extensions)
 {
+    private static readonly AttachmentSettings DefaultSettings = new();
+    private AttachmentSettings? SiteSettings { get; init; } = Extensions.Count == 0 ? DefaultSettings : null;
     private bool UnrestrictedExtensions { get; init; } = Extensions.Count == 0;
     internal bool AllowsUploads => UnrestrictedExtensions || Extensions.Count > 0;
 
@@ -13,7 +15,8 @@ public sealed record AttachmentLimits(long MaxFileSize, IReadOnlyList<string> Ex
     public string? Accept => Extensions.Count == 0 ? null : string.Join(",", Extensions);
 
     public bool Accepts(string fileName)
-        => Extensions.Count == 0 ? UnrestrictedExtensions : Extensions.Contains(Path.GetExtension(fileName).ToLowerInvariant(), StringComparer.Ordinal);
+        => (SiteSettings?.AllowsExtension(Path.GetExtension(fileName)) ?? true)
+            && (Extensions.Count == 0 ? UnrestrictedExtensions : Extensions.Contains(Path.GetExtension(fileName).ToLowerInvariant(), StringComparer.Ordinal));
 
     /// <summary>
     /// A block's size in megabytes and its extensions, each capped by the configuration: a block cannot accept a
@@ -24,8 +27,8 @@ public sealed record AttachmentLimits(long MaxFileSize, IReadOnlyList<string> Ex
         var size = blockMegabytes is > 0 and var megabytes ? Math.Min(megabytes * 1024 * 1024, settings.MaxFileSize) : settings.MaxFileSize;
         var configured = Normalize(settings.AllowedExtensions);
         var chosen = Normalize(Parse(blockExtensions));
-        var extensions = configured.Count == 0 ? chosen : chosen.Count == 0 ? configured : chosen.Where(configured.Contains).ToArray();
-        return new(size, extensions) { UnrestrictedExtensions = configured.Count == 0 && chosen.Count == 0 };
+        var extensions = chosen.Count == 0 ? configured : chosen.Where(settings.AllowsExtension).ToArray();
+        return new(size, extensions) { SiteSettings = settings, UnrestrictedExtensions = configured.Count == 0 && chosen.Count == 0 };
     }
 
     /// <summary>Extensions as an editor writes them: separated by commas, spaces or lines, with or without their dot.</summary>

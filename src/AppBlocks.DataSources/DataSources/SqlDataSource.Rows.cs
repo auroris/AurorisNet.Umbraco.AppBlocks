@@ -26,6 +26,10 @@ public sealed record DataSourceChange(RowOperation Operation, string? Key, strin
 public sealed record DataSourceRowsResult(int Status, IReadOnlyList<FormRecord>? Rows = null, FormRecord? NewRow = null,
     int? Index = null, IReadOnlyDictionary<string, string[]>? Errors = null)
 {
+    /// <summary>The keys this commit deleted. Reading current rows or replaying a receipt reports no deletions.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string> DeletedKeys { get; internal init; } = [];
+
     public static DataSourceRowsResult From(FormResult result, int? index = null) => new(result.Status, Index: index, Errors: result.Errors);
 }
 
@@ -129,12 +133,15 @@ public sealed partial class SqlDataSource
             var rows = await ListRowsAsync(plan, user, scope, context with { SubmissionKey = null }, maximumRows, app, connection, transaction, ct);
             if (rows.Status != 200) return rows;
             await transaction!.CommitAsync(ct);
-            return rows;
+            return rows with { DeletedKeys = DeletedKeys(changes) };
         }, result => DataSourceRowsResult.From(result), ct);
         if (outcome.Status != 200) return outcome;
         await runtime.Receipts.AddAsync(receipt, new("rows", hash), ct);
         return outcome;
     }
+
+    private static string[] DeletedKeys(IEnumerable<DataSourceChange> changes)
+        => changes.Where(change => change.Operation == RowOperation.Delete).Select(change => change.Key!).Distinct(StringComparer.Ordinal).ToArray();
 
     /// <summary>The first change the allow flags refuse, or that is not a create, an update or a delete; null when every one may run.</summary>
     private DataSourceRowsResult? Unaccepted(IReadOnlyList<DataSourceChange> changes)

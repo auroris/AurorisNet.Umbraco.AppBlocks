@@ -319,6 +319,7 @@ public sealed class AntiSpamSiteTests
         Assert.DoesNotContain(AntiSpamSite.SavedSecret, stored);
         Assert.Contains("turnstile", stored);
 
+        site.Verifier.Reply = () => new(HttpStatusCode.OK) { Content = new StringContent($$"""{"success":true,"hostname":"{{site.Address.Host}}"}""") };
         using (var passed = await Submit(visitor, HttpMethod.Post, Turnstile, form, new { name = "Pat" }, controls))
             Assert.True(passed.StatusCode == HttpStatusCode.OK, await passed.Content.ReadAsStringAsync());
         Assert.Equal(creates + 1, site.Calls.Count("create"));
@@ -352,6 +353,7 @@ public sealed class AntiSpamSiteTests
         // Every one of them went only where the adapter says.
         Assert.All(site.Verifier.Requests, request => Assert.Equal("https://challenges.cloudflare.com/turnstile/v0/siteverify", request.Url.ToString()));
         site.Verifier.Reply = () => new(HttpStatusCode.OK) { Content = new StringContent("""{"success":true}""") };
+        Assert.Equal(AntiSpamGate.RefusedMessage, await RefusedAsync(visitor, Turnstile, form, controls));
     }
 
     private static async Task A_missing_secret_refuses_and_says_so(AntiSpamSite site)
