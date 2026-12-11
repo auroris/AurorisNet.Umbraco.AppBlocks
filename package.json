@@ -8,7 +8,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@umbraco-cms/backoffice": "18.3.3",
+    "@umbraco-cms/backoffice": "18.4.0",
     "typescript": "6.0.3"
   }
 }
