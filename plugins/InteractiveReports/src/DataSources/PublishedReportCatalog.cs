@@ -27,6 +27,8 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     public const string ReportAlias = AurorisNet.AppBlocks.Blocks.AppBlocksAliases.ReportDefinition;
     /// <summary>The Access choice of a report definition that admits only the Member groups it picks.</summary>
     public const string SpecificGroups = "Specific groups";
+    /// <summary>The Access choice of a report definition that admits only report administrators.</summary>
+    public const string Administrators = "Report administrators";
     internal const string RowRestrictionMarker = "{{RowRestriction}}";
     private Dictionary<string, PublishedReport>? nodes;
     private Dictionary<Guid, PublishedReport>? nodesByKey;
@@ -115,6 +117,8 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         if (report.ContextParams is { Count: > 0 }) errors.Add("Report options cannot contain contextParams; a data source's row restriction binds the signed-in person.");
         // A report with parameters reads its dates in the site's zone, which each request sets, and no other report gets one.
         if (report.TimeZone is not null) errors.Add("Report options cannot contain timeZone; the site's time zone applies.");
+        if (report.Authorization is not null && !(alias == RecentPagesReport.Name && report.Authorization is { Policy: RecentPagesReport.Policy, AllowAnonymous: false }))
+            errors.Add("Report options cannot contain authorization; choose who may read the report on the Access tab instead.");
         if (parameters is not null) report.Parameters = new(parameters);
         // The source name and authorization are the server's too: a node cannot borrow another report's access decisions or inject authorization rules via options JSON.
         report.DataSource = null; report.Provider = null; report.ContextParams = null; report.SourceName = null; report.Authorization = null;
@@ -154,13 +158,19 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
                 errors.Add("Inline SQL can use {{RowRestriction}} only where a row-access callback in code decides it, and none decides this report. Select a data source instead, whose row restriction and read groups apply to every request.");
             report.Sql = RecentPagesReport.PrepareNodeSql(alias, report.Sql, configuration);
         }
-        // Access: Signed-in accounts, the default, or Specific groups, which needs a group to admit anyone.
+        // Access: Signed-in accounts, the default; Specific groups, which needs a group to admit anyone; or Report administrators.
         string? memberGroups = null;
-        if (Text(value, "access") == SpecificGroups)
+        var access = Text(value, "access");
+        if (access == SpecificGroups)
         {
             memberGroups = Text(value, "accessGroups");
             if (memberGroups.Length == 0) errors.Add("Select at least one Member group for Specific groups access.");
         }
+        else if (access == Administrators) report.Authorization = new() { Policy = ReportAdministratorRequirement.Policy };
+        else if (access.Length > 0 && access != "Signed-in accounts")
+            errors.Add($"'{access}' is not a report access choice. Use Signed-in accounts, {SpecificGroups} or {Administrators}.");
+        if (alias == RecentPagesReport.Name && report.Authorization is null && memberGroups is null)
+            report.Authorization = new() { Policy = RecentPagesReport.Policy };
         if (errors.Count != start) return null;
         var virtualPath = configuration["Umbraco:CMS:Hosting:ApplicationVirtualPath"]?.Trim('/') ?? "";
         ReportLinksUnderVirtualPath.Apply(report, virtualPath.Length == 0 ? "" : "/" + virtualPath);
@@ -237,7 +247,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
                     warnings.Replaced(report.Alias);
                     // Preserve the configured report's authorization so a content node cannot downgrade a built-in admin report.
                     // The cached report is shared by every request, so this request's catalog takes a copy that carries it.
-                    if (seed.Authorization is not null)
+                    if (seed.Authorization is not null && report.Definition.Authorization?.Policy != ReportAdministratorRequirement.Policy)
                     {
                         report = WithAuthorizationOf(report, seed);
                         nodes[report.Alias] = report;

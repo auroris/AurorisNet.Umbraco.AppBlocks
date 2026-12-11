@@ -5,29 +5,37 @@
        or import this file directly. Sites without MigrationsDirectory are unaffected. -->
   <PropertyGroup Condition="'$(MigrationsDirectory)' != ''">
     <_MigrationsDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(MigrationsDirectory)'))'))</_MigrationsDir>
+    <_MigrationsProjectDir Condition="'$(MSBuildProjectDirectory)' != ''">$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)'))'))</_MigrationsProjectDir>
+    <_MigrationsRelativeDir Condition="'$(_MigrationsProjectDir)' != '' And '$(_MigrationsProjectDir)' != '$(_MigrationsDir)'">$([MSBuild]::EnsureTrailingSlash('$([MSBuild]::MakeRelative('$(_MigrationsProjectDir)', '$(_MigrationsDir)'))').Replace('\', '/'))</_MigrationsRelativeDir>
+    <DefaultItemExcludes Condition="'$(_MigrationsRelativeDir)' != '' And !$(_MigrationsRelativeDir.StartsWith('..'))">$(DefaultItemExcludes);$(_MigrationsRelativeDir)**</DefaultItemExcludes>
     <MigrationsComponent Condition="'$(MigrationsComponent)' == ''">$(MSBuildProjectName)</MigrationsComponent>
     <_MigrationComponentPath Condition="'$(MigrationsComponent)' != '.'">$(MigrationsComponent)/</_MigrationComponentPath>
-    <_CurrentInstallDirectory>$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))</_CurrentInstallDirectory>
-    <InstallSnapshot Condition="'$(InstallSnapshot)' == ''">$([System.IO.Path]::GetFileName('$(_CurrentInstallDirectory)'))</InstallSnapshot>
-    <InstallRoot>$(_MigrationsDir)$(InstallSnapshot)/</InstallRoot>
+    <_CurrentInstallDirectory Condition="Exists('$(_MigrationsDir)')">$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))</_CurrentInstallDirectory>
+    <InstallSnapshot Condition="'$(InstallSnapshot)' == ''">$(AppBlocksInstallSnapshot)</InstallSnapshot>
+    <InstallSnapshot Condition="'$(InstallSnapshot)' == '' And '$(_CurrentInstallDirectory)' != '' And !$(_CurrentInstallDirectory.Contains(';'))">$([System.IO.Path]::GetFileName('$(_CurrentInstallDirectory)'))</InstallSnapshot>
+    <InstallRoot Condition="'$(InstallSnapshot)' != ''">$(_MigrationsDir)$(InstallSnapshot)/</InstallRoot>
     <EmbedMigrationSql Condition="'$(EmbedMigrationSql)' == ''">true</EmbedMigrationSql>
   </PropertyGroup>
   <ItemGroup Condition="'$(MigrationsDirectory)' != ''">
-    <Compile Include="$(InstallRoot)$(_MigrationComponentPath)**/*.cs" />
+    <Compile Remove="$(_MigrationsDir)**/*.cs" />
+    <Compile Remove="$(_MigrationsRelativeDir)**/*.cs" Condition="'$(_MigrationsRelativeDir)' != '' And !$(_MigrationsRelativeDir.StartsWith('..'))" />
+    <EmbeddedResource Remove="$(_MigrationsDir)**/*.sql" Condition="'$(EmbedMigrationSql)' == 'true'" />
+    <EmbeddedResource Remove="$(_MigrationsRelativeDir)**/*.sql" Condition="'$(EmbedMigrationSql)' == 'true' And '$(_MigrationsRelativeDir)' != '' And !$(_MigrationsRelativeDir.StartsWith('..'))" />
+    <Compile Include="$(InstallRoot)$(_MigrationComponentPath)**/*.cs" Condition="'$(InstallRoot)' != ''" />
     <Compile Include="$(_MigrationsDir)*-*/$(_MigrationComponentPath)**/*.cs"
              Exclude="$(_MigrationsDir)*-Base/**/*;$(_MigrationsDir)*-Current/**/*"
              Condition="$(InstallSnapshot.EndsWith('-Current'))" />
     <_MigrationSqlFiles Include="$(_MigrationsDir)*/$(_MigrationComponentPath)**/*.sql" Condition="'$(EmbedMigrationSql)' == 'true'" />
     <EmbeddedResource Include="@(_MigrationSqlFiles)"
                       Condition="'$(EmbedMigrationSql)' == 'true'"
-                      Link="Migrations\$([MSBuild]::MakeRelative('$(_MigrationsDir)', '%(FullPath)'))" />
-    <_CurrentInstallDirectories Include="$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))" />
-    <_MigrationFolder Include="$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-*'))" />
+                      Link="Migrations$([System.IO.Path]::DirectorySeparatorChar)$([MSBuild]::MakeRelative('$(_MigrationsDir)', '%(FullPath)'))" />
+    <_CurrentInstallDirectories Include="$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-Current'))" Condition="Exists('$(_MigrationsDir)')" />
+    <_MigrationFolder Include="$([System.IO.Directory]::GetDirectories('$(_MigrationsDir)', '*-*'))" Condition="Exists('$(_MigrationsDir)')" />
     <AssemblyMetadata Include="MigrationFolders" Value="@(_MigrationFolder->'%(Filename)%(Extension)', '|')" />
     <AssemblyMetadata Include="InstallSnapshot" Value="$(InstallSnapshot)" />
   </ItemGroup>
   <Target Name="CheckMigrationSnapshot" BeforeTargets="PrepareForBuild" Condition="'$(MigrationsDirectory)' != ''">
     <Error Condition="@(_CurrentInstallDirectories->Count()) != 1" Text="Migrations must contain exactly one *-Current folder under $(_MigrationsDir)." />
-    <Error Condition="!Exists('$(InstallRoot)')" Text="Missing install snapshot $(InstallRoot)." />
+    <Error Condition="'$(InstallRoot)' == '' Or !Exists('$(InstallRoot)')" Text="Missing install snapshot $(InstallRoot)." />
   </Target>
 </Project>

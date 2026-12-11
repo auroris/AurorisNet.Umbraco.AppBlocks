@@ -158,7 +158,7 @@
       <Type>Umbraco.TextArea</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description>Interactive Reports options, including columnLabels, columns (labels and help), defaultState, editLink, createLink and authorization. Connection strings stay in application configuration.</Description>
+      <Description>Interactive Reports options, including columnLabels, columns (labels and help), defaultState, editLink and createLink. Connection strings stay in application configuration, and access is chosen on the Access tab.</Description>
       <SortOrder>8</SortOrder>
       <Tab Alias="definition">Definition</Tab>
       <Variations>Nothing</Variations>
@@ -174,7 +174,7 @@
       <Type>Umbraco.RadioButtonList</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Who may open the report besides report administrators. Signed-in accounts, which an empty value also means: any signed-in Member or backoffice User. Specific groups: Members in one of the Member groups below. An authorization policy in the report options still applies.]]></Description>
+      <Description><![CDATA[Who may open the report besides report administrators. Signed-in accounts, which an empty value also means: any signed-in Member or backoffice User. Specific groups: Members in one of the Member groups below. Report administrators: report administrators only. A configured report's authorization policy still applies when a node overrides its alias.]]></Description>
       <SortOrder>0</SortOrder>
       <Tab Alias="access">Access</Tab>
       <Variations>Nothing</Variations>
@@ -190,7 +190,7 @@
       <Type>Umbraco.MemberGroupPicker</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[The Member groups that may open the report when Access is Specific groups; select at least one. Signed-in accounts ignores them.]]></Description>
+      <Description><![CDATA[The Member groups that may open the report when Access is Specific groups; select at least one. Signed-in accounts and Report administrators ignore them.]]></Description>
       <SortOrder>1</SortOrder>
       <Tab Alias="access">Access</Tab>
       <Variations>Nothing</Variations>

@@ -359,4 +359,107 @@ public sealed class AccountPickerHttpTests
         // Record 2 has item = "Sprocket" (editable) -> 200.
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(pickerUrl + "?s=Omitted&appPageQuery=" + Uri.EscapeDataString("?id=2"))).StatusCode);
     }
+
+    [Fact]
+    public async Task Group_scoping_hideUsername_and_invited_user_filtering_apply_to_search_lookup_and_save()
+    {
+        await using var site = await BlockSite.StartAsync();
+        var staffMember = site.CreateMember("scoped.staff", "staff@example.invalid", "Scoped Staff");
+        var guestMember = site.CreateMember("scoped.guest", "guest@example.invalid", "Scoped Guest");
+        using var scope = site.CreateScope();
+        var memberGroups = scope.ServiceProvider.GetRequiredService<IMemberGroupService>();
+        var staffGroup = new Umbraco.Cms.Core.Models.MemberGroup { Name = "StaffPickers" };
+        Assert.True((await memberGroups.CreateAsync(staffGroup)).Success);
+#pragma warning disable CS0618
+        scope.ServiceProvider.GetRequiredService<IMemberService>().AssignRole(staffMember.Id, staffGroup.Name!);
+#pragma warning restore CS0618
+
+        var users = scope.ServiceProvider.GetRequiredService<IUserService>();
+        // Create 25 Invited users sorting before the active user to prove UserState.Invited does not truncate pagination.
+        for (var i = 0; i < 25; i++)
+        {
+            var created = await users.CreateAsync(Umbraco.Cms.Core.Constants.Security.SuperUserKey, new Umbraco.Cms.Core.Models.UserCreateModel {
+                UserName = $"scoped.inv{i:D2}", Email = $"inv{i:D2}@example.invalid", Name = $"Scoped Invited {i:D2}",
+                Kind = Umbraco.Cms.Core.Models.Membership.UserKind.Default,
+                UserGroupKeys = new HashSet<Guid> { Umbraco.Cms.Core.Constants.Security.EditorGroupKey },
+            }, approveUser: false);
+            Assert.True(created.Success);
+            var invited = created.Result.CreatedUser!;
+            invited.InvitedDate = DateTime.UtcNow;
+#pragma warning disable CS0618
+            users.Save(invited);
+#pragma warning restore CS0618
+            Assert.Equal(Umbraco.Cms.Core.Models.Membership.UserState.Invited, invited.UserState);
+        }
+        var editorUser = await site.CreateUserAsync("scoped.zzz.editor", "scoped.editor@example.invalid", "Scoped Editor");
+        var writerCreated = await users.CreateAsync(Umbraco.Cms.Core.Constants.Security.SuperUserKey, new Umbraco.Cms.Core.Models.UserCreateModel {
+            UserName = "scoped.zzz.writer", Email = "scoped.writer@example.invalid", Name = "Scoped Writer",
+            Kind = Umbraco.Cms.Core.Models.Membership.UserKind.Default,
+            UserGroupKeys = new HashSet<Guid> { Umbraco.Cms.Core.Constants.Security.WriterGroupKey },
+        }, approveUser: true);
+        Assert.True(writerCreated.Success);
+        var writerUser = writerCreated.Result.CreatedUser!;
+
+        var content = BlockPages.Empty();
+        (Guid Form, Guid Picker) Add(params (string Alias, string Value)[] settings)
+        {
+            var picker = BlockPages.Add(content, UmbracoAccountPickerBlock.AliasName,
+                [("identityField", "notes"), ("nameField", "item"), .. settings]);
+            var form = BlockPages.FormBlock(content, "orders.lines", [picker,
+                BlockPages.Add(content, "appText", ("field", "notes")), BlockPages.Add(content, "appText", ("field", "item"))], []);
+            BlockPages.Layout(content).Add(form);
+            return (Guid.Parse(form["contentKey"]!.ToString()), Guid.Parse(picker["contentKey"]!.ToString()));
+        }
+
+        var scopedMembers = Add(("accountType", "Members"), ("memberGroups", staffGroup.Key.ToString("D")), ("useMyDetails", "1"), ("hideUsername", "1"));
+        var scopedUsersByAlias = Add(("accountType", "Backoffice Users"), ("userGroups", editorUser.Groups.Single().Alias), ("hideUsername", "1"));
+        var scopedUsersByKey = Add(("accountType", "Backoffice Users"), ("userGroups", Umbraco.Cms.Core.Constants.Security.WriterGroupKey.ToString("D")));
+
+        var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
+#pragma warning disable CS0618
+        var page = contents.GetById(BlockSite.FormPageKey)!;
+        page.SetValue(BlockSite.BodyAlias, content.ToJsonString());
+        Assert.True(contents.Save(page).Success);
+        Assert.True(contents.Publish(page, ["*"]).Success);
+#pragma warning restore CS0618
+
+        string Url(Guid picker) => $"/api/account-picker/{page.Key}/{picker}";
+        using var staffClient = await site.SignInMemberAsync(staffMember);
+        using var guestClient = await site.SignInMemberAsync(guestMember);
+
+        // Scoped member search finds only the group member and hides their username.
+        var memberSearch = await (await staffClient.GetAsync(Url(scopedMembers.Picker) + "?s=Scoped")).Content.ReadFromJsonAsync<JsonElement>();
+        var foundMember = Assert.Single(memberSearch.GetProperty("items").EnumerateArray());
+        Assert.Equal(staffMember.Key.ToString("D"), foundMember.GetProperty("key").GetString());
+        Assert.Equal("Member", foundMember.GetProperty("detail").GetString());
+        Assert.DoesNotContain("scoped.staff", foundMember.GetProperty("detail").GetString());
+
+        // Direct lookup & Use my details enforce memberGroups too.
+        Assert.Equal(HttpStatusCode.OK, (await staffClient.GetAsync(Url(scopedMembers.Picker) + "?own=1")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await guestClient.GetAsync(Url(scopedMembers.Picker) + "?own=1")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await staffClient.GetAsync(Url(scopedMembers.Picker) + "?key=" + guestMember.Key.ToString("D"))).StatusCode);
+
+        // Form save rejects an out-of-group member key and accepts an in-group member key.
+        var memberForm = new FormsClient(staffClient, "", page.Key, scopedMembers.Form);
+        var row = await memberForm.LoadAsync("1");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await memberForm.UpdateAsync("1", row.RecordChecksum, new { notes = guestMember.Key.ToString("D"), item = "Guest" })).Response.StatusCode);
+        Assert.True((await memberForm.UpdateAsync("1", row.RecordChecksum, new { notes = staffMember.Key.ToString("D"), item = "Staff" })).IsSuccess);
+
+        // Backoffice search skips the 25 Invited users, enforces userGroups by alias, and hides username when configured.
+        var editorKey = "backoffice:" + editorUser.Key.ToString("D");
+        var writerKey = "backoffice:" + writerUser.Key.ToString("D");
+        var editorSearch = await (await staffClient.GetAsync(Url(scopedUsersByAlias.Picker) + "?s=scoped")).Content.ReadFromJsonAsync<JsonElement>();
+        var foundEditor = Assert.Single(editorSearch.GetProperty("items").EnumerateArray());
+        Assert.Equal(editorKey, foundEditor.GetProperty("key").GetString());
+        Assert.Equal("Backoffice User", foundEditor.GetProperty("detail").GetString());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await staffClient.GetAsync(Url(scopedUsersByAlias.Picker) + "?key=" + writerKey)).StatusCode);
+
+        // Backoffice userGroups by GUID key keeps default username detail when hideUsername is not enabled.
+        var writerSearch = await (await staffClient.GetAsync(Url(scopedUsersByKey.Picker) + "?s=scoped")).Content.ReadFromJsonAsync<JsonElement>();
+        var foundWriter = Assert.Single(writerSearch.GetProperty("items").EnumerateArray());
+        Assert.Equal(writerKey, foundWriter.GetProperty("key").GetString());
+        Assert.Equal("Backoffice User · scoped.zzz.writer", foundWriter.GetProperty("detail").GetString());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await staffClient.GetAsync(Url(scopedUsersByKey.Picker) + "?key=" + editorKey)).StatusCode);
+    }
 }

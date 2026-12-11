@@ -7,7 +7,7 @@ using InteractiveReport.Core.Model;
 namespace AurorisNet.AppBlocks.InteractiveReports.DataSources;
 
 /// <summary>Who may read a report definition, using the choices in the Umbraco editor.</summary>
-public enum ReportAccess { SignedInAccounts, SpecificGroups }
+public enum ReportAccess { SignedInAccounts, SpecificGroups, Administrators }
 
 /// <summary>Editor properties shared by reports backed by a published data source and reports backed by SQL.</summary>
 public sealed record ReportDefinitionSpec(string Alias, string Title, ReportAccess Access)
@@ -35,6 +35,8 @@ public static class OwnedReports
             ReportAccess.SignedInAccounts => throw new ArgumentException("Use SpecificGroups access to restrict this report to member groups.", nameof(report)),
             ReportAccess.SpecificGroups when report.AccessGroups.Count > 0 && !report.AccessGroups.Contains(Guid.Empty) => PublishedReportCatalog.SpecificGroups,
             ReportAccess.SpecificGroups => throw new ArgumentException("Select at least one member group for this report.", nameof(report)),
+            ReportAccess.Administrators when report.AccessGroups.Count == 0 => PublishedReportCatalog.Administrators,
+            ReportAccess.Administrators => throw new ArgumentException("Report administrators access does not take member groups.", nameof(report)),
             _ => throw new ArgumentOutOfRangeException(nameof(report), report.Access, "Unknown report access."),
         };
         return new(key, name, AppBlocksAliases.ReportDefinition, new Dictionary<string, object?> {

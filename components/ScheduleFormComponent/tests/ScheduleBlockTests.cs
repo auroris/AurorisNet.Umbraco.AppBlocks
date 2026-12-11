@@ -80,6 +80,110 @@ public sealed class ScheduleBlockTests
             ScheduleSettings.DaysBeforeAlias, ScheduleSettings.DaysAfterAlias, ScheduleSettings.ColumnsAlias, ScheduleSettings.LinkTemplateAlias, "linkPage", ScheduleSettings.HideEmptyRowsAlias, BlockConditions.Visibility, BlockConditions.Security }, aliases);
     }
 
+    [Fact]
+    public async Task Report_backed_schedule_sources_refuse_anonymous_and_unauthorized_readers_even_when_underlying_source_is_public()
+    {
+        var dbPath = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("schedule-report-auth-").FullName, "schedule.db");
+        using (var init = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"))
+        {
+            init.Open();
+            using var cmd = init.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE ROOMS (KEY TEXT PRIMARY KEY, LABEL TEXT NOT NULL, "GROUP" TEXT NULL);
+                INSERT INTO ROOMS VALUES ('r1', 'Room 1', 'North');
+                CREATE TABLE STAYS (KEY TEXT PRIMARY KEY, ROW TEXT NOT NULL, START TEXT NOT NULL, END TEXT NULL, LABEL TEXT NOT NULL, KIND TEXT NULL, LINK TEXT NULL);
+                INSERT INTO STAYS VALUES ('s1', 'r1', '2026-05-01', '2026-05-03', 'Booking', 'Confirmed', NULL);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        services.AddTestConnections(registry => registry.AddConnection("App", _ => new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"), AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite));
+        using var sp = services.BuildServiceProvider();
+        var runtime = new AurorisNet.AppBlocks.DataSources.DataSourceRuntime(
+            sp.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceRuntime>.Instance);
+        var rowsDef = new AurorisNet.AppBlocks.DataSources.DataSourceDefinition {
+            Key = Guid.NewGuid(), Name = "Rooms", Alias = "public.rooms", Connection = "App", Source = "ROOMS", KeyColumns = ["KEY"],
+            Access = AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public,
+        };
+        var barsDef = new AurorisNet.AppBlocks.DataSources.DataSourceDefinition {
+            Key = Guid.NewGuid(), Name = "Stays", Alias = "public.stays", Connection = "App", Source = "STAYS", KeyColumns = ["KEY"],
+            Access = AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public,
+        };
+        var umbracoCtx = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContext>((_, _) => null);
+        var umbracoAccessor = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextAccessor>((_, _) => null);
+        var contexts = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextFactory>((_, _) =>
+            new Umbraco.Cms.Core.UmbracoContextReference(umbracoCtx, true, umbracoAccessor));
+        var warnings = new AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings>.Instance);
+        var users = new PrincipalUsers();
+        var dataSources = new AurorisNet.AppBlocks.DataSources.DataSourceCatalog(contexts, null!, null!, runtime, users, [],
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog>.Instance);
+        var publishedData = new AurorisNet.AppBlocks.DataSources.PublishedDataCatalog(contexts, null!, dataSources, runtime, warnings,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDataCatalog>.Instance);
+        var dataQueries = new AurorisNet.AppBlocks.DataSources.DataSourceQueries(runtime, users, []);
+        var provider = new GroupReportProvider(rowsDef, barsDef, allowedRole: "writers");
+        var scheduleSources = new ScheduleSources(publishedData, runtime, [provider]);
+        var scheduleQueries = new ScheduleQueries(scheduleSources, dataQueries,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ScheduleQueries>.Instance, Microsoft.Extensions.Options.Options.Create(new ScheduleOptions()));
+        var window = new ScheduleWindow(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 7), ScheduleScale.Days, new DateTime(2026, 5, 2));
+
+        // Direct public data sources allow anonymous read.
+        var directSettings = Settings("direct-rooms", "direct-stays");
+        Assert.True(await scheduleQueries.AllowsAnonymousReadAsync(directSettings));
+        var directAnonymous = await scheduleQueries.LoadAsync(directSettings, window, AppPageAccess.Anonymous, Guid.NewGuid(), Guid.NewGuid(), null, default);
+        Assert.Null(directAnonymous.Problem);
+        Assert.Single(directAnonymous.Rows!.Rows);
+
+        // Report-backed sources over the same Public data sources deny anonymous read and out-of-group members.
+        var reportSettings = Settings("report-rooms", "direct-stays");
+        Assert.False(await scheduleQueries.AllowsAnonymousReadAsync(reportSettings));
+        var reportAnonymous = await scheduleQueries.LoadAsync(reportSettings, window, AppPageAccess.Anonymous, Guid.NewGuid(), Guid.NewGuid(), null, default);
+        Assert.Equal("You do not have access to this schedule's data.", reportAnonymous.Problem);
+        Assert.Null(reportAnonymous.Rows);
+
+        var reviewer = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.NameIdentifier, "reviewer"), new(System.Security.Claims.ClaimTypes.Role, "reviewers")], "test"));
+        var denied = await scheduleQueries.LoadAsync(reportSettings, window, reviewer, Guid.NewGuid(), Guid.NewGuid(), null, default);
+        Assert.Equal("You do not have access to this schedule's data.", denied.Problem);
+        Assert.Null(denied.Rows);
+
+        var writer = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.NameIdentifier, "writer"), new(System.Security.Claims.ClaimTypes.Role, "writers")], "test"));
+        var allowed = await scheduleQueries.LoadAsync(reportSettings, window, writer, Guid.NewGuid(), Guid.NewGuid(), null, default);
+        Assert.Null(allowed.Problem);
+        Assert.Single(allowed.Rows!.Rows);
+        Assert.Single(allowed.Bars!.Rows);
+    }
+
+    private sealed class PrincipalUsers : AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver
+    {
+        public Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?> ResolveAsync(System.Security.Claims.ClaimsPrincipal principal, CancellationToken ct) =>
+            Task.FromResult<AurorisNet.AppBlocks.DataSources.DataSourceUser?>(principal.Identity?.IsAuthenticated == true
+                ? new(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value, null, "Reader", null, [], false) : null);
+    }
+
+    private sealed class GroupReportProvider(AurorisNet.AppBlocks.DataSources.DataSourceDefinition rows,
+        AurorisNet.AppBlocks.DataSources.DataSourceDefinition bars, string allowedRole) : IScheduleSourceProvider
+    {
+        public bool TryResolve(string alias, out ScheduleSource? source)
+        {
+            source = alias switch {
+                "direct-rooms" => new(alias, rows, FromReport: false),
+                "direct-stays" => new(alias, bars, FromReport: false),
+                "report-rooms" => new(alias, rows, FromReport: true),
+                "report-stays" => new(alias, bars, FromReport: true),
+                _ => null,
+            };
+            return source is not null;
+        }
+        public IReadOnlyList<string>? Columns(ScheduleSource source) => null;
+        public ValueTask<bool> AuthorizeAsync(ScheduleSource source, System.Security.Claims.ClaimsPrincipal user, CancellationToken ct = default) =>
+            ValueTask.FromResult(!source.FromReport || user.Identity?.IsAuthenticated == true && user.IsInRole(allowedRole));
+    }
+
     private static ServiceProvider Services()
     {
         var services = new ServiceCollection();

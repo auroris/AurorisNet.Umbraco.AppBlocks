@@ -267,6 +267,8 @@ AurorisNet.AppBlocks.DataSources.UmbracoDataSourceUsers.ResolveAsync(AurorisNet.
 AurorisNet.AppBlocks.DataSources.UmbracoDataSourceUsers.ResolveAsync(System.Security.Claims.ClaimsPrincipal! principal, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser?>!
 AurorisNet.AppBlocks.DataSources.UmbracoDataSourceUsers.UmbracoDataSourceUsers(Umbraco.Cms.Core.Security.IMemberManager! members, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, Umbraco.Cms.Core.Services.IExternalLoginWithKeyService! logins, Umbraco.Cms.Core.Services.IContentPermissionService? permissions = null) -> void
 AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider
+AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider.AllowsAnonymousRead(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> bool
+AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider.AuthorizeAsync(AurorisNet.AppBlocks.Schedules.ScheduleSource! source, System.Security.Claims.ClaimsPrincipal! user, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider.Columns(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> System.Collections.Generic.IReadOnlyList<string!>?
 AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider.LoadAsync() -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider.TryResolve(string! alias, out AurorisNet.AppBlocks.Schedules.ScheduleSource? source) -> bool

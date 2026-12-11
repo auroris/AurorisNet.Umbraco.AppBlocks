@@ -25,6 +25,6 @@
     <Content Update="appsettings-schema*.json;umbraco-package-schema.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
     <Content Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
     <_AppBlocksMigrationSql Include="../../../Migrations/*/AppBlocks.Attachments/**/*.sql" />
-    <EmbeddedResource Include="@(_AppBlocksMigrationSql)" Link="Migrations\$([MSBuild]::MakeRelative('$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../Migrations'))', '%(FullPath)'))" />
+    <EmbeddedResource Include="@(_AppBlocksMigrationSql)" Link="Migrations$([System.IO.Path]::DirectorySeparatorChar)$([MSBuild]::MakeRelative('$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../Migrations'))', '%(FullPath)'))" />
   </ItemGroup>
 </Project>

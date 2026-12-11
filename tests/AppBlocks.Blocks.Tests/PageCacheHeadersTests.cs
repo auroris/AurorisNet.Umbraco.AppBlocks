@@ -53,6 +53,32 @@ public sealed class PageCacheHeadersTests
         Assert.True(await NoStoreAsync(NoStorePages.AllPages, Page(["en-US"], Block("appHtml")), "en-US", null));
     }
 
+    [Fact]
+    public async Task Visitor_or_item_dependent_Visibility_marks_the_page_and_response_no_store_even_when_NoStorePages_is_Off()
+    {
+        Assert.True(await NoStoreAsync(NoStorePages.Off, Page(["en-US"], Block("appHtml", Dynamic(BlockConditions.Visibility))), "en-US", null));
+        Assert.True(await NoStoreAsync(NoStorePages.Off, Page([], Block("appHtml", VisitorCondition(BlockConditions.Visibility, "User is signed in"))), null, null));
+        // Constant Visibility conditions stay cacheable.
+        Assert.False(await NoStoreAsync(NoStorePages.Off, Page(["en-US"], Block("appHtml", VisitorCondition(BlockConditions.Visibility, "Always visible"))), "en-US", null));
+        Assert.False(await NoStoreAsync(NoStorePages.AppBlocksPages, Page(["en-US"], Block("appHtml", VisitorCondition(BlockConditions.Visibility, "Never visible"))), "en-US", null));
+
+        // Evaluating a dynamic Visibility condition directly also strips public Cache-Control and shared ETags.
+        var context = new DefaultHttpContext();
+        context.Response.Headers.CacheControl = "public, max-age=300";
+        context.Response.Headers.ETag = "\"shared-etag\"";
+        var http = TestStubs.Stub<IHttpContextAccessor>((m, _) => m.Name == "get_HttpContext" ? context : null);
+        var users = TestStubs.Stub<AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver>((_, _) =>
+            Task.FromResult<AurorisNet.AppBlocks.DataSources.DataSourceUser?>(AurorisNet.AppBlocks.DataSources.DataSourceUser.Anonymous));
+        var groups = TestStubs.Stub<Umbraco.Cms.Core.Services.IMemberGroupService>((_, _) => Task.FromResult(Enumerable.Empty<Umbraco.Cms.Core.Models.IMemberGroup>()));
+        var conditions = new BlockConditions(users, groups, [], http);
+        var dynamicBlock = Block("appHtml", VisitorCondition(BlockConditions.Visibility, "User is signed in"));
+        var page = Page([], dynamicBlock);
+        Assert.False(await conditions.MatchesAsync(dynamicBlock, BlockConditions.Visibility, page, AppPageAccess.Anonymous));
+        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
+        Assert.False(context.ApplyCacheHeaders(DateTime.UtcNow));
+        Assert.False(context.Response.Headers.ContainsKey("ETag"));
+    }
+
     private static async Task<bool> NoStoreAsync(NoStorePages mode, IPublishedContent page, string? routed, string? asked)
     {
         var context = new DefaultHttpContext();
@@ -97,9 +123,12 @@ public sealed class PageCacheHeadersTests
     private static BlockGridItem Block(string alias, params (string Alias, object Value)[] properties)
         => new(Guid.NewGuid(), Element(alias, properties), null, null);
 
-    /// <summary>A Security or Read Only list whose one condition compares an item, so its answer depends on the request.</summary>
+    /// <summary>A Security, Read Only or Visibility list whose one condition compares an item, so its answer depends on the request.</summary>
     private static (string, object) Dynamic(string property) => (property, new BlockListModel([
         new BlockListItem(Guid.NewGuid(), Element(BlockConditions.ConditionAlias(property), ("comparison", "Is"), ("item", "status"), ("literal", "Closed")), null, null)]));
+
+    private static (string, object) VisitorCondition(string property, string comparison) => (property, new BlockListModel([
+        new BlockListItem(Guid.NewGuid(), Element(BlockConditions.ConditionAlias(property), ("comparison", comparison)), null, null)]));
 
     private static IPublishedElement Element(string alias, params (string Alias, object Value)[] properties)
     {

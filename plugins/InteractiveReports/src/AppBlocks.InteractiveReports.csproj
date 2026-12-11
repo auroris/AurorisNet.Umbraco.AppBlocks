@@ -44,6 +44,6 @@
     <Content Remove="Localisation/**" />
     <None Remove="Localisation/**" />
     <EmbeddedResource Include="Localisation/*.json" LogicalName="AppBlocks.Localisation.%(Filename)%(Extension)" WithCulture="false" />
-    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema$([System.IO.Path]::DirectorySeparatorChar)%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

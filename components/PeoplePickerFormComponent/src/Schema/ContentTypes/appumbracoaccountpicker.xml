@@ -141,6 +141,54 @@
       <ValidationRegExpMessage />
       <LabelOnTop>false</LabelOnTop>
     </GenericProperty>
+    <GenericProperty>
+      <Key>cff4700b-c7d9-8893-9bdf-8cdfa7f1f4b7</Key>
+      <Name>Member groups</Name>
+      <Alias>memberGroups</Alias>
+      <Definition>b11c6fc7-5003-09af-5c9d-7dae42cd813b</Definition>
+      <Type>Umbraco.MemberGroupPicker</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Optional Member groups to restrict selectable Members to. Leave empty to allow any approved Member.]]></Description>
+      <SortOrder>5</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>da525c7e-2143-7461-c93a-8b708e5c42d6</Key>
+      <Name>Backoffice user groups</Name>
+      <Alias>userGroups</Alias>
+      <Definition>90cb2487-adcb-2ec5-c4a0-840175ba5424</Definition>
+      <Type>Umbraco.TextBox</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Optional comma-separated backoffice User group aliases or keys to restrict selectable backoffice Users to. Leave empty to allow any active backoffice User.]]></Description>
+      <SortOrder>6</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
+    <GenericProperty>
+      <Key>ec9b893b-fdcb-2913-829d-142d82ae0c7a</Key>
+      <Name>Hide account username</Name>
+      <Alias>hideUsername</Alias>
+      <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
+      <Type>Umbraco.TrueFalse</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[Omit the account's username or login from search and lookup details.]]></Description>
+      <SortOrder>7</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
   </GenericProperties>
   <Tabs>
     <Tab>

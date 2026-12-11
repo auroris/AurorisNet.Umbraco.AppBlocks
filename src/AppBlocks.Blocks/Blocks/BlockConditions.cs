@@ -41,13 +41,12 @@ public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupS
         condition.ContentType.Alias == ConditionAlias(property) ? ConstantResult(property, condition.Value<string>("comparison")) : false;
 
     /// <summary>Whether evaluating this item's conditions depends on the request.</summary>
-    public static bool VariesByRequest(BlockGridItem item) =>
-        RequiresNoStore(item)
-        || Conditions(item.Content, Visibility).Any(entry => ConstantResult(Visibility, entry.Content) is null);
+    public static bool VariesByRequest(BlockGridItem item) => RequiresNoStore(item);
 
     internal static bool RequiresNoStore(BlockGridItem item) =>
         Conditions(item.Content, Security).Any(entry => ConstantResult(Security, entry.Content) is null)
-        || Conditions(item.Content, ReadOnly).Any(entry => ConstantResult(ReadOnly, entry.Content) is null);
+        || Conditions(item.Content, ReadOnly).Any(entry => ConstantResult(ReadOnly, entry.Content) is null)
+        || Conditions(item.Content, Visibility).Any(entry => ConstantResult(Visibility, entry.Content) is null);
 
     internal static bool HasSecurity(BlockGridItem item) =>
         Conditions(item.Content, Security).Any(entry => ConstantResult(Security, entry.Content) != true);
@@ -75,7 +74,7 @@ public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupS
         if (condition.ContentType.Alias != ConditionAlias(alias)) return null;
         var comparison = condition.Value<string>("comparison");
         if (ConstantResult(alias, comparison) is { } passes) return passes;
-        if (alias is Security or ReadOnly && http.HttpContext is { Response.HasStarted: false } context) context.KeepOutOfCaches();
+        if (alias is Security or ReadOnly or Visibility && http.HttpContext is { Response.HasStarted: false } context) context.KeepOutOfCaches();
         if (visitor is null) return null;
         if (!IsComparison(comparison)) return await VisitorMatchesAsync(condition, comparison, visitor, ct);
         var name = condition.Value<string>("item")?.Trim();

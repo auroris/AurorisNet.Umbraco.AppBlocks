@@ -35,6 +35,7 @@ AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Re
 AurorisNet.AppBlocks.InteractiveReports.DataSources.OriginalContextParameters.Resolver.init -> void
 AurorisNet.AppBlocks.InteractiveReports.DataSources.OwnedReports
 AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
+AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess.Administrators = 2 -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
 AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess.SignedInAccounts = 0 -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
 AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess.SpecificGroups = 1 -> AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportAccess
 AurorisNet.AppBlocks.InteractiveReports.DataSources.ReportDefinitionSpec
@@ -95,9 +96,11 @@ AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor
 AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor.PopulateAsync(System.Collections.Generic.IDictionary<string!, object!>! catalogue, System.Security.Claims.ClaimsPrincipal! user) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.InteractiveReports.ReportCatalogueContributor.ReportCatalogueContributor(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! access, AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! reports) -> void
 AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.AllowsAnonymousRead(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> bool
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.AuthorizeAsync(AurorisNet.AppBlocks.Schedules.ScheduleSource! source, System.Security.Claims.ClaimsPrincipal! user, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.Columns(AurorisNet.AppBlocks.Schedules.ScheduleSource! source) -> System.Collections.Generic.IReadOnlyList<string!>?
 AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.LoadAsync() -> System.Threading.Tasks.Task!
-AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.ReportScheduleSources(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog) -> void
+AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.ReportScheduleSources(AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog! catalog, AurorisNet.AppBlocks.InteractiveReports.Reports.IReportAccessPolicy? access = null, System.IServiceProvider? services = null, Microsoft.AspNetCore.Authorization.IAuthorizationService? authorization = null) -> void
 AurorisNet.AppBlocks.InteractiveReports.ReportScheduleSources.TryResolve(string! alias, out AurorisNet.AppBlocks.Schedules.ScheduleSource? source) -> bool
 AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource
 AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource.<Clone>$() -> AurorisNet.AppBlocks.InteractiveReports.Reports.AdministrationSource!
@@ -183,6 +186,7 @@ AurorisNet.AppBlocks.InteractiveReportsComposer.Compose(Umbraco.Cms.Core.Depende
 AurorisNet.AppBlocks.InteractiveReportsComposer.InteractiveReportsComposer() -> void
 AurorisNet.AppBlocks.InteractiveReportsExtensions
 const AurorisNet.AppBlocks.InteractiveReports.AppBlocksOptions.Section = "AppBlocks" -> string!
+const AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.Administrators = "Report administrators" -> string!
 const AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.ReportAlias = "reportDefinition" -> string!
 const AurorisNet.AppBlocks.InteractiveReports.DataSources.PublishedReportCatalog.SpecificGroups = "Specific groups" -> string!
 const AurorisNet.AppBlocks.InteractiveReports.Reports.InteractiveReportsSite.BackOfficeDownloadRoute = "/umbraco/report-download" -> string!

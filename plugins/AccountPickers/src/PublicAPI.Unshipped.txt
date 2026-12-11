@@ -47,7 +47,13 @@ AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.AccountType.get -> Auror
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.AccountType.init -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.Deconstruct(out AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType AccountType) -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.Equals(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.HideUsername.get -> bool
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.HideUsername.init -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.MemberGroups.get -> string?
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.MemberGroups.init -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.UmbracoAccountScope(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType AccountType) -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.UserGroups.get -> string?
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountScope.UserGroups.init -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType.BackofficeUsers = 1 -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType.Both = 2 -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType

@@ -77,6 +77,65 @@ public sealed class SavedViewAccessSiteTests
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/umbraco/reports/{own}")).StatusCode);
     }
 
+    [Fact]
+    public async Task Schedule_report_sources_enforce_report_definition_access_and_refuse_anonymous_readers()
+    {
+        await using var site = await PublicSite.StartAsync();
+        await site.WithServices(async services => {
+            var writers = (await services.GetRequiredService<IMemberGroupService>().GetAllAsync()).Single(g => g.Name == PublicSite.WritersGroup);
+            var contents = services.GetRequiredService<IContentService>();
+            var root = contents.GetRootContent().Single(c => c.ContentType.Alias == "dataSources");
+#pragma warning disable CS0618
+            var openRows = contents.Create("open.schedule.rows", root.Id, "sqlDataSource");
+            openRows.SetValue("alias", "open.schedule.rows");
+            openRows.SetValue("connection", ConnectionCatalog.ApplicationConnection);
+            openRows.SetValue("source", "SCHEDULE_ROWS");
+            openRows.SetValue("keyColumns", "key");
+            openRows.SetValue("access", "Public");
+            Assert.True(contents.Save(openRows).Success);
+            Assert.True(contents.Publish(openRows, ["*"]).Success);
+#pragma warning restore CS0618
+            var installer = services.GetRequiredService<OwnedNodeInstaller>();
+            installer.Install(OwnedReports.FromDataSource(Guid.NewGuid(), "Writers schedule", root.Key,
+                new ReportDefinitionSpec("writers-schedule", "Writers schedule", ReportAccess.SpecificGroups) { AccessGroups = [writers.Key] },
+                openRows.Key));
+            installer.Install(OwnedReports.FromDataSource(Guid.NewGuid(), "Admins schedule", root.Key,
+                new ReportDefinitionSpec("admins-schedule", "Admins schedule", ReportAccess.Administrators),
+                openRows.Key));
+        });
+
+        var writer = await Member(site, "sched-writer", PublicSite.WritersGroup);
+        var reviewer = await Member(site, "sched-reviewer", PublicSite.ReviewersGroup);
+        var writerPrincipal = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.NameIdentifier, writer.Id.ToString()),
+             new(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.AccountKeyClaim, writer.Key.ToString("D"))],
+            Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme));
+        var reviewerPrincipal = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.NameIdentifier, reviewer.Id.ToString()),
+             new(AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy.AccountKeyClaim, reviewer.Key.ToString("D"))],
+            Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme));
+
+        await site.WithServices(async services => {
+            var provider = Assert.Single(services.GetServices<AurorisNet.AppBlocks.Schedules.IScheduleSourceProvider>().OfType<ReportScheduleSources>());
+            await provider.LoadAsync();
+            Assert.True(provider.TryResolve("writers-schedule", out var writersSource) && writersSource is { FromReport: true });
+            // Underlying SQL data source is Public, yet the report definition denies anonymous and out-of-group readers.
+            Assert.Equal(AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public, writersSource!.Definition.Access);
+            Assert.False(provider.AllowsAnonymousRead(writersSource));
+            Assert.False(await provider.AuthorizeAsync(writersSource, AurorisNet.AppBlocks.Blocks.AppPageAccess.Anonymous));
+            Assert.False(await provider.AuthorizeAsync(writersSource, reviewerPrincipal));
+            Assert.True(await provider.AuthorizeAsync(writersSource, writerPrincipal));
+
+            Assert.True(provider.TryResolve("admins-schedule", out var adminsSource) && adminsSource is { FromReport: true });
+            Assert.False(provider.AllowsAnonymousRead(adminsSource!));
+            Assert.False(await provider.AuthorizeAsync(adminsSource!, writerPrincipal));
+            var superUser = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                [new(System.Security.Claims.ClaimTypes.NameIdentifier, Umbraco.Cms.Core.Constants.Security.SuperUserKey.ToString("D"))],
+                Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType));
+            Assert.True(await provider.AuthorizeAsync(adminsSource!, superUser));
+        });
+    }
+
     private static async Task<IMember> Member(PublicSite site, string name, string group)
     {
         IMember? created = null;

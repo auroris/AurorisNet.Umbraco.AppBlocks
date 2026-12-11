@@ -40,8 +40,8 @@ public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker 
         }
         // Umbraco Public Access protects pages for Members. Without a Member session, Umbraco refuses the page, and only a rule
         // the host registers admits anyone else; a backoffice User is never looked up in the Member store using a coincidentally matching identifier.
-        if (includeMember && !applicationAccess.IncludeBackOfficeOnWebsite) return null;
         if (publicAccess.IsProtected(page.Path).Success) return await AdmittedAsync(context, page, includeMember);
+        if (includeMember && !applicationAccess.IncludeBackOfficeOnWebsite) return null;
         return await applicationAccess.BackOfficeUserAsync(context);
     }
 
@@ -53,7 +53,6 @@ public sealed class AppPageAccess(AppBlockContent content, IPublicAccessChecker 
     /// </summary>
     public async Task<ClaimsPrincipal?> AdmittedAsync(HttpContext context, IPublishedContent page, bool includeMember = true)
     {
-        if (includeMember && !applicationAccess.IncludeBackOfficeOnWebsite) return null;
         if (includeMember && await context.AuthenticateAsync(IdentityConstants.ApplicationScheme) is { Succeeded: true } member
             && member.Principal?.Identity?.IsAuthenticated == true) return null;
         foreach (var admission in admissions)

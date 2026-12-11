@@ -33,6 +33,16 @@ public sealed class ScheduleSources(PublishedDataCatalog catalog, DataSourceRunt
 
     /// <summary>What publishing asks about an alias: null for no such source, a schema without columns when it cannot be read.</summary>
     public ScheduleValidation.SourceSchema? Schema(string alias) => Resolve(alias) is { } source ? new(Columns(source)) : null;
+
+    internal bool AllowsAnonymousRead(ScheduleSource source) =>
+        !source.FromReport && (providers ?? []).All(provider => provider.AllowsAnonymousRead(source));
+
+    internal async Task AuthorizeAsync(ScheduleSource source, ClaimsPrincipal user, CancellationToken ct = default)
+    {
+        if (source.FromReport && user.Identity?.IsAuthenticated != true) throw new UnauthorizedAccessException();
+        foreach (var provider in providers ?? [])
+            if (!await provider.AuthorizeAsync(source, user, ct)) throw new UnauthorizedAccessException();
+    }
 }
 
 /// <summary>Both query results, or the short message the block shows instead of them.</summary>
@@ -53,6 +63,7 @@ public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries q
         await sources.LoadAsync();
         return sources.Resolve(settings.RowsSource) is { } rows
         && sources.Resolve(settings.BarsSource) is { } bars
+        && sources.AllowsAnonymousRead(rows) && sources.AllowsAnonymousRead(bars)
         && queries.AllowsAnonymousRead(rows.Definition) && queries.AllowsAnonymousRead(bars.Definition);
     }
 
@@ -69,6 +80,8 @@ public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries q
         var bound = window.Parameters(parameters);
         try
         {
+            await sources.AuthorizeAsync(rows, person, ct);
+            await sources.AuthorizeAsync(bars, person, ct);
             var limits = options.Value;
             var rowData = await queries.QueryAsync(rows.Definition, Context(rows), limits.MaxRows, ct);
             var barData = await queries.QueryAsync(bars.Definition, Context(bars), limits.MaxBars, ct);

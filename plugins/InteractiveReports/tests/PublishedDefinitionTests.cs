@@ -67,11 +67,33 @@ public sealed class PublishedDefinitionTests
         Assert.Equal("SELECT '{EditedAt}' AS EDITED_AT", Read("notes", "SELECT '{EditedAt}' AS EDITED_AT").Report!.Definition.Sql);
         Assert.Empty(Read("seeded", "SELECT 2 AS ID WHERE {{RowRestriction}}").Errors);
 
-        // Access: Signed-in accounts by default; Specific groups needs a group.
+        // Access: Signed-in accounts by default; Specific groups needs a group; Report administrators sets the admin policy.
         Assert.Null(plain.MemberGroups);
+        Assert.Null(plain.Definition.Authorization);
         Assert.Contains("Member group", Assert.Single(Read("notes", "SELECT 1 AS ID", ("access", PublishedReportCatalog.SpecificGroups)).Errors));
         Assert.Equal("7,8", Read("notes", "SELECT 1 AS ID", ("access", PublishedReportCatalog.SpecificGroups), ("accessGroups", "7,8")).Report!.MemberGroups);
         Assert.Null(Read("notes", "SELECT 1 AS ID", ("access", "Signed-in accounts"), ("accessGroups", "7")).Report!.MemberGroups);
+        var adminsOnly = Read("notes", "SELECT 1 AS ID", ("access", PublishedReportCatalog.Administrators), ("accessGroups", "7")).Report!;
+        Assert.Null(adminsOnly.MemberGroups);
+        Assert.Equal(ReportAdministratorRequirement.Policy, adminsOnly.Definition.Authorization?.Policy);
+        Assert.Contains("not a report access choice", Assert.Single(Read("notes", "SELECT 1 AS ID", ("access", "Everyone")).Errors));
+        var ownedAdmin = OwnedReports.FromSql(Guid.NewGuid(), "Admin notes", Guid.NewGuid(),
+            new ReportDefinitionSpec("admin-notes", "Admin notes", ReportAccess.Administrators), "sample", "SELECT 1 AS ID");
+        Assert.Equal(PublishedReportCatalog.Administrators, ownedAdmin.Values["access"]);
+
+        // Options JSON cannot inject or fail-open on authorization; access belongs to the Access tab.
+        Assert.Contains("Report options cannot contain authorization", Assert.Single(Read("notes", "SELECT 1 AS ID",
+            ("options", """{ "authorization": { "policy": "AdminsOnly" } }""")).Errors));
+        Assert.Contains("Report options cannot contain authorization", Assert.Single(Read("notes", "SELECT 1 AS ID",
+            ("options", """{ "authorization": { "allowAnonymous": true } }""")).Errors));
+        // The built-in welcome report node keeps its backoffice content policy, including from exported uSync options, unless narrowed on Access.
+        var welcomeExported = Read(RecentPagesReport.Name, "SELECT 1 AS ID WHERE {{RowRestriction}}",
+            ("options", $$"""{ "authorization": { "policy": "{{RecentPagesReport.Policy}}" } }"""));
+        Assert.Empty(welcomeExported.Errors);
+        Assert.Equal(RecentPagesReport.Policy, welcomeExported.Report!.Definition.Authorization?.Policy);
+        Assert.Equal(RecentPagesReport.Policy, Read(RecentPagesReport.Name, "SELECT 1 AS ID WHERE {{RowRestriction}}").Report!.Definition.Authorization?.Policy);
+        Assert.Contains("Report options cannot contain authorization", Assert.Single(Read(RecentPagesReport.Name, "SELECT 1 AS ID WHERE {{RowRestriction}}",
+            ("options", $$"""{ "authorization": { "policy": "{{RecentPagesReport.Policy}}", "allowAnonymous": true } }""")).Errors));
 
         Assert.Contains("'sortt'", Assert.Single(Read("notes", "SELECT 1 AS ID", ("controls", "search sortt")).Errors));
         Assert.Contains("'pivots'", Assert.Single(Read("notes", "SELECT 1 AS ID", ("options", """{ "features": ["pivots"] }""")).Errors));

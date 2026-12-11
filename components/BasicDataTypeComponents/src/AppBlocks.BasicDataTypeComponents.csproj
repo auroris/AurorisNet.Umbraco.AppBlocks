@@ -14,6 +14,6 @@
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
     <None Update="appsettings-schema*.json;umbraco-package-schema.json" Pack="false" />
     <AppBlocksDefinition Include="Schema/**/*.xml" />
-    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="@(AppBlocksDefinition)" Link="Schema$([System.IO.Path]::DirectorySeparatorChar)%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

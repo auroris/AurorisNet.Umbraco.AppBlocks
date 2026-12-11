@@ -72,7 +72,7 @@ try {
     }
     $solutionPath = Join-Path $run 'packages.slnx'
     $packageSolution.Save($solutionPath)
-    Invoke-Checked 'pack.log' { & $packCommand pack $solutionPath -c Release -o $feed.FullName --nologo -v minimal -p:UseInteractiveReportsSource=false }
+    Invoke-Checked 'pack.log' { & $packCommand pack $solutionPath -c Release -o $feed.FullName --nologo -v minimal -p:UseInteractiveReportsSource=false -p:UsePressroomSource=false }
     @'
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>

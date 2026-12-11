@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AurorisNet.AppBlocks.DataSources;
 
 namespace AurorisNet.AppBlocks.Schedules;
@@ -9,12 +10,15 @@ public sealed record ScheduleSource(string Alias, DataSourceDefinition Definitio
 /// <summary>
 /// Resolves the aliases a Schedule block names. A source is a published report definition that selects a data source,
 /// or a data source; both are read through the data source engine, so the source's read groups, row restriction and
-/// policies decide what a person sees. A report definition with inline SQL is not accepted: its own authorization lives
-/// in the report, which this path would not apply.
+/// policies decide what a person sees, and a report definition's own access rules decide first. A report definition with
+/// inline SQL is not accepted: its query runs only in the report engine.
 /// </summary>
 public interface IScheduleSourceProvider
 {
     Task LoadAsync() => Task.CompletedTask;
     bool TryResolve(string alias, out ScheduleSource? source);
     IReadOnlyList<string>? Columns(ScheduleSource source);
+    bool AllowsAnonymousRead(ScheduleSource source) => !source.FromReport;
+    ValueTask<bool> AuthorizeAsync(ScheduleSource source, ClaimsPrincipal user, CancellationToken ct = default)
+        => ValueTask.FromResult(!source.FromReport || user.Identity?.IsAuthenticated == true);
 }

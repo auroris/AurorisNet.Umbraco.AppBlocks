@@ -56,7 +56,13 @@ AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.AccountType.get -> AurorisNet.AppBlocks.AccountPickers.UmbracoAccountType
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.AccountType.init -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.Equals(AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings? other) -> bool
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.HideUsername.get -> bool
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.HideUsername.init -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.MemberGroups.get -> string!
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.MemberGroups.init -> void
 AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.UmbracoAccountPickerSettings() -> void
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.UserGroups.get -> string!
+AurorisNet.AppBlocks.AccountPickers.UmbracoAccountPickerSettings.UserGroups.init -> void
 AurorisNet.AppBlocks.PeoplePickerFormComponent.PeoplePickerFormComponentComposer
 AurorisNet.AppBlocks.PeoplePickerFormComponent.PeoplePickerFormComponentComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
 AurorisNet.AppBlocks.PeoplePickerFormComponent.PeoplePickerFormComponentComposer.PeoplePickerFormComponentComposer() -> void

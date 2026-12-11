@@ -64,13 +64,24 @@ public sealed class AppPageAccessTests
         };
         var http = new HttpContextAccessor { HttpContext = context };
         var defaults = new ApplicationAccessPolicy(users);
-        var memberOnly = new AppPageAccess(null!, Stub<IPublicAccessChecker>(Never), http, defaults, protection, admissions);
+        var noHostRules = new AppPageAccess(null!, Stub<IPublicAccessChecker>(Never), http, defaults, protection, []);
         Assert.Null(await defaults.WebsitePrincipalAsync(context));
-        Assert.Null(await memberOnly.UserAsync(page));
-        var visitor = await memberOnly.VisitorAsync(page);
+        Assert.Null(await noHostRules.UserAsync(page));
+        var visitor = await noHostRules.VisitorAsync(page);
         if (protectedPage) Assert.Null(visitor);
         else Assert.False(visitor!.Identity!.IsAuthenticated);
-        Assert.Equal(0, asked);
+
+        // A host rule applies to protected pages even when backoffice users are excluded from open website sessions.
+        var hostAdmissionOnly = new AppPageAccess(null!, Stub<IPublicAccessChecker>(Never), http, defaults, protection, admissions);
+        var hostAdmitted = await hostAdmissionOnly.UserAsync(page);
+        if (!protectedPage) { Assert.Null(hostAdmitted); Assert.Equal(0, asked); }
+        else
+        {
+            Assert.Equal(allowed, hostAdmitted is not null);
+            Assert.Equal(admits switch { null => 0, false => 1, true => 2 }, asked);
+            if (allowed) Assert.Same(admitted, hostAdmitted);
+        }
+        asked = 0;
 
         var access = new AppPageAccess(null!, Stub<IPublicAccessChecker>(Never), http,
             new ApplicationAccessPolicy(users, website: Microsoft.Extensions.Options.Options.Create(new WebsiteIdentityOptions { IncludeBackOfficeUsers = true })), protection, admissions);
