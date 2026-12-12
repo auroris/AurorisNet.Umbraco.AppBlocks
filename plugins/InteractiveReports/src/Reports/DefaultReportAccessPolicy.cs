@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using InteractiveReport.AspNetCore;
-using InteractiveReport.Core.Identity;
 using Microsoft.Extensions.Options;
 using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.Blocks;
@@ -49,31 +48,14 @@ public sealed class DefaultReportAccessPolicy(ApplicationAccessPolicy access, IO
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (request.User.Identity?.IsAuthenticated != true) return AnonymousReportAccess.Allows(request);
-        if (AppBlockContent.ParseBlockName(request.Resource.ReportName, out _, out _)
-            && request.Action == InteractiveReportAction.SelectDefaultReport) return false;
-        if (!await DataSourceReportAccess.MayAccessSavedViewAsync(request, cancellationToken)) return false;
-        var admin = await IsAdministratorAsync(request.User);
-        var saved = request.Resource.SavedReport;
-        var owner = saved is not null && OwnerKey(request.User, reportOptions.CurrentValue.IdentityClaim) is { } id && saved.Owner == id;
-        var name = request.Resource.SourceReportName ?? request.Resource.ReportName;
-        if (request.Action is InteractiveReportAction.ViewReport or InteractiveReportAction.Query or InteractiveReportAction.Export
-            or InteractiveReportAction.ListSavedReports or InteractiveReportAction.CreateSavedReport)
-            return admin || await MayReadAsync(request.User, name, cancellationToken);
-        // A saved view shows the report's rows, so someone who may no longer read the report, such as a Member removed from its
-        // groups, keeps no way into it through their own views or the shared ones.
-        return request.Action switch
-        {
-            InteractiveReportAction.ReadSavedReport => admin || (owner || saved is { IsGlobal: true } or { IsDefault: true }) && await MayReadAsync(request.User, name, cancellationToken),
-            InteractiveReportAction.UpdateSavedReport or InteractiveReportAction.DeleteSavedReport => admin || owner && await MayReadAsync(request.User, name, cancellationToken),
-            _ => admin,
-        };
+        return await ReportAccessRules.AuthorizeAsync(request, this, reportOptions.CurrentValue.IdentityClaim, MayReadAsync, cancellationToken);
     }
 
     /// <summary>
     /// Whether a signed-in account that is not a report administrator may read the report: never one of the engine's own (<c>__</c>) or
     /// one kept for administrators, only by its Members for a report definition node set to Specific groups, and otherwise yes.
     /// </summary>
-    private async Task<bool> MayReadAsync(ClaimsPrincipal user, string name, CancellationToken cancellationToken)
+    private async Task<bool> MayReadAsync(string name, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         if (name.StartsWith("__", StringComparison.Ordinal)) return false;
         await definitions.LoadAsync();
@@ -83,23 +65,7 @@ public sealed class DefaultReportAccessPolicy(ApplicationAccessPolicy access, IO
                 && (await MemberGroupNamesAsync(memberGroups, picked)).Any(reader.IsInMemberGroup);
     }
 
-    /// <summary>
-    /// The one identity a saved view belongs to, the same the engine resolves: the Member when a Member is signed in, otherwise
-    /// the backoffice User, whichever order the principal lists them in; another signed-in identity a host adds counts last. The
-    /// key is read through <paramref name="identityClaim"/> (<c>InteractiveReport:IdentityClaim</c>), as the engine stores owners.
-    /// </summary>
+    /// <inheritdoc cref="ReportAccessRules.OwnerKey"/>
     public static string? OwnerKey(ClaimsPrincipal principal, string? identityClaim = null)
-    {
-        var member = ApplicationAccessPolicy.MemberIdentity(principal);
-        var backoffice = ApplicationAccessPolicy.BackOfficeIdentity(principal);
-        if (member is not null && string.IsNullOrWhiteSpace(identityClaim))
-            return ReportIdentity.Resolve(member, ApplicationAccessPolicy.AccountKeyClaim);
-        if (member is null && backoffice is not null && (string.IsNullOrWhiteSpace(identityClaim) || identityClaim == ApplicationAccessPolicy.AccountKeyClaim))
-        {
-            if (Guid.TryParse(backoffice.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var key)
-                || Guid.TryParse(backoffice.FindFirst(ApplicationAccessPolicy.AccountKeyClaim)?.Value, out key)) return key.ToString("D");
-            return null;
-        }
-        return ReportIdentity.Resolve(member ?? backoffice ?? principal.Identities.FirstOrDefault(identity => identity.IsAuthenticated), identityClaim);
-    }
+        => ReportAccessRules.OwnerKey(principal, identityClaim);
 }

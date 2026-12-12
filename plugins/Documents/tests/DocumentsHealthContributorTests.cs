@@ -31,7 +31,7 @@ public sealed class DocumentsHealthContributorTests
         using var site = new SettingsSite();
         HttpRequestMessage? seen = null;
         Assert.Empty(await Problems(site.Store, (request, _) => { seen = request; return Answer(HttpStatusCode.OK); }));
-        Assert.Equal("https://configured.example/" + DocumentOutputService.ProbePath, seen!.RequestUri!.ToString());
+        Assert.Equal("https://configured.example/v1/printers", seen!.RequestUri!.ToString());
         Assert.DoesNotContain("configured-secret", seen.RequestUri.ToString());
         Assert.Equal("configured-secret", Assert.Single(seen.Headers.GetValues("X-Api-Key")));
     }

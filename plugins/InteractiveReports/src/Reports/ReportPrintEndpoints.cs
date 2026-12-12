@@ -69,11 +69,6 @@ internal static class ReportPrintEndpoints
     /// <summary>A paper name as <see cref="DocumentPageSize.Names"/> spells it, or null for one that is not there.</summary>
     private static string? Paper(string? name) => DocumentPageSize.Names.FirstOrDefault(paper => paper.Equals(name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The CSS page size of a paper. CSS has no Tabloid keyword, so it is written as its dimensions.</summary>
-    private static string CssPageSize(string paper, bool landscape) => paper == "Tabloid"
-        ? landscape ? "17in 11in" : "11in 17in"
-        : paper + (landscape ? " landscape" : " portrait");
-
     internal static async Task<IResult> Prepare(string name, HttpContext http, [FromServices] IInteractiveReportServer server,
         [FromServices] ReportPrintPreviews previews, CancellationToken ct)
     {
@@ -101,21 +96,14 @@ internal static class ReportPrintEndpoints
         string scope, string pageSize, bool landscape, HttpContext http, IInteractiveReportServer server, CancellationToken ct)
     {
         if (scope == "all") state.Page = new PageRequest { Index = 1, Size = 0 };
-        var query = await server.QueryForDownload(name, state, InteractiveReportHttpRequest.Context(http), ct);
+        var query = await server.QueryForPrint(name, state, InteractiveReportHttpRequest.Context(http), ct);
         if (query.Failure is not null) return (null, InteractiveReportHttpResult.Failure(query.Failure, http));
         if (query.Truncated) return (null, Problem(VisitorText.Text["printExportLimit", "This report exceeds the export limit. Narrow the filters and try again."], 422));
         var schema = await server.GetSchema(name, InteractiveReportHttpRequest.Context(http), ct);
         if (schema.Failure is not null) return (null, InteractiveReportHttpResult.Failure(schema.Failure, http));
         string html;
-        // The report library lays out A4, Letter and Legal; another paper takes its A4 layout with that paper's page size after it.
-        var laidOut = pageSize is "A4" or "Letter" or "Legal";
-        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, laidOut ? pageSize : "A4", landscape); }
+        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, pageSize, landscape, ParameterLine(schema.Value, query.Value!.Document)); }
         catch (HtmlReportSizeLimitException) { return (null, Problem(VisitorText.Text["printHtmlLimit", "This HTML document is too large. Narrow the filters and try again."], 422)); }
-        if (!laidOut && html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase) is >= 0 and var head)
-            html = html.Insert(head, "<style>@page{size:" + CssPageSize(pageSize, landscape) + "}</style>");
-        // A printed report with parameters says which values and which cutoff it shows.
-        if (ParameterLine(schema.Value, query.Value!.Document) is { } line && html.IndexOf("</header>", StringComparison.OrdinalIgnoreCase) is >= 0 and var end)
-            html = html.Insert(end, "<p class=\"report-meta\">" + Encode(line) + "</p>");
         return (new(query.Value!, schema.Value.Title, html), null);
     }
 
@@ -158,7 +146,7 @@ internal static class ReportPrintEndpoints
         var preview = request?.Token is { Length: 32 } token ? previews.Find(token, Owner(http, name)!) : null;
         if (preview is null) return Problem(VisitorText.Text["printExpired", "The print preview has expired. Generate a new preview."], 409);
         // Re-check page, source, and report access before releasing the stored document.
-        var query = await server.QueryForDownload(name, preview.State, InteractiveReportHttpRequest.Context(http), ct);
+        var query = await server.QueryForPrint(name, preview.State, InteractiveReportHttpRequest.Context(http), ct);
         if (query.Failure is not null) return InteractiveReportHttpResult.Failure(query.Failure, http);
         if (query.Truncated || ReportPrintPreviews.DataFingerprint(query.Value!) != preview.Fingerprint)
             return Problem(VisitorText.Text["printDataChanged", "The report data changed. Generate a new preview before printing."], 409);
@@ -195,7 +183,6 @@ internal static class ReportPrintEndpoints
     private static string? Owner(HttpContext http, string name) => http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id
         ? JsonSerializer.Serialize(new[] { http.User.Identity?.AuthenticationType, id, name, http.Request.QueryString.Value }) : null;
     /// <summary>Text as HTML, with only the characters markup needs escaped, so a line's other characters, such as its dots, stay as written.</summary>
-    private static string Encode(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
     private static IResult Problem(string message, int status) => Results.Problem(title: message, statusCode: status);
     private sealed class OwnedFile(DocumentFileResult file) : IResult
     {

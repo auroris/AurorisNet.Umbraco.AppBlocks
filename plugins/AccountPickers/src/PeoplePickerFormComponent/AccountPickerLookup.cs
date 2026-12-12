@@ -27,7 +27,7 @@ public sealed class AccountPickerLookup(AppBlockContent content, AppPageAccess a
         if (!await conditions.AllowsPathAsync(page, form.Block.ContentKey, visitor, culture, ct)) return Results.StatusCode(403);
         if (FormResourceAccess.Refusal(form.Resource, visitor) is { } refusal) return Results.StatusCode(refusal);
         // A form that only shows records, or a data source the visitor may only read, still shows the stored account's name below.
-        var writable = !form.ViewOnly && (form.Resource is not SqlDataSource sql || await sql.MayWriteAsync(visitor, ct));
+        var writable = await FormAccess.OffersAsync(form, visitor, FormEntryAction.Lookup, ct);
         var pageQuery = new QueryCollection(Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(http.Request.Query["appPageQuery"]));
         Task<FormResult?>? loaded = null;
         async Task<FormRecord?> Record() => (await (loaded ??= FormAccess.LoadForPageAsync(form, visitor, http, pageQuery)))?.Record;

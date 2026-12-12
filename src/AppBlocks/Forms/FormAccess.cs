@@ -1,10 +1,50 @@
 using System.Security.Claims;
+using AurorisNet.AppBlocks.Blocks;
 
 namespace AurorisNet.AppBlocks.Forms;
 
 /// <summary>The form admission check used while rendering a page.</summary>
 public static class FormAccess
 {
+    /// <summary>Checks the advertised action only. Individual records still authorize their own reads and writes.</summary>
+    public static async Task<bool> OffersAsync(FormDefinition form, ClaimsPrincipal caller, FormEntryAction action,
+        CancellationToken ct, BlockConditions? conditions = null, HttpContext? http = null,
+        IReadOnlyDictionary<string, string>? parameters = null, ILogger? logger = null)
+    {
+        if (form.ViewOnly || FormResourceAccess.Refusal(form.Resource, caller) is not null) return false;
+        if (conditions is not null && !await conditions.AllowsPathAsync(form.Page, form.Block.ContentKey, caller, form.Culture, ct)) return false;
+        var offered = await form.Resource.OffersAsync(action, caller, ct);
+        if (action == FormEntryAction.Lookup) return offered ?? true;
+        if (offered == false) return false;
+
+        // Create needs permission on the initial record. Open can lead to a readable record whose edit access is decided on load.
+        async Task<FormResult> Initialize()
+        {
+            var context = new FormExecutionContext(caller, form.Page.Key, form.Block.ContentKey, form.Revision, Parameters: parameters);
+            if (form.Relationship is { } relationship) {
+                if (http is null) return FormResult.Denied();
+                var resolved = await relationship.ResolveAsync(form, context, http.RequestServices, ct);
+                if (resolved.Refusal is not null) return resolved.Refusal;
+                context = context with { ParentScope = resolved.Scope };
+            }
+            return await form.LoadAsync(null, context, ct);
+        }
+        try
+        {
+            Task<FormResult>? initial = null;
+            Task<FormResult> Load() => initial ??= Initialize();
+            if (action == FormEntryAction.Create && conditions is not null && await conditions.IsFormReadOnlyAsync(form, caller, async () => (await Load()).Record, ct)) return false;
+            if (offered == true) return true;
+            var initialized = await Load();
+            return action == FormEntryAction.Open ? initialized.Status == 200 : initialized.Record?.Capabilities.Create == true;
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            logger?.LogWarning(error, "Form resource {Resource} failed while checking form links.", form.Resource.Alias);
+            return true;
+        }
+    }
+
     /// <summary>
     /// Whether a form's class refuses an anonymous visitor on the load the runtime is about to make, so the page can show the
     /// sign-in notice in place of a form that would only ever fail. A class that throws, or answers anything else, gets the form:

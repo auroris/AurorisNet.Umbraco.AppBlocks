@@ -300,6 +300,32 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         return total;
     }
 
+    /// <summary>Purges all spellings of a positive integer owner key, including legacy zero-padded keys,
+    /// on SQLite and SQL Server. The caller supplies the resource aliases and owns the transaction.</summary>
+    public static async Task<AttachmentPurge> PurgeNumericOwnerAsync(DbConnection connection, DbTransaction transaction,
+        IEnumerable<string> resources, int recordKey, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(recordKey);
+        var aliases = resources.Distinct().Select((alias, i) => (Name: "@alias" + i, Value: (object?)alias)).ToArray();
+        if (aliases.Length == 0) return new(0, 0, 0);
+        // SQL Server also accepts padding, a leading sign or whitespace. Compile for the actual key
+        // so the index can seek the prefix in @suffix before converting those candidates.
+        var key = recordKey.ToString(CultureInfo.InvariantCulture);
+        var filter = DatabaseKinds.Of(connection) switch
+        {
+            DatabaseDialect.SqlServer => "(OWNER_KEY=@key OR ((OWNER_KEY < '1' OR OWNER_KEY LIKE @suffix) AND TRY_CONVERT(int, OWNER_KEY)=@id)) OPTION (RECOMPILE)",
+            DatabaseDialect.Sqlite => "OWNER_KEY NOT GLOB '*[^0-9]*' AND CAST(OWNER_KEY AS INTEGER)=@id",
+            _ => throw new NotSupportedException("Numeric owner cleanup requires SQLite or SQL Server.")
+        };
+        var owners = new List<(string Resource, string RecordKey)>();
+        await using (var command = Command(connection, transaction,
+            $"SELECT DISTINCT OWNER_ALIAS, OWNER_KEY FROM APP_ATTACHMENT_LINK WHERE OWNER_ALIAS IN ({string.Join(", ", aliases.Select(a => a.Name))}) AND {filter}",
+            [.. aliases, ("@id", recordKey), ("@key", key), ("@suffix", key + "[^0-9]%")]))
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+            while (await reader.ReadAsync(ct)) owners.Add((reader.GetString(0), reader.GetString(1)));
+        return await PurgeOwnerAsync(connection, transaction, owners, ct);
+    }
+
     /// <summary>
     /// Adopts pending files into a record the caller has just created in its own transaction, after deleting every link and file
     /// already stored under the record's key. A new record cannot own earlier files: links left by a deleted record whose key the
@@ -582,6 +608,10 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         }
         return new AttachmentPurge(deleted, files, bytes);
     }
+
+    /// <summary>Lists active files, including changes made in the caller's transaction.</summary>
+    public static Task<IReadOnlyList<AttachmentItem>> ListAsync(DbConnection connection, DbTransaction transaction, AttachmentOwner owner, CancellationToken ct)
+        => ListAsync(connection, transaction, owner, null, ct);
 
     /// <summary>The owner's items (one when <paramref name="id"/> names one of its files), newest first.</summary>
     private static async Task<IReadOnlyList<AttachmentItem>> ListAsync(DbConnection connection, DbTransaction? transaction, AttachmentOwner owner, long? id, CancellationToken ct)

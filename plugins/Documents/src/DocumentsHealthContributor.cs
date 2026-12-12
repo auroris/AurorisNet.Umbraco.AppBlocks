@@ -6,8 +6,7 @@ using AurorisNet.AppBlocks.Databases;
 namespace AurorisNet.AppBlocks.Documents;
 
 /// <summary>
-/// Health lines for Documents. It reads the settings and asks each configured Pressroom server the one call the package
-/// already makes (<see cref="DocumentOutputService.ProbePath"/>), concurrently and capped, without following redirects.
+/// Checks Pressroom readiness and printer access concurrently with a timeout per destination.
 /// It never reports an API key or a Pressroom address.
 /// </summary>
 internal sealed class DocumentsHealthContributor(DocumentSettingsStore settings, DocumentOutputService output) : IAppBlocksHealthReporter
@@ -62,17 +61,12 @@ internal sealed class DocumentsHealthContributor(DocumentSettingsStore settings,
         try
         {
             var destination = settings.Resolve(item.Id);
-            using var client = output.CreateClient(destination);
             using var cap = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cap.CancelAfter(ProbeCap);
-            using var health = await client.GetAsync("v1/health", HttpCompletionOption.ResponseHeadersRead, cap.Token);
-            using var printers = health.IsSuccessStatusCode && (item.HasApiKey || item.Output != "pdf")
-                ? await client.GetAsync(DocumentOutputService.ProbePath, HttpCompletionOption.ResponseHeadersRead, cap.Token)
-                : null;
-            var response = printers ?? health;
-            if (response.IsSuccessStatusCode) return null;
-            var status = (int)response.StatusCode;
-            return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+            var code = await output.ProbeAsync(destination, item.HasApiKey || item.Output != "pdf", cap.Token);
+            if ((int)code is >= 200 and < 300) return null;
+            var status = (int)code;
+            return code is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
                 ? Error(item.HasApiKey
                     ? $"Pressroom for {name} answered {status}: the saved API key was not accepted. Enter the Pressroom settings again under the Documents settings screen."
                     : $"Pressroom for {name} answered {status}: it refused the request and no API key is saved. Add an API key under the Documents settings screen.")

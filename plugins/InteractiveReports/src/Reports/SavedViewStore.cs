@@ -35,7 +35,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         IHttpContextAccessor? http, TimeProvider? time, SavedViewReadiness state) : this(inner, catalog, connections, logger, http, time)
         => this.state = state;
 
-    internal ISavedReportStore Inner => inner;
+    IReportStoreSetup<SavedReportStoreConfig>? ISavedReportStore.Setup => inner.Setup;
 
     /// <summary>
     /// Whether saved views work now. The first look reads the database only. When the table is not there and nothing says
@@ -44,7 +44,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
     public async Task<bool> ReadyAsync(CancellationToken ct = default)
     {
         // A site that replaced the store answers for its own.
-        if (inner is not SqlSavedReportStore store) return true;
+        if (inner.Setup is not { } store) return true;
         SavedReportStoreConfig config;
         try { config = store.Configuration; }
         catch (InvalidOperationException error) { Report(error, "saved-report storage is not configured properly."); return false; }
@@ -67,7 +67,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         return await look.Value.WaitAsync(ct);
     }
 
-    private async Task<bool> LookAsync(SqlSavedReportStore store, SavedReportStoreConfig config, (string, string) target, TimeProvider clock)
+    private async Task<bool> LookAsync(IReportStoreSetup<SavedReportStoreConfig> store, SavedReportStoreConfig config, (string, string) target, TimeProvider clock)
     {
         DatabaseInspection? inspection = null;
         try { inspection = await InspectAsync(catalog, connections, config, [config.TableName], CancellationToken.None); }
@@ -90,7 +90,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         if (table == InspectedTableState.Missing && clock.GetUtcNow().UtcTicks < Volatile.Read(ref state.CreateWaitsUntil)) return false;
         try
         {
-            if (table == InspectedTableState.Missing) await store.ListFamily(ProbeReport, CancellationToken.None);
+            if (table == InspectedTableState.Missing) await store.InitializeAsync(CancellationToken.None);
         }
         catch (Exception error)
         {
@@ -116,8 +116,6 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
         catch (ArgumentException) { return connections.CreateConnection(name); }
     }
 
-    private const string ProbeReport = "__appblocks-saved-view-check";
-
     private void Report(Exception? error, string reason)
     {
         if (Interlocked.Exchange(ref state.Reported, reason) == reason) return;
@@ -132,7 +130,7 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
     /// </summary>
     private ReportDialect StoreDialect()
     {
-        try { return (inner as SqlSavedReportStore)?.Configuration.Dialect ?? ReportDialect.SqlServer; }
+        try { return inner.Setup?.Configuration.Dialect ?? ReportDialect.SqlServer; }
         catch (InvalidOperationException) { return ReportDialect.SqlServer; }
     }
 

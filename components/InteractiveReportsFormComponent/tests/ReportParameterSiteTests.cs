@@ -48,11 +48,11 @@ public sealed class ReportParameterSiteTests(ReportParameterSiteTests.Site fixtu
             Assert.Equal("America/Edmonton", summary.GetProperty("timeZone").GetString());
             Assert.Equal(100_000, summary.GetProperty("limits").GetProperty("maxRows").GetInt32());
 
-            // A follower takes the summary's declarations and loads no choices; a CSV button saves every row.
+            // A CSV button inherits declarations while keeping the normal query limit for its schema.
             var follower = await Schema(reports, Follower);
             Assert.Equal(["period", "service"], follower.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
             Assert.Equal(JsonValueKind.Null, follower.GetProperty("parameters")[1].GetProperty("choices").ValueKind);
-            Assert.Equal(0, (await Schema(reports, Csv)).GetProperty("limits").GetProperty("maxRows").GetInt32());
+            Assert.Equal(100_000, (await Schema(reports, Csv)).GetProperty("limits").GetProperty("maxRows").GetInt32());
             // A list over its Maximum rows leaves a text input; one that fails leaves no report.
             Assert.Equal(JsonValueKind.Null, (await Schema(reports, Many)).GetProperty("parameters")[0].GetProperty("choices").ValueKind);
             using (var broken = await reports.SchemaAsync(Name(Broken))) Assert.NotEqual(HttpStatusCode.OK, broken.StatusCode);
@@ -68,25 +68,32 @@ public sealed class ReportParameterSiteTests(ReportParameterSiteTests.Site fixtu
     [Fact]
     public async Task A_query_echoes_the_values_and_a_CSV_keeps_an_earlier_cutoff()
     {
-        using var visitor = fixture.Value.Anonymous();
-        var reports = new ReportsClient(visitor, "");
-        var document = new { parameters = new { period = new { from = "2026-11-01", to = "2026-11-30" }, service = " A01 " }, asOf = "2026-11-20T12:00:00Z" };
-        using var query = await reports.QueryAsync(Name(Summary), document);
-        var result = await Read(query);
-        Assert.Equal(["1", "2"], result.GetProperty("rows").EnumerateArray().Select(row => Text(row.GetProperty("ID"))));
-        var echoed = result.GetProperty("document");
-        Assert.Equal("A01", echoed.GetProperty("parameters").GetProperty("service").GetString());
-        Assert.Equal("2026-11-01", echoed.GetProperty("parameters").GetProperty("period").GetProperty("from").GetString());
-        Assert.Equal("2026-11-20T12:00:00.000Z", echoed.GetProperty("asOf").GetString());
+        // The first fixture row is exactly midnight UTC on the first day of the period.
+        var zones = fixture.Value.Service<SiteTimeZoneStore>();
+        await zones.SaveAsync("UTC");
+        try
+        {
+            using var visitor = fixture.Value.Anonymous();
+            var reports = new ReportsClient(visitor, "");
+            var document = new { parameters = new { period = new { from = "2026-11-01", to = "2026-11-30" }, service = " A01 " }, asOf = "2026-11-20T12:00:00Z" };
+            using var query = await reports.QueryAsync(Name(Summary), document);
+            var result = await Read(query);
+            Assert.Equal(["1", "2"], result.GetProperty("rows").EnumerateArray().Select(row => Text(row.GetProperty("ID"))));
+            var echoed = result.GetProperty("document");
+            Assert.Equal("A01", echoed.GetProperty("parameters").GetProperty("service").GetString());
+            Assert.Equal("2026-11-01", echoed.GetProperty("parameters").GetProperty("period").GetProperty("from").GetString());
+            Assert.Equal("2026-11-20T12:00:00.000Z", echoed.GetProperty("asOf").GetString());
 
-        // The CSV button posts the summary's parameters and cutoff, which its file keeps.
-        using var file = await reports.DownloadAsync(Name(Csv), "csv", JsonSerializer.SerializeToElement(new { parameters = echoed.GetProperty("parameters"), asOf = echoed.GetProperty("asOf") }));
-        var csv = await file.Content.ReadAsStringAsync();
-        Assert.True(file.IsSuccessStatusCode, csv);
-        Assert.Contains("2026-11-20 12:00:00", csv);
-        Assert.Equal(3, csv.Trim().Split('\n').Length);
-        // The file is named after the block's Heading and the period, not the block's internal report name.
-        Assert.Equal("Cases-CSV-2026-11-01-2026-11-30.csv", file.Content.Headers.ContentDisposition!.FileNameStar);
+            // The CSV button posts the summary's parameters and cutoff, which its file keeps.
+            using var file = await reports.DownloadAsync(Name(Csv), "csv", JsonSerializer.SerializeToElement(new { parameters = echoed.GetProperty("parameters"), asOf = echoed.GetProperty("asOf") }));
+            var csv = await file.Content.ReadAsStringAsync();
+            Assert.True(file.IsSuccessStatusCode, csv);
+            Assert.Contains("2026-11-20 12:00:00", csv);
+            Assert.Equal(3, csv.Trim().Split('\n').Length);
+            // The file is named after the block's Heading and the period, not the block's internal report name.
+            Assert.Equal("Cases-CSV-2026-11-01-2026-11-30.csv", file.Content.Headers.ContentDisposition!.FileNameStar);
+        }
+        finally { await zones.SaveAsync(null); }
     }
 
     [Fact]

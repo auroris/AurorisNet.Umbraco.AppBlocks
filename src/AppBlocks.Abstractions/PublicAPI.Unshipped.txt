@@ -374,6 +374,10 @@ AurorisNet.AppBlocks.Forms.FormExecutionContext.ParentScope.get -> AurorisNet.Ap
 AurorisNet.AppBlocks.Forms.FormExecutionContext.ParentScope.init -> void
 AurorisNet.AppBlocks.Forms.FormExecutionContext.SubmissionKey.get -> string?
 AurorisNet.AppBlocks.Forms.FormExecutionContext.SubmissionKey.init -> void
+AurorisNet.AppBlocks.Forms.FormEntryAction
+AurorisNet.AppBlocks.Forms.FormEntryAction.Create = 0 -> AurorisNet.AppBlocks.Forms.FormEntryAction
+AurorisNet.AppBlocks.Forms.FormEntryAction.Lookup = 2 -> AurorisNet.AppBlocks.Forms.FormEntryAction
+AurorisNet.AppBlocks.Forms.FormEntryAction.Open = 1 -> AurorisNet.AppBlocks.Forms.FormEntryAction
 AurorisNet.AppBlocks.Forms.FormField
 AurorisNet.AppBlocks.Forms.FormField.<Clone>$() -> AurorisNet.AppBlocks.Forms.FormField!
 AurorisNet.AppBlocks.Forms.FormField.Choices.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormChoice!>?
@@ -438,6 +442,7 @@ AurorisNet.AppBlocks.Forms.IFormResource.DeleteAsync(string! key, string? checks
 AurorisNet.AppBlocks.Forms.IFormResource.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
 AurorisNet.AppBlocks.Forms.IFormResource.InitializeAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
 AurorisNet.AppBlocks.Forms.IFormResource.LoadAsync(string! key, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
+AurorisNet.AppBlocks.Forms.IFormResource.OffersAsync(AurorisNet.AppBlocks.Forms.FormEntryAction action, System.Security.Claims.ClaimsPrincipal! visitor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool?>
 AurorisNet.AppBlocks.Forms.IFormResource.RequireMember.get -> bool
 AurorisNet.AppBlocks.Forms.IFormResource.ResourceKey.get -> System.Guid?
 AurorisNet.AppBlocks.Forms.IFormResource.UpdateAsync(string! key, System.Text.Json.JsonElement input, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!

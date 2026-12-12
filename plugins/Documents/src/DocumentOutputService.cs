@@ -13,8 +13,6 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
     : IDocumentOutputService
 {
     internal const string ClientName = "AppBlocks.Documents.Pressroom";
-    /// <summary>The one Pressroom call that lists printers; the Health Check probes it. Switch it if a dedicated health endpoint is confirmed.</summary>
-    internal const string ProbePath = "v1/printers";
 
     public IReadOnlyList<DocumentDestination> GetDestinations()
     {
@@ -105,15 +103,8 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         {
             using var client = CreateClient(destination);
             client.Timeout = TimeSpan.FromSeconds(Math.Min(15, client.Timeout.TotalSeconds));
-            using var response = await client.GetAsync(ProbePath,HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
-            await response.Content.LoadIntoBufferAsync(1024 * 1024, ct);
-            using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
-            if (!json.RootElement.TryGetProperty("printers", out var printers) || printers.ValueKind != JsonValueKind.Array)
-                throw new JsonException("Pressroom returned an invalid printer list.");
-            var values = printers.EnumerateArray().Select(p => p.ValueKind == JsonValueKind.String ? p.GetString() : null).ToArray();
-            if (values.Any(p => p is null || !RequestValidator.IsPrinterIdentifier(p))) throw new JsonException("Pressroom returned an invalid printer identifier.");
-            return new(values.Select(p => p!).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray());
+            var pressroom = new PressroomClient(client);
+            return new(await pressroom.ListPrintersAsync(ct));
         }
         catch (Exception error) when (Recoverable(error, ct))
         {
@@ -122,7 +113,13 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         }
     }
 
-    internal HttpClient CreateClient(ResolvedPressroomConfiguration destination)
+    internal async Task<HttpStatusCode> ProbeAsync(ResolvedPressroomConfiguration destination, bool checkPrinters, CancellationToken ct)
+    {
+        using var client = CreateClient(destination);
+        return await new PressroomClient(client).ProbeAsync(checkPrinters, ct);
+    }
+
+    private HttpClient CreateClient(ResolvedPressroomConfiguration destination)
     {
         if (!DocumentSettingsStore.ValidAddress(destination.Url.Trim())) throw new ArgumentException("The configured Pressroom URL is not a usable HTTP or HTTPS service address.");
         if (destination.ApiKey is { } key && (key.Length > 4096 || key.Any(char.IsControl))) throw new ArgumentException("The configured Pressroom API key is not a valid HTTP header.");

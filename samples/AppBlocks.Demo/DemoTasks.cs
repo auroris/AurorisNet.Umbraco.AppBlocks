@@ -17,6 +17,11 @@ public sealed class DemoTasks(DataSourceRuntime runtime, IDataSourceUserResolver
         KeyColumns = ["id"], AllowInsert = true, AllowUpdate = true,
     }, runtime, users, policies);
 
+    public ValueTask<bool?> OffersAsync(FormEntryAction action, System.Security.Claims.ClaimsPrincipal visitor, CancellationToken ct)
+        => visitor.Identity?.IsAuthenticated == true
+            ? ((IFormResource)records).OffersAsync(action, visitor, ct)
+            : ValueTask.FromResult<bool?>(false);
+
     public string Alias => records.Alias;
     public string ContractVersion => records.ContractVersion;
     public IReadOnlyList<FormField> Fields => records.Fields;

@@ -109,9 +109,7 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
         // Only a report with parameters gets the site's zone, read on each request so a change applies at once.
         if (result.Parameters is { Count: > 0 }) result.TimeZone = zones?.SiteTimeZone?.Id;
         // A download-only report saves every row, as the definition nodes it replaces did.
-        if (DownloadOnly(block, instance.Culture) && http?.HttpContext?.Request.RouteValues["format"] is string
-            && http.HttpContext.Request.RouteValues["name"] is string requested && requested.Equals(name, StringComparison.OrdinalIgnoreCase))
-            result.MaxRows = 0;
+        if (DownloadOnly(block, instance.Culture)) result.MaxExportRows = 0;
         var (openTarget, createTarget) = ReportFormTarget.Resolve(block, instance.Page, instance.Culture);
         var detail = openTarget?.Relationship is not null ? openTarget : createTarget;
         var relationship = detail?.Relationship;
@@ -264,46 +262,9 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
         if (await pages.VisitorAsync(formPage) is not { } caller) return false;
         var parameters = FormRequestValues.Parameters(target.PageParameters(http?.HttpContext));
         foreach (var form in forms)
-            if (await AllowsAsync(form, caller, parameters, update, ct)) return true;
+            if (await FormAccess.OffersAsync(form, caller, update ? FormEntryAction.Open : FormEntryAction.Create,
+                ct, conditions, http?.HttpContext, parameters, logger)) return true;
         return false;
-    }
-
-    private async Task<bool> AllowsAsync(FormDefinition form, System.Security.Claims.ClaimsPrincipal caller, IReadOnlyDictionary<string, string> parameters, bool update, CancellationToken ct)
-    {
-        if (conditions is not null && !await conditions.AllowsPathAsync(form.Page, form.Block.ContentKey, caller, form.Culture, ct)) return false;
-        if (form.ViewOnly || FormResourceAccess.Refusal(form.Resource, caller) is not null) return false;
-        if (form.Resource is SqlDataSource source && (!(update ? source.Definition.AllowUpdate : source.Definition.AllowInsert) || !await source.MayWriteAsync(caller, ct))) return false;
-        // A form class is asked through its Initialize, which the form page asks too and which must be safe to repeat, with the parameters
-        // the new record would receive. For the create button, the new record it returns must allow
-        // Create. That record says nothing about changing an existing one, which the class decides for each record as it loads, so the
-        // open link shows to anyone Initialize answers at all: they reach the form, and loading the record then allows or refuses the
-        // edit. A class that fails keeps the link, as the page then reports what happened.
-        async Task<FormResult> Initialize()
-        {
-            var context = new FormExecutionContext(caller, form.Page.Key, form.Block.ContentKey, form.Revision, Parameters: parameters);
-            if (form.Relationship is { } relationship) {
-                if (http?.HttpContext is not { } request) return FormResult.Denied();
-                var resolved = await relationship.ResolveAsync(form, context, request.RequestServices, ct);
-                if (resolved.Refusal is not null) return resolved.Refusal;
-                context = context with { ParentScope = resolved.Scope };
-            }
-            return await form.LoadAsync(null, context, ct);
-        }
-        try
-        {
-            Task<FormResult>? initial = null;
-            Task<FormResult> Load() => initial ??= Initialize();
-            // An Open link can lead to a readable record. Create needs permission on the form's initial record.
-            if (!update && conditions is not null && await conditions.IsFormReadOnlyAsync(form, caller, async () => (await Load()).Record, ct)) return false;
-            if (form.Resource is SqlDataSource) return true;
-            var initialized = await Load();
-            return update ? initialized.Status == 200 : initialized.Record?.Capabilities.Create == true;
-        }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            logger?.LogWarning(error, "Form resource {Resource} failed while a report decided whether to link to its form page.", form.Resource.Alias);
-            return true;
-        }
     }
 
     /// <summary>A link label as the engine takes it: none rather than blank, as a cleared text box may store, so the engine's default applies.</summary>

@@ -141,6 +141,21 @@ public sealed partial class SavedViewStoreTests
     }
 
     [Fact]
+    public async Task A_decorator_can_forward_database_setup_without_listing_a_report()
+    {
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
+        await using var site = Site($"Data Source={file};Pooling=False", text => new SqliteConnection(text));
+        var setup = site.Provider.GetRequiredService<ISavedReportStore>().Setup;
+        Assert.NotNull(setup);
+        // The decorator rejects every report operation, including ListFamily.
+        var store = new SavedViewStore(new OtherStore { Setup = setup }, site.Catalog, site.Connections,
+            site.Provider.GetRequiredService<ILogger<SavedViewStore>>());
+        Assert.Same(setup, ((ISavedReportStore)store).Setup);
+        Assert.True(await store.ReadyAsync());
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
     public async Task A_replaced_store_is_the_sites_own_business()
     {
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("saved-views-").FullName, "views.db");
@@ -462,6 +477,7 @@ public sealed partial class SavedViewStoreTests
 
     private sealed class OtherStore : ISavedReportStore
     {
+        public IReportStoreSetup<SavedReportStoreConfig>? Setup { get; init; }
         public Task<SavedReport?> Get(long id, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<SavedReport?> FindConfiguredFile(string reportName, string sourceFile, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<SavedReport>> ListFamily(string reportName, CancellationToken ct = default) => throw new NotSupportedException();

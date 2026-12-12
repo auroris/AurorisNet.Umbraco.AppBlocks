@@ -145,7 +145,7 @@ public sealed class ReportPrintTests
         var html = stated.GetProperty("html").GetString()!;
         // A choice by its label rather than its code, the period's dates, nothing for a parameter without a value, and the cutoff in the
         // report's zone, one whose rules do not change.
-        Assert.Contains("<p class=\"report-meta\">Owner: Alice Smith · Office dates: 2026-11-01 to 2026-11-30 · Data through 2026-11-20 12:30 (America/Regina)</p></header>", html);
+        Assert.Contains("<p class=\"report-meta\">Owner: Alice Smith · Office dates: 2026-11-01 to 2026-11-30 · Data through 2026-11-20 12:30 (America/Regina)</p></header>", WebUtility.HtmlDecode(html));
         Assert.DoesNotContain("Note:", html);
         Assert.DoesNotContain("bob-secret", html);
         Task<HttpResponseMessage> Submit(JsonElement preview) => site.Client.PostAsJsonAsync("/api/reports/params/print/submit", new { token = preview.GetProperty("token").GetString() });
@@ -158,7 +158,7 @@ public sealed class ReportPrintTests
         // The line is in the reader's language.
         site.Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr-CA");
         Assert.Contains("Owner : Alice Smith · Office dates : 2026-11-01 au 2026-11-30 · Données en date du 2026-11-20 12:30 (America/Regina)",
-            (await Preview(new { parameters = new { owner = "alice", period = new { from = "2026-11-01", to = "2026-11-30" } }, asOf = "2026-11-20T18:30:00Z" })).GetProperty("html").GetString());
+            WebUtility.HtmlDecode((await Preview(new { parameters = new { owner = "alice", period = new { from = "2026-11-01", to = "2026-11-30" } }, asOf = "2026-11-20T18:30:00Z" })).GetProperty("html").GetString()));
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class ReportPrintTests
             (ReportPrintEndpoints.PaperSizesSetting + ":2", "Folio"));
         Assert.Equal(["Tabloid", "A3"], (await site.Options()).GetProperty("paperSizes").EnumerateArray().Select(p => p.GetString()));
         // A paper the report library does not lay out keeps its layout and takes that paper's size.
-        foreach (var (paper, landscape, css) in new[] { ("Tabloid", true, "@page{size:17in 11in}"), ("a5", false, "@page{size:A5 portrait}") })
+        foreach (var (paper, landscape, css) in new[] { ("Tabloid", true, "@page{size:17in 11in;"), ("a5", false, "@page{size:A5 portrait;") })
         {
             var response = await site.Client.PostAsJsonAsync("/api/reports/orders/print/preview", site.Request("all", paper, landscape));
             Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());

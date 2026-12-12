@@ -13,6 +13,9 @@ public sealed record FormChoice(string Value, string Label);
 public sealed record FormField(string Key, string Label, string Kind, bool Required = false,
     bool ReadOnly = false, int? MaxLength = null, decimal? Minimum = null, decimal? Maximum = null,
     IReadOnlyList<FormChoice>? Choices = null, bool HasServerDefault = false);
+/// <summary>An action offered before an individual form record has been loaded.</summary>
+public enum FormEntryAction { Create, Open, Lookup }
+
 public sealed record FormCapabilities(bool Create = false, bool Update = false, bool Delete = false);
 /// <param name="Checksum">
 /// Null for last-save-wins. A value is the checksum of the row's values as the caller read them, and opts into conflict
@@ -77,6 +80,10 @@ public interface IFormResource
 {
     /// <summary>The stable key for a resource supplied by a provider that supports selection by key.</summary>
     Guid? ResourceKey => null;
+
+    /// <summary>Whether to offer the action. Null defers to the initial form record. Actual writes recheck permissions.</summary>
+    ValueTask<bool?> OffersAsync(FormEntryAction action, ClaimsPrincipal visitor, CancellationToken ct) => new((bool?)null);
+
     string Alias { get; }
     string ContractVersion { get; }
     IReadOnlyList<FormField> Fields { get; }

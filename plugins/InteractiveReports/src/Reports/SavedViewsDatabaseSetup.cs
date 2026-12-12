@@ -24,7 +24,7 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
 
     public async Task<DatabaseFeatureStatus> StatusAsync(CancellationToken ct)
     {
-        if (Store() is not { } store)
+        if (saved.Setup is not { } store)
             return new(Alias, Title, "Site-provided store", ConnectionCatalog.UnknownProvider, DatabaseFeatureState.SiteManaged, "This site replaced the saved-report store with its own, so its storage is the site's to set up.", Lost, [], null, null, false);
         SavedReportStoreConfig config;
         try { config = store.Configuration; }
@@ -50,21 +50,21 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
 
     public async Task<string?> ScriptAsync(CancellationToken ct)
     {
-        if (Store() is not { } store) return null;
+        if (saved.Setup is not { } store) return null;
         SavedReportStoreConfig config;
         try { config = store.Configuration; }
         catch (InvalidOperationException) { return null; }
-        var administrator = administrators as SqlAdministratorStore;
+        var administrator = administrators.Setup;
         DatabaseInspection? inspection = null;
         try { inspection = await SavedViewStore.InspectAsync(catalog, connections, config, [], ct); }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException) { }
         var dialect = ActualDialect(config.Dialect, inspection);
         var provider = Provider(dialect);
-        var statements = SqlSavedReportStore.SchemaStatements(config with { Dialect = dialect }).ToList();
+        var statements = store.SchemaStatements(config with { Dialect = dialect }).ToList();
         var tables = new List<string> { config.TableName };
         if (administrator is not null)
         {
-            statements.AddRange(SqlAdministratorStore.SchemaStatements(administrator.Configuration with { Dialect = dialect }));
+            statements.AddRange(administrator.SchemaStatements(administrator.Configuration with { Dialect = dialect }));
             tables.Add(administrator.Configuration.TableName);
         }
         return DatabaseSetupGuide.Header(Title, Shown(config.ConnectionName), provider, inspection?.Account, inspection?.Schema)
@@ -75,11 +75,9 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
     private string Setting() => string.IsNullOrWhiteSpace(options.CurrentValue.SavedReports.DataSource)
         ? "InteractiveReport:SavedReports:Connection" : "InteractiveReport:SavedReports:DataSource";
 
-    private SqlSavedReportStore? Store() => saved switch { SavedViewStore wrapper => wrapper.Inner as SqlSavedReportStore, SqlSavedReportStore store => store, _ => null };
-
     private string? AdministratorTable()
     {
-        try { return (administrators as SqlAdministratorStore)?.Configuration.TableName; }
+        try { return administrators.Setup?.Configuration.TableName; }
         catch (InvalidOperationException) { return null; }
     }
 

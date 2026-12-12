@@ -44,6 +44,13 @@ public sealed partial class SqlDataSource
     /// <summary>The most changes one batch takes (<see cref="DataSourceOptions.MaxChanges"/>).</summary>
     public int MaxChanges => runtime.Options.MaxChanges;
 
+    async ValueTask<bool?> IFormResource.OffersAsync(FormEntryAction action, ClaimsPrincipal visitor, CancellationToken ct)
+    {
+        if (action == FormEntryAction.Create && !Definition.AllowInsert) return false;
+        if (action == FormEntryAction.Open && !Definition.AllowUpdate) return false;
+        return await MayWriteAsync(visitor, ct);
+    }
+
     /// <summary>Whether the caller may write this data source at all: a writable table, and membership of the write groups.</summary>
     public async Task<bool> MayWriteAsync(ClaimsPrincipal member, CancellationToken ct)
         => Ready is { Writable: true } && await DataSourceQueries.ResolveReaderAsync(users, member, ct) is { } user && CanWrite(user);
