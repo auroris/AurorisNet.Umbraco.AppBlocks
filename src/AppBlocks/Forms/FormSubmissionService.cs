@@ -96,7 +96,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             values = JsonSerializer.SerializeToElement(linked);
         }
         var beforeSave = new List<Func<CancellationToken, Task<FormResult?>>>();
-        context = context with { BeforeSave = beforeSave.Add };
+        context = context with { BeforeSave = beforeSave.Add, HasDetailChanges = details?.Any(d => d.Batch.Changes.Count > 0) == true };
         var beforeProcessors = values;
         foreach (var processor in processors ?? []) {
             var processed = await processor.ProcessAsync(form, values, stored, context, ct);
@@ -123,9 +123,9 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         if (choiceErrors.Count > 0) return Result(new(422, Errors: choiceErrors));
         foreach (var action in beforeSave)
             if (await action(ct) is { } refusal) return Result(refusal);
-        // SQL merges partial updates with the locked row. Loaded values can be masked or stale.
-        if (key is not null && form.Resource is SqlDataSource)
-            values = SqlUpdateValues(form, submission.Values, beforeProcessors, values, context.ParentScope?.Field);
+        // Let resources that merge with the current row avoid writing masked or stale loaded values.
+        if (key is not null && form.Resource.AcceptsPartialUpdates)
+            values = PartialUpdateValues(form, submission.Values, beforeProcessors, values, context.ParentScope?.Field);
         if (details is not null) return await SaveWithDetailsAsync(form, key, values, submission.Checksum, details, context, operation, member, antiforgeryToken, ct);
         var result = key is null ? await form.Resource.CreateAsync(values, context, ct)
             : await form.Resource.UpdateAsync(key, values, submission.Checksum, context, ct);
@@ -175,16 +175,15 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
     }
 
     /// <summary>
-    /// The record and its blocks' rows. A form on a data source whose blocks' data sources share its connection saves them in one
-    /// transaction. Otherwise nothing can be shared, so the record is saved first and then each block's rows, each batch whole or not at
-    /// all: a block that fails leaves the record and any earlier block saved, and the answer carries the saved record with the refusal.
+    /// A transactional resource saves the record and all compatible batches together. Otherwise the record is saved first,
+    /// then each block's rows. A failed batch leaves the record and earlier batches saved and returns the record with the refusal.
     /// </summary>
     private async Task<FormSubmissionResult> SaveWithDetailsAsync(FormDefinition form, string? key, JsonElement values, string? checksum, IReadOnlyList<FormDetail> details,
         FormExecutionContext context, FormOperation operation, ClaimsPrincipal member, Func<string?> antiforgeryToken, CancellationToken ct)
     {
         FormResult result;
         var answers = new List<object>(details.Count);
-        if (form.Resource is SqlDataSource master && details.All(d => master.SharesConnectionWith(d.Batch.Source)))
+        if (form.Resource is ITransactionalFormResource master && details.All(d => master.SharesConnectionWith(d.Batch.Source)))
         {
             // As in steps below: a block the saved record makes read only, or omits, refuses its rows, here before anything commits.
             FormDefinition? afterSave = null;
@@ -244,7 +243,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         return new(200, new { record, details = answers });
     }
 
-    internal static JsonElement SqlUpdateValues(FormDefinition form, JsonElement submitted, JsonElement beforeProcessors, JsonElement processed, string? parentField)
+    internal static JsonElement PartialUpdateValues(FormDefinition form, JsonElement submitted, JsonElement beforeProcessors, JsonElement processed, string? parentField)
     {
         return JsonSerializer.SerializeToElement(processed.EnumerateObject()
             .Where(p => !form.IsFieldReadOnly(p.Name) && (submitted.TryGetProperty(p.Name, out _) || p.Name == parentField

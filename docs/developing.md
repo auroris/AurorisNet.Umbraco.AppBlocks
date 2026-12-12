@@ -58,17 +58,19 @@ A test goes with the code it tests. A test of one component's blocks, endpoints 
 
 ## Dependencies from sibling checkouts
 
-The reports and documents plugins restore their dependencies from NuGet. The reports plugin needs the InteractiveReports client, Core, ASP.NET Core adapter and FileDownload packages at 1.1.0. For a staged build, add their feed alongside nuget.org. For example, from a checkout with the four packages in `artifacts/packages`:
+The reports plugin needs the InteractiveReports client, Core, ASP.NET Core adapter and FileDownload packages at 1.1.0. Documents uses Pressroom.Client 1.5.0 for printer discovery and health checks. To test these packages before publication, use sibling checkouts of `AurorisNet.InteractiveReports` and `AurorisNet.Pressroom`. Run the following from AppBlocks in a fresh PowerShell session.
 
 ```powershell
-$feed = (Resolve-Path artifacts/packages).Path
-$env:RestoreAdditionalProjectSources = $feed
-dotnet restore AppBlocks.slnx
+npm ci --prefix ../AurorisNet.InteractiveReports
+./tools/Stage-Dependencies.ps1
+$env:RestoreAdditionalProjectSources = (Resolve-Path artifacts/dependencies).Path
+$env:NUGET_PACKAGES = Join-Path $PWD "artifacts/cache-$([guid]::NewGuid())"
+dotnet build AppBlocks.slnx -c Release -p:UseInteractiveReportsSource=false -p:UsePressroomSource=false
 ```
 
-A site consuming the packed plugin can register this directory with `dotnet nuget add source`. If its NuGet configuration uses package source mapping, map `AurorisNet.InteractiveReports*` to the dependency feed. A public AppBlocks release that depends on InteractiveReports 1.1.0 needs those dependencies available to consumers.
+The separate cache keeps test packages out of the normal NuGet cache. Use a fresh cache when rebuilding a package at the same version. With package source mapping, route `AurorisNet.InteractiveReports*` and `AurorisNet.Pressroom.Client` to the dependency feed. For the [clean-install test](#clean-install-test), pass `-DependencyFeed ./artifacts/dependencies`.
 
-For CI, release dry runs and scheduled Umbraco checks, set the GitHub Actions repository variable `AURORIS_DEPENDENCY_SOURCE` to a NuGet feed the runners can access. The report browser job checks out the fixture commit recorded in the restored client package. For the [clean-install test](#clean-install-test), pass the same feed using `-InteractiveReportsFeed`.
+CI, release dry runs and scheduled Umbraco checks accept a feed through the GitHub Actions variable `AURORIS_DEPENDENCY_SOURCE`. Without that variable, pull request CI stages test packages from the revisions pinned in `ci.yml`. The report browser job uses the widget and fixture revision from the restored client package. Publish the upstream dependencies before a public AppBlocks release.
 
 To edit a sibling dependency, set `UseInteractiveReportsSource` or `UsePressroomSource` to `true` in an untracked `Directory.Build.user.props`. Build the InteractiveReports client and help assets in that checkout first. Routine C# builds consume those assets. Core builds independently of both optional dependencies.
 

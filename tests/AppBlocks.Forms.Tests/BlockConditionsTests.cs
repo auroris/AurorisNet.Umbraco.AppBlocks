@@ -4,7 +4,10 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Blocks;
@@ -178,7 +181,7 @@ public sealed class BlockConditionsTests
     }
 
     [Fact]
-    public void Sql_updates_only_send_submitted_parent_and_processor_changed_values()
+    public void Partial_updates_only_send_submitted_parent_and_processor_changed_values()
     {
         var resource = StubResource(new FormField("name", "Name", "text"));
         var name = GridItem(Guid.NewGuid(), Element("appText", ("field", "name")));
@@ -186,8 +189,73 @@ public sealed class BlockConditionsTests
         var submitted = JsonSerializer.SerializeToElement(new { name = (string?)null });
         var before = JsonSerializer.SerializeToElement(new { name = (string?)null, masked = "****", parent = "1", owner = "old" });
         var processed = JsonSerializer.SerializeToElement(new { name = (string?)null, masked = "****", parent = "1", owner = "new" });
-        var update = FormSubmissionService.SqlUpdateValues(form, submitted, before, processed, "parent");
+        var update = FormSubmissionService.PartialUpdateValues(form, submitted, before, processed, "parent");
         Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(new { name = (string?)null, parent = "1", owner = "new" }), update));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_SQL_form_preserves_omitted_values_and_rolls_back_failed_details_even_when_wrapped(bool wrapped)
+    {
+        using var db = new SqliteConnection($"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared;Pooling=False");
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE ORDERS (ID INTEGER PRIMARY KEY, CUSTOMER TEXT, NOTES TEXT);
+            INSERT INTO ORDERS VALUES (1, 'First', 'Old');
+            CREATE TABLE LINES (ID INTEGER PRIMARY KEY, ORDER_ID INTEGER NOT NULL, PRODUCT TEXT);
+            """;
+        command.ExecuteNonQuery();
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddTestConnections(c => c.AddConnection("OrdersDb", _ => new SqliteConnection(db.ConnectionString)))
+            .AddSingleton<DataSourceRuntime>()
+            .AddFormValidation("ORDERS", (values, submission) => {
+                Assert.Equal(values.GetProperty("customer").GetString() == "Third", submission.HasDetailChanges);
+                // Another writer changes notes between the form's read and its update.
+                command.CommandText = "UPDATE ORDERS SET NOTES = 'New'";
+                command.ExecuteNonQuery();
+                return null;
+            }).BuildServiceProvider();
+        var users = TestStubs.Stub<IDataSourceUserResolver>((_, _) => Task.FromResult(MemberUser()));
+        SqlDataSource Source(string table) => new(new DataSourceDefinition {
+            Key = Guid.NewGuid(), Alias = table, Name = table, Source = table, Connection = "OrdersDb",
+            KeyColumns = ["ID"], AllowUpdate = true, Access = DataSourceAccess.NotPublic,
+        }, services.GetRequiredService<DataSourceRuntime>(), users, []);
+        var orders = Source("ORDERS");
+        IFormResource resource = wrapped ? TestStubs.Stub<ITransactionalFormResource>((method, args) => method.Invoke(orders, args)) : orders;
+        var customer = GridItem(Guid.NewGuid(), Element("appText", ("field", "customer")));
+        var rows = GridItem(Guid.NewGuid(), Element("appRows"));
+        var block = GridItem(Guid.NewGuid(), Element("appForm"), customer, rows);
+        var form = new FormDefinition(Page(), block, Element("appFormInterface"), resource, [customer]);
+        var context = new FormExecutionContext(MemberPrincipal(), form.Page.Key, block.ContentKey, "1", Guid.NewGuid().ToString());
+        var missingRow = new DataSourceChange(RowOperation.Update, "99", null, JsonSerializer.SerializeToElement(new { product = "Bolt" }));
+        var detail = new MissingRowDetail(new(rows.ContentKey, Source("LINES"), "orderId", [missingRow], 10,
+            context with { FormKey = rows.ContentKey, SubmissionKey = Guid.NewGuid().ToString() }));
+        var handler = TestStubs.Stub<IFormDetailHandler>((m, _) => m.Name switch {
+            "get_Alias" => "appRows",
+            nameof(IFormDetailHandler.PrepareAsync) => Task.FromResult<(FormDetail?, DataSourceRowsResult?)>((detail, null)),
+            _ => null,
+        });
+        var service = new FormSubmissionService([], new(null!, null!), [handler], NullLoggerFactory.Instance, CreateConditions(MemberUser()),
+            services.GetServices<IFormSubmissionProcessor>());
+        var update = new FormSubmission("1", null, JsonSerializer.SerializeToElement(new { customer = "Second" }), context.SubmissionKey);
+        Assert.Equal(200, (await service.SubmitAsync(form, "1", update, FormOperation.Update, context, () => null, default)).Status);
+        command.CommandText = "SELECT NOTES FROM ORDERS";
+        Assert.Equal("New", command.ExecuteScalar());
+
+        var withDetails = update with { Values = JsonSerializer.SerializeToElement(new { customer = "Third" }), Details = [new(rows.ContentKey, null, null, [])] };
+        Assert.Equal(404, (await service.SubmitAsync(form, "1", withDetails, FormOperation.Update, context, () => null, default)).Status);
+        command.CommandText = "SELECT CUSTOMER FROM ORDERS";
+        Assert.Equal("Second", command.ExecuteScalar());
+    }
+
+    private sealed class MissingRowDetail(DataSourceDetailBatch batch) : FormDetail(batch)
+    {
+        public override void Audit(string? owner, int status) => Assert.Equal(404, status);
+        public override Task<object> AnswerAsync(FormDefinition form, string? owner, DataSourceRowsResult rows, Func<string?> antiforgeryToken, CancellationToken ct)
+            => throw new InvalidOperationException("A missing detail row cannot be committed.");
     }
 
     [Fact]

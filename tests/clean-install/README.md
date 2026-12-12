@@ -14,9 +14,9 @@ pwsh -NoProfile -File tests/clean-install/Invoke-CleanInstall.ps1
 | Parameter | Default | What it does |
 |---|---|---|
 | `-Port` | `5189` | The port the test sites listen on |
-| `-InteractiveReportsFeed` | `AURORIS_DEPENDENCY_SOURCE` environment variable | Directory or NuGet service URL containing the four InteractiveReports 1.1.0 packages |
+| `-DependencyFeed` | `AURORIS_DEPENDENCY_SOURCE` environment variable | Directory or NuGet service URL containing the four InteractiveReports 1.1.0 packages and Pressroom.Client 1.5.0 |
 
-For a checkout with the staged dependency packages, run `./tests/clean-install/Invoke-CleanInstall.ps1 -InteractiveReportsFeed ./artifacts/packages`. The test packs fresh AppBlocks packages and uses a separate NuGet cache for the run.
+After [staging the dependencies](../../docs/developing.md#dependencies-from-sibling-checkouts), run `./tests/clean-install/Invoke-CleanInstall.ps1 -DependencyFeed ./artifacts/dependencies`. The test packs fresh AppBlocks packages and uses a separate NuGet cache for the run. The previous parameter name `-InteractiveReportsFeed` remains an alias.
 
 The browser is Playwright's Chromium, or Microsoft Edge. The test sites run only while the checks run.
 

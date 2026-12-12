@@ -8,7 +8,7 @@ using AurorisNet.AppBlocks.Forms;
 /// Public Access an anonymous visitor reaches this class, so every operation starts by requiring a sign-in. The engine refuses
 /// them too; the explicit check is here so that code copied from this class is not open by accident when its engine is replaced.
 /// </summary>
-public sealed class DemoTasks(DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies) : IFormResource
+public sealed class DemoTasks(DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies) : ITransactionalFormResource
 {
     private readonly SqlDataSource records = new(new DataSourceDefinition {
         Key = DemoSeed.Key("tasks-class"), Name = "Tasks", Alias = "demo.tasks",
@@ -24,6 +24,7 @@ public sealed class DemoTasks(DataSourceRuntime runtime, IDataSourceUserResolver
 
     public string Alias => records.Alias;
     public string ContractVersion => records.ContractVersion;
+    public bool AcceptsPartialUpdates => records.AcceptsPartialUpdates;
     public IReadOnlyList<FormField> Fields => records.Fields;
     private static bool SignedIn(FormExecutionContext context) => context.Member.Identity?.IsAuthenticated == true;
     private static readonly Task<FormResult> Refused = Task.FromResult(FormResult.Denied());
@@ -34,4 +35,9 @@ public sealed class DemoTasks(DataSourceRuntime runtime, IDataSourceUserResolver
     public Task<FormResult> UpdateAsync(string key, JsonElement input, string? checksum, FormExecutionContext context, CancellationToken ct)
         => !SignedIn(context) ? Refused : records.UpdateAsync(key, input, checksum, context, ct);
     public Task<FormResult> DeleteAsync(string key, string? checksum, FormExecutionContext context, CancellationToken ct) => !SignedIn(context) ? Refused : records.DeleteAsync(key, checksum, context, ct);
+    public bool SharesConnectionWith(SqlDataSource other) => records.SharesConnectionWith(other);
+    public Task<DataSourceSaveResult> SaveWithDetailsAsync(string? key, JsonElement input, string? checksum, IReadOnlyList<DataSourceDetailBatch> details,
+        FormExecutionContext context, Func<FormRecord, CancellationToken, Task<int?>>? beforeDetails, CancellationToken ct)
+        => !SignedIn(context) ? Task.FromResult(new DataSourceSaveResult(FormResult.Denied()))
+            : records.SaveWithDetailsAsync(key, input, checksum, details, context, beforeDetails, ct);
 }

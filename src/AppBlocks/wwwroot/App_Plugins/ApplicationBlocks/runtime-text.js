@@ -45,6 +45,7 @@ const strings = {
     sizeKilobytes: "{size} KB",
     sizeMegabytes: "{size} MB",
     noRows: "No rows yet.",
+    earlierRows: "Load earlier entries",
     deleteRow: "Delete",
     undoDelete: "Undo",
     deleteRowNumber: "Delete row {number}",

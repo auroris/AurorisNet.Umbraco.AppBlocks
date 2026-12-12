@@ -423,6 +423,8 @@ For a form whose files become read-only when it is submitted, adopt the pending 
 3. Commit the record and the adoption together.
 4. Deny later file writes through `IAttachmentOwner`.
 
+On each create attempt, the form sends the pending file IDs currently listed by its attachment blocks in `context.FormData`. The keys are `listedFileIds0`, `listedFileIds500` and so on, with up to 500 comma-separated IDs per value. To catch files that expired while the draft was open, compare these IDs with the adopted files before committing. The browser can omit or change these values, so always use the stored files for authorization and required-document checks.
+
 Such a resource also implements `ISubmittedAttachmentOwner.ConfirmSubmissionAsync`. The browser's later adoption request calls it to confirm the saved key, the submission key and the caller against what the resource stored. A successful confirmation lists the files already adopted and moves no later pending uploads. The endpoint still checks page access, the saved record's load and antiforgery.
 
 Store the submission key with the record, so that a retry returns the same record and confirmation still works after a restart.
@@ -835,13 +837,19 @@ A Tabular form block offers each operation its data source allows and the caller
 
 The server enforces each setting. A change the block does not offer is refused with 403 and the batch it came in is not written, whether the rows were saved by the block or with the form's record. To hold a rule for every block and form, clear **Allow update** or **Allow delete** on the data source, or state it in an `IDataSourcePolicy`.
 
+For longer histories, a backing class can set `IDataSourceHandler.HistoryPageSize` to a positive page size. The data source needs one increasing numeric key with update and delete disabled. The block shows the newest page in key order and **Load earlier entries** prepends older rows without changing the draft. The block's maximum still bounds each page. The list response includes `earlierThan` while older entries remain. Append `/earlier/{earlierThan}` to the block’s GET URL with the same parent and parameters. Saving always returns the newest page.
+
 ## A form and its rows in one save
 
 A Tabular form block inside a form edits the rows of the form's record. When the caller can save that record, the block shows no save control of its own: its pending changes go with the form's save, in the same request. A record not saved yet can take rows too, and they are linked to its key once it has one. The block lists them from `/api/tabular/{page}/{block}/new`, below `AppBlocks:ApiRoot` when the site moves it. A block on its own, or inside a form the caller cannot save, has its own save control and saves its rows itself.
 
 When the form's Form Interface selects a published SQL data source and every block's data source uses the same connection, the save is one transaction. The record is written first, so a new record's key becomes its new rows' link value, whatever a change says. Its backing class sees the record's values and every block's pending changes in `operation.Details`: each `DataSourceDetail` names the block, its data source, the link field and the record's key, which is still null while a new record's hook runs unless the class writes the record itself. The class may apply a change itself and remove it, replace it, add one, or refuse the whole save. The engine then applies what is left to each block's rows with the checks a block's own save makes: the allow flags, at most 200 changes (`AppBlocks:DataSources:MaxChanges`), the row checksums, the row restriction, and the block's data source's own backing class and policies. One commit keeps the record and all of its rows, or none of them, and a refused change is named by its block and its place in the batch.
 
-When the form is a C# class, or a block's data source uses another connection, the record and the rows cannot share a transaction, so the save happens in steps. The record is saved first through its class, then each block's rows in a transaction of their own. A block whose rows fail leaves the record, and any block before it, saved: the answer carries the saved record with the refusal, the form shows it, and the next save is an update.
+A C# class wrapping a SQL data source can keep the same transaction by implementing `ITransactionalFormResource`. As in [DemoTasks](../samples/AppBlocks.Demo/DemoTasks.cs), delegate `SharesConnectionWith` to the source. Check the caller's write permissions before forwarding `SaveWithDetailsAsync`, including its `beforeDetails` check.
+
+When the class lacks this capability or a block's data source uses another connection, the save happens in steps. The record is saved first through its class, then each block's rows in a transaction of their own. If a block fails, the record and earlier blocks stay saved. The answer carries the saved record with the refusal, the form shows it, and the next save is an update.
+
+A form validator or C# resource can check `FormExecutionContext.HasDetailChanges` before saving the record. It is true when a prepared detail batch contains row changes. Use it to refuse a record change that cannot be combined with pending rows.
 
 A block that the saved record makes read-only or hides, through Security or a Read Only condition, refuses the save. In a one-transaction save, nothing commits. In a save in steps, the record stays saved and the answer says which block refused.
 
@@ -1112,6 +1120,10 @@ A C# resource should make its create safe to repeat when a retry could create a 
 ## Wiring a custom resource
 
 Implement `IFormResource`, or derive from `FormResource<TCreate, TUpdate>` for typed input and data-annotation validation. Register it as an `IFormResource`, select its alias in the form's Form Interface and bind the field blocks to its fields. The downloadable sample is a persistence example to call from those operations. Register your own form class to use it.
+
+Override `OffersAsync` on a typed resource to control whether a visitor sees a particular entry action. Returning `null` lets the initial record decide Create and Open and allows Lookup. Each operation still checks the caller's permissions.
+
+By default the form fills omitted fields from the loaded record before calling `UpdateAsync`. A class wrapping a SQL data source should forward its `AcceptsPartialUpdates` property. The source then merges submitted values, the parent link and changes made by processors with the current row, preserving omitted fields even when the loaded values were masked or have since changed.
 
 | Return | For |
 | --- | --- |

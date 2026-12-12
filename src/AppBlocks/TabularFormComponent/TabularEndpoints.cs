@@ -27,6 +27,7 @@ public static class TabularEndpoints
         var group = endpoints.MapGroup(Route(configuration) + "/{pageKey:guid}/{blockKey:guid}")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(limit));
         group.MapGet("", List);
+        group.MapGet("/earlier/{beforeRow}", List);
         group.MapGet("/new", ListNew);
         group.MapPost("", Save);
     }
@@ -37,7 +38,9 @@ public static class TabularEndpoints
         if (scope.Status != 200) return Refusal(scope);
         http.Response.Headers.CacheControl = "no-store";
         var context = Context(scope, pageKey, blockKey, null);
-        var rows = await scope.Source!.ListRowsAsync(scope.Scope!, context, scope.Block!.MaxRows, ct);
+        var rows = http.Request.RouteValues["beforeRow"] is string before
+            ? await scope.Source!.ListEarlierAsync(scope.Scope!, context, scope.Block!.MaxRows, before, ct)
+            : await scope.Source!.ListRowsAsync(scope.Scope!, context, scope.Block!.MaxRows, ct);
         if (rows.Status != 200) return Audited(http, "list", scope, Failure(rows), rows.Status);
         return Results.Json(await Answer(scope, rows, http, ct));
     }

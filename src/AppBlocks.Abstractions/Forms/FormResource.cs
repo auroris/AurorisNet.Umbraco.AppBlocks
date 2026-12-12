@@ -44,6 +44,9 @@ public sealed record FormExecutionContext(ClaimsPrincipal Member, Guid PageKey, 
     /// </summary>
     public DataSources.DataSourceScope? ParentScope { get; init; }
 
+    /// <summary>True when this record save includes pending row changes in one or more of its detail blocks.</summary>
+    public bool HasDetailChanges { get; init; }
+
     /// <summary>Queue work that requires a validated submission and must finish before the resource saves.</summary>
     public Action<Func<CancellationToken, Task<FormResult?>>>? BeforeSave { get; init; }
 
@@ -81,8 +84,17 @@ public interface IFormResource
     /// <summary>The stable key for a resource supplied by a provider that supports selection by key.</summary>
     Guid? ResourceKey => null;
 
-    /// <summary>Whether to offer the action. Null defers to the initial form record. Actual writes recheck permissions.</summary>
+    /// <summary>
+    /// Whether to offer the action. Null defers Create and Open to the initial record and allows Lookup.
+    /// Actual writes recheck permissions.
+    /// </summary>
     ValueTask<bool?> OffersAsync(FormEntryAction action, ClaimsPrincipal visitor, CancellationToken ct) => new((bool?)null);
+
+    /// <summary>
+    /// Whether the resource merges updates with the current row itself. If true, updates contain only submitted fields,
+    /// the parent link and changes made by processors. Otherwise the form fills omitted fields from the loaded record.
+    /// </summary>
+    bool AcceptsPartialUpdates => false;
 
     string Alias { get; }
     string ContractVersion { get; }
@@ -112,6 +124,10 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
     };
     public abstract string Alias { get; }
     public virtual string ContractVersion => "1";
+    /// <inheritdoc cref="IFormResource.OffersAsync"/>
+    public virtual ValueTask<bool?> OffersAsync(FormEntryAction action, ClaimsPrincipal visitor, CancellationToken ct) => new((bool?)null);
+    /// <inheritdoc cref="IFormResource.AcceptsPartialUpdates"/>
+    public virtual bool AcceptsPartialUpdates => false;
     /// <inheritdoc cref="IFormResource.RequireMember"/>
     public virtual bool RequireMember => false;
     public abstract IReadOnlyList<FormField> Fields { get; }

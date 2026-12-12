@@ -11,7 +11,7 @@
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
     <PressroomRoot Condition="'$(PressroomRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\AurorisNet.Pressroom</PressroomRoot>
-    <!-- Build against a Pressroom checkout beside AppBlocks when there is one. -->
+    <!-- Opt in to a sibling checkout when editing Pressroom locally. -->
     <UsePressroomSource Condition="'$(UsePressroomSource)' == ''">false</UsePressroomSource>
   </PropertyGroup>
   <ItemGroup>
@@ -32,6 +32,6 @@
     <ProjectReference Include="$(PressroomRoot)/src/Pressroom.Client/Pressroom.Client.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(UsePressroomSource)' != 'true'">
-    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.4.0" />
+    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.5.0" />
   </ItemGroup>
 </Project>

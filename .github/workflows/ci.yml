@@ -20,12 +20,10 @@ defaults:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
-  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE }}
+  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE || format('{0}/artifacts/dependencies', github.workspace) }}
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
-  # InteractiveReports 1.1.0 is not on NuGet yet, so CI builds it from its main branch in a
-  # sibling checkout. Set this to 'false' once 1.1.0 is published to go back to the packages.
-  UseInteractiveReportsSource: 'true'
-  INTERACTIVE_REPORTS_REF: main
+  UseInteractiveReportsSource: 'false'
+  UsePressroomSource: 'false'
 
 jobs:
   build:
@@ -44,23 +42,32 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          cache: true
+          # Keep unpublished test builds out of the release workflow's NuGet cache.
+          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
 
-      - name: Build InteractiveReports from source
-        if: env.UseInteractiveReportsSource == 'true'
+      # Until both dependencies ship, use a configured feed or build the pinned
+      # revisions once and share the same packages with the test jobs.
+      - name: Stage plugin dependencies
+        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
         run: |
-          git clone --depth 1 --branch $env:INTERACTIVE_REPORTS_REF https://github.com/auroris/AurorisNet.InteractiveReports.git ../AurorisNet.InteractiveReports
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Set-Location ../AurorisNet.InteractiveReports
-          git log -1 --format='InteractiveReports %H'
-          npm ci
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build:client
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git clone --no-checkout https://github.com/auroris/AurorisNet.Pressroom.git ../AurorisNet.Pressroom
+          git -C ../AurorisNet.Pressroom checkout --detach bd629f0b404a0fd8ca48c92fb33a555d534bb57d
+          git clone --no-checkout https://github.com/auroris/AurorisNet.InteractiveReports.git ../AurorisNet.InteractiveReports
+          git -C ../AurorisNet.InteractiveReports checkout --detach 956722569667be306a730d1fa7333e7aba1096a3
+          npm ci --prefix ../AurorisNet.InteractiveReports
+          ./tools/Stage-Dependencies.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
+        with:
+          name: plugin-dependencies
+          path: artifacts/dependencies/*.nupkg
+          if-no-files-found: error
 
       - run: dotnet build AppBlocks.slnx -c Release
       - name: Select changed tests
@@ -97,23 +104,17 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          cache: true
+          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
 
-      - name: Build InteractiveReports from source
-        if: env.UseInteractiveReportsSource == 'true'
-        run: |
-          git clone --depth 1 --branch $env:INTERACTIVE_REPORTS_REF https://github.com/auroris/AurorisNet.InteractiveReports.git ../AurorisNet.InteractiveReports
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Set-Location ../AurorisNet.InteractiveReports
-          git log -1 --format='InteractiveReports %H'
-          npm ci
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build:client
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
+        with:
+          name: plugin-dependencies
+          path: artifacts/dependencies
 
       - name: Restore the Umbraco browser assets
         run: dotnet restore tests/AppBlocks.Tests/AppBlocks.Tests.csproj
@@ -125,7 +126,7 @@ jobs:
         run: dotnet build components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj -c Release
       - run: npm ci
       - name: Read the reports browser fixture revision from the restored package
-        if: env.UseInteractiveReportsSource != 'true' && contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         id: reports
         run: |
           dotnet restore plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj
@@ -140,14 +141,14 @@ jobs:
           "assembly=$($client.FullName)" >> $env:GITHUB_OUTPUT
           "ref=$commit" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.UseInteractiveReportsSource != 'true' && contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         with:
           repository: auroris/AurorisNet.InteractiveReports
           ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
       - name: Extract the widget shipped by the restored reports package
-        if: env.UseInteractiveReportsSource != 'true' && contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
         working-directory: test-dependencies/InteractiveReports
         env:
           CLIENT_ASSEMBLY: ${{ steps.reports.outputs.assembly }}
@@ -164,8 +165,7 @@ jobs:
           node --test --test-concurrency=1 @files
         env:
           BROWSER_FILES: ${{ needs.build.outputs.browser }}
-          # Empty in source mode, so the fixtures use the sibling ../AurorisNet.InteractiveReports.
-          INTERACTIVE_REPORTS_ROOT: ${{ env.UseInteractiveReportsSource != 'true' && 'test-dependencies/InteractiveReports' || '' }}
+          INTERACTIVE_REPORTS_ROOT: test-dependencies/InteractiveReports
           APPBLOCKS_BUILD_CONFIGURATION: Release
 
   test:
@@ -186,23 +186,17 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          cache: true
+          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
 
-      - name: Build InteractiveReports from source
-        if: env.UseInteractiveReportsSource == 'true'
-        run: |
-          git clone --depth 1 --branch $env:INTERACTIVE_REPORTS_REF https://github.com/auroris/AurorisNet.InteractiveReports.git ../AurorisNet.InteractiveReports
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Set-Location ../AurorisNet.InteractiveReports
-          git log -1 --format='InteractiveReports %H'
-          npm ci
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build:client
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
+        with:
+          name: plugin-dependencies
+          path: artifacts/dependencies
 
       - name: Build the selected test project
         run: dotnet build $env:PROJECT -c Release

@@ -9,6 +9,41 @@ namespace AurorisNet.AppBlocks.Documents.Tests;
 
 public sealed class DocumentOutputServiceTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pdf_stream_honours_the_deadline_and_caller_cancellation_after_headers(bool disconnect)
+    {
+        using var site = new DocumentSettingsTests.SettingsSite();
+        var config = await site.Store.SaveConfigurationAsync(new(null, "Slow PDF", "https://pdf.example/", TimeoutSeconds: disconnect ? 60 : 0.5));
+        var body = new StalledPdf();
+        var content = new StreamContent(body);
+        content.Headers.ContentType = new("application/pdf");
+        var factory = new Factory(_ => new(HttpStatusCode.OK) { Content = content });
+        using var caller = new CancellationTokenSource();
+        using (var result = Assert.IsType<DocumentFileResult>(await Service(site, factory).SubmitAsync(config.Id, new("<p>Test</p>"), caller.Token)))
+        {
+            Assert.False(result.IsHtmlFallback);
+            var copy = result.Content.CopyToAsync(Stream.Null, TestContext.Current.CancellationToken);
+            if (disconnect) caller.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => copy.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        Assert.False(body.CanRead);
+        Assert.Equal(1, factory.Calls);
+        Assert.Equal(1, factory.Disposals);
+    }
+
+    private sealed class StalledPdf : MemoryStream
+    {
+        public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken ct)
+            => Task.Delay(Timeout.Infinite, ct);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+    }
+
     [Fact]
     public async Task Discovery_uses_saved_credentials_and_returns_only_real_printer_identifiers()
     {

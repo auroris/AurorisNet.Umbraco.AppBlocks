@@ -998,6 +998,7 @@ AurorisNet.AppBlocks.DataSources.IBindVariableProvider.Names.get -> System.Colle
 AurorisNet.AppBlocks.DataSources.IBindVariableProvider.ResolveAsync(AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<string!, object?>?>
 AurorisNet.AppBlocks.DataSources.IDataSourceHandler
 AurorisNet.AppBlocks.DataSources.IDataSourceHandler.Alias.get -> string!
+AurorisNet.AppBlocks.DataSources.IDataSourceHandler.HistoryPageSize.get -> int?
 AurorisNet.AppBlocks.DataSources.IDataSourceHandler.CreateAsync(AurorisNet.AppBlocks.DataSources.DataSourceOperation! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<AurorisNet.AppBlocks.DataSources.DataSourceOutcome!>
 AurorisNet.AppBlocks.DataSources.IDataSourceHandler.DeleteAsync(AurorisNet.AppBlocks.DataSources.DataSourceOperation! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<AurorisNet.AppBlocks.DataSources.DataSourceOutcome!>
 AurorisNet.AppBlocks.DataSources.IDataSourceHandler.InitializeAsync(AurorisNet.AppBlocks.DataSources.DataSourceOperation! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<AurorisNet.AppBlocks.DataSources.DataSourceOutcome!>
@@ -1014,6 +1015,9 @@ AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore.EnterAsync(System.Colle
 AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore.FindAsync(string! submission, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<AurorisNet.AppBlocks.DataSources.DataSourceReceipt?>
 AurorisNet.AppBlocks.DataSources.IScopedDataSourcePolicy
 AurorisNet.AppBlocks.DataSources.IScopedDataSourcePolicy.Applies(AurorisNet.AppBlocks.DataSources.DataSourceRequest! request) -> bool
+AurorisNet.AppBlocks.DataSources.ITransactionalFormResource
+AurorisNet.AppBlocks.DataSources.ITransactionalFormResource.SaveWithDetailsAsync(string? key, System.Text.Json.JsonElement input, string? checksum, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceDetailBatch!>! details, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Func<AurorisNet.AppBlocks.Forms.FormRecord!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int?>!>? beforeDetails, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceSaveResult!>!
+AurorisNet.AppBlocks.DataSources.ITransactionalFormResource.SharesConnectionWith(AurorisNet.AppBlocks.DataSources.SqlDataSource! other) -> bool
 AurorisNet.AppBlocks.DataSources.InsertDefault
 AurorisNet.AppBlocks.DataSources.InsertDefault.<Clone>$() -> AurorisNet.AppBlocks.DataSources.InsertDefault!
 AurorisNet.AppBlocks.DataSources.InsertDefault.Column.get -> string!
@@ -1140,6 +1144,7 @@ AurorisNet.AppBlocks.DataSources.SourceColumn.SourceColumn(string! Name, string?
 AurorisNet.AppBlocks.DataSources.SourceColumn.StoreType.get -> string?
 AurorisNet.AppBlocks.DataSources.SourceColumn.StoreType.init -> void
 AurorisNet.AppBlocks.DataSources.SqlDataSource
+AurorisNet.AppBlocks.DataSources.SqlDataSource.AcceptsPartialUpdates.get -> bool
 AurorisNet.AppBlocks.DataSources.SqlDataSource.Alias.get -> string!
 AurorisNet.AppBlocks.DataSources.SqlDataSource.AllowsAnonymousRead.get -> bool
 AurorisNet.AppBlocks.DataSources.SqlDataSource.ContractVersion.get -> string!

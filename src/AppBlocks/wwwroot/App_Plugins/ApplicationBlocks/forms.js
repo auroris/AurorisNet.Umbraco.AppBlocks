@@ -63,7 +63,7 @@ export function returnAddress(search = location.search) {
 }
 
 export function mountForm(form, panel) {
-    listenForSaveShortcut();
+    document.addEventListener("keydown", saveOnShortcut);
     // Cancel, and the way out after a delete or a save with no record, lead back to where the page's return parameter says; a
     // sidebar closes instead. A new record's trip to the Return page with its key is unchanged.
     const returnTo = panel ? null : returnAddress();
@@ -261,6 +261,13 @@ export function mountForm(form, panel) {
         // Read before the form is disabled below, which would take every control with it.
         const formData = otherControls(form);
         const creating = !remove && !state.record.key;
+        if (creating) {
+            // A resource adopting uploads can check for files that expired while the draft was open.
+            // Groups of 500 keep even 64-bit IDs within the form-data value limit.
+            const ids = attachments.flatMap(block => block.listedIds?.() ?? []);
+            for (let start = 0; start < ids.length; start += 500)
+                formData["listedFileIds" + start] = ids.slice(start, start + 500).join(",");
+        }
         body.disabled = true; showErrors(null); message.textContent = t(remove ? "deleting" : "saving");
         try {
             let result;
@@ -379,8 +386,9 @@ export function mountForm(form, panel) {
     let baseline = null, guarding = false;
     const fieldValues = () => JSON.stringify(fields.map(field => [field.dataset.field, field.type === "checkbox" ? field.checked : field.value]));
     // Whether anything differs from the snapshot, whatever the form is doing; unsaved() also asks whether leaving now would lose it.
-    const pending = () => baseline !== null
-        && (fieldValues() !== baseline || detailsFor(form).some(detail => detail.changed?.()) || attachmentsFor(form).some(block => block.unsaved?.()));
+    // A view-only parent can still have a conversation that saves independently.
+    const pending = () => detailsFor(form).some(detail => detail.changed?.())
+        || (baseline !== null && (fieldValues() !== baseline || attachmentsFor(form).some(block => block.unsaved?.())));
     const unsaved = () => !busy && form.isConnected && form.closest("dialog")?.open !== false && pending();
     function guard(event) {
         if (!unsaved()) return;
@@ -398,12 +406,13 @@ export function mountForm(form, panel) {
     }
     function edited() {
         syncToday();
-        if (!warns || baseline === null || guarding) return;
+        if (!warns || guarding || (baseline === null && !pending())) return;
         window.addEventListener("beforeunload", guard);
         guarding = true;
     }
     form.addEventListener("input", edited);
     form.addEventListener("change", edited);
+    form.addEventListener("app-tabular:saved", release);
     form.addEventListener("submit", event => {
         event.preventDefault();
         submit().finally(() => form.dispatchEvent(new CustomEvent("app-form:submit-ended")));
@@ -426,13 +435,7 @@ export function mountForm(form, panel) {
 // sidebar is skipped. Focus moves to its Save button first, as a click would move it, so a control that commits what was typed
 // when it loses focus, such as a searchable select with free text, has done so. A form with no Save button to show, such as a
 // view-only one, leaves the browser's own shortcut alone; one whose save is under way keeps it from opening the Save dialog.
-// The first form to mount adds the one listener the page needs.
-let saveShortcut = false;
-function listenForSaveShortcut() {
-    if (saveShortcut) return;
-    saveShortcut = true;
-    document.addEventListener("keydown", saveOnShortcut);
-}
+// addEventListener registers this same function only once per document.
 function saveOnShortcut(event) {
     if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key?.toLowerCase() !== "s") return;
     const form = document.activeElement?.closest?.("form[data-app-form]")

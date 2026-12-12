@@ -103,6 +103,7 @@ test('a new record\'s files go up under the form\'s submission key and join the 
         const save = requests.find(r => r.method === 'POST' && r.path === '/api/forms/page/form');
         const upload = requests.find(r => r.method === 'POST' && r.path.includes('/new/'));
         const adopt = requests.find(r => r.path.endsWith('/adopt'));
+        assert.equal(save.body.formData.listedFileIds0, 'ahead');
         assert.equal(upload.path, `/api/attachments/page/block/new/${save.body.submissionKey}`);
         assert.equal(upload.headers.requestverificationtoken, 'files-token');
         assert.equal(adopt.path, `/api/attachments/page/block/new/${save.body.submissionKey}/adopt`);

@@ -9,8 +9,8 @@ public sealed record FormSubmission(string DefinitionVersion, string? Checksum, 
     IReadOnlyList<FormDetailSubmission>? Details = null);
 
 /// <summary>
-/// A detail block's pending rows, sent with its form's record so the two save together: in one transaction when the form is on
-/// a data source and the block's data source shares its connection, otherwise the record first and then the rows.
+/// A detail block's pending rows are sent with the record. If the resource can share a transaction with all detail sources,
+/// the save is atomic. Otherwise the record is saved first and then the rows.
 /// </summary>
 /// <param name="Block">The detail block's key, inside this form.</param>
 /// <param name="Revision">The revision its rows were listed under, so a changed data source is noticed before anything is written.</param>

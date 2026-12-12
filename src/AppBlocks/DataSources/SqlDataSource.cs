@@ -18,7 +18,7 @@ namespace AurorisNet.AppBlocks.DataSources;
 /// (<see cref="IDataSourceHandler"/>) is asked between the engine's own checks and the policies.
 /// </summary>
 public sealed partial class SqlDataSource(DataSourceDefinition definition, DataSourceRuntime runtime, IDataSourceUserResolver users,
-    IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null, DataSourceHandlers? handlers = null) : IFormResource, Attachments.IAttachmentOwner
+    IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null, DataSourceHandlers? handlers = null) : ITransactionalFormResource, Attachments.IAttachmentOwner
 {
     private DataSourceRuntime.PlanEntry? entry;
     private DataSourceRuntime.PlanEntry Entry => entry ??= runtime.Plan(definition);
@@ -31,6 +31,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
 
     public DataSourceDefinition Definition => definition;
     public Guid? ResourceKey => definition.Key;
+    public bool AcceptsPartialUpdates => true;
     /// <summary>Whether anonymous reads can reach the policies, subject to the calling page and owning record's access.</summary>
     public bool AllowsAnonymousRead => CanRead(DataSourceUser.Anonymous);
     /// <summary>What :APP. binds, which the providers answer once per request, so every row of a save sees the same answer; nothing without a provider, as in a test.</summary>

@@ -364,6 +364,8 @@ AurorisNet.AppBlocks.Forms.FormExecutionContext.FormData.init -> void
 AurorisNet.AppBlocks.Forms.FormExecutionContext.FormExecutionContext(System.Security.Claims.ClaimsPrincipal! Member, System.Guid PageKey, System.Guid FormKey, string! DefinitionVersion, string? SubmissionKey = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Parameters = null) -> void
 AurorisNet.AppBlocks.Forms.FormExecutionContext.FormKey.get -> System.Guid
 AurorisNet.AppBlocks.Forms.FormExecutionContext.FormKey.init -> void
+AurorisNet.AppBlocks.Forms.FormExecutionContext.HasDetailChanges.get -> bool
+AurorisNet.AppBlocks.Forms.FormExecutionContext.HasDetailChanges.init -> void
 AurorisNet.AppBlocks.Forms.FormExecutionContext.Member.get -> System.Security.Claims.ClaimsPrincipal!
 AurorisNet.AppBlocks.Forms.FormExecutionContext.Member.init -> void
 AurorisNet.AppBlocks.Forms.FormExecutionContext.PageKey.get -> System.Guid
@@ -435,6 +437,7 @@ AurorisNet.AppBlocks.Forms.FormResult.Record.init -> void
 AurorisNet.AppBlocks.Forms.FormResult.Status.get -> int
 AurorisNet.AppBlocks.Forms.FormResult.Status.init -> void
 AurorisNet.AppBlocks.Forms.IFormResource
+AurorisNet.AppBlocks.Forms.IFormResource.AcceptsPartialUpdates.get -> bool
 AurorisNet.AppBlocks.Forms.IFormResource.Alias.get -> string!
 AurorisNet.AppBlocks.Forms.IFormResource.ContractVersion.get -> string!
 AurorisNet.AppBlocks.Forms.IFormResource.CreateAsync(System.Text.Json.JsonElement input, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
@@ -703,7 +706,9 @@ static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.FormsContainerGr
 static readonly AurorisNet.AppBlocks.Blocks.BlockDefinitionKeys.LayoutAliases -> string![]!
 static readonly AurorisNet.AppBlocks.Forms.FormRequestValues.NoFormData -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static readonly AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.Json -> System.Text.Json.JsonSerializerOptions!
+virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.AcceptsPartialUpdates.get -> bool
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.ContractVersion.get -> string!
+virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.OffersAsync(AurorisNet.AppBlocks.Forms.FormEntryAction action, System.Security.Claims.ClaimsPrincipal! visitor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool?>
 virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.RequireMember.get -> bool
 AurorisNet.AppBlocks.Blocks.AppBlockSettings
 AurorisNet.AppBlocks.Blocks.AppBlockSettings.AppBlockSettings() -> void

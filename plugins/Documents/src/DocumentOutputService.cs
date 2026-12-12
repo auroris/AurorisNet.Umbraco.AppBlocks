@@ -53,6 +53,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
     private async Task<DocumentOutputResult> SubmitAsync(ResolvedPressroomConfiguration destination, RenderRequest request, CancellationToken ct)
     {
         HttpClient? client = null;
+        CancellationTokenSource? deadline = null;
         var sentToPrinter = false;
         try
         {
@@ -70,10 +71,14 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
                 var receipt = await pressroom.PrintAsync(request, ct);
                 return new DocumentPrintResult(receipt.JobId, receipt.Printer, receipt.PageCount);
             }
-            var pdf = await pressroom.RenderStreamAsync(request with { Printer = null }, ct);
-            var owner = new PdfOwner(pdf, client);
+            // Pressroom returns after headers. Keep the same deadline through the streamed body.
+            deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(client.Timeout);
+            var pdf = await pressroom.RenderStreamAsync(request with { Printer = null }, deadline.Token);
+            var stream = new PdfStream(pdf.PdfStream, pdf, client, deadline);
+            deadline = null;
             client = null;
-            return new DocumentFileResult(pdf.PdfStream, "application/pdf", pdf.FileName, false, owner);
+            return new DocumentFileResult(stream, "application/pdf", pdf.FileName, false);
         }
         catch (Exception error) when (Recoverable(error, ct))
         {
@@ -92,7 +97,7 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
             logger.LogWarning("Document printer submission was cancelled for configuration {ConfigurationId}; its outcome may be unknown.", destination.Id);
             throw;
         }
-        finally { client?.Dispose(); }
+        finally { deadline?.Dispose(); client?.Dispose(); }
     }
 
     public async Task<PressroomPrinterList> DiscoverPrintersAsync(DiscoverPressroomPrinters request, CancellationToken ct = default)
@@ -163,8 +168,46 @@ public sealed class DocumentOutputService(IHttpClientFactory clients, ILogger<Do
         };
     }
 
-    private sealed class PdfOwner(IDisposable pdf, HttpClient client) : IDisposable
+    private sealed class PdfStream(Stream source, IDisposable pdf, HttpClient client, CancellationTokenSource deadline) : Stream
     {
-        public void Dispose() { try { pdf.Dispose(); } finally { client.Dispose(); } }
+        private bool disposed;
+        public override bool CanRead => !disposed && source.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count)
+            => ReadAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+            => ReadAsync(buffer.AsMemory(offset, count), ct).AsTask();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, ct);
+            return await source.ReadAsync(buffer, linked.Token).ConfigureAwait(false);
+        }
+
+        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken ct)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, ct);
+            await source.CopyToAsync(destination, bufferSize, linked.Token).ConfigureAwait(false);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !disposed)
+            {
+                disposed = true;
+                deadline.Dispose();
+                try { pdf.Dispose(); } finally { client.Dispose(); }
+            }
+            base.Dispose(disposing);
+        }
     }
 }

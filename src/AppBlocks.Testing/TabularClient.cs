@@ -20,6 +20,10 @@ public sealed class TabularClient(HttpClient client, string pathBase, Guid pageK
     /// <summary>The record's rows, the columns, what the caller may do, and the record a new row starts from.</summary>
     public Task<TabularResponse> ListAsync(string? query = null) => ListAsync(api, query);
 
+    /// <summary>Lists the preceding page of a history, keeping the same parent and page parameters.</summary>
+    public Task<TabularResponse> ListEarlierAsync(string beforeRow, string? query = null)
+        => ListAsync(api + "/earlier/" + Uri.EscapeDataString(beforeRow), query);
+
     /// <summary>The detail block before its parent record has been saved.</summary>
     public Task<TabularResponse> ListNewAsync(string? query = null) => ListAsync(api + "/new", query);
 
@@ -78,6 +82,7 @@ public sealed record TabularResponse(HttpResponseMessage Response, JsonElement B
         => Body.ValueKind == JsonValueKind.Object && Body.TryGetProperty("fields", out var fields) && fields.ValueKind == JsonValueKind.Array ? fields.EnumerateArray().ToArray() : [];
 
     public bool CanAdd => Flag("canAdd");
+    public string? EarlierThan => Http.Text(Body, "earlierThan");
     public bool CanUpdate => Flag("canUpdate");
     public bool CanDelete => Flag("canDelete");
 

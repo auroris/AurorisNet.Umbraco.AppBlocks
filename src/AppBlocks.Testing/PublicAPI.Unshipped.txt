@@ -101,6 +101,7 @@ AurorisNet.AppBlocks.Testing.TabularChange.Values.get -> object?
 AurorisNet.AppBlocks.Testing.TabularChange.Values.init -> void
 AurorisNet.AppBlocks.Testing.TabularClient
 AurorisNet.AppBlocks.Testing.TabularClient.ListAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
+AurorisNet.AppBlocks.Testing.TabularClient.ListEarlierAsync(string! beforeRow, string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.ListNewAsync(string? query = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.SaveAsync(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Testing.TabularChange!>! changes, object? formData, string? query = null, string? submissionKey = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
 AurorisNet.AppBlocks.Testing.TabularClient.SaveAsync(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Testing.TabularChange!>! changes, string? query = null, string? submissionKey = null) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Testing.TabularResponse!>!
@@ -110,6 +111,7 @@ AurorisNet.AppBlocks.Testing.TabularResponse.<Clone>$() -> AurorisNet.AppBlocks.
 AurorisNet.AppBlocks.Testing.TabularResponse.Body.get -> System.Text.Json.JsonElement
 AurorisNet.AppBlocks.Testing.TabularResponse.Body.init -> void
 AurorisNet.AppBlocks.Testing.TabularResponse.CanAdd.get -> bool
+AurorisNet.AppBlocks.Testing.TabularResponse.EarlierThan.get -> string?
 AurorisNet.AppBlocks.Testing.TabularResponse.CanDelete.get -> bool
 AurorisNet.AppBlocks.Testing.TabularResponse.CanUpdate.get -> bool
 AurorisNet.AppBlocks.Testing.TabularResponse.Deconstruct(out System.Net.Http.HttpResponseMessage! Response, out System.Text.Json.JsonElement Body) -> void

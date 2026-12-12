@@ -25,6 +25,20 @@ public sealed record DataSourceSaveResult(FormResult Master, IReadOnlyList<DataS
     public int Status => Refusal?.Status ?? Master.Status;
 }
 
+/// <summary>A form resource that can save its record and compatible SQL detail batches in one transaction.</summary>
+public interface ITransactionalFormResource : IFormResource
+{
+    /// <summary>Whether the detail source can join the master's transaction.</summary>
+    bool SharesConnectionWith(SqlDataSource other);
+
+    /// <summary>
+    /// Authorize the master write as for create or update. Check the written master with <paramref name="beforeDetails"/>
+    /// before applying the batches. A refused batch index or any failed write must roll back the entire save.
+    /// </summary>
+    Task<DataSourceSaveResult> SaveWithDetailsAsync(string? key, JsonElement input, string? checksum, IReadOnlyList<DataSourceDetailBatch> details,
+        FormExecutionContext context, Func<FormRecord, CancellationToken, Task<int?>>? beforeDetails, CancellationToken ct);
+}
+
 /// <summary>
 /// A master record and the rows of its detail blocks, saved in one transaction on one connection. The master is written first, so
 /// a new master's key becomes the link value of its new rows; its backing class sees every detail batch and may apply, change or

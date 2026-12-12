@@ -12,7 +12,7 @@
  * @property {(result: object) => void} saved
  * @property {(record: FormRecord) => void} keyed
  */
-/** @typedef {{standing: () => ("working"|"queued"|null), saving: (value: boolean) => void, unsaved?: () => boolean}} AttachmentBlock */
+/** @typedef {{standing: () => ("working"|"queued"|null), saving: (value: boolean) => void, unsaved?: () => boolean, listedIds?: () => (number|string)[]}} AttachmentBlock */
 /** @typedef {{field: string, comparison: string, otherField?: string|null, literal?: string|null, kind: string}} FieldCondition */
 /** @typedef {{field: string, action: string, match: string, conditions: FieldCondition[]}} FieldRule */
 export {};

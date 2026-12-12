@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [int] $Port = 5189,
-    [string] $InteractiveReportsFeed = $env:AURORIS_DEPENDENCY_SOURCE
+    [Alias('InteractiveReportsFeed')]
+    [string] $DependencyFeed = $env:AURORIS_DEPENDENCY_SOURCE
 )
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -88,17 +89,19 @@ try {
   <config><add key="globalPackagesFolder" value="cache" /></config>
 </configuration>
 '@
-    if ($InteractiveReportsFeed) {
-        $source = if ($InteractiveReportsFeed -match '^https?://') { $InteractiveReportsFeed } else { (Resolve-Path -LiteralPath $InteractiveReportsFeed).Path }
+    if ($DependencyFeed) {
+        $source = if ($DependencyFeed -match '^https?://') { $DependencyFeed } else { (Resolve-Path -LiteralPath $DependencyFeed).Path }
         $entry = $config.CreateElement('add')
-        $entry.SetAttribute('key', 'reports')
+        $entry.SetAttribute('key', 'dependencies')
         $entry.SetAttribute('value', $source)
         $null = $config.configuration.packageSources.AppendChild($entry)
         $mapping = $config.CreateElement('packageSource')
-        $mapping.SetAttribute('key', 'reports')
-        $pattern = $config.CreateElement('package')
-        $pattern.SetAttribute('pattern', 'AurorisNet.InteractiveReports*')
-        $null = $mapping.AppendChild($pattern)
+        $mapping.SetAttribute('key', 'dependencies')
+        foreach ($package in 'AurorisNet.InteractiveReports*', 'AurorisNet.Pressroom.Client') {
+            $pattern = $config.CreateElement('package')
+            $pattern.SetAttribute('pattern', $package)
+            $null = $mapping.AppendChild($pattern)
+        }
         $null = $config.configuration.packageSourceMapping.AppendChild($mapping)
     }
     $configPath = Join-Path $run 'NuGet.Config'

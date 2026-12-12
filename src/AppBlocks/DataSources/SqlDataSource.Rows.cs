@@ -30,6 +30,9 @@ public sealed record DataSourceRowsResult(int Status, IReadOnlyList<FormRecord>?
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string> DeletedKeys { get; internal init; } = [];
 
+    internal bool History { get; init; }
+    internal string? EarlierThan { get; init; }
+
     public static DataSourceRowsResult From(FormResult result, int? index = null) => new(result.Status, Index: index, Errors: result.Errors);
 }
 
@@ -59,18 +62,21 @@ public sealed partial class SqlDataSource
     public async Task<DataSourceRowsResult> ListRowsAsync(DataSourceScope scope, FormExecutionContext context, int maximumRows, CancellationToken ct)
         => await ListRowsAsync(scope, context, maximumRows, await AppAsync(context, ct), ct);
 
+    internal async Task<DataSourceRowsResult> ListEarlierAsync(DataSourceScope scope, FormExecutionContext context, int maximumRows, string before, CancellationToken ct)
+        => await ListRowsAsync(scope, context, maximumRows, await AppAsync(context, ct), ct, before);
+
     /// <summary>The rows with the application values already resolved, so a save answers with the same values it wrote with.</summary>
-    private async Task<DataSourceRowsResult> ListRowsAsync(DataSourceScope scope, FormExecutionContext context, int maximumRows, IReadOnlyDictionary<string, object?>? app, CancellationToken ct)
+    private async Task<DataSourceRowsResult> ListRowsAsync(DataSourceScope scope, FormExecutionContext context, int maximumRows, IReadOnlyDictionary<string, object?>? app, CancellationToken ct, string? before = null)
     {
         if (Ready is not { } plan) return DataSourceRowsResult.From(Unavailable());
         if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !CanRead(user)) return new(403);
         return await RunAsync(plan, write: false, (connection, transaction) =>
-            ListRowsAsync(plan, user, scope, context, maximumRows, app, connection, transaction, ct), result => DataSourceRowsResult.From(result), ct);
+            ListRowsAsync(plan, user, scope, context, maximumRows, app, connection, transaction, ct, before), result => DataSourceRowsResult.From(result), ct);
     }
 
     /// <summary>Builds the list on the caller's connection, so a save can check its answer before committing.</summary>
     private async Task<DataSourceRowsResult> ListRowsAsync(DataSourcePlan plan, DataSourceUser user, DataSourceScope scope, FormExecutionContext context,
-        int maximumRows, IReadOnlyDictionary<string, object?>? app, DbConnection connection, DbTransaction? transaction, CancellationToken ct)
+        int maximumRows, IReadOnlyDictionary<string, object?>? app, DbConnection connection, DbTransaction? transaction, CancellationToken ct, string? before = null)
     {
         if (!CanRead(user)) return new(403);
         if (Link(plan, scope, out var link, out var value) is { } problem) return DataSourceRowsResult.From(problem);
@@ -78,7 +84,17 @@ public sealed partial class SqlDataSource
         try
         {
             if (!await AllowedAsync(DataSourceAction.Query, user, context, null, null, null, connection, transaction, ct)) return new(403);
-            var rows = await ReadScopeAsync(plan, connection, transaction, link, value, binder, maximumRows, ct);
+            var pageSize = Handler?.HistoryPageSize;
+            var history = pageSize is > 0 && !definition.AllowUpdate && !definition.AllowDelete
+                && plan.Keys is [{ Kind: FieldKinds.Number }];
+            object? upperBound = null;
+            if (before is not null)
+            {
+                if (!history || !TryParseKey(plan, before, out var keys)) return new(400);
+                upperBound = keys[0];
+            }
+            var limit = history ? Math.Min(pageSize!.Value, maximumRows) : maximumRows;
+            var (rows, more) = await ReadScopeAsync(plan, connection, transaction, link, value, binder, limit, history, upperBound, ct);
             var records = rows.Select(row => Record(plan, row, user)).ToArray();
             if (Handler is not null)
             {
@@ -89,7 +105,9 @@ public sealed partial class SqlDataSource
                 if (outcome.Kind == DataSourceOutcomeKind.Refused) return DataSourceRowsResult.From(outcome.Result());
                 records = records.Select((record, i) => record with { Values = Shown(plan, shown[i]) }).ToArray();
             }
-            return new(200, records, NewRow(plan, user, binder, link, value));
+            return new(200, records, NewRow(plan, user, binder, link, value)) {
+                History = history, EarlierThan = more ? records[0].Key : null
+            };
         }
         catch (DataSourceFieldException error) { return DataSourceRowsResult.From(FormResult.Invalid(error.Field, error.Message)); }
         catch (DataSourceException error) { return DataSourceRowsResult.From(FormResult.Invalid("", error.Message)); }
@@ -244,20 +262,30 @@ public sealed partial class SqlDataSource
     }
 
     /// <summary>The rows whose link column holds the parent's key, through the restriction, sorted by their keys.</summary>
-    private static async Task<List<Row>> ReadScopeAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, PlanColumn link, object? value,
-        Binder binder, int maximumRows, CancellationToken ct)
+    private static async Task<(List<Row> Rows, bool More)> ReadScopeAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, PlanColumn link, object? value,
+        Binder binder, int maximumRows, bool history, object? upperBound, CancellationToken ct)
     {
         var parameters = plan.Parameters();
         var from = plan.From(parameters, binder.Value);
         var match = new[] { (link.Column, parameters.Add(ToDatabase(plan, link, value))) };
         var restriction = plan.Restriction?.Render(parameters, binder.Value);
+        if (upperBound is not null)
+        {
+            var key = plan.Keys[0];
+            var earlier = $"src.{plan.Dialect.Quote(key.Column)} < {parameters.Add(ToDatabase(plan, key, upperBound))}";
+            restriction = restriction is null ? earlier : $"({restriction}) AND {earlier}";
+        }
+        // Read the newest page in descending order, then display it oldest first like any other list.
+        IReadOnlyList<(string, bool)>? order = history ? [(plan.Keys[0].Column, true)] : null;
         // One row past the limit says there are more; a limit of int.MaxValue has no row past it, and its + 1 would wrap.
         await using var command = parameters.Command(connection, transaction, plan.Dialect.Select(from, plan.ReadColumns, match, restriction,
-            maximumRows == int.MaxValue ? maximumRows : maximumRows + 1));
+            maximumRows == int.MaxValue ? maximumRows : maximumRows + 1, order));
         await using var reader = await command.ExecuteReaderAsync(ct);
         var rows = new List<Row>();
+        var more = false;
         while (await reader.ReadAsync(ct))
         {
+            if (history && rows.Count == maximumRows) { more = true; break; }
             if (rows.Count == maximumRows) throw new DataSourceException(VisitorText.Format("rowsDisplayLimit", "The record has more than {0} rows here. Fewer rows are needed to display or save this record.", maximumRows));
             var values = new Dictionary<PlanColumn, object?>();
             for (var i = 0; i < plan.Columns.Count; i++)
@@ -270,7 +298,7 @@ public sealed partial class SqlDataSource
         }
         // Key order whatever the table's physical order: numbers as numbers, everything else as text.
         rows.Sort((a, b) => CompareKeys(plan, a.Values, b.Values));
-        return rows;
+        return (rows, more);
     }
 
     private static int CompareKeys(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> a, IReadOnlyDictionary<PlanColumn, object?> b)

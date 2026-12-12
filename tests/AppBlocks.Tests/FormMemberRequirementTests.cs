@@ -32,6 +32,15 @@ public sealed class FormMemberRequirementTests
     }
 
     [Fact]
+    public async Task A_typed_resource_can_override_entry_actions_through_the_form_contract()
+    {
+        IFormResource resource = new TypedResource();
+        Assert.False(await resource.OffersAsync(FormEntryAction.Create, AppPageAccess.Anonymous, default));
+        Assert.True(await resource.OffersAsync(FormEntryAction.Create, Signed(IdentityConstants.ApplicationScheme), default));
+        Assert.Null(await resource.OffersAsync(FormEntryAction.Open, AppPageAccess.Anonymous, default));
+    }
+
+    [Fact]
     public void The_interface_default_and_the_typed_base_leave_a_class_open()
     {
         IFormResource plain = new PlainResource();
@@ -126,6 +135,8 @@ public sealed class FormMemberRequirementTests
     private sealed class TypedResource(bool requireMember = false) : FormResource<Input, Input>
     {
         public override string Alias => "typed.test";
+        public override ValueTask<bool?> OffersAsync(FormEntryAction action, ClaimsPrincipal visitor, CancellationToken ct)
+            => action == FormEntryAction.Create ? new(visitor.Identity?.IsAuthenticated) : base.OffersAsync(action, visitor, ct);
         public override bool RequireMember => requireMember;
         public override IReadOnlyList<FormField> Fields => [];
         public override Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Denied());

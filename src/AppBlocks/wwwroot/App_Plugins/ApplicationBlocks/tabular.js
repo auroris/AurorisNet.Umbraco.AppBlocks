@@ -26,6 +26,9 @@ export function mountTabular(root) {
     const toolbar = root.querySelector(".app-tabular-toolbar");
     const addButton = toolbar?.querySelector("[data-tabular-add]");
     const saveButton = toolbar?.querySelector("[data-tabular-save]");
+    const earlierButton = actionButton(t("earlierRows"), loadEarlier);
+    earlierButton.hidden = true;
+    tbody.closest("table").before(earlierButton);
     const block = root.dataset.block;
     // Whether the rows go with the form's save.
     let withForm = false;
@@ -39,7 +42,7 @@ export function mountTabular(root) {
     // What the table shows: each row's record, its cells' inputs and what they held when drawn.
     let rows = [];
     // A form's record not saved yet lists from /new: no rows, and what a new row starts from.
-    const requestUrl = (fresh = false) => endpointUrl(root.dataset.api, fresh ? ["new"] : [], form && recordKey ? { [keyParameter]: recordKey } : {}, root.closest("[data-app-form]")?.dataset.panelQuery);
+    const requestUrl = (segments = []) => endpointUrl(root.dataset.api, segments, form && recordKey ? { [keyParameter]: recordKey } : {}, root.closest("[data-app-form]")?.dataset.panelQuery);
     const fieldOf = key => state?.fields.find(field => field.key === key);
     const maxRows = () => Number(state?.maxRows ?? root.dataset.maxRows) || 0;
     // The value an input holds, as the form runtime sends it: a number's text, ISO date-times, booleans, null for empty.
@@ -122,13 +125,12 @@ export function mountTabular(root) {
         row.append(cell); tbody.append(row);
     }
     function limit() {
-        if (addButton) addButton.disabled = busy || (maxRows() > 0 && rows.filter(row => !row.deleted).length >= maxRows());
+        if (addButton) addButton.disabled = busy || (maxRows() > 0 && rows.filter(row => !row.deleted && (!state?.history || row.isNew)).length >= maxRows());
     }
     // One table row; a new row starts from the list's newRow with its defaults and the link already set by the server.
-    function addRow(record, isNew) {
+    function addRow(record, isNew, target = tbody) {
         const row = { record, isNew, deleted: false, inputs: new Map(), initial: new Map(), element: document.createElement("tr") };
-        // Rows are only added until the table is drawn again, so a row keeps its number, the one a refusal names.
-        const number = rows.length + 1;
+        let number = rows.length ? tbody.rows.length + 1 : 1;
         row.element.dataset.rowKey = record.key ?? "";
         if (isNew) row.element.classList.add("app-tabular-row--new");
         const editable = !readOnly && (isNew ? state.canAdd : state.canUpdate && record.capabilities.update);
@@ -163,13 +165,23 @@ export function mountTabular(root) {
                 limit(); edited();
             });
             remove.setAttribute("aria-label", t("deleteRowNumber", { number }));
+            if (state.history) row.renumber = () => {
+                number = row.element.sectionRowIndex + 1;
+                for (const [key, control] of row.inputs)
+                    control.setAttribute("aria-label", t("cellInRow", { column: fieldOf(key).label, number }));
+                remove.setAttribute("aria-label", t(row.deleted ? "undoDeleteRowNumber" : "deleteRowNumber", { number }));
+                note.textContent = t("rowMarkedDeleted", { number });
+            };
             actions.append(note, remove);
         }
         row.element.append(actions);
-        rows.push(row); tbody.append(row.element);
+        if (target === tbody) rows.push(row);
+        target.append(row.element);
         return row;
     }
     function render() {
+        earlierButton.hidden = !state?.earlierThan;
+        earlierButton.disabled = false;
         tbody.replaceChildren(); tbody.setAttribute("aria-busy", "false"); rows = [];
         if (toolbar) toolbar.hidden = true;
         if (form && !recordKey && !withForm) { state = null; message.textContent = t("saveRecordBeforeRows"); return; }
@@ -216,7 +228,7 @@ export function mountTabular(root) {
                 if (control.checkValidity()) continue;
                 control.setAttribute("aria-invalid", "true");
                 row.element.classList.add("app-tabular-row--invalid");
-                lines.push(`${t("rowNumber", { number: rows.indexOf(row) + 1 })}, ${fieldOf(key)?.label ?? key}: ${control.validationMessage}`);
+                lines.push(`${t("rowNumber", { number: row.element.sectionRowIndex + 1 })}, ${fieldOf(key)?.label ?? key}: ${control.validationMessage}`);
             }
         }
         if (lines.length) fail(lines);
@@ -230,12 +242,34 @@ export function mountTabular(root) {
             for (const button of row.element.querySelectorAll("button")) button.disabled = value;
         }
         if (saveButton) saveButton.disabled = value;
+        earlierButton.disabled = value;
         limit();
     }
     // Each load, and each list shown from a save, takes a number; an answer for an earlier one, or one that arrives after the
     // block has left the page, is dropped.
     let loads = 0;
     const stale = ticket => ticket !== loads || !root.isConnected;
+    // Earlier rows are immutable. Prepend them without redrawing a draft or changing its submission key.
+    async function loadEarlier() {
+        if (busy || !state?.earlierThan) return;
+        const current = state;
+        const ticket = loads;
+        earlierButton.disabled = true;
+        try {
+            const answer = await request(requestUrl(["earlier", current.earlierThan]));
+            if (stale(ticket) || state !== current) return;
+            if (answer.revision !== state.revision) { fail([t("rowsLoadFailed")], true); return; }
+            const fragment = document.createDocumentFragment();
+            for (const record of answer.rows) addRow(record, false, fragment);
+            tbody.prepend(fragment);
+            for (const row of rows) row.renumber?.();
+            state.earlierThan = answer.earlierThan;
+            earlierButton.hidden = !state.earlierThan;
+            message.textContent = "";
+        } catch (error) {
+            if (!stale(ticket) && state === current) message.textContent = errorText(error, t("rowsLoadFailed"));
+        } finally { if (!stale(ticket) && state === current) earlierButton.disabled = false; }
+    }
     // byUser: the visitor asked for it, so a failure may take focus.
     async function load(byUser = false) {
         const ticket = ++loads;
@@ -244,7 +278,7 @@ export function mountTabular(root) {
         tbody.setAttribute("aria-busy", "true");
         // A refusal is a problem response, or the engine's errors when the data source itself refused, such as too many rows.
         try {
-            const answer = await request(requestUrl(form && !recordKey));
+            const answer = await request(requestUrl(form && !recordKey ? ["new"] : []));
             if (stale(ticket)) return;
             state = answer; submissionKey = newSubmissionKey(); render();
         }
@@ -272,7 +306,7 @@ export function mountTabular(root) {
     // A refused batch names the change that failed; its row and the named cells are marked, and every value stays.
     function refused(result, sent, focus = true) {
         const row = sent[result.index]?.[0];
-        const number = row ? rows.indexOf(row) + 1 : null;
+        const number = row ? row.element.sectionRowIndex + 1 : null;
         const lines = [];
         row?.element.classList.add("app-tabular-row--invalid");
         for (const [key, entries] of Object.entries(result.errors ?? {})) {
@@ -357,7 +391,7 @@ export function mountTabular(root) {
         registerDetails(form, {
             block,
             // Whether rows were added, changed or marked for deletion since they were shown, for the form's unsaved-changes prompt.
-            changed: () => withForm && !!state && changes().length > 0,
+            changed: () => !!state && changes().length > 0,
             // The batch to send with the form's save: null for none, false when a row's own check failed.
             pending() {
                 if (!withForm || !state || busy) return null;

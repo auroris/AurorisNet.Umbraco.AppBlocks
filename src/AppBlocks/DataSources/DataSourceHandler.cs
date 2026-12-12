@@ -23,6 +23,12 @@ public interface IDataSourceHandler
     /// <summary>The name an editor picks: letters, digits, '.', '-' and '_', starting with a letter.</summary>
     string Alias { get; }
 
+    /// <summary>
+    /// For an append-only history with one increasing numeric key, list this many recent rows at a time.
+    /// Null keeps the normal form behavior of reading the complete set within the block's limit.
+    /// </summary>
+    int? HistoryPageSize => null;
+
     /// <summary>A new record's starting values, after the insert defaults; <see cref="DataSourceOperation.Values"/> is what the form shows.</summary>
     ValueTask<DataSourceOutcome> InitializeAsync(DataSourceOperation operation, CancellationToken ct) => DataSourceOutcome.Pass;
 
