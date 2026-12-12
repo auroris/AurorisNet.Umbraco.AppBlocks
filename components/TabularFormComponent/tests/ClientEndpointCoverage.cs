@@ -21,6 +21,7 @@ internal static class ClientEndpointCoverage
         using var deleted = await forms.DeleteAsync("record", null);
         var tabular = new TabularClient(http, "", page, block);
         await tabular.ListAsync();
+        await tabular.ListEarlierAsync("row");
         await tabular.ListNewAsync();
         await tabular.SaveAsync([]);
         var mapped = new HashSet<string>(StringComparer.Ordinal);
@@ -29,7 +30,8 @@ internal static class ClientEndpointCoverage
             var path = "/" + endpoint.RoutePattern.RawText?.Trim('/');
             if (!new[] { "/api/forms/", "/api/tabular/" }.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal))) continue;
             path = path.Replace("{pageKey:guid}", page.ToString()).Replace("{blockKey:guid}", block.ToString()).Replace("{formKey:guid}", block.ToString())
-                .Replace("{submissionKey:guid}", submission.ToString()).Replace("{key}", "record").Replace("{id:long}", "42");
+                .Replace("{submissionKey:guid}", submission.ToString()).Replace("{key}", "record").Replace("{id:long}", "42")
+                .Replace("{beforeRow}", "row");
             foreach (var method in endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods) mapped.Add(method + " " + path.TrimEnd('/'));
         }
         Assert.Equal(mapped.Order().ToArray(), handler.Requests.Order().ToArray());
