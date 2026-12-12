@@ -45,6 +45,7 @@
   "sizeKilobytes": "{size} Ko",
   "sizeMegabytes": "{size} Mo",
   "noRows": "Aucune rangée pour l’instant.",
+  "earlierRows": "Charger les entrées précédentes",
   "deleteRow": "Supprimer",
   "undoDelete": "Annuler",
   "deleteRowNumber": "Supprimer la rangée {number}",
