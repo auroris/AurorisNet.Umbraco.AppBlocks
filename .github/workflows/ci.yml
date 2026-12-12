@@ -20,7 +20,7 @@ defaults:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
-  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE || format('{0}/artifacts/dependencies', github.workspace) }}
+  RestoreAdditionalProjectSources: ${{ vars.AURORIS_DEPENDENCY_SOURCE }}
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
   UseInteractiveReportsSource: 'false'
   UsePressroomSource: 'false'
@@ -42,32 +42,11 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          # Keep unpublished test builds out of the release workflow's NuGet cache.
-          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
+          cache: true
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
-
-      # Until both dependencies ship, use a configured feed or build the pinned
-      # revisions once and share the same packages with the test jobs.
-      - name: Stage plugin dependencies
-        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          git clone --no-checkout https://github.com/auroris/AurorisNet.Pressroom.git ../AurorisNet.Pressroom
-          git -C ../AurorisNet.Pressroom checkout --detach bd629f0b404a0fd8ca48c92fb33a555d534bb57d
-          git clone --no-checkout https://github.com/auroris/AurorisNet.InteractiveReports.git ../AurorisNet.InteractiveReports
-          git -C ../AurorisNet.InteractiveReports checkout --detach 956722569667be306a730d1fa7333e7aba1096a3
-          npm ci --prefix ../AurorisNet.InteractiveReports
-          ./tools/Stage-Dependencies.ps1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
-        with:
-          name: plugin-dependencies
-          path: artifacts/dependencies/*.nupkg
-          if-no-files-found: error
 
       - run: dotnet build AppBlocks.slnx -c Release
       - name: Select changed tests
@@ -104,17 +83,11 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
+          cache: true
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
-        with:
-          name: plugin-dependencies
-          path: artifacts/dependencies
 
       - name: Restore the Umbraco browser assets
         run: dotnet restore tests/AppBlocks.Tests/AppBlocks.Tests.csproj
@@ -186,17 +159,11 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: '10.0.x'
-          cache: ${{ vars.AURORIS_DEPENDENCY_SOURCE != '' }}
+          cache: true
           cache-dependency-path: |
             Directory.Build.props
             AppBlocks.Versions.props
             **/*.csproj
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: vars.AURORIS_DEPENDENCY_SOURCE == ''
-        with:
-          name: plugin-dependencies
-          path: artifacts/dependencies
 
       - name: Build the selected test project
         run: dotnet build $env:PROJECT -c Release
