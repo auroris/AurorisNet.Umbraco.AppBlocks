@@ -49,10 +49,7 @@ jobs:
         run: |
           $options = if ($env:BASE) { @{ Base = $env:BASE; Site = $true } } else { @{ All = $true } }
           $checks = @(./tests/test-changed.ps1 -List @options)
-          # GitHub starts a matrix's jobs in its order, and a run gets about twenty runners at once, so the suites that
-          # take longest go first.
-          $slow = 'AppBlocks.Site.Tests', 'AppBlocks.Tests', 'AppBlocks.InteractiveReports.Tests', 'AppBlocks.AttachmentsFormComponent.Tests', 'AppBlocks.InteractiveReportsFormComponent.Tests'
-          $projects = @($checks | Where-Object Kind -eq project | Sort-Object @{ Expression = { $i = [array]::IndexOf($slow, $_.Name); if ($i -lt 0) { $slow.Count } else { $i } } }, Path)
+          $projects = @($checks | Where-Object Kind -eq project)
           $browser = @($checks | Where-Object Kind -eq browser | ForEach-Object Path)
           "projects=$(ConvertTo-Json -InputObject $projects -Compress)" >> $env:GITHUB_OUTPUT
           "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
@@ -186,8 +183,7 @@ jobs:
         run: dotnet build $env:PROJECT -c Release
         env:
           PROJECT: ${{ matrix.Path }}
-      # Three processes on the runner's four cores, which divide a site suite's classes among them.
-      - run: ./tools/test-project.ps1 -Project $env:PROJECT -FilterClass $env:FILTER_CLASS -Shards 3
+      - run: ./tools/test-project.ps1 -Project $env:PROJECT -FilterClass $env:FILTER_CLASS
         env:
           PROJECT: ${{ matrix.Path }}
           FILTER_CLASS: ${{ matrix.FilterClass }}
