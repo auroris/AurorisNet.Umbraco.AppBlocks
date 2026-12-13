@@ -54,7 +54,7 @@ The following features ship in the core assembly.
 | Data types | Shared text, multiline text, true/false, number, page picker and member group. |
 | Conditions | Visibility, Security and Read Only. |
 
-For the staged alpha, add the folder containing the packages to the consuming site's NuGet sources. The optional InteractiveReports plugin also needs the four InteractiveReports 1.1.0 packages. Use a feed containing those packages when packing or installing the plugin.
+For the staged alpha, add the folder containing the packages to the consuming site's NuGet sources. The optional InteractiveReports plugin also needs the four InteractiveReports 1.2.0 packages. Use a feed containing those packages when packing or installing the plugin.
 
 ```powershell
 dotnet nuget add source <path-to-artifacts/packages> --name appblocks-local
