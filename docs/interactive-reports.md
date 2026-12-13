@@ -169,7 +169,7 @@ A report that runs again after a form in a panel saves, or that a reader returns
 
 - **A saved view** keeps its parameter values and never a cutoff, so it opens with its values and a fresh cutoff. Choosing a saved view on the report with the bar changes the values, and the reports that follow it update. A follower that opens a saved view takes the current values of the report it follows. A download-only report has no saved views.
 - **Changing the declarations,** by renaming, removing or retyping a parameter, makes the saved views that carry it fail to open with an error at `parameters.{name}`. There is no migration: delete such a view and save it again, or have a report administrator delete it on the administration page.
-- **Printing** prints the values and the cutoff the screen shows: the Print dialog sends the report's current document, and the print runs at its cutoff. The printed header adds one line: each parameter that has a value, by its label, a choice by its label rather than its stored value, a period as its two dates, then "Data through" the cutoff in the report's zone. A record's paper report **Print** link does not change.
+- **Printing** prints the values and the cutoff the screen shows: the Print dialog sends the report's current document, and the print runs at its cutoff. The printed header adds one line: each parameter that has a value, by its label, a choice by its label rather than its stored value, a period as its two dates, then "Data through" the cutoff on the report zone's clock, as the parameter bar shows it. If the server can neither give that zone's offset nor find the zone, the line shows the cutoff in UTC, labeled UTC. A record's paper report **Print** link does not change.
 
 ## Saved views
 

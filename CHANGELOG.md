@@ -93,6 +93,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 **Interactive Reports.**
 
 - Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.
+- A printed report's "Data through" line shows the cutoff on the same clock as the parameter bar, using the offset Interactive Reports 1.2.0 sends with each result. Before, a report zone the server could not find, such as the Windows zone `Alberta Standard Time` on a server whose .NET has no mapping for it, printed the cutoff in UTC but labeled it with that zone's name. A print that still has no offset and an unknown zone now says UTC.
 
 **Definitions and installation.**
 

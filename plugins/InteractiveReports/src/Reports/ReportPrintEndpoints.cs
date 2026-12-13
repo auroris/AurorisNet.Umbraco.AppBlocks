@@ -102,16 +102,16 @@ internal static class ReportPrintEndpoints
         var schema = await server.GetSchema(name, InteractiveReportHttpRequest.Context(http), ct);
         if (schema.Failure is not null) return (null, InteractiveReportHttpResult.Failure(schema.Failure, http));
         string html;
-        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, pageSize, landscape, ParameterLine(schema.Value, query.Value!.Document)); }
+        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, pageSize, landscape, ParameterLine(schema.Value, query.Value!.Document, query.Value.AsOfOffsetMinutes)); }
         catch (HtmlReportSizeLimitException) { return (null, Problem(VisitorText.Text["printHtmlLimit", "This HTML document is too large. Narrow the filters and try again."], 422)); }
         return (new(query.Value!, schema.Value.Title, html), null);
     }
 
     /// <summary>
     /// Each parameter that has a value, by its label: a choice by its label rather than its stored code, a period as its two dates.
-    /// Then the cutoff in the report's zone. Null for a report without parameters.
+    /// Then the cutoff on the report zone's clock, as <see cref="CutoffTime"/> gives it. Null for a report without parameters.
     /// </summary>
-    internal static string? ParameterLine(InteractiveReportSchema schema, ReportState? document)
+    internal static string? ParameterLine(InteractiveReportSchema schema, ReportState? document, int? asOfOffsetMinutes = null)
     {
         if (schema.Parameters.Count == 0) return null;
         var values = document?.Parameters is { } chosen ? new Dictionary<string, JsonElement>(chosen, StringComparer.OrdinalIgnoreCase) : [];
@@ -128,13 +128,29 @@ internal static class ReportPrintEndpoints
         }
         if (document?.AsOf is { } asOf && DateTimeOffset.TryParse(asOf, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var cutoff))
         {
-            var zone = TimeZoneInfo.TryFindSystemTimeZoneById(schema.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
-            parts.Add(VisitorText.Format("printDataThrough", "Data through {0} ({1})",
-                TimeZoneInfo.ConvertTime(cutoff, zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), schema.TimeZone));
+            var (time, zone) = CutoffTime(cutoff, schema.TimeZone, asOfOffsetMinutes);
+            parts.Add(VisitorText.Format("printDataThrough", "Data through {0} ({1})", time, zone));
         }
         return string.Join(" · ", parts);
 
         static string Text(JsonElement period, string part) => period.TryGetProperty(part, out var date) && date.ValueKind == JsonValueKind.String ? date.GetString()! : "";
+    }
+
+    /// <summary>
+    /// The cutoff on the report zone's clock and the zone to label it with, as the report's parameter bar shows it.
+    /// With the server's offset at the cutoff, the cutoff is shifted by it, so the zone's name need not be found here.
+    /// Without it, a zone this server finds converts the cutoff, and any other leaves it in UTC, labeled UTC.
+    /// </summary>
+    internal static (string Time, string Zone) CutoffTime(DateTimeOffset cutoff, string? timeZone, int? offsetMinutes)
+    {
+        const int MaxOffsetMinutes = 14 * 60;
+        if (offsetMinutes is { } minutes && Math.Abs(minutes) <= MaxOffsetMinutes && !string.IsNullOrWhiteSpace(timeZone))
+            return (Clock(cutoff.UtcDateTime.AddMinutes(minutes)), timeZone);
+        return !string.IsNullOrWhiteSpace(timeZone) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone)
+            ? (Clock(TimeZoneInfo.ConvertTime(cutoff, zone).DateTime), timeZone)
+            : (Clock(cutoff.UtcDateTime), "UTC");
+
+        static string Clock(DateTime time) => time.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     internal static async Task<IResult> Submit(string name, HttpContext http, [FromServices] IInteractiveReportServer server,

@@ -129,6 +129,24 @@ public sealed class ReportPrintTests
         Assert.Equal("America/Edmonton", site.Gateway.Last!.Options!.TimeZone);
     }
 
+    [Theory]
+    // With the server's offset, the cutoff is on the report zone's clock, whether or not this host knows the zone's name or its current rules.
+    [InlineData("America/Edmonton", -360, "2026-12-15 12:30", "America/Edmonton")]
+    [InlineData("Alberta Standard Time", -360, "2026-12-15 12:30", "Alberta Standard Time")]
+    // Without it, a zone this host finds converts the cutoff.
+    [InlineData("America/Regina", null, "2026-12-15 12:30", "America/Regina")]
+    // A zone it cannot find leaves the cutoff in UTC, and the label says UTC rather than the zone's name.
+    [InlineData("Nowhere Standard Time", null, "2026-12-15 18:30", "UTC")]
+    [InlineData("", -360, "2026-12-15 18:30", "UTC")]
+    // An offset no zone has is ignored.
+    [InlineData("America/Regina", 2000, "2026-12-15 12:30", "America/Regina")]
+    [InlineData("Nowhere Standard Time", 2000, "2026-12-15 18:30", "UTC")]
+    public void A_printed_cutoff_is_labeled_with_the_zone_whose_clock_it_shows(string timeZone, int? offsetMinutes, string time, string zone)
+    {
+        var cutoff = DateTimeOffset.Parse("2026-12-15T18:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal((time, zone), ReportPrintEndpoints.CutoffTime(cutoff, timeZone, offsetMinutes));
+    }
+
     [Fact]
     public async Task A_printed_report_states_its_parameters_and_cutoff_and_prints_at_the_cutoff_of_its_preview()
     {
