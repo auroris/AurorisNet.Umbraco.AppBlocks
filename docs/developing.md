@@ -58,7 +58,7 @@ A test goes with the code it tests. A test of one component's blocks, endpoints 
 
 ## Dependencies from sibling checkouts
 
-The reports plugin needs the InteractiveReports client, Core, ASP.NET Core adapter and FileDownload packages at 1.2.0. Documents uses Pressroom.Client 1.5.0 for printer discovery and health checks. To test these packages before publication, use sibling checkouts of `AurorisNet.InteractiveReports` and `AurorisNet.Pressroom`. Run the following from AppBlocks in a fresh PowerShell session.
+The reports plugin needs the InteractiveReports client, Core, ASP.NET Core adapter and FileDownload packages at 1.2.1. Documents uses Pressroom.Client 1.5.0 for printer discovery and health checks. To test these packages before publication, use sibling checkouts of `AurorisNet.InteractiveReports` and `AurorisNet.Pressroom`. Run the following from AppBlocks in a fresh PowerShell session.
 
 ```powershell
 npm ci --prefix ../AurorisNet.InteractiveReports
