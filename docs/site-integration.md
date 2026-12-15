@@ -233,8 +233,14 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:TimeZone` | none | The site's time zone, as an IANA id such as `America/Edmonton`. Date-and-time fields, date-time text, the Today button, documents and reports with parameters then use its clock, not the browser's or the web server's. Unset, they behave as before. Set here, it wins over **Settings → AppBlocks → Time zone**, which keeps its value in `App_Data/AppBlocks/site.json` on each server: a site with several servers sets it here. A value that is not an IANA id stops the start. |
 | `AppBlocks:ApiBasePath` | `/api/data` | Where [API endpoints](api-endpoints.md#base-path) answer. |
 | `AppBlocks:ApiEndpoints:MaxRouteSegments` | `8` | The most segments an API endpoint's route may have. |
-| `AppBlocks:AdministratorGroups` | none | Backoffice User Group aliases admitted beside Umbraco's Administrators to AppBlocks' Settings screens and the data source and API endpoint **Test** actions. Umbraco's section and node permissions still apply. |
+| `AppBlocks:AdministratorGroups` | none | Extra backoffice groups with AppBlocks administrator rights, including procedure deployment and C# editing. Umbraco Administrators and the `appBlocksAdministrator` group already have these rights. |
 | `AppBlocks:CodeDirectory` | `AppBlocks/Code` | The [C# code](../plugins/Code/src/README.md) folder. |
+| `AppBlocks:Code:CSharp` | `true` | Compile the folder in any environment with a usable site-provided Roslyn compiler. |
+| `AppBlocks:Code:ReadOnly` | `false` | Refuse editor changes and procedure tests. Existing code and procedures still run. |
+| `AppBlocks:Code:MaxFileBytes` | `1048576` | Largest accepted C# file, in bytes. |
+| `AppBlocks:Code:MaxFiles` | `2000` | Maximum number of C# files. |
+| `AppBlocks:Procedures:MaxBodyBytes` | `1048576` | Largest POST body a routed procedure accepts, in bytes. |
+| `AppBlocks:Procedures:CommandTimeoutSeconds` | `30` | Timeout for procedure commands. Zero waits indefinitely. |
 | `AppBlocks:DataRoot` | the content root | The folder whose `App_Data` holds AppBlocks' settings files and its fallback database files. |
 | `AppBlocks:Forms:MaxBodySize` | `1048576` | The largest form submission, in bytes. A larger one is answered with 413. |
 | `AppBlocks:DataSources:CommandTimeoutSeconds` | `30` | How long a data source statement may run. `0` waits without limit. A statement that runs out of time is answered with 503. |
@@ -249,7 +255,7 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:Schedule:WeekendDays` | Saturday and Sunday | The days a schedule shades as the weekend, such as `["Friday", "Saturday"]`. |
 | `AppBlocks:AntiSpam:<service>:SiteKey`, `SecretKey` | none | [Anti-spam](../plugins/AntiSpam/src/README.md) keys. The settings screen cannot change a key set here. |
 | `AppBlocks:AntiSpam:VerifyHostname` | `true` | Refuses a token that the service says was solved on another host. Set it to `false` behind a proxy that hides the request's host from the site, or with a service's published test keys. |
-| `AppBlocks:EnableRuntimeCompilation` | `false` | Allow the C# code folder to compile outside Development when the site has a compiler. |
+| `AppBlocks:EnableRuntimeCompilation` | unset | Obsolete. An explicit `false` disables compilation when `AppBlocks:Code:CSharp` is unset. |
 | `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` | `false` | Include signed-in backoffice users when resolving a website identity. |
 | `AppBlocks:AllowSystemConnectionsInReportBlocks` | `false` | Allow report blocks to query system connections. |
 | `Attachments:MaxFilesPerOwner` | `50` | Maximum active files per record or pending submission. Zero disables the count limit. |
@@ -384,7 +390,7 @@ A mapped endpoint takes the same policy with `RequireAuthorization(AppBlocksAuth
 
 A companion's management API controller for administrators takes the `AppBlocks.Administrator` policy, `AppBlocksAuthorization.AdministratorPolicy`, as AppBlocks' own Settings screens do.
 
-The policy admits a backoffice User in Umbraco's Administrators group, or in a group whose alias `AppBlocks:AdministratorGroups` lists, whose account is approved and not locked out. It reads the account on every request and answers anyone else with 403. It adds to the backoffice access that every management controller already requires, and it can sit on a controller or on single actions:
+The policy admits an approved, unlocked backoffice User in Umbraco's Administrators group, `appBlocksAdministrator` or a group named in `AppBlocks:AdministratorGroups`. It checks the account on every request and answers anyone else with 403. Management controllers also require backoffice authentication.
 
 ```csharp
 using AurorisNet.AppBlocks.Authentication;
@@ -403,7 +409,7 @@ Where the policy applies in AppBlocks itself:
 
 - The connection list, database types and business rules guide are open to every backoffice user. The table list requires `AppBlocks.Administrator`.
 - The data source and API endpoint **Test** actions require the policy, because they run the current SQL before it is saved or published. They also require Content section access and permission to update the node, or to create under the parent of a new node. An editor who is not an AppBlocks administrator sees a note in place of the Test button.
-- The C# code editor requires the policy and Settings section access.
+- [Procedures and C#](procedures.md) use this policy directly. Review group membership before upgrading. Keep `procedures.json` beside `connections.json` in `App_Data/AppBlocks` under the configured data root and deploy these files and the code folder to each server.
 - The Interactive Report block's **Configure view** preview requires the policy, since it runs the block's unpublished source.
 - Publishing a SQL data source, an API endpoint, a report definition, a list of values with its own SQL, or a page whose Interactive Report source changed takes the same rule. A publish with nobody signed in, such as a scheduled release, goes ahead only when the node was last saved by Umbraco's super user or by an AppBlocks administrator; otherwise an administrator must publish it.
 

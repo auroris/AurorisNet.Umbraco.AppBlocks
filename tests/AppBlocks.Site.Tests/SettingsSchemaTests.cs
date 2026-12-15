@@ -7,6 +7,7 @@ using AurorisNet.AppBlocks.Code;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.InteractiveReports;
 using AurorisNet.AppBlocks.Publishing;
+using AurorisNet.AppBlocks.Procedures;
 using AurorisNet.AppBlocks.Schedules;
 using AurorisNet.AppBlocks.Tabular;
 
@@ -24,6 +25,7 @@ public sealed class SettingsSchemaTests
             (typeof(ApiEndpointOptions), ApiEndpointOptions.Section), (typeof(AttachmentSettings), AttachmentSettings.Section),
             (typeof(AdministratorOptions), AdministratorOptions.Section), (typeof(WebsiteIdentityOptions), "AppBlocks:WebsiteIdentity"),
             (typeof(CodeOptions), CodeOptions.Section), (typeof(DataSourceOptions), DataSourceOptions.Section),
+            (typeof(CodeSettings), CodeSettings.Section), (typeof(ProcedureOptions), ProcedureOptions.Section),
             (typeof(PageCacheOptions), PageCacheOptions.Section), (typeof(ScheduleOptions), ScheduleOptions.Section),
             (typeof(TabularOptions), TabularOptions.Section), (typeof(AppBlocksOptions), AppBlocksOptions.Section),
             (typeof(SiteTimeZoneOptions), SiteTimeZoneOptions.Section),

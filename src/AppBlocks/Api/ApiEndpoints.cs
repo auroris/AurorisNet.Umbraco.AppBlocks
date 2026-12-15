@@ -46,6 +46,11 @@ public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndp
             return items.Length > 0 ? new(200, items[0]) : Problem(404);
         }
         catch (UnauthorizedAccessException) { return Problem(principal.Identities.Any(identity => identity.IsAuthenticated) ? 403 : 401); }
+        catch (ProcedureAccessException) { return Problem(principal.Identities.Any(i => i.IsAuthenticated) ? 403 : 401); }
+        catch (Exception error) when (error is ProcedureTimeoutException or ProcedureUnavailableException) { return Problem(503); }
+        catch (Procedures.ProcedureRefusal refusal) { return new(422, new { status = 422, title = refusal.Message }); }
+        catch (ProcedureBindingException) { return Problem(400); }
+        catch (ProcedureRowLimitException) { return Problem(422); }
         catch (DataSourceRowLimitException error)
         {
             var now = Environment.TickCount64;
@@ -76,18 +81,33 @@ public sealed class ApiEndpointRunner(DataSourceQueries queries, ILogger<ApiEndp
         return item;
     }
 
+    /// <summary>Shape a routine result using the same column aliases and conversion as an endpoint.</summary>
+    public static IReadOnlyDictionary<string, object?> ProcedureItem(IReadOnlyDictionary<string, object?> row)
+    {
+        var columns = row.Select(pair => new DataSourceQueryColumn(pair.Key, DataSourcePlanner.FieldAlias(pair.Key.TrimStart('@')), pair.Value switch
+        {
+            bool => FieldKinds.Checkbox, DateOnly => FieldKinds.Date, TimeOnly => FieldKinds.Time,
+            DateTime or DateTimeOffset => FieldKinds.DateTime, _ => FieldKinds.Text,
+        })).ToArray();
+        var result = Item(columns, row, DataSourceDateTimes.ServerLocal);
+        foreach (var column in columns)
+            if (row[column.Name] is System.Text.Json.JsonElement json) result[column.Field] = json;
+        return result;
+    }
+
     /// <summary>A problem body that names nothing about the endpoint, its SQL or its database; those go to the log.</summary>
     public static ApiEndpointResult Problem(int status) => new(status, new {
         status,
         title = status switch {
-            401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", _ => "Internal Server Error",
+            400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed",
+            422 => "Unprocessable Entity", 503 => "Service Unavailable", _ => "Internal Server Error",
         },
     });
 }
 
 /// <summary>
 /// The API endpoints' one route: <c>AppBlocks:ApiBasePath</c> (by default <c>/api/data</c>) and anything below it, matched against the
-/// published endpoints at request time. GET only; every answer is JSON and <c>no-store</c>, like the blocks' own endpoints.
+/// published endpoints and optional route providers at request time.
 /// </summary>
 public static class ApiEndpointRoutes
 {
@@ -112,20 +132,31 @@ public static class ApiEndpointRoutes
     private static async Task<IResult> HandleAsync(HttpContext http, string basePath)
     {
         http.Response.Headers.CacheControl = "no-store";
-        if (!HttpMethods.IsGet(http.Request.Method))
+        var services = http.RequestServices;
+        var path = http.Request.Path.Value ?? "";
+        var segments = ApiRouteTemplate.SplitPath(path.Length > basePath.Length ? path[(basePath.Length + 1)..] : "");
+        var matches = new List<(ApiRoute Route, IReadOnlyDictionary<string, string> Values)>();
+        foreach (var source in services.GetServices<IApiRouteSource>())
+            foreach (var route in await source.RoutesAsync(http.RequestAborted))
+                if (route.Template.Match(segments) is { } values) matches.Add((route, values));
+        if (matches.Count == 0) return Json(ApiEndpointRunner.Problem(404));
+        var candidates = matches.Where(m => m.Route.Method.Equals(http.Request.Method, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (candidates.Count == 0)
         {
-            http.Response.Headers.Allow = "GET";
+            http.Response.Headers.Allow = string.Join(", ", matches.Select(m => m.Route.Method).Distinct().Order(StringComparer.Ordinal));
             return Json(ApiEndpointRunner.Problem(405));
         }
-        var services = http.RequestServices;
-        var catalog = services.GetRequiredService<ApiEndpointCatalog>();
-        await catalog.LoadAsync();
-        var path = http.Request.Path.Value ?? "";
-        if (catalog.Find(ApiRouteTemplate.SplitPath(path.Length > basePath.Length ? path[(basePath.Length + 1)..] : "")) is not { } found)
-            return Json(ApiEndpointRunner.Problem(404));
+        candidates.Sort((a, b) => ApiRouteTemplate.Precedence(a.Route.Template, b.Route.Template));
+        var found = candidates[0];
+        var duplicates = candidates.Where(m => m.Route.Template.Overlaps(found.Route.Template)).ToList();
+        if (duplicates.Count > 1)
+        {
+            var published = duplicates.Where(m => m.Route.SourceKind == "endpoint").ToList();
+            if (published.Count != 1) return Json(ApiEndpointRunner.Problem(503));
+            found = published[0];
+        }
         var principal = await services.GetRequiredService<ApplicationAccessPolicy>().WebsitePrincipalAsync(http) ?? AppPageAccess.Anonymous;
-        return Json(await services.GetRequiredService<ApiEndpointRunner>().RunAsync(found.Endpoint, principal, found.Values,
-            FormRequestValues.Parameters(http.Request.Query), http.RequestAborted));
+        return await found.Route.Handle(new ApiCall(http, principal, found.Values));
     }
 
     private static IResult Json(ApiEndpointResult result) => Results.Json(result.Body, statusCode: result.Status);
@@ -142,6 +173,7 @@ public static class ApiEndpointExtensions
             .ValidateOnStart();
         builder.Services.AddScoped<ApiEndpointCatalog>();
         builder.Services.AddScoped<ApiEndpointRunner>();
+        builder.Services.AddScoped<IApiRouteSource, PublishedApiRoutes>();
         builder.AddNotificationAsyncHandler<ContentPublishingNotification, ApiEndpointValidator>();
         return builder;
     }

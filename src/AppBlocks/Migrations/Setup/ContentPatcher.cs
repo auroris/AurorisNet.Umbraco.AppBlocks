@@ -13,6 +13,43 @@ public sealed class ContentStepException(string message, Exception? inner = null
 /// </summary>
 public sealed class ContentPatcher(IContentService contents)
 {
+    /// <summary>Changes several properties in one save and publish cycle, preserving a newer draft.</summary>
+    public bool PatchValues(IContent content, IReadOnlyDictionary<string, Func<string?, string?>> changes, int userId)
+    {
+        var values = content.Properties.Where(p => changes.ContainsKey(p.Alias))
+            .SelectMany(p => p.Values.Select(v => (p.Alias, v.Culture, v.Segment,
+                Draft: changes[p.Alias](v.EditedValue as string), Live: changes[p.Alias](v.PublishedValue as string),
+                Original: v.EditedValue))).ToArray();
+        if (values.All(v => v.Draft is null && v.Live is null)) return false;
+        var cultures = values.Where(v => v.Live is not null && (v.Culture is null ? content.Published : content.IsCulturePublished(v.Culture)))
+            .Select(v => v.Culture ?? "*").Distinct().ToArray();
+#pragma warning disable CS0618
+        if (cultures.Length > 0)
+        {
+            var savedDraft = content.Edited ? contents.GetVersion(content.VersionId) : null;
+            if (savedDraft is not null)
+            {
+                var live = contents.GetVersion(content.PublishedVersionId)
+                    ?? throw new ContentStepException($"The published version of {content.Name} could not be read.");
+                content.CopyFrom(live, "*");
+                content.TemplateId = live.TemplateId;
+            }
+            foreach (var v in values.Where(v => v.Live is not null))
+                content.SetValue(v.Alias, v.Live, v.Culture, v.Segment);
+            var saved = contents.Save(content, userId);
+            if (!saved.Success) throw new ContentStepException($"{content.Name} could not be saved: {saved.Result}.");
+            var published = contents.Publish(content, cultures, userId);
+            if (!published.Success) throw new ContentStepException($"{content.Name} could not be published: {published.Result}.");
+            if (savedDraft is null) return true;
+            content.CopyFrom(savedDraft, "*");
+            content.TemplateId = savedDraft.TemplateId;
+        }
+        foreach (var v in values) content.SetValue(v.Alias, v.Draft ?? v.Original, v.Culture, v.Segment);
+        var result = contents.Save(content, userId);
+        if (!result.Success) throw new ContentStepException($"{content.Name} could not be saved: {result.Result}.");
+#pragma warning restore CS0618
+        return true;
+    }
     /// <summary>Applies <paramref name="change"/> to the published and the draft value of one property, and gives the node a new name when asked.</summary>
     /// <param name="content">The node returned by the content service.</param>
     /// <param name="property">The property's alias.</param>

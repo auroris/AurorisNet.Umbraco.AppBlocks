@@ -16,7 +16,14 @@ Each optional plugin now includes its own blocks. The following names use the pa
 | `InteractiveReportsFormComponent`, `GroupPickerDataTypeComponent` | `InteractiveReports` |
 | `Schedules` | `ScheduleFormComponent` |
 
-`Abstractions`, `Testing`, `Documents`, `Code` and `ScheduleFormComponent` remain separate packages. The optional Code plugin directly references the Roslyn C# compiler. Runtime compilation requires Development or an explicit `AppBlocks:EnableRuntimeCompilation` setting and remains available only to built-in Umbraco administrators.
+`Abstractions`, `Testing`, `Documents`, `Code` and `ScheduleFormComponent` remain separate packages.
+
+### Procedures and C#
+
+- Upgrade core, Code and Interactive Reports together. [Procedures](docs/procedures.md) can serve GET or POST and supply data source operations. The native SQL data source supports create-only submissions. The Testing package adds `ProceduresClient`.
+- **Review Production before upgrading.** Sites now supply Roslyn. With a usable compiler, existing C# files can execute in every environment. Set `AppBlocks:Code:CSharp=false` before deploying to keep them disabled. Explicit `AppBlocks:EnableRuntimeCompilation=false` still works when the new setting is absent. Read-only mode blocks editing and Test while allowing existing code to execute.
+- **Review administrator groups.** Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can now edit C# and deploy procedures. Both management APIs use the shared administrator policy without a separate Settings section requirement.
+- Unknown API paths now return 404 regardless of method. A known path with the wrong method returns 405 with the supported methods in `Allow`.
 
 **Public members added, changed or removed.**
 

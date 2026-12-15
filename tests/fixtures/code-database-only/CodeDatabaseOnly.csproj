@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CodeDatabaseOnly</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AppBlocksPackageVersion)' == ''">
+    <ProjectReference Include="../../../plugins/Code/src/AppBlocks.Code.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AppBlocksPackageVersion)' != ''">
+    <PackageReference Include="AurorisNet.Umbraco.AppBlocks.Code" Version="$(AppBlocksPackageVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CompilerFromUmbraco)' == 'true'">
+    <!-- The same dependency used by UmbracoAppHost. Roslyn is intentionally transitive. -->
+    <PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="$(UmbracoVersion)" />
+  </ItemGroup>
+</Project>

@@ -38,7 +38,7 @@ The core package includes the default blocks, forms, SQL data sources and API en
 | `AurorisNet.Umbraco.AppBlocks.AntiSpam` | The Anti-spam block, checked on the server. Installs the `AntiSpam` services. |
 | `AurorisNet.Umbraco.AppBlocks.AccountPickers` | The Umbraco Account Picker block. Installs the `AccountPickers` lookup providers. |
 | `AurorisNet.Umbraco.AppBlocks.InteractiveReports` | The Interactive Report block. Installs the `InteractiveReports` engine and saved views. |
-| `AurorisNet.Umbraco.AppBlocks.Code` | The C# editor, compilation and generated backing classes. |
+| `AurorisNet.Umbraco.AppBlocks.Code` | [Database and C# procedures](docs/procedures.md), runtime compilation and generated backing classes. |
 | `AurorisNet.Umbraco.AppBlocks.Documents` | Razor HTML/PDF document generation and Pressroom printing. |
 | `AurorisNet.Umbraco.AppBlocks.Testing` | HTTP test clients, Umbraco test helpers, and schema/content snapshot checks. |
 

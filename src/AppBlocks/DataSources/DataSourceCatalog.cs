@@ -18,7 +18,7 @@ namespace AurorisNet.AppBlocks.DataSources;
 /// </summary>
 public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocumentNavigationQueryService navigation, IMemberGroupService groups,
     DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies, ILogger<DataSourceCatalog> logger,
-    BindVariableProviders? providers = null, DataSourceHandlers? handlers = null) : IFormResourceProvider
+    BindVariableProviders? providers = null, DataSourceHandlers? handlers = null, IProcedureInvoker? procedures = null) : IFormResourceProvider
 {
     private IReadOnlyList<SqlDataSource>? sources;
     private Dictionary<Guid, SqlDataSource>? byKey;
@@ -58,7 +58,7 @@ public sealed class DataSourceCatalog(IUmbracoContextFactory contexts, IDocument
                 return read;
             }, groupVersion);
             if (definition is null) continue;
-            var sql = new SqlDataSource(definition, runtime, users, policies, providers, handlers);
+            var sql = new SqlDataSource(definition, runtime, users, policies, providers, handlers, procedures);
             keys.TryAdd(definition.Key, sql);
             if (found.Any(source => source.Alias == definition.Alias))
             {

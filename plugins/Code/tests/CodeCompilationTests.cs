@@ -3,9 +3,14 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Http;
 using AurorisNet.AppBlocks.Code;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Procedures;
+using ProcedureBindingException = AurorisNet.AppBlocks.Procedures.ProcedureBindingException;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -16,6 +21,143 @@ namespace AurorisNet.AppBlocks.Tests;
 /// </summary>
 public sealed class CodeCompilationTests : IDisposable
 {
+    [Theory]
+    [InlineData("AppBlocks:Code:CSharp", "false")]
+    [InlineData("AppBlocks:EnableRuntimeCompilation", "false")]
+    public void CompilerCanBeDisabledByConfiguration(string key, string value)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [key] = value }).Build();
+        var availability = RoslynProbe.Check(config, NullLogger.Instance);
+        Assert.False(availability.Available);
+        Assert.Contains("turned off", availability.Reason!);
+    }
+
+    [Fact]
+    public void ExplicitCSharpSettingOverridesLegacySwitch()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["AppBlocks:Code:CSharp"] = "true", ["AppBlocks:EnableRuntimeCompilation"] = "false"
+        }).Build();
+        Assert.True(RoslynProbe.Check(config, NullLogger.Instance).Available);
+    }
+
+    [Fact]
+    public async Task ProcedureDiscoveryChecksRegisteredFileAndRoute()
+    {
+        using var site = Site();
+        await Write("Procedures/Totals.cs", "public sealed class Totals { public int Execute(int customerId) => customerId; }");
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        var definition = new ProcedureDefinition { Name = "Totals", Location = ProcedureLocation.CSharp,
+            CodePath = "Procedures/Totals.cs", Route = "customers/:customerId", Method = ProcedureMethod.Get };
+        var described = CSharpProcedureExecutor.Describe(definition, compilation.Serving);
+        Assert.Equal(ParameterSource.Path, Assert.Single(described.Parameters).Source);
+        Assert.NotNull(described.SourceSha256);
+        Assert.Contains("AB0204", Assert.Throws<InvalidOperationException>(() =>
+            CSharpProcedureExecutor.Describe(definition with { Route = "customers/:missing" }, compilation.Serving)).Message);
+        Assert.Contains("AB0201", Assert.Throws<InvalidOperationException>(() =>
+            CSharpProcedureExecutor.Describe(definition with { CodePath = "Other.cs" }, compilation.Serving)).Message);
+    }
+
+    [Fact]
+    public async Task ProcedureBindingValidatesNullsRepeatedValuesAndNestedObjects()
+    {
+        using var site = Site();
+        await Write("Procedures/Orders.cs", """
+            public sealed record Payload(string Name, int Count);
+            public sealed class Orders {
+                public object Execute(string required, Payload payload, int[] ids, string? optional = null) => new { required };
+            }
+            """);
+        await Write("Procedures/Single.cs", "public sealed class Single { public object Execute(Payload payload) => payload; }");
+        await Write("Procedures/Wrong.cs", "public sealed class Wrong { public void Execute(int ab_member_groups) {} }");
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        var generation = compilation.Serving;
+        var entry = new ProcedureDefinition { Name = "Orders", Location = ProcedureLocation.CSharp,
+            CodePath = "Procedures/Orders.cs", Method = ProcedureMethod.Post, Route = "orders" };
+        var payload = JsonSerializer.SerializeToElement(new { name = "Widget", count = 3 });
+        Dictionary<string, object?> args = new() { ["required"] = "yes", ["payload"] = payload, ["ids"] = new[] { "1", "2" } };
+        var bound = CSharpProcedureExecutor.BindArguments(entry, generation, args, null);
+        Assert.Equal(new[] { 1, 2 }, Assert.IsType<int[]>(bound.Values[2]));
+        Assert.Null(bound.Values[3]);
+        Assert.Equal("Widget", Assert.IsType<JsonElement>(bound.PolicyArguments["payload"]).GetProperty("name").GetString());
+        Assert.False(bound.PolicyArguments["payload"]!.GetType().Assembly.IsCollectible);
+        args["required"] = null;
+        Assert.Equal("required", Assert.Throws<ProcedureBindingException>(() =>
+            CSharpProcedureExecutor.BindArguments(entry, generation, args, null)).Field);
+        args["required"] = new[] { "one", "two" };
+        Assert.Equal("required", Assert.Throws<ProcedureBindingException>(() =>
+            CSharpProcedureExecutor.BindArguments(entry, generation, args, null)).Field);
+        args["required"] = "yes";
+        args["payload"] = JsonSerializer.SerializeToElement<object?>(null);
+        Assert.Equal("payload", Assert.Throws<ProcedureBindingException>(() =>
+            CSharpProcedureExecutor.BindArguments(entry, generation, args, null)).Field);
+        var single = entry with { Name = "Single", CodePath = "Procedures/Single.cs" };
+        var whole = CSharpProcedureExecutor.BindArguments(single, generation, new Dictionary<string, object?>(), payload);
+        Assert.Equal("Widget", Assert.IsType<JsonElement>(whole.PolicyArguments["payload"]).GetProperty("name").GetString());
+        var wrong = entry with { Name = "Wrong", CodePath = "Procedures/Wrong.cs" };
+        Assert.Contains("AB0205", Assert.Throws<InvalidOperationException>(() =>
+            CSharpProcedureExecutor.Describe(wrong, generation)).Message);
+    }
+
+    [Fact]
+    public async Task CustomHttpResultsAreRefusedForDataSourcesEvenWithAnHttpContext()
+    {
+        using var site = Site();
+        await Write("Procedures/Custom.cs", "public sealed class Custom { public IResult Execute() => Results.Ok(); }");
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        var entry = new ProcedureDefinition { Name = "Custom", Location = ProcedureLocation.CSharp, CodePath = "Procedures/Custom.cs" };
+        await using var context = new ProcedureContext("Custom", new ClaimsPrincipal(), DataSourceUser.Anonymous, "DATASOURCE",
+            new Dictionary<string, string>(), new DefaultHttpContext(), null, (_, _) => throw new NotSupportedException());
+        var executor = new CSharpProcedureExecutor(site);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => executor.ExecuteAsync(entry, compilation.Serving, context,
+            new Dictionary<string, object?>(), 10, default));
+    }
+
+    [Fact]
+    public async Task A_generation_that_bound_and_executed_a_procedure_is_collectible()
+    {
+        await Write("Procedures/Orders.cs", """
+            public enum Choice { First, Second }
+            public sealed record Payload(string Name, Choice Choice);
+            public sealed class Orders {
+                public Payload Execute(Payload input, Choice choice) => input with { Choice = choice };
+            }
+            """);
+        var site = Site();
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        var previous = await BindAndExecuteProcedure(site, compilation);
+        // Give the serializer's reflection accessors time to expire, then exercise a fresh generation.
+        await Task.Delay(TimeSpan.FromMilliseconds(1250), TestContext.Current.CancellationToken);
+        Assert.True((await compilation.CompileAsync("replace", default, force: true)).Succeeded);
+        await BindAndExecuteProcedure(site, compilation);
+        for (var i = 0; i < 10 && previous.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        Assert.False(previous.IsAlive);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> BindAndExecuteProcedure(ServiceProvider site, CodeCompilation compilation)
+    {
+        var generation = compilation.Serving;
+        var entry = new ProcedureDefinition { Name = "Orders", Location = ProcedureLocation.CSharp, CodePath = "Procedures/Orders.cs" };
+        var arguments = new Dictionary<string, object?> {
+            ["input"] = JsonSerializer.SerializeToElement(new { name = "Widget", choice = 0 }), ["choice"] = "Second"
+        };
+        var bound = CSharpProcedureExecutor.BindArguments(entry, generation, arguments, null);
+        await using var context = new ProcedureContext("Orders", new ClaimsPrincipal(), DataSourceUser.Anonymous, "DATASOURCE",
+            new Dictionary<string, string>(), null, null, (_, _) => throw new NotSupportedException());
+        var result = await new CSharpProcedureExecutor(site).ExecuteAsync(bound, generation, context, 10, default);
+        Assert.Single(result.Rows);
+        return new WeakReference(generation.Context!);
+    }
     /// <summary>A service a compiled class takes in its constructor, to show they are made with injection.</summary>
     public sealed class Greeting { public string Text => "made by injection"; }
 

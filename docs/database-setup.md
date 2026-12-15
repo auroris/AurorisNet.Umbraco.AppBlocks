@@ -54,6 +54,22 @@ File uploads run on SQLite, SQL Server, PostgreSQL and Oracle 12c or later. On a
 
 The PostgreSQL attachment test installs the upload tables in a private schema. Oracle upload storage still needs live verification. See [Live database tests](developing.md#live-database-tests).
 
+## Procedure authoring
+
+The Code plugin deploys database procedures and table-returning functions through the selected [connection](connections.md). Each connection uses its own database account. Use a C# procedure for SQLite connections because SQLite has no stored procedures.
+
+Separate authoring and runtime privileges where the site's deployment process permits it. The account that deploys or imports a routine needs access to its definition and parameter metadata. The account that executes it needs permission to execute or select from the routine and any underlying objects required by the database's security model.
+
+| Database | Authoring privileges |
+|---|---|
+| SQL Server | `CREATE PROCEDURE` or `CREATE FUNCTION` in the database, plus `ALTER` on the target schema. Metadata must be visible through the system catalogues, including the module definition. Execution needs `EXECUTE` on procedures or `SELECT` on table-valued functions. |
+| PostgreSQL | `USAGE` and `CREATE` on the target schema. Replacing or dropping a routine requires ownership or the ability to act as its owner. Signature changes may require dropping and recreating the routine, including restoring its owner and execute grants. Dependencies can prevent the change. Execution needs schema `USAGE` and routine `EXECUTE`. |
+| Oracle | `CREATE PROCEDURE` in the account's own schema and access to any referenced types and objects. The account needs visibility of the routine source, arguments and compilation errors. Execution needs `EXECUTE` on the routine and access to its referenced types where required. |
+
+Oracle commits DDL implicitly. A failed replacement can leave an invalid object in the database. Check the procedure's status in the editor and repair or explicitly overwrite it before using it again. Oracle 11.2 and installations whose `COMPATIBLE` setting cannot be established use the 30-character identifier limit. The editor uses the longer limit when Oracle compatibility permits it.
+
+SQL Server and PostgreSQL deploy within a transaction. PostgreSQL overloads are unsupported because AppBlocks must resolve one routine per registered name. Avoid granting broad schema privileges to a runtime-only account. The Code plugin's backoffice access controls govern who can author routines, while database grants govern what those routines can do.
+
 ## The APP_SCHEMA table
 
 `APP_SCHEMA` is a bookkeeping table that AppBlocks' schema code writes when it creates tables. The features on this page work without it, and the script leaves it out. An account that may create tables gets one. An [application database](connections.md#application-databases) of your own reads it to know which run-once scripts have run.

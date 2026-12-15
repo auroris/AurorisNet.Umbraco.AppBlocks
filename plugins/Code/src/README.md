@@ -1,6 +1,6 @@
-# C# code
+# Procedures & C#
 
-**Settings → AppBlocks → C# code** edits a folder of C# that a development site compiles while it runs, as Umbraco's development mode compiles Razor views. This page covers the folder, how it compiles, who may use the section and the wizard that writes a class for a table.
+**Settings → AppBlocks → Procedures & C#** manages [database and C# procedures](../../../docs/procedures.md) and a folder of C# that the site compiles while it runs. This page covers the folder, access and the wizard that writes a class for a table.
 
 A class in the folder that implements one of AppBlocks' extension points is used beside the classes compiled into the site, with no build and no restart:
 
@@ -9,6 +9,7 @@ A class in the folder that implements one of AppBlocks' extension points is used
 | `IFormResource`, or `FormResource<TCreate, TUpdate>` | A form class, picked in a form's **Form Interface** beside the published data sources |
 | `IDataSourceHandler` | A backing class, picked in a SQL data source's **Backing class** |
 | `IDataSourcePolicy` | A rule every data source operation must pass |
+| `IProcedurePolicy` | A rule every procedure invocation must pass |
 | `IBindVariableProvider` | Values for `:APP.name` |
 
 The [business rules guide](../../../docs/business-rules.md) describes each of them. A class in the folder can do what a class compiled into the site can. Only the place it is compiled differs.
@@ -17,9 +18,9 @@ When upgrading a site that compiles this folder, update its `using` directives a
 
 ## Runtime compilation
 
-The Code plugin includes the Roslyn C# compiler. The ASP.NET Core `Development` environment enables runtime compilation. A site in another environment may explicitly enable it with `AppBlocks:EnableRuntimeCompilation`.
+The site supplies Roslyn. At startup the plugin checks both compiler assemblies for version 5.0.0 or later and compiles a small class in memory. To provide the compiler directly, reference `Microsoft.CodeAnalysis.CSharp` in the site project. The demo uses 5.12.0. Verify the published site as well as the development build.
 
-With compilation disabled, administrators can read the folder in the backoffice. Its source files provide extension points only while runtime compilation is enabled.
+Compilation defaults to enabled in every environment. Set `AppBlocks:Code:CSharp=false` to disable it. Without compilation the workspace explains why C# is unavailable. Database procedures still work. Set `AppBlocks:Code:ReadOnly=true` to block changes and procedure tests while continuing to run existing implementations.
 
 ## The folder
 
@@ -40,7 +41,7 @@ The first file or folder saved in the section creates the folder. The section ac
 - A name is any the file system takes, in any language and with spaces inside it, such as `Réservations.cs` or `Order rules.cs`, up to 100 characters. It holds no control characters and none of `\ / : * ? " < > |`, does not start with a dot, does not start or end with a space or end with a dot, and is not a device name such as `CON`. The same rules hold on every server, so a folder copied between Windows and Linux keeps every file.
 - Files end in `.cs`. Other files in the folder are neither listed nor compiled.
 - `..`, rooted and drive paths are refused, and so is any path through a symbolic link or junction below the folder. Links are not listed.
-- Folders nest at most 8 deep, a file holds at most 512 KB, and the folder holds at most 500 files. A file that grows past 512 KB outside the backoffice is left out of the compilation with warning `AB0100`, and a file whose path the section cannot take with `AB0101`; the rest of the folder compiles.
+- Folders nest at most 8 deep. The defaults are 1 MiB per file and 2,000 files. Set `AppBlocks:Code:MaxFileBytes` and `AppBlocks:Code:MaxFiles` to change them. The compiler skips oversized files with warning `AB0100` and invalid paths with `AB0101`.
 
 Keep the folder in source control with the rest of the site.
 
@@ -71,15 +72,15 @@ When a compilation succeeds, the previous assembly's load context is unloaded. T
 
 ## Who can use it
 
-Only active members of Umbraco's Administrators group can access this section. The groups in `AppBlocks:AdministratorGroups` can manage other AppBlocks settings and run data source previews.
+The AppBlocks administrator policy admits active Umbraco Administrators, members of `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups`.
 
-Every endpoint of the section checks the rule and also requires access to the Settings section. Editing also requires runtime compilation to be enabled. Every save, create, rename and delete is written to Umbraco's audit log with the entity type `AppBlocks C#` and the path.
+The management API checks this policy directly. It writes C# file changes and procedure operations to Umbraco's audit log. Edit a registered procedure through its procedure entry.
 
 ## Security
 
 Code saved in the section runs inside the site, with the site's full rights: its database connections, its file system and its configuration. Giving someone the section is giving them the server. Keep the groups small, and treat the folder like the rest of the site's code: review changes, and keep them in source control.
 
-The section is for development. Production sites leave runtime compilation disabled by default. To ship a class, move its file into the site's project and register it with dependency injection, such as `services.AddScoped<IFormResource, OrdersForm>()`. Remove it from the folder at the same time, or the build file leaves it out of the project.
+Review the folder before enabling a compiler in Production. To ship a form class in the site assembly, move its file into the site's project and register it with dependency injection, such as `services.AddScoped<IFormResource, OrdersForm>()`. Remove it from the folder at the same time, or the build file leaves it out of the project.
 
 A form class owns its own authorization. On a page with no Public Access, an anonymous visitor reaches it, and a class with no check is public. Classes the wizard writes check the caller in every operation; keep those checks when you change them. A class for signed-in Members only can also set `RequireMember` to `true`, and AppBlocks then answers 401 to a caller with no account and 403 to a backoffice User alone before any operation runs. The [business rules guide](../../../docs/business-rules.md#the-authenticated-caller) describes it.
 

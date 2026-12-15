@@ -52,23 +52,60 @@ public sealed class DataSourcePlan
     public SqlTemplate? DeleteStatement { get; init; }
     public required IReadOnlyList<FormField> Fields { get; init; }
     public required string ContractVersion { get; init; }
+    public ProcedureCallSpec? ReadProcedure { get; init; }
+    public ProcedureCallSpec? InsertProcedure { get; init; }
+    public ProcedureCallSpec? UpdateProcedure { get; init; }
+    public ProcedureCallSpec? DeleteProcedure { get; init; }
+    public ProcedureDescription? ReadDescription { get; init; }
+    internal IProcedureBridge? Procedures { get; init; }
+    public string ProcedureRevision { get; init; } = "";
+    internal IReadOnlyDictionary<string, string> ProcedureRevisions { get; init; } = new Dictionary<string, string>();
+    internal string? ConnectionRevision { get; set; }
+    public bool InMemory => ReadProcedure is not null && ReadDescription?.IsFunction != true;
+    public bool CanQuery => Definition.Source.Length > 0;
+    public bool CanLoad => CanQuery && Keys.Count > 0;
+    private bool PhysicalKey => Target is not null && Keys.Count > 0 && Keys.All(k => k.Target is not null);
+    public bool CanCreate => InsertProcedure is not null || PhysicalKey;
+    public bool CanUpdate => Keys.Count > 0 && (UpdateProcedure is not null || PhysicalKey);
+    public bool CanDelete => Keys.Count > 0 && (DeleteProcedure is not null || PhysicalKey);
 
     /// <summary>Whether writes have a table or view to go to and a key in it; the runtime refuses a write that does not change exactly one row.</summary>
-    public bool Writable => Target is not null && Keys.Count > 0 && Keys.All(k => k.Target is not null);
+    public bool Writable => (!Definition.AllowInsert || CanCreate) && (!Definition.AllowUpdate || CanUpdate)
+        && (!Definition.AllowDelete || CanDelete) && Definition.AllowsWrites;
     /// <summary>Whether reading this source binds anything about the caller, so it means nothing without an account.</summary>
     public bool BindsUser => new[] { Query, Restriction }.OfType<SqlTemplate>().SelectMany(template => template.Variables)
+        .Concat(ReadProcedure?.Arguments.Select(a => a.Variable).OfType<BindVariable>() ?? [])
         .Any(variable => variable.Kind is BindVariableKind.UserSid or BindVariableKind.UserName or BindVariableKind.UserKey or BindVariableKind.UserEmail or BindVariableKind.UserGroups);
     /// <summary>Identity-dependent defaults and write statements cannot run for an anonymous visitor.</summary>
     public bool WritesBindUser => new[] { InsertStatement, UpdateStatement, DeleteStatement }.OfType<SqlTemplate>()
         .SelectMany(template => template.Variables).Concat(Defaults.Select(value => value.Variable).OfType<BindVariable>())
+        .Concat(Definition.ProcedureVariables())
         .Any(variable => variable.Kind is BindVariableKind.UserSid or BindVariableKind.UserName or BindVariableKind.UserKey or BindVariableKind.UserEmail or BindVariableKind.UserGroups);
     /// <summary>The column of a field alias in any letter case, as every other alias lookup; the planner refuses aliases that differ only in case.</summary>
     public PlanColumn? Field(string alias) => Field(Columns, alias);
     public static PlanColumn? Field(IEnumerable<PlanColumn> columns, string alias) => columns.FirstOrDefault(c => c.Field.Equals(alias, StringComparison.OrdinalIgnoreCase));
     public IEnumerable<string> ReadColumns => Columns.Select(c => c.Column);
     /// <param name="reportMarker">For SQL handed to Interactive Reports, the marker each <c>:REPORT.</c> variable becomes (<see cref="SqlTemplate.Render"/>).</param>
-    public string From(SqlParameters parameters, Func<BindVariable, object?> value, Func<string, string>? reportMarker = null)
-        => Dialect.From(Table, Query?.Render(parameters, value, reportMarker));
+    public string From(SqlParameters parameters, Func<BindVariable, object?> value, Func<string, string>? reportMarker = null, DataSourceUser? user = null)
+    {
+        if (ReadProcedure is { } call && ReadDescription?.IsFunction == true && Procedures is not null)
+        {
+            var args = call.Arguments.Select(a => {
+                var parameter = ReadDescription.Parameters.First(p => p.Name.Equals(a.Name, StringComparison.OrdinalIgnoreCase));
+                var bound = a.Variable is { } variable ? value(variable) : a.Literal;
+                var marker = a.Variable is { Kind: BindVariableKind.Report } report && reportMarker is not null ? reportMarker(report.Name!)
+                    : parameters.Add(ProcedureExecution.SqlValue(parameter, bound));
+                return new ProcedureBoundArgument(a.Name, marker, bound);
+            }).ToList();
+            foreach (var parameter in ReadDescription.Parameters.Where(p => p.Context && p.Input))
+            {
+                var groups = user is null ? "" : AurorisNet.AppBlocks.Procedures.ProcedureContext.GroupList(user);
+                args.Add(new(parameter.Name, parameters.Add(ProcedureExecution.SqlValue(parameter, groups)), groups));
+            }
+            return Procedures.RenderFunction(call.Name, args);
+        }
+        return Dialect.From(Table, Query?.Render(parameters, value, reportMarker));
+    }
     /// <summary>The parameters of a new command of this plan, which also carry its timeout.</summary>
     public SqlParameters Parameters(SqlPreviewTrace? trace = null) => new(Dialect, CommandTimeout, trace);
     public bool IsAudit(PlanColumn column) => column == CreatedBy || column == CreatedAt || column == UpdatedBy || column == UpdatedAt;
@@ -87,15 +124,57 @@ public static class DataSourcePlanner
     /// <param name="warnings">Receives what publishing reports without refusing, such as a view written through or a statement that cannot be compiled.</param>
     /// <param name="commandTimeout">The timeout of the catalog reads and probes, and of every command the plan runs later.</param>
     public static DataSourcePlan? Build(DataSourceDefinition definition, SqlDialect dialect, DbConnection connection, ICollection<string> errors, bool compileStatements = false,
-        ICollection<string>? warnings = null, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds, SqlPreviewTrace? trace = null)
+        ICollection<string>? warnings = null, int commandTimeout = DataSourceOptions.DefaultCommandTimeoutSeconds, SqlPreviewTrace? trace = null,
+        IProcedureBridge? procedures = null)
     {
         var start = errors.Count;
         var d = definition;
         if (!Enum.IsDefined(d.Concurrency)) errors.Add("Select a valid concurrency mode.");
         TableName? table = null;
         SqlTemplate? query = null;
+        var readCall = ProcedureCallSpec.Parse(d.Source, SqlUse.RowSource, errors);
+        var insertCall = ProcedureCallSpec.Parse(d.CustomStatements.Insert, SqlUse.Statement, errors);
+        var updateCall = ProcedureCallSpec.Parse(d.CustomStatements.Update, SqlUse.Statement, errors);
+        var deleteCall = ProcedureCallSpec.Parse(d.CustomStatements.Delete, SqlUse.Statement, errors);
+        var revisions = new List<string>();
+        var revisionByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ProcedureDescription? Describe(ProcedureCallSpec? call, string operation)
+        {
+            if (call is null) return null;
+            var description = procedures?.Describe(call.Name);
+            if (description is null || !description.Available)
+            { errors.Add($"The {operation} procedure {call.Name} is unavailable. {description?.Error ?? "Register it in the Code plugin."}"); return null; }
+            revisions.Add(call.Name + ":" + description.Revision);
+            revisionByName[call.Name] = description.Revision;
+            if (description.Connection is { } connectionName && !connectionName.Equals(d.Connection, StringComparison.OrdinalIgnoreCase))
+                errors.Add($"The {operation} procedure {call.Name} must use the data source connection.");
+            if (description.Parameters.Any(p => p.RawBody && p.Required && !p.HasDefault))
+                errors.Add($"The {operation} procedure {call.Name} requires an HTTP body, which a data source cannot supply.");
+            foreach (var arg in call.Arguments)
+            {
+                var parameter = description.Parameters.FirstOrDefault(p => p.Name.Equals(arg.Name, StringComparison.OrdinalIgnoreCase));
+                if (parameter is null || !parameter.Input || parameter.Context || parameter.RawBody)
+                    errors.Add($"The {operation} procedure argument {arg.Name} is not an input parameter.");
+            }
+            return description;
+        }
+        var readDescription = Describe(readCall, "read");
+        var insertDescription = Describe(insertCall, "insert");
+        var updateDescription = Describe(updateCall, "update");
+        var deleteDescription = Describe(deleteCall, "delete");
+        if (insertDescription?.IsFunction == true || updateDescription?.IsFunction == true || deleteDescription?.IsFunction == true)
+            errors.Add("Write operations require a procedure or C# method.");
+        if (readCall is not null && readDescription?.IsFunction == true)
+            foreach (var parameter in readDescription.Parameters.Where(p => p.Input && !p.Context && !p.RawBody && p.Required && !p.HasDefault))
+                if (!readCall.Arguments.Any(a => a.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase)))
+                    errors.Add($"The read function requires an explicit value for {parameter.Name}.");
+        if (readCall is not null && readDescription?.IsFunction != true && d.RowRestriction is not null)
+            errors.Add("A row restriction needs a table-valued function or view. Apply the restriction inside the procedure.");
+        if (d.Source.Length == 0 && (!d.AllowInsert || insertCall is null || d.AllowUpdate || d.AllowDelete || d.RowRestriction is not null))
+            errors.Add("An empty row source requires an insert procedure and Create only.");
         // Comments are read as the database reads them, so a semicolon it sees as code cannot hide in what looks like a nested comment.
-        if (SqlTemplate.IsQuery(d.Source, dialect.NestedComments))
+        if (readCall is not null || d.Source.Length == 0) { }
+        else if (SqlTemplate.IsQuery(d.Source, dialect.NestedComments))
         {
             query = SqlTemplate.ParseFor(d.Source, SqlUse.RowSource, "The row source", errors, dialect);
             if (query is not null) dialect.CheckRowSource(query, errors);
@@ -103,9 +182,9 @@ public static class DataSourcePlanner
         else if ((table = TableName.Parse(d.Source)) is null)
             errors.Add("Enter the row source as a table name, such as ORDERS or dbo.ORDERS, or as a SELECT statement.");
         var restriction = d.RowRestriction is { } predicate ? SqlTemplate.ParseFor(predicate, SqlUse.RowRestriction, "The row restriction", errors, dialect) : null;
-        var insert = Statement(d.CustomStatements.Insert, "insert");
-        var update = Statement(d.CustomStatements.Update, "update");
-        var delete = Statement(d.CustomStatements.Delete, "delete");
+        var insert = insertCall is null ? Statement(d.CustomStatements.Insert, "insert") : null;
+        var update = updateCall is null ? Statement(d.CustomStatements.Update, "update") : null;
+        var delete = deleteCall is null ? Statement(d.CustomStatements.Delete, "delete") : null;
         if (errors.Count > start) return null;
 
         TableSchema? sourceTable = null;
@@ -117,9 +196,23 @@ public static class DataSourcePlanner
         }
         IReadOnlyList<SourceColumn> probed;
         var probeParameters = new SqlParameters(dialect, commandTimeout, trace);
-        try
+        if (readCall is not null && readDescription?.IsFunction != true || d.Source.Length == 0)
         {
-            probed = dialect.Probe(connection, dialect.ProbeText(dialect.From(table, query?.Render(probeParameters, Nothing))), probeParameters);
+            var declared = readCall is not null ? readDescription?.Columns ?? [] : insertDescription?.Parameters
+                .Where(p => p.Input && !p.Context && !p.RawBody && !insertCall!.Arguments.Any(a => a.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)))
+                .Select(p => new ProcedureColumn(p.Name, p.Kind)).ToArray() ?? [];
+            if (declared.Count == 0 && readCall is not null) declared = d.Mapping.Select(m => new ProcedureColumn(m.Column ?? m.Alias, m.Kind ?? FieldKinds.Text)).ToArray();
+            probed = declared.Select(c => new SourceColumn(c.Name, c.Kind, null, null, null)).ToArray();
+        }
+        else try
+        {
+            var from = readCall is not null && procedures is not null
+                ? procedures.RenderFunction(readCall.Name, readCall.Arguments.Select(a => new ProcedureBoundArgument(a.Name,
+                    probeParameters.Add(ProcedureExecution.SqlValue(readDescription!.Parameters.First(p => p.Name.Equals(a.Name, StringComparison.OrdinalIgnoreCase)), null)), null))
+                    .Concat(readDescription!.Parameters.Where(p => p.Context && p.Input).Select(p => new ProcedureBoundArgument(p.Name,
+                        probeParameters.Add(ProcedureExecution.SqlValue(p, null)), null))).ToArray())
+                : dialect.From(table, query?.Render(probeParameters, Nothing));
+            probed = dialect.Probe(connection, dialect.ProbeText(from), probeParameters);
         }
         catch (DbException error) { errors.Add("The row source could not be read: " + dialect.Describe(error, probeParameters)); return null; }
         if (probed.Count == 0) { errors.Add("The row source has no columns."); return null; }
@@ -131,7 +224,12 @@ public static class DataSourcePlanner
             var parameters = new SqlParameters(dialect, commandTimeout, trace);
             try
             {
-                var from = dialect.From(table, query?.Render(parameters, Nothing));
+                var from = readCall is not null && procedures is not null
+                    ? procedures.RenderFunction(readCall.Name, readCall.Arguments.Select(a => new ProcedureBoundArgument(a.Name,
+                        parameters.Add(ProcedureExecution.SqlValue(readDescription!.Parameters.First(p => p.Name.Equals(a.Name, StringComparison.OrdinalIgnoreCase)), null)), null))
+                        .Concat(readDescription!.Parameters.Where(p => p.Context && p.Input).Select(p => new ProcedureBoundArgument(p.Name,
+                            parameters.Add(ProcedureExecution.SqlValue(p, null)), null))).ToArray())
+                    : dialect.From(table, query?.Render(parameters, Nothing));
                 dialect.Probe(connection, dialect.ProbeText(from, restriction.Render(parameters, Nothing)), parameters);
             }
             catch (DbException error) { errors.Add("The row restriction could not be applied: " + dialect.Describe(error, parameters)); }
@@ -205,7 +303,9 @@ public static class DataSourcePlanner
         {
             var targetColumn = TargetOf(column);
             mapped.TryGetValue(column, out var mapping);
-            var kind = mapping?.Kind ?? (targetColumn is not null ? dialect.KindOf(targetColumn.StoreType) : dialect.ExpressionKind(column));
+            var kind = mapping?.Kind ?? (readCall is not null && readDescription?.IsFunction != true || d.Source.Length == 0
+                ? ProcedureKind(column.StoreType, dialect)
+                : targetColumn is not null ? dialect.KindOf(targetColumn.StoreType) : dialect.ExpressionKind(column));
             if (kind is null)
             {
                 // Binary data has no field; the column is left out of reads and writes alike.
@@ -215,7 +315,15 @@ public static class DataSourcePlanner
             var alias = mapping?.Alias ?? FieldAlias(column.Name);
             if (!DataSourceDefinition.IsFieldAlias(alias)) { errors.Add($"Column {column.Name} needs a field alias in the mapping: '{alias}' is not one."); continue; }
             var isAudit = audit.ContainsValue(column);
-            var generated = targetColumn is null || targetColumn.Computed || targetColumn.RowVersion || targetColumn.AutoValue;
+            bool Accepts(ProcedureCallSpec? call, ProcedureDescription? description) => call is not null && description is not null
+                && (call.Arguments.Any(a => a.Variable is { Kind: BindVariableKind.Field, Name: { } n }
+                    && n.Equals(alias, StringComparison.OrdinalIgnoreCase))
+                    || description.Parameters.Any(p => p.Input && !p.Context && !p.RawBody
+                        && !call.Arguments.Any(a => a.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))
+                        && (ProcedureExecution.Normalize(p.Name) == ProcedureExecution.Normalize(alias)
+                            || ProcedureExecution.Normalize(p.Name) == ProcedureExecution.Normalize(column.Name))));
+            var generated = targetColumn is null && !Accepts(insertCall, insertDescription) && !Accepts(updateCall, updateDescription)
+                || targetColumn is { Computed: true } or { RowVersion: true } or { AutoValue: true };
             // A SELECT that returns one table column twice writes it through the first field only. A column it
             // renames may come from a second copy of the table (a self-join: p.NAME AS PARENT_NAME), which the
             // metadata cannot tell apart, so it is written only when the mapping says "readOnly": false.
@@ -223,10 +331,11 @@ public static class DataSourcePlanner
             var renamed = query is not null && column.BaseColumn is not null && !column.BaseColumn.Equals(column.Name, StringComparison.OrdinalIgnoreCase)
                 && mapping?.ReadOnly != false;
             var readOnly = !anyWrites || generated || repeated || renamed || isAudit || mapping?.ReadOnly == true;
-            var serverDefault = targetColumn is { HasDefault: true } or { AutoValue: true } or { Computed: true } || isAudit || defaulted.Contains(column);
+            var input = d.Source.Length == 0 ? insertDescription?.Parameters.FirstOrDefault(p => p.Name.Equals(column.Name, StringComparison.OrdinalIgnoreCase)) : null;
+            var serverDefault = targetColumn is { HasDefault: true } or { AutoValue: true } or { Computed: true } || isAudit || defaulted.Contains(column) || input?.HasDefault == true;
             // A NOT NULL column must always hold a value; the form must supply it only when neither the database nor an insert default can.
-            var needsValue = !readOnly && (mapping?.Required ?? targetColumn is { Nullable: false });
-            var required = !readOnly && (mapping?.Required ?? (targetColumn is { Nullable: false } && !serverDefault));
+            var needsValue = !readOnly && (mapping?.Required ?? (targetColumn is { Nullable: false } || input?.Required == true));
+            var required = !readOnly && (mapping?.Required ?? ((targetColumn is { Nullable: false } || input?.Required == true) && !serverDefault));
             var range = targetColumn is not null && kind == FieldKinds.Number ? dialect.Range(targetColumn) : (null, null);
             int? maxLength = kind != FieldKinds.Text ? null
                 : Math.Min(mapping?.MaxLength ?? (targetColumn is not null ? targetColumn.Length : column.Size) ?? FieldKinds.DefaultTextLength, FieldKinds.MaxTextLength);
@@ -238,9 +347,27 @@ public static class DataSourcePlanner
         foreach (var duplicate in columns.GroupBy(c => c.Field, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"Columns {string.Join(" and ", duplicate.Select(c => c.Column))} both become field {duplicate.Key}; rename one in the mapping.");
 
+        foreach (var (call, description, operation) in new[] {
+            (insertCall, insertDescription, "insert"), (updateCall, updateDescription, "update"), (deleteCall, deleteDescription, "delete") })
+        {
+            if (call is null || description is null) continue;
+            foreach (var argument in call.Arguments.Where(a => a.Variable is { Kind: BindVariableKind.Field }))
+                if (DataSourcePlan.Field(columns, argument.Variable!.Name!) is null)
+                    errors.Add($"The {operation} procedure uses {argument.Variable}, which is not a field.");
+            foreach (var parameter in description.Parameters.Where(p => p.Input && !p.Context && !p.RawBody))
+            {
+                if (call.Arguments.Any(a => a.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase))) continue;
+                var matches = columns.Where(c => ProcedureExecution.Normalize(c.Field) == ProcedureExecution.Normalize(parameter.Name)
+                    || ProcedureExecution.Normalize(c.Column) == ProcedureExecution.Normalize(parameter.Name)).ToArray();
+                if (matches.Length > 1) errors.Add($"The {operation} procedure input {parameter.Name} matches more than one field.");
+                else if (matches.Length == 0 && parameter.Required && !parameter.HasDefault)
+                    errors.Add($"The {operation} procedure requires {parameter.Name}; bind it explicitly or map a field.");
+            }
+        }
+
         PlanColumn? Field(SourceColumn? source) => source is null ? null : columns.FirstOrDefault(c => c.Column.Equals(source.Name, StringComparison.OrdinalIgnoreCase));
         var keys = keySources.Select(Field).OfType<PlanColumn>().ToArray();
-        if (d.AllowsWrites)
+        if (d.AllowsWrites && (d.AllowInsert && insertCall is null || d.AllowUpdate && updateCall is null || d.AllowDelete && deleteCall is null))
         {
             if (target is null)
                 errors.Add(query is null ? "Writes need a table." : "Writes need the key columns to come from one table the SELECT reads; name them in the key columns.");
@@ -253,12 +380,16 @@ public static class DataSourcePlanner
             else if (!target.UniqueKeys.Any(u => u.Count == keys.Length && u.All(n => keys.Any(k => k.Target!.Name.Equals(n, StringComparison.OrdinalIgnoreCase)))))
                 warnings?.Add($"The key columns are not a primary key or unique key of {target.Name}: a record whose key matches several rows cannot be opened or changed.");
         }
+        if ((d.AllowUpdate || d.AllowDelete || d.AllowInsert && d.Source.Length > 0) && keys.Length == 0)
+            errors.Add("Enter key columns to identify records.");
+        if (d.Concurrency == DataSourceConcurrency.Checksum && d.AllowsWrites && (target is null || keys.Length == 0 || keys.Any(k => k.Target is null)))
+            errors.Add("Checksum requires a physical target and mapped keys that can be locked. Use LastSaveWins for a procedure without a lockable target.");
 
         PlanColumn? Audit(string role, params string[] kinds)
         {
             if (!audit.TryGetValue(role, out var source)) return null;
             var field = Field(source);
-            if (field?.Target is null) { errors.Add($"The audit column {source.Name} must be a column of the written table."); return null; }
+            if (field is null || field.Target is null && insertCall is null && updateCall is null) { errors.Add($"The audit column {source.Name} must be a column of the written table or procedure."); return null; }
             if (!kinds.Contains(field.Kind)) errors.Add($"The audit column {source.Name} must be a {string.Join(" or ", kinds)} column.");
             return field;
         }
@@ -272,7 +403,7 @@ public static class DataSourcePlanner
         {
             var field = Find(value.Column) is { } source ? Field(source) : null;
             if (field is null) continue;
-            if (field.Target is not { Computed: false, RowVersion: false, AutoValue: false } || field == createdBy || field == createdAt || field == updatedBy || field == updatedAt)
+            if ((field.Target is not { Computed: false, RowVersion: false, AutoValue: false } && insertCall is null) || field == createdBy || field == createdAt || field == updatedBy || field == updatedAt)
             { errors.Add($"The insert default for {value.Column} cannot be written: the database or the engine fills that column."); continue; }
             if (value.Variable is { Kind: BindVariableKind.Field, Name: { } other } && DataSourcePlan.Field(columns, other) is null)
             { errors.Add($"The insert default for {value.Column} uses :FIELD.{other}, which is not a field."); continue; }
@@ -304,7 +435,10 @@ public static class DataSourcePlanner
             Restriction = restriction,
             Defaults = defaults, CreatedBy = createdBy, CreatedAt = createdAt, UpdatedBy = updatedBy, UpdatedAt = updatedAt,
             InsertStatement = insert, UpdateStatement = update, DeleteStatement = delete, Fields = fields,
-            ContractVersion = Contract(d, columns, keys, target),
+            ReadProcedure = readCall, InsertProcedure = insertCall, UpdateProcedure = updateCall, DeleteProcedure = deleteCall,
+            ReadDescription = readDescription, Procedures = procedures, ProcedureRevision = string.Join("|", revisions),
+            ProcedureRevisions = revisionByName,
+            ContractVersion = Contract(d, columns, keys, target, string.Join("|", revisions)),
         };
 
         SqlTemplate? Statement(string? text, string label)
@@ -346,6 +480,18 @@ public static class DataSourcePlanner
     /// <summary>Every bind variable is bound as NULL to read the schema, :USER_GROUPS as an empty list.</summary>
     private static object? Nothing(BindVariable variable) => null;
 
+    private static string? ProcedureKind(string? kind, SqlDialect dialect) => kind?.ToLowerInvariant() switch {
+        "text" or "string" or "char" => FieldKinds.Text,
+        "number" or "byte" or "sbyte" or "int16" or "int32" or "int64" or "uint16" or "uint32" or "uint64" or "decimal" or "double" or "single" => FieldKinds.Number,
+        "boolean" or "bool" or "checkbox" => FieldKinds.Checkbox,
+        "dateonly" or "date" => FieldKinds.Date,
+        "timeonly" or "timespan" or "time" => FieldKinds.Time,
+        "datetime" or "datetimeoffset" => FieldKinds.DateTime,
+        "guid" => FieldKinds.Text,
+        null => null,
+        _ => dialect.KindOf(kind!),
+    };
+
     private static string Normalize(string name) => new(name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     /// <summary>The field alias a column gets by name: ORDER_DATE and OrderDate both become orderDate.</summary>
@@ -379,9 +525,9 @@ public static class DataSourcePlanner
         return words;
     }
 
-    private static string Contract(DataSourceDefinition definition, IEnumerable<PlanColumn> columns, IEnumerable<PlanColumn> keys, TableSchema? target)
+    private static string Contract(DataSourceDefinition definition, IEnumerable<PlanColumn> columns, IEnumerable<PlanColumn> keys, TableSchema? target, string procedures)
     {
-        var text = new StringBuilder(definition.ComputeFingerprint()).Append('|').Append(target?.Name);
+        var text = new StringBuilder(definition.ComputeFingerprint()).Append('|').Append(target?.Name).Append('|').Append(procedures);
         foreach (var c in columns)
             text.Append('|').AppendJoin(',', c.Field, c.Column, c.Kind, c.ReadOnly, c.Required, c.NeedsValue, c.HasServerDefault, c.MaxLength, c.Minimum, c.Maximum, c.Target?.StoreType)
                 .AppendJoin(',', c.Choices?.Select(x => x.Value) ?? []);

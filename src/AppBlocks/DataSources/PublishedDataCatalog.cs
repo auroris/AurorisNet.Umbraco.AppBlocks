@@ -54,6 +54,7 @@ public sealed class PublishedDataCatalog(IUmbracoContextFactory contexts, IDocum
         else if (Text(value, "dataSource").Length == 0 && source.Access is not (DataSourceAccess.Public or DataSourceAccess.NotPublic))
             errors.Add("Select Public or Not public access for the inline SQL; Specific groups needs read groups, which a data source names.");
         else if (PlanOf(source).Entry.Plan is not { } plan) errors.Add("The list's data source cannot read its database schema.");
+        else if (!plan.CanQuery) errors.Add("A create-only data source cannot supply a list of values.");
         else
         {
             if (!plan.Columns.Any(c => c.Column.Equals(display, StringComparison.OrdinalIgnoreCase))) errors.Add("Select an existing display column.");
@@ -92,7 +93,7 @@ public sealed class PublishedDataCatalog(IUmbracoContextFactory contexts, IDocum
     /// <summary>One look at a source's plan per scope, so a cached definition and the version it is cached under agree.</summary>
     public (string Fingerprint, DataSourceRuntime.PlanEntry Entry) PlanOf(DataSourceDefinition source)
     {
-        var fingerprint = fingerprints.GetValue(source, static s => s.ComputeFingerprint()) + ":" + (managed?.Revision(source.Connection) ?? "");
+        var fingerprint = fingerprints.GetValue(source, static s => s.ComputeFingerprint()) + ":" + (managed?.Revision(source.Connection) ?? "") + ":" + runtime.ProcedureRevision(source);
         return (fingerprint, plans.GetOrAdd(fingerprint, _ => runtime.Plan(source)));
     }
 

@@ -12,7 +12,7 @@ internal static class AppBlocksServers
     /// <summary>The warning for a server that is one of several, or null for a single server or one whose role is not known yet.</summary>
     internal static string? Warning(ServerRole role) => role is ServerRole.Subscriber or ServerRole.SchedulingPublisher
         ? $"This site runs on more than one server (Umbraco's server role here is {role}), and AppBlocks does not support load-balanced sites. "
-            + "Each server keeps its own AppBlocks settings files under App_Data/AppBlocks, such as saved connections and anti-spam and document settings, "
+            + "Each server keeps its own AppBlocks settings files under App_Data/AppBlocks, such as saved connections, procedures.json and anti-spam and document settings, "
             + "and its own in-memory state, such as compiled C# code and cached definitions and data sources, so a change made on one server is not seen "
             + "by the others and can be overwritten. Run the site on a single server."
         : null;

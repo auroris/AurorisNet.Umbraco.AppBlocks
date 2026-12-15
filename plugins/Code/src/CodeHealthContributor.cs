@@ -4,8 +4,14 @@ namespace AurorisNet.AppBlocks.Code;
 
 internal sealed class CodeHealthContributor(CodeCompilation compilation) : IAppBlocksHealthContributor
 {
-    public string Label => "C# code";
-    public Task<IEnumerable<string>> ProblemsAsync(CancellationToken ct) => Task.FromResult<IEnumerable<string>>(
-        compilation.Status is { Attempted: not null, Succeeded: false }
-            ? ["Compilation failed. Open Settings → AppBlocks → C# code for compiler diagnostics."] : []);
+    public string Label => "Procedures & C#";
+    public Task<IEnumerable<string>> ProblemsAsync(CancellationToken ct)
+    {
+        var problems = new List<string>();
+        if (!compilation.CanCompile && compilation.Folder.Files().Count > 0)
+            problems.Add(compilation.Availability.Reason ?? "The C# compiler is unavailable.");
+        if (compilation.Status is { Attempted: not null, Succeeded: false })
+            problems.Add("Compilation failed. Open Settings → AppBlocks → Procedures & C# for compiler diagnostics.");
+        return Task.FromResult<IEnumerable<string>>(problems);
+    }
 }

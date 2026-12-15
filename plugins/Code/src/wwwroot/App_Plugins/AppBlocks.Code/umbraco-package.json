@@ -15,7 +15,7 @@
       "name": "AppBlocks C# code menu item",
       "weight": 80,
       "meta": {
-        "label": "C# code",
+        "label": "Procedures & C#",
         "icon": "icon-code",
         "entityType": "appblocks-code",
         "menus": [
@@ -36,7 +36,7 @@
       "element": "/App_Plugins/AppBlocks/code.js",
       "meta": {
         "entityType": "appblocks-code",
-        "headline": "C# code"
+        "headline": "Procedures & C#"
       }
     }
   ]

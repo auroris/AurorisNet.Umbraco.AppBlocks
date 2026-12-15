@@ -1,6 +1,6 @@
 # API endpoints
 
-An **API endpoint** serves a SQL data source's rows as JSON over GET, at a route the editor defines. The route is a URL template whose parameters bind into the query. Endpoints read only. Forms and tabular forms do the writing.
+An **API endpoint** serves a SQL data source's rows as JSON over GET, at a route the editor defines. The route is a URL template whose parameters bind into the query. Endpoints read only. The optional Code plugin adds [procedures](procedures.md) that share this base path and can handle GET or POST.
 
 ## Creating one
 
@@ -101,7 +101,9 @@ Every answer is `application/json; charset=utf-8` with `Cache-Control: no-store`
 - **Single**: the first row as one object, in Order by's order when it is set, and 404 when there is none. A second row is no error.
 - **Errors**: `{ "status": 404, "title": "Not Found" }` and the like, with no SQL, column names or connection details; those go to the log.
 
-A collection returns every row up to **Maximum rows**, with no paging. A larger result returns HTTP 422. Narrow the query or raise its limit. The server logs at most one row-limit warning per endpoint per minute. An unknown route is 404, and any method except GET is 405 with `Allow: GET`.
+A collection returns every row up to **Maximum rows**, with no paging. A larger result returns HTTP 422. Narrow the query or raise its limit. The server logs at most one row-limit warning per endpoint per minute.
+
+An unknown path answers 404 for every method. A known path with the wrong method answers 405 and lists the supported methods in `Allow`. A procedure can handle POST on a published endpoint's GET path. A second GET with the same pattern conflicts even if its parameter names differ. Literal segments take precedence over parameters. If an external edit introduces a conflict, the published endpoint keeps its GET route.
 
 ## Base path
 

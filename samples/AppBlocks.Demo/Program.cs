@@ -1,6 +1,7 @@
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Development.local.json", optional: true);
 builder.Services.AddScoped<AurorisNet.AppBlocks.Forms.IFormResource, DemoTasks>();
+builder.Services.AddScoped<DemoProcedures>();
 builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers()
     .AddNotificationAsyncHandler<Umbraco.Cms.Core.Notifications.UmbracoApplicationStartedNotification, DemoSeed>().Build();
 await using var app = builder.Build();

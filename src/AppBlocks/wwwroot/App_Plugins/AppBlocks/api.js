@@ -28,7 +28,7 @@ export const appBlocksRequest = (path, body, text = false) => managementRequest(
 export const isAdministrator = () => appBlocksRequest("administrator").then(answer => answer?.allowed === true, () => false);
 
 // What an editor who is not an AppBlocks administrator is told in place of a Test that runs SQL.
-export const testNeedsAdministrator = "Testing runs this SQL against the database, so it is for AppBlocks administrators: Umbraco's Administrators group, or a group listed in AppBlocks:AdministratorGroups.";
+export const testNeedsAdministrator = "Only AppBlocks administrators can run this SQL against the database. They belong to Umbraco's Administrators group, appBlocksAdministrator or a group listed in AppBlocks:AdministratorGroups.";
 
 export function download(text, name, type = "text/plain") {
     const url = URL.createObjectURL(new Blob([text], { type }));

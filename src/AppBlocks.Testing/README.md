@@ -12,6 +12,14 @@ dotnet add package AurorisNet.Umbraco.AppBlocks.Testing --version 0.1.0-alpha.11
 
 ## What's included
 
+`ProceduresClient` sends GET, JSON POST and form POST requests to [routed procedures](../../docs/procedures.md) and returns the HTTP response for assertions. Supply `pathBase`, `apiBasePath` and `apiRoot` when the site moves these paths. Anonymous POSTs require an opted-in procedure. For signed-in POSTs use a client with the site's cookies and pass `ProcedureIdentity.Member` or `ProcedureIdentity.BackOffice`. The latter requires backoffice website identity. The client fetches a token for that identity and sends the returned header.
+
+```csharp
+var procedures = new ProceduresClient(client);
+using var read = await procedures.GetAsync("orders/17");
+using var write = await procedures.PostJsonAsync("orders/17", new { title = "New title" }, ProcedureIdentity.Member);
+```
+
 - **Endpoint clients** take an `HttpClient` with cookies and a `pathBase` string. Pass `""` for a site at the root. Call load/list before writes to acquire the antiforgery token and definition version:
   - `FormsClient` (`/api/forms/{page}/{form}`) — `LoadAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`. Writes accept `formData` for Anti-spam fields.
   - `AttachmentsClient` (`/api/attachments/{page}/{block}`) — `ListAsync`, `UploadAsync`, `RenameAsync`, `DownloadAsync`, `RemoveAsync`, the five corresponding pending-file methods, and `AdoptAsync`

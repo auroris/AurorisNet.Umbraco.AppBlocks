@@ -27,7 +27,8 @@ public static class DataSourceReportParameters
 }
 
 /// <summary>Request-owned values: report SQL carries parameters, never interpolated user or URL data.</summary>
-public sealed class DataSourceReportBindings(DataSourceRuntime runtime, IDataSourceUserResolver users, IHttpContextAccessor http, BindVariableProviders? providers = null)
+public sealed class DataSourceReportBindings(DataSourceRuntime runtime, IDataSourceUserResolver users, IHttpContextAccessor http, BindVariableProviders? providers = null,
+    DataSourceQueries? queries = null)
 {
     internal const string Prefix = "appblocks:data-source:";
     private readonly Dictionary<string, object?> values = new(StringComparer.Ordinal);
@@ -38,14 +39,20 @@ public sealed class DataSourceReportBindings(DataSourceRuntime runtime, IDataSou
     {
         var prepared = runtime.PrepareQuery(source, PublishedReportCatalog.RowRestrictionMarker) ?? throw new DataSourceException($"The report's data source '{source.Alias}' is not available.");
         var principal = http.HttpContext?.User ?? new ClaimsPrincipal();
-        var user = await users.ResolveAsync(principal, ct) ?? DataSourceUser.Anonymous;
+        var user = await DataSourceQueries.ResolveReaderAsync(users, principal, ct) ?? throw new UnauthorizedAccessException();
         var query = DataSourceReportParameters.From(http.HttpContext);
-        var app = providers is null ? null : await providers.ResolveAsync(new FormExecutionContext(principal, page, block, source.ComputeFingerprint(), Parameters: query), ct);
+        var context = new FormExecutionContext(principal, page, block, runtime.Plan(source).Plan?.ContractVersion ?? "unavailable", Parameters: query);
+        if (ProcedureCallSpec.IsProcedure(source.Source))
+        {
+            if (queries is null) throw new DataSourceException("Procedure authorization is unavailable.");
+            await queries.AuthorizeAsync(source, context, ct);
+        }
+        var app = providers is null ? null : await providers.ResolveAsync(context, ct);
         var command = prepared.Bind(user, query, app, linkField, parentKey);
         report.Sql = command.Sql;
         report.Connection = source.Connection;
         report.ContextParams = new(StringComparer.OrdinalIgnoreCase);
-        var sourceToken = Prefix + source.ComputeFingerprint() + ":" + block.ToString("N") + ":";
+        var sourceToken = Prefix + context.DefinitionVersion + ":" + block.ToString("N") + ":";
         foreach (var parameter in command.Parameters)
         {
             // Stable specifications preserve the adapter's schema cache; the values themselves live only in this request.
@@ -112,5 +119,8 @@ public sealed class DataSourceReportAccess(PublishedReportCatalog catalog, DataS
             return RowRestriction.Unrestricted;
         }
         catch (UnauthorizedAccessException) { return RowRestriction.Deny; }
+        catch (ProcedureAccessException) { return RowRestriction.Deny; }
+        catch (ProcedureUnavailableException) { return RowRestriction.Deny; }
+        catch (ProcedureBindingException) { return RowRestriction.Deny; }
     }
 }

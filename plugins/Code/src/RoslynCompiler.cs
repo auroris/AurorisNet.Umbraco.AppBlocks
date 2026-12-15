@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace AurorisNet.AppBlocks.Code;
 
@@ -19,8 +20,30 @@ public sealed record CodeDiagnostic(string Severity, string Id, string Message, 
 internal sealed record RoslynOutput(byte[]? Image, byte[]? Symbols, IReadOnlyList<CodeDiagnostic> Diagnostics, Func<string, (string? File, int Line)?> Locate);
 
 /// <summary>The Roslyn compiler shipped by the optional Code plugin.</summary>
-internal sealed class RoslynCompiler
+internal sealed class RoslynCompiler : ICodeCompiler
 {
+    internal static string Rename(string source, string oldName, string newName)
+    {
+        if (!SyntaxFacts.IsValidIdentifier(newName)) throw new ArgumentException("Enter a valid C# class name.");
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var compilation = CSharpCompilation.Create("Rename", [tree],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], Options);
+        var model = compilation.GetSemanticModel(tree);
+        var root = tree.GetRoot();
+        var declarations = root.DescendantNodes().OfType<ClassDeclarationSyntax>()
+            .Where(c => c.Identifier.ValueText == oldName).ToArray();
+        if (declarations.Length != 1) throw new InvalidOperationException("The procedure class could not be identified uniquely.");
+        var declaration = declarations[0];
+        var symbol = model.GetDeclaredSymbol(declaration);
+        var tokens = new List<SyntaxToken> { declaration.Identifier };
+        tokens.AddRange(declaration.Members.OfType<ConstructorDeclarationSyntax>().Select(c => c.Identifier));
+        tokens.AddRange(declaration.Members.OfType<DestructorDeclarationSyntax>().Select(c => c.Identifier));
+        foreach (var name in root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(n => n.Identifier.ValueText == oldName))
+            if (SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name).Symbol, symbol))
+                tokens.Add(name.Identifier);
+        return root.ReplaceTokens(tokens, (token, _) => SyntaxFactory.Identifier(token.LeadingTrivia, newName, token.TrailingTrivia)).ToFullString();
+    }
+
     public const string Package = "Microsoft.CodeAnalysis.CSharp";
     /// <summary>What the Web SDK adds to a site's own C#, so a file compiles here as it would in the site project.</summary>
     internal const string ImplicitUsings = """

@@ -57,7 +57,7 @@ export default class ReportSource extends UmbLitElement {
                 <option value="dataSource" ?selected=${selected.kind === "dataSource"}>Published data source</option>
             </select>
             ${selected.kind === "dataSource" ? html`
-                <app-data-source-picker .value=${selected.source ?? ""} .readonly=${this.readonly}
+                <app-data-source-picker reportable-only .value=${selected.source ?? ""} .readonly=${this.readonly}
                     @change=${event => this.change({ kind: "dataSource", source: event.target.value })}></app-data-source-picker>
                 <p>Uses a published SQL data source's connection, query, row restriction and read access rules.</p>
             ` : selected.kind === "sql" ? html`

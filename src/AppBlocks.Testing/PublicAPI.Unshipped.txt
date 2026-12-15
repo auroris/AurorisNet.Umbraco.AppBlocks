@@ -182,3 +182,12 @@ static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.UseSingleServer(Microsoft
 static AurorisNet.AppBlocks.Testing.UmbracoTestSupport.WaitForInstallAsync(System.IServiceProvider! services, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Testing.ReportsClient.PreviewAsync(string! dataSource, string? parameters = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
 AurorisNet.AppBlocks.Testing.ReportsClient.QueryAsync(string! report, object! document, string? query = null) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ProcedureIdentity
+AurorisNet.AppBlocks.Testing.ProcedureIdentity.Anonymous = 0 -> AurorisNet.AppBlocks.Testing.ProcedureIdentity
+AurorisNet.AppBlocks.Testing.ProcedureIdentity.BackOffice = 2 -> AurorisNet.AppBlocks.Testing.ProcedureIdentity
+AurorisNet.AppBlocks.Testing.ProcedureIdentity.Member = 1 -> AurorisNet.AppBlocks.Testing.ProcedureIdentity
+AurorisNet.AppBlocks.Testing.ProceduresClient
+AurorisNet.AppBlocks.Testing.ProceduresClient.GetAsync(string! route, string? query = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ProceduresClient.PostFormAsync(string! route, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! fields, AurorisNet.AppBlocks.Testing.ProcedureIdentity identity = AurorisNet.AppBlocks.Testing.ProcedureIdentity.Anonymous, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ProceduresClient.PostJsonAsync(string! route, object! body, AurorisNet.AppBlocks.Testing.ProcedureIdentity identity = AurorisNet.AppBlocks.Testing.ProcedureIdentity.Anonymous, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+AurorisNet.AppBlocks.Testing.ProceduresClient.ProceduresClient(System.Net.Http.HttpClient! client, string! pathBase = "", string! apiBasePath = "/api/data", string! apiRoot = "/api") -> void

@@ -752,3 +752,71 @@ abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Other(System.Guid key) -
 static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications.NotifyDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, System.Collections.Generic.IReadOnlyList<string!>! keys, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents!>! handlers, Microsoft.Extensions.Logging.ILogger! logger) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.get -> System.Action<System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult?>!>!>?
 AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.init -> void
+AurorisNet.AppBlocks.Procedures.IProcedurePolicy
+AurorisNet.AppBlocks.Procedures.IProcedurePolicy.IsAllowedAsync(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+AurorisNet.AppBlocks.Procedures.ProcedureConnection
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.AddParameter(System.Data.Common.DbCommand! command, string! name, object? value) -> System.Data.Common.DbParameter!
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.Connection.get -> System.Data.Common.DbConnection!
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.CreateCommand(string? sql = null) -> System.Data.Common.DbCommand!
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.ProcedureConnection(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction? transaction, bool ownsConnection, int commandTimeoutSeconds, System.Action<System.Data.Common.DbCommand!>? configure = null) -> void
+AurorisNet.AppBlocks.Procedures.ProcedureConnection.Transaction.get -> System.Data.Common.DbTransaction?
+AurorisNet.AppBlocks.Procedures.ProcedureContext
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Body.get -> System.Text.Json.JsonElement?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Http.get -> Microsoft.AspNetCore.Http.HttpContext?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.MemberGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.MemberGroupsCsv.get -> string!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Method.get -> string!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.OpenConnectionAsync(string? name = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Procedures.ProcedureConnection!>!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Principal.get -> System.Security.Claims.ClaimsPrincipal!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.ProcedureContext(string! procedureName, System.Security.Claims.ClaimsPrincipal! principal, AurorisNet.AppBlocks.DataSources.DataSourceUser! user, string! method, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! routeValues, Microsoft.AspNetCore.Http.HttpContext? http, System.Text.Json.JsonElement? body, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<AurorisNet.AppBlocks.Procedures.ProcedureConnection!>!>! openConnection) -> void
+AurorisNet.AppBlocks.Procedures.ProcedureContext.ProcedureName.get -> string!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.RouteValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Procedures.ProcedureContext.User.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.<Clone>$() -> AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Arguments.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.DataSourceAlias.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.DataSourceAlias.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Deconstruct(out string! ProcedureName, out string! Operation, out string? DataSourceAlias, out AurorisNet.AppBlocks.DataSources.DataSourceUser! User, out System.Security.Claims.ClaimsPrincipal! Principal, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, out Microsoft.AspNetCore.Http.HttpContext? Http, out bool Deferred) -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Deferred.get -> bool
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Deferred.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Equals(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext? other) -> bool
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Http.get -> Microsoft.AspNetCore.Http.HttpContext?
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Http.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Operation.get -> string!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Operation.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Principal.get -> System.Security.Claims.ClaimsPrincipal!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Principal.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.ProcedureName.get -> string!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.ProcedureName.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.ProcedurePolicyContext(string! ProcedureName, string! Operation, string? DataSourceAlias, AurorisNet.AppBlocks.DataSources.DataSourceUser! User, System.Security.Claims.ClaimsPrincipal! Principal, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, Microsoft.AspNetCore.Http.HttpContext? Http, bool Deferred = false) -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.User.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.User.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureRefusal
+AurorisNet.AppBlocks.Procedures.ProcedureRefusal.Field.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedureRefusal.ProcedureRefusal(string! message, string? field = null) -> void
+override AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.GetHashCode() -> int
+override AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.ToString() -> string!
+static AurorisNet.AppBlocks.Procedures.ProcedureContext.GroupList(AurorisNet.AppBlocks.DataSources.DataSourceUser! user) -> string!
+static AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.operator !=(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext? left, AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext? right) -> bool
+static AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.operator ==(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext? left, AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext? right) -> bool
+AurorisNet.AppBlocks.Procedures.ProcedureContext.DataSourceAlias.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.DataSourceAlias.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Form.get -> AurorisNet.AppBlocks.Forms.FormExecutionContext?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Form.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Key.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Key.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Operation.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Operation.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
+AurorisNet.AppBlocks.Procedures.ProcedureContext.Scope.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Form.get -> AurorisNet.AppBlocks.Forms.FormExecutionContext?
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Form.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Key.get -> string?
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Key.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
+AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Scope.init -> void

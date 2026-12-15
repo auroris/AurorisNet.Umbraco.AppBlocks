@@ -19,15 +19,24 @@ public sealed class CodeFolder
 {
     public const string DefaultDirectory = "AppBlocks/Code";
     /// <summary>The largest file the folder writes or compiles.</summary>
-    public const int MaxFileBytes = 512 * 1024;
-    public const int MaxFiles = 500;
+    public const int MaxFileBytes = 1024 * 1024;
+    public const int MaxFiles = 2000;
     public const int MaxDepth = 8;
     public const int MaxNameLength = 100;
 
     private static readonly string[] DeviceNames = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
         "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
 
-    public CodeFolder(string root) => Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+    public CodeFolder(string root) : this(root, MaxFileBytes, MaxFiles) { }
+
+    internal CodeFolder(string root, int maxFileBytes, int maxFiles)
+    {
+        Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        FileByteLimit = maxFileBytes; FilesLimit = maxFiles;
+    }
+
+    internal int FileByteLimit { get; }
+    internal int FilesLimit { get; }
 
     /// <summary>The configured folder under <paramref name="contentRoot"/>; a rooted setting is used as it is.</summary>
     public static CodeFolder Under(string contentRoot, string? directory)
@@ -115,7 +124,7 @@ public sealed class CodeFolder
     {
         var full = Resolve(path, file: true);
         if (!File.Exists(full)) throw new FileNotFoundException("The file is not there.", path);
-        if (new FileInfo(full).Length > MaxFileBytes) throw new CodePathException($"The file is larger than {MaxFileBytes / 1024} KB.");
+        if (new FileInfo(full).Length > FileByteLimit) throw new CodePathException($"The file is larger than {FileByteLimit / 1024} KB.");
         return await File.ReadAllTextAsync(full, ct);
     }
 
@@ -123,10 +132,10 @@ public sealed class CodeFolder
     public async Task WriteAsync(string path, string content, bool create, CancellationToken ct)
     {
         var full = Resolve(path, file: true);
-        if (Encoding.UTF8.GetByteCount(content) > MaxFileBytes) throw new CodePathException($"A file holds at most {MaxFileBytes / 1024} KB.");
+        if (Encoding.UTF8.GetByteCount(content) > FileByteLimit) throw new CodePathException($"A file holds at most {FileByteLimit / 1024} KB.");
         if (create && (File.Exists(full) || Directory.Exists(full))) throw new CodePathException("A file or folder with that name is already there.");
         if (!create && !File.Exists(full)) throw new FileNotFoundException("The file is not there.", path);
-        if (create && Files().Count >= MaxFiles) throw new CodePathException($"The C# folder holds at most {MaxFiles} files.");
+        if (create && Files().Count >= FilesLimit) throw new CodePathException($"The C# folder holds at most {FilesLimit} files.");
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         await File.WriteAllTextAsync(full, content, new UTF8Encoding(false), ct);
     }

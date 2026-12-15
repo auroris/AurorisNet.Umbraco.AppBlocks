@@ -69,7 +69,8 @@ public sealed partial class SqlDataSource
     {
         if (Ready is not { } plan) return new(Unavailable());
         var creating = key is null;
-        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !plan.Writable || !CanWrite(user) || !(creating ? definition.AllowInsert : definition.AllowUpdate))
+        if (!plan.CanLoad || plan.Keys.Count == 0 || await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user
+            || !CanWrite(user) || !(creating ? definition.AllowInsert && plan.CanCreate : definition.AllowUpdate && plan.CanUpdate))
             return new(FormResult.Denied());
         if (!Guid.TryParse(context.SubmissionKey, out var submission)) return new(FormResult.Invalid("", VisitorText.Text["submissionIdRequired", "A submission identifier is required."]));
         if (details.FirstOrDefault(d => !SharesConnectionWith(d.Source)) is { } other)
@@ -117,6 +118,8 @@ public sealed partial class SqlDataSource
         (int Index, DataSourceRowsResult Refusal)? failed = null;
         var rows = new List<DataSourceRowsResult>(batches.Count);
         var master = await RunAsync(plan, write: true, async (connection, transaction) => {
+            if (!runtime.IsCurrent(plan) || batches.Any(batch => !batch.Source.IsCurrentPlan(batch.Plan)))
+                return Unavailable();
             var written = creating
                 ? await InsertRecordAsync(plan, user, context, values!, now, connection, transaction!, app, ct, shared)
                 : await UpdateRecordAsync(plan, user, context, key!, keys, input, checksum, now, connection, transaction!, null, app, ct, shared);
@@ -162,6 +165,8 @@ public sealed partial class SqlDataSource
         foreach (var batch in batches.Where(b => !b.Done)) await runtime.Receipts.AddAsync(batch.Receipt, new("rows", batch.Hash), ct);
         return new(master, rows);
     }
+
+    private bool IsCurrentPlan(DataSourcePlan plan) => runtime.IsCurrent(plan);
 
     /// <summary>A retry's already-saved master with each detail block's current rows.</summary>
     private static async Task<DataSourceSaveResult> AnswerAsync(FormResult master, IReadOnlyList<PreparedBatch> batches, CancellationToken ct)

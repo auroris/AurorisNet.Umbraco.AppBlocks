@@ -36,13 +36,14 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
         identity.IsAuthenticated && identity.AuthenticationType is Constants.Security.BackOfficeAuthenticationType or Constants.Security.BackOfficeExposedAuthenticationType);
 
     /// <summary>
-    /// Whether the backoffice User is in Umbraco's Administrators group or one of <see cref="AdministratorOptions.AdministratorGroups"/>,
+    /// Whether the backoffice User is in Umbraco's Administrators, appBlocksAdministrator or one of <see cref="AdministratorOptions.AdministratorGroups"/>,
     /// for the backoffice's own management screens; no application permission follows from it.
     /// </summary>
     public bool IsBackOfficeAdministrator(IUser? user)
     {
         var others = administrators?.Value.AdministratorGroups ?? [];
         return user is { IsApproved: true, IsLockedOut: false } && user.Groups.Any(group => group.Alias.Equals(Constants.Security.AdminGroupAlias, StringComparison.OrdinalIgnoreCase)
+            || group.Alias.Equals("appBlocksAdministrator", StringComparison.OrdinalIgnoreCase)
             || others.Any(alias => group.Alias.Equals(alias?.Trim(), StringComparison.OrdinalIgnoreCase)));
     }
 

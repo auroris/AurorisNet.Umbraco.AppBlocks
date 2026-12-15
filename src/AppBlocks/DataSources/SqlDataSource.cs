@@ -18,7 +18,8 @@ namespace AurorisNet.AppBlocks.DataSources;
 /// (<see cref="IDataSourceHandler"/>) is asked between the engine's own checks and the policies.
 /// </summary>
 public sealed partial class SqlDataSource(DataSourceDefinition definition, DataSourceRuntime runtime, IDataSourceUserResolver users,
-    IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null, DataSourceHandlers? handlers = null) : ITransactionalFormResource, Attachments.IAttachmentOwner
+    IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null, DataSourceHandlers? handlers = null,
+    IProcedureInvoker? procedures = null) : ITransactionalFormResource, Attachments.IAttachmentOwner
 {
     private DataSourceRuntime.PlanEntry? entry;
     private DataSourceRuntime.PlanEntry Entry => entry ??= runtime.Plan(definition);
@@ -54,6 +55,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     /// </summary>
     public object Describe(bool administrator) => new {
         key = definition.Key, name = definition.Name, connection = administrator ? definition.Connection : null, source = administrator ? definition.Source : null,
+        reportable = Entry.Plan is { CanQuery: true, InMemory: false },
         allowInsert = definition.AllowInsert, allowUpdate = definition.AllowUpdate, allowDelete = definition.AllowDelete,
         keyColumns = definition.KeyColumns, handler = definition.Handler, problem = Problem,
         columns = Entry.Plan?.Columns.Select(c => new { field = c.Field, column = c.Column, kind = c.Kind, readOnly = c.ReadOnly, required = c.Required,
@@ -115,7 +117,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     public async Task<FormResult> CreateAsync(JsonElement input, FormExecutionContext context, CancellationToken ct)
     {
         if (Ready is not { } plan) return Unavailable();
-        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowInsert || !plan.Writable || !CanWrite(user)) return FormResult.Denied();
+        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowInsert || !plan.CanCreate || !CanWrite(user)) return FormResult.Denied();
         if (!Guid.TryParse(context.SubmissionKey, out var submission)) return FormResult.Invalid("", VisitorText.Text["submissionIdRequired", "A submission identifier is required."]);
         if (Parse(plan, input, null, out var rejected) is not { } values) return rejected!;
         var now = runtime.Now(definition);
@@ -123,7 +125,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Json(plan, values).OrderBy(p => p.Key, StringComparer.Ordinal)))));
         await using var gate = await runtime.Receipts.EnterAsync([receipt], ct);
         if (await runtime.Receipts.FindAsync(receipt, ct) is { } earlier)
-            return earlier.Hash == hash ? await LoadAsync(earlier.Key, context with { SubmissionKey = null }, ct)
+            return earlier.Hash == hash ? earlier.Key.Length == 0
+                ? await ReplayCreateAsync(plan, user, context, values, ct)
+                : await LoadAsync(earlier.Key, context with { SubmissionKey = null }, ct)
                 : FormResult.Invalid("", VisitorText.Text["submissionValueConflict", "This submission was already used with different values. Reload the form."]);
 
         var app = await AppAsync(context, ct);
@@ -132,8 +136,25 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             if (created.Status == 200) await transaction!.CommitAsync(ct);
             return created;
         }, ct);
-        if (result.Record?.Key is { } key) await runtime.Receipts.AddAsync(receipt, new(key, hash), ct);
+        if (result.Status == 200 && result.Record is { } record) await runtime.Receipts.AddAsync(receipt, new(record.Key ?? "", hash), ct);
         return result;
+    }
+
+    private async Task<FormResult> ReplayCreateAsync(DataSourcePlan plan, DataSourceUser user, FormExecutionContext context,
+        Dictionary<PlanColumn, object?> values, CancellationToken ct)
+    {
+        var app = await AppAsync(context, ct);
+        return await RunAsync(plan, write: false, async (connection, transaction) => {
+            var shown = Json(plan, values);
+            if (!await AllowedAsync(DataSourceAction.Create, user, context, null, null, shown, connection, transaction, ct)) return FormResult.Denied();
+            if (plan.InsertProcedure is { } call)
+            {
+                var binder = new Binder(plan, user, context, runtime.Now(definition), values, app);
+                var invocation = ProcedureExecution.Bind(plan, call, "Create", user, context, shown, binder.Value, connection, transaction);
+                await ProcedureExecution.AuthorizeAsync(procedures, invocation, ct);
+            }
+            return FormResult.Ok(new(null, null, shown, new()));
+        }, ct);
     }
 
     /// <summary>
@@ -178,13 +199,23 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         if (plan.CreatedAt is { } createdAt) row[createdAt] = FieldValues.FromValue(now.DateTime, createdAt.Kind, out _, plan.Definition.DateTimes);
         if (plan.UpdatedAt is { } updatedAt) row[updatedAt] = FieldValues.FromValue(now.DateTime, updatedAt.Kind, out _, plan.Definition.DateTimes);
         // A column that must hold a value and is still empty after the defaults, with nothing in the database to fill it.
-        var missing = plan.Columns.Where(c => c.NeedsValue && c.Target is { HasDefault: false, AutoValue: false, Computed: false }
+        var missing = plan.Columns.Where(c => c.NeedsValue && (c.Target is { HasDefault: false, AutoValue: false, Computed: false } || plan.InsertProcedure is not null && !c.HasServerDefault)
             && (!row.TryGetValue(c, out var v) || v is null)).ToArray();
         if (missing.Length > 0) return new(422, Errors: missing.ToDictionary(c => c.Field, _ => new[] { VisitorText.Text["fieldRequired", "A value is required."] }));
         // Asked inside the transaction, so a rule that counts other rows sees what the insert will join; a refusal also undoes what the class wrote.
-        var handled = outcome.Kind == DataSourceOutcomeKind.Handled ? HandledKey(plan, outcome, row) : null;
+        var handled = outcome.Kind == DataSourceOutcomeKind.Handled && plan.CanQuery ? HandledKey(plan, outcome, row) : null;
         var handledKey = handled is null ? null : FormatKey(plan, plan.Keys.Zip(handled).ToDictionary(p => p.First, p => p.Second));
         if (!await AllowedAsync(DataSourceAction.Create, user, context, handledKey, null, Json(plan, row), connection, transaction, ct)) return FormResult.Denied();
+        if (!plan.CanQuery && outcome.Kind == DataSourceOutcomeKind.Handled) return FormResult.Ok(new(null, null, Json(plan, values), new()));
+        if (handled is null && plan.InsertProcedure is { } insert)
+        {
+            var invocation = ProcedureExecution.Bind(plan, insert, "Create", user, context, Json(plan, row), binder.With(row).Value, connection, transaction);
+            var result = await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+            if (!plan.CanQuery) return FormResult.Ok(new(null, null, Json(plan, values), new()));
+            var createdKeys = ProcedureKeys(plan, row, result);
+            if (await ReadAsync(plan, connection, transaction, createdKeys, binder, ct) is not { } found || !InScope(found, scope)) return FormResult.Denied();
+            return FormResult.Ok(Record(plan, found, user));
+        }
         var keys = handled
             ?? (plan.InsertStatement is { } statement
                 ? await InsertCustomAsync(plan, statement, connection, transaction, row, binder.With(row), ct)
@@ -197,7 +228,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     public async Task<FormResult> UpdateAsync(string key, JsonElement input, string? checksum, FormExecutionContext context, CancellationToken ct)
     {
         if (Ready is not { } plan) return Unavailable();
-        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowUpdate || !plan.Writable || !CanWrite(user)) return FormResult.Denied();
+        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowUpdate || !plan.CanUpdate || !CanWrite(user)) return FormResult.Denied();
         if (!TryParseKey(plan, key, out var keys)) return FormResult.Missing();
         if (input.ValueKind != JsonValueKind.Object) return FormResult.Invalid("", VisitorText.Text["formObject", "Form values must be an object."]);
         var now = runtime.Now(definition);
@@ -258,7 +289,16 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         {
             // Nothing changed, so nothing is written, by the generated statement or the editor's: the checksum stays the same and no audit entry is made.
             if (changes.Length == 0) return FormResult.Ok(Record(plan, current, user));
-            if (plan.UpdateStatement is { } statement)
+            if (plan.UpdateProcedure is { } update)
+            {
+                var written = new Dictionary<PlanColumn, object?>(proposed);
+                if (plan.UpdatedBy is { } by) written[by] = Recorded(user, definition.AuditColumns.UpdatedByValue);
+                if (plan.UpdatedAt is { } at) written[at] = FieldValues.FromValue(now.DateTime, at.Kind, out _, definition.DateTimes);
+                var invocation = ProcedureExecution.Bind(plan, update, "Update", user, context, Json(plan, written), binder.With(written).Value, connection, transaction,
+                    key: key, scope: scope is null ? null : new(scope.Column.Field, Convert.ToString(FieldValues.ToIdentity(scope.Value), CultureInfo.InvariantCulture) ?? ""));
+                await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+            }
+            else if (plan.UpdateStatement is { } statement)
             {
                 // The editor's statement binds the "updated" audit fields as the generated update writes them, not as stored.
                 var written = new Dictionary<PlanColumn, object?>(proposed);
@@ -279,7 +319,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     public async Task<FormResult> DeleteAsync(string key, string? checksum, FormExecutionContext context, CancellationToken ct)
     {
         if (Ready is not { } plan) return Unavailable();
-        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowDelete || !plan.Writable || !CanWrite(user)) return FormResult.Denied();
+        if (await DataSourceQueries.ResolveReaderAsync(users, context, ct) is not { } user || !definition.AllowDelete || !plan.CanDelete || !CanWrite(user)) return FormResult.Denied();
         if (!TryParseKey(plan, key, out var keys)) return FormResult.Missing();
         var app = await AppAsync(context, ct);
         return await RunAsync(plan, write: true, async (connection, transaction) => {
@@ -310,6 +350,13 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         }
         if (!await AllowedAsync(DataSourceAction.Delete, user, context, key, Json(plan, current.Values), null, connection, transaction, ct)) return FormResult.Denied();
         if (outcome.Kind == DataSourceOutcomeKind.Handled) return new FormResult(204);
+        if (plan.DeleteProcedure is { } delete)
+        {
+            var invocation = ProcedureExecution.Bind(plan, delete, "Delete", user, context, Json(plan, current.Values), binder.With(current.Values).Value, connection, transaction,
+                key: key, scope: scope is null ? null : new(scope.Column.Field, Convert.ToString(FieldValues.ToIdentity(scope.Value), CultureInfo.InvariantCulture) ?? ""));
+            await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+            return new FormResult(204);
+        }
         var parameters = plan.Parameters();
         if (plan.DeleteStatement is { } statement)
         {
@@ -355,6 +402,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         DbTransaction? transaction = null;
         try
         {
+            if (!runtime.IsCurrent(plan)) return failed(Unavailable());
             try
             {
                 connection = await runtime.OpenAsync(definition.Connection, ct);
@@ -368,6 +416,12 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             return await work(connection, transaction);
         }
         catch (DataSourceFieldException error) { return failed(FormResult.Invalid(error.Field, error.Message)); }
+        catch (AurorisNet.AppBlocks.Procedures.ProcedureRefusal error) { return failed(ProcedureRefused(plan, error)); }
+        catch (ProcedureBindingException error) { return failed(FormResult.Invalid("", error.Message)); }
+        catch (ProcedureAccessException) { return failed(FormResult.Denied()); }
+        catch (ProcedureUnavailableException) { return failed(Unavailable()); }
+        catch (ProcedureTimeoutException) { return failed(new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["databaseTimeout", "The database did not answer in time. Try again in a moment."]] })); }
+        catch (ProcedureRowLimitException error) { return failed(FormResult.Invalid("", error.Message)); }
         catch (DataSourceException error) { return failed(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return failed(Failed(plan, error, write)); }
         catch (Exception error) when (error is InvalidCastException or OverflowException) { return failed(Unreadable(plan, error, write)); }
@@ -378,6 +432,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
             finally { if (connection is not null) await connection.DisposeAsync(); }
         }
     }
+
+    private static FormResult ProcedureRefused(DataSourcePlan plan, AurorisNet.AppBlocks.Procedures.ProcedureRefusal error)
+        => FormResult.Invalid(error.Field is { } field ? plan.Field(field)?.Field ?? "" : "", error.Message);
 
     /// <summary>
     /// A value the provider could not convert, such as an Oracle NUMBER of more than 28 significant digits, which ODP.NET reports with an <see cref="OverflowException"/> or an
@@ -466,7 +523,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         {
             var column = plan.Field(alias) ?? throw HandlerError(new DataSourceException($"The backing class set {alias}, which is not a field of the data source."));
             if (before.TryGetValue(column, out var kept) && shown.TryGetValue(alias, out var original) && Equals(original, value)) { row[column] = kept; continue; }
-            if (column.Target is not { Computed: false, RowVersion: false } || plan.IsAudit(column))
+            if ((column.Target is not { Computed: false, RowVersion: false } && plan.InsertProcedure is null && plan.UpdateProcedure is null) || plan.IsAudit(column))
                 throw HandlerError(new DataSourceFieldException(column.Field, "The backing class cannot set this field: the database or the engine fills it."));
             var canonical = Canonical(plan, column, value);
             if (canonical is not null && !FieldValues.Check(canonical, column, out var error)) throw new DataSourceFieldException(column.Field, error!);
@@ -583,9 +640,9 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
 
     private FormRecord Record(DataSourcePlan plan, Row row, DataSourceUser user)
     {
-        var write = plan.Writable && CanWrite(user);
+        var write = CanWrite(user);
         return new(FormatKey(plan, row.Values), Token(plan, row), Json(plan, row.Values),
-            new(Update: write && definition.AllowUpdate, Delete: write && definition.AllowDelete));
+            new(Update: write && definition.AllowUpdate && plan.CanUpdate, Delete: write && definition.AllowDelete && plan.CanDelete));
     }
 
     private static Dictionary<string, object?> Json(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> values)
@@ -594,10 +651,31 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     private sealed record Row(IReadOnlyDictionary<PlanColumn, object?> Values);
 
     /// <summary>Fetches a row by key through the row restriction; reads at most two rows so a key that is not unique is noticed, not guessed.</summary>
-    private static async Task<Row?> ReadAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, object?[] keys, Binder binder, CancellationToken ct)
+    private async Task<Row?> ReadAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, object?[] keys, Binder binder, CancellationToken ct)
     {
+        if (plan.ReadProcedure is { } call)
+        {
+            var keyValues = plan.Keys.Select((key, index) => (key, value: keys[index])).ToDictionary(p => p.key.Field, p => p.value, StringComparer.OrdinalIgnoreCase);
+            if (binder.Context.ParentScope is { } parent && plan.Field(parent.Field) is { } link)
+            {
+                var linked = FieldValues.FromValue(parent.Value, link.Kind, out var valid, plan.Definition.DateTimes);
+                if (!valid) throw new DataSourceException("The parent key is invalid for the link field.");
+                keyValues[link.Field] = linked;
+            }
+            var invocation = ProcedureExecution.Bind(plan, call, "Load", binder.User, binder.Context, plan.InMemory ? keyValues : new Dictionary<string, object?>(),
+                binder.Value, connection, transaction, key: FormatKey(keys));
+            if (plan.InMemory)
+            {
+                var result = await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+                var matches = result.Rows.Select(row => ProcedureRow(plan, row)).Where(row => plan.Keys.Select((key, i) =>
+                    FieldValues.Same(row.Values.GetValueOrDefault(key), keys[i])).All(match => match)).Take(2).ToArray();
+                if (matches.Length > 1) throw new DataSourceException("The record key matches more than one row.");
+                return matches.FirstOrDefault();
+            }
+            await ProcedureExecution.AuthorizeAsync(procedures, invocation, ct);
+        }
         var parameters = plan.Parameters();
-        var from = plan.From(parameters, binder.Value);
+        var from = plan.From(parameters, binder.Value, user: binder.User);
         var keyMatch = plan.Keys.Select((k, i) => (k.Column, parameters.Add(ToDatabase(plan, k, keys[i])))).ToArray();
         var restriction = plan.Restriction?.Render(parameters, binder.Value);
         await using var command = parameters.Command(connection, transaction, plan.Dialect.Select(from, plan.ReadColumns, keyMatch, restriction, limit: 2));
@@ -616,6 +694,44 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         return new Row(values);
     }
 
+    private static Row ProcedureRow(DataSourcePlan plan, IReadOnlyDictionary<string, object?> row)
+    {
+        var values = new Dictionary<PlanColumn, object?>();
+        foreach (var column in plan.Columns)
+        {
+            var matches = row.Where(p => p.Key.Equals(column.Column, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length != 1) throw new DataSourceException($"The procedure did not return column {column.Column} uniquely.");
+            values[column] = FieldValues.FromDatabase(matches[0].Value, column.Kind, plan.Definition.DateTimes);
+        }
+        return new(values);
+    }
+
+    private static object?[] ProcedureKeys(DataSourcePlan plan, IReadOnlyDictionary<PlanColumn, object?> row, ProcedureResult result)
+    {
+        if (result.Rows.Count > 1) throw new DataSourceException("The insert procedure returned more than one row.");
+        var keys = new object?[plan.Keys.Count];
+        for (var i = 0; i < keys.Length; i++)
+        {
+            var key = plan.Keys[i];
+            bool Matches(string name) => ProcedureExecution.Normalize(name) == ProcedureExecution.Normalize(key.Field)
+                || ProcedureExecution.Normalize(name) == ProcedureExecution.Normalize(key.Column);
+            var candidates = result.Outputs.Where(p => Matches(p.Key)).Select(p => p.Value)
+                .Concat(result.Rows.SelectMany(r => r.Where(p => Matches(p.Key)).Select(p => p.Value))).Where(v => v is not null and not DBNull).ToList();
+            if (row.TryGetValue(key, out var natural) && natural is not null) candidates.Add(natural);
+            if (keys.Length == 1 && result.Scalar is not null) candidates.Add(result.Scalar);
+            var converted = new List<object?>();
+            foreach (var candidate in candidates)
+            {
+                var value = FieldValues.FromValue(candidate, key.Kind, out var valid, plan.Definition.DateTimes);
+                if (!valid || value is null) throw new DataSourceException($"The insert procedure returned an invalid key for {key.Field}.");
+                if (!converted.Any(v => FieldValues.Same(v, value))) converted.Add(value);
+            }
+            if (converted.Count != 1) throw new DataSourceException($"The insert procedure must return one unambiguous key for {key.Field}.");
+            keys[i] = converted[0];
+        }
+        return keys;
+    }
+
     private static object? ToDatabase(DataSourcePlan plan, PlanColumn column, object? value)
     {
         try { return plan.Dialect.ToDatabase(value, column.Kind, column.Target, plan.Definition.DateTimes); }
@@ -624,6 +740,7 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
 
     private static async Task LockAsync(DataSourcePlan plan, DbConnection connection, DbTransaction transaction, object?[] keys, CancellationToken ct)
     {
+        if (plan.Target is null || plan.Keys.Any(k => k.Target is null)) return;
         var parameters = plan.Parameters();
         var match = plan.Keys.Select((k, i) => (k.Target!.Name, parameters.Add(ToDatabase(plan, k, keys[i])))).ToArray();
         if (plan.Dialect.Lock(plan.Target!.Name, match) is not { } text) return;
@@ -745,6 +862,8 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
     /// <summary>The values of the bind variables for one operation: those that hold for the whole operation (<see cref="BindVariableValues"/>) and the record's fields.</summary>
     private sealed class Binder(DataSourcePlan plan, DataSourceUser user, FormExecutionContext context, DateTimeOffset now, IReadOnlyDictionary<PlanColumn, object?>? fields, IReadOnlyDictionary<string, object?>? app)
     {
+        public DataSourceUser User => user;
+        public FormExecutionContext Context => context;
         private BindVariableValues Shared => new(user, context.Parameters, now, app);
 
         public Binder With(IReadOnlyDictionary<PlanColumn, object?> values) => new(plan, user, context, now, values, app);

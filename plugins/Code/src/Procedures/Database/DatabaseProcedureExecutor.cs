@@ -1,0 +1,598 @@
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.Reflection;
+using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.DataSources;
+using AurorisNet.AppBlocks.Databases;
+using Microsoft.Extensions.Configuration;
+
+namespace AurorisNet.AppBlocks.Procedures;
+
+internal sealed partial record ProcedureParameter
+{
+    public string? StoreType { get; init; }
+    public int Ordinal { get; init; }
+    public bool IsCursor { get; init; }
+}
+
+internal sealed class DatabaseProcedureExecutor
+{
+    private readonly IApplicationConnectionFactory connections;
+    private readonly int timeout;
+    private readonly ProcedureValidator? validator;
+    public DatabaseProcedureExecutor(IApplicationConnectionFactory connections, IConfiguration configuration, ProcedureValidator? validator = null)
+    {
+        this.connections = connections;
+        this.validator = validator;
+        timeout = configuration.GetValue<int?>("AppBlocks:Procedures:CommandTimeoutSeconds") ?? 30;
+    }
+
+    private static string ConnectionName(ProcedureDefinition entry) => entry.Connection ?? "AppBlocksDb";
+    private DatabaseDialect Dialect(string name)
+    {
+        var d = connections.Dialect(name);
+        if (d == DatabaseDialect.Sqlite) throw new InvalidOperationException("SQLite has no stored procedures. Use a C# procedure.");
+        return d;
+    }
+    private static SqlDialect Sql(DatabaseDialect d) => SqlDialect.For(d) ?? throw new InvalidOperationException("Unsupported database.");
+    private static DatabaseDialect FromEntry(ProcedureDefinition entry) => DatabaseKinds.FromProvider(entry.Dialect!);
+    private static DatabaseRoutine Single(IReadOnlyList<DatabaseRoutine> rows) => rows.Count == 1 ? rows[0] :
+        throw new InvalidOperationException("Overloaded or ambiguous routines are not supported.");
+
+    internal async Task<int> NameLimitAsync(string connection, CancellationToken ct)
+    {
+        var d = Dialect(connection);
+        if (d == DatabaseDialect.Oracle11g) return 30;
+        if (d != DatabaseDialect.Oracle) return 63;
+        using var c = connections.CreateConnection(connection);
+        await c.OpenAsync(ct);
+        return await OracleNameLimit(c, ct);
+    }
+
+    private async Task<int> OracleNameLimit(DbConnection c, CancellationToken ct)
+    {
+        try
+        {
+            using var cmd = DatabaseProcedureCatalog.Command(c, null, "SELECT value FROM v$parameter WHERE name='compatible'", timeout);
+            var value = (await cmd.ExecuteScalarAsync(ct))?.ToString();
+            var majorMinor = string.Join(".", (value ?? "").Split('.').Take(2));
+            if (Version.TryParse(majorMinor, out var version) && version >= new Version(12, 2)) return 63;
+        }
+        catch (DbException) { /* Without access to compatibility, use Oracle's legacy limit. */ }
+        return 30;
+    }
+
+    private static ProcedureDefinition Apply(ProcedureDefinition entry, DatabaseRoutine r, DatabaseDialect d)
+        => entry with {
+            Schema = r.Schema, ObjectName = r.Name, ObjectKind = r.Kind, Dialect = d.ProviderName(),
+            IdentityArguments = r.Identity, Parameters = r.Parameters, Columns = r.Columns, DeployedSource = r.Source,
+            CatalogSha256 = r.Hash
+        };
+
+    internal async Task<ProcedureDefinition?> InspectAsync(ProcedureDefinition entry, CancellationToken ct)
+    {
+        var name = ConnectionName(entry);
+        var d = Dialect(name);
+        if (entry.Dialect is not null && entry.Dialect != d.ProviderName())
+            throw new InvalidOperationException("The connection's database dialect has changed.");
+        if (entry.ObjectName is null || entry.Schema is null) return null;
+        using var c = connections.CreateConnection(name);
+        await c.OpenAsync(ct);
+        var rows = await DatabaseProcedureCatalog.Read(c, null, d, entry.Schema, entry.ObjectName, timeout, ct);
+        if (rows.Count == 0) return null;
+        var r = Single(rows);
+        if (entry.ObjectKind is not null && entry.ObjectKind != r.Kind ||
+            d == DatabaseDialect.Postgres && entry.IdentityArguments is not null && entry.IdentityArguments != r.Identity)
+            throw new InvalidOperationException("The registered routine identity has changed.");
+        return Apply(entry, r, d);
+    }
+
+    internal async Task<IReadOnlyList<ProcedureDefinition>> ListAsync(string connection, CancellationToken ct)
+    {
+        var d = Dialect(connection);
+        using var c = connections.CreateConnection(connection);
+        await c.OpenAsync(ct);
+        var rows = await DatabaseProcedureCatalog.Read(c, null, d, null, null, timeout, ct, skipUnreadable: true);
+        return rows.GroupBy(r => (r.Schema, r.Name)).Where(g => g.Count() == 1)
+            .Select(g => {
+                var r = g.Single();
+                return Apply(new ProcedureDefinition { Name = r.Name, Location = ProcedureLocation.Database, Connection = connection }, r, d);
+            }).ToArray();
+    }
+
+    internal async Task<ProcedureDefinition> DeployAsync(ProcedureDefinition proposed, string sql, ProcedureDefinition? previous,
+        bool overwrite, CancellationToken ct)
+    {
+        var connection = ConnectionName(proposed);
+        var d = Dialect(connection);
+        if (previous?.Dialect is not null && (previous.Dialect != d.ProviderName() ||
+            !ConnectionName(previous).Equals(connection, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("A deployed routine cannot be retargeted to another connection.");
+        var dialect = Sql(d);
+        var h = RoutineSql.Parse(sql, d);
+        if (!h.Name.Equals(proposed.Name, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The routine name must match the procedure name.");
+        using var c = connections.CreateConnection(connection);
+        await c.OpenAsync(ct);
+        if (d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
+        {
+            var limit = d == DatabaseDialect.Oracle11g ? 30 : await OracleNameLimit(c, ct);
+            if (proposed.Name.Length > limit) throw new ArgumentException($"Oracle routine names are limited to {limit} characters.");
+        }
+        var schema = previous?.Schema ?? proposed.Schema ?? await DatabaseProcedureCatalog.DefaultSchema(c, d, timeout, ct);
+        if (h.Schema is not null && !h.Schema.Equals(schema, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The routine schema does not match the selected schema.");
+        var objectName = previous?.ObjectName ?? proposed.ObjectName ?? h.Name;
+        if (!objectName.Equals(h.Name, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The routine identity cannot be changed by editing its source.");
+        var oracle = d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g;
+        using var tx = oracle ? null : await c.BeginTransactionAsync(ct);
+        try
+        {
+            var invalidOracle = oracle && overwrite && await OracleInvalid(c, schema, objectName, h.Kind, ct);
+            var existing = invalidOracle ? [] : await DatabaseProcedureCatalog.Read(c, tx, d, schema, objectName, timeout, ct);
+            DatabaseRoutine? old = existing.Count == 0 ? null : Single(existing);
+            if (old is not null)
+            {
+                if (old.Kind != h.Kind) throw new InvalidOperationException("The existing object has a different kind.");
+                if (previous?.ObjectName is null && !overwrite) throw new InvalidOperationException("An unmanaged routine already exists. Import or overwrite it.");
+                if (previous?.CatalogSha256 is not null && previous.CatalogSha256 != old.Hash && !overwrite)
+                    throw new InvalidOperationException("The routine changed in the database. Import or overwrite it.");
+                if (previous?.IdentityArguments is not null && previous.IdentityArguments != old.Identity)
+                    throw new InvalidOperationException("The routine signature changed in the database.");
+                schema = old.Schema; objectName = old.Name;
+            }
+            else if (previous?.CatalogSha256 is not null && !overwrite)
+                throw new InvalidOperationException("The registered routine is missing. Deploy again explicitly.");
+            var ddl = RoutineSql.Emit(h, dialect, schema, objectName, d);
+            if (d == DatabaseDialect.Postgres && old is not null)
+                await ReplacePostgres(c, tx!, dialect, old, ddl, ct);
+            else
+            {
+                try { await ExecuteCommand(c, tx, ddl, ct); }
+                catch when (oracle)
+                {
+                    // Oracle may commit an invalid object even when the provider reports compilation failure.
+                    await OracleErrors(c, schema, objectName, h.Kind, ct);
+                    throw;
+                }
+            }
+            if (oracle) await OracleErrors(c, schema, objectName, h.Kind, ct);
+            var read = Single(await DatabaseProcedureCatalog.Read(c, tx, d, schema, objectName, timeout, ct));
+            var result = Apply(proposed, read, d) with { DeployedSource = sql, PendingSource = null };
+            if (validator is not null) result = validator.Validate(result);
+            if (tx is not null) await tx.CommitAsync(ct);
+            return result;
+        }
+        catch
+        {
+            if (tx is not null) await tx.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    private async Task ReplacePostgres(DbConnection c, DbTransaction tx, SqlDialect dialect, DatabaseRoutine old,
+        string ddl, CancellationToken ct)
+    {
+        tx.Save("appblocks_replace");
+        bool recreate = false;
+        try
+        {
+            await ExecuteCommand(c, tx, ddl, ct);
+            using var count = DatabaseProcedureCatalog.Command(c, tx,
+                "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=@schema AND p.proname=@name", timeout);
+            DatabaseProcedureCatalog.Bind(count, "schema", old.Schema); DatabaseProcedureCatalog.Bind(count, "name", old.Name);
+            recreate = Convert.ToInt32(await count.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) != 1;
+        }
+        catch (DbException ex) when (Property(ex, "SqlState") as string == "42P13")
+        {
+            recreate = true;
+        }
+        if (!recreate) return;
+        tx.Rollback("appblocks_replace");
+        // Capture owner and explicit EXECUTE grants before dropping. Refuse grants issued
+        // by another grantor, whose grant chains cannot safely be reconstructed here.
+        string owner;
+        var grants = new List<(string Grantee, bool Grantable)>();
+        using (var cmd = DatabaseProcedureCatalog.Command(c, tx, """
+            SELECT pg_get_userbyid(p.proowner), pg_get_userbyid(a.grantor),
+                CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, a.is_grantable
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            LEFT JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a ON a.privilege_type='EXECUTE'
+            WHERE n.nspname=@schema AND p.proname=@name AND pg_get_function_identity_arguments(p.oid)=@identity
+            """, timeout))
+        {
+            DatabaseProcedureCatalog.Bind(cmd, "schema", old.Schema); DatabaseProcedureCatalog.Bind(cmd, "name", old.Name);
+            DatabaseProcedureCatalog.Bind(cmd, "identity", old.Identity ?? "");
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct)) throw new InvalidOperationException("The old routine identity cannot be resolved.");
+            owner = r.GetString(0);
+            do
+            {
+                if (r.IsDBNull(1)) continue;
+                if (r.GetString(1) != owner) throw new InvalidOperationException("Cannot preserve grants issued by another grantor.");
+                grants.Add((r.GetString(2), r.GetBoolean(3)));
+            } while (await r.ReadAsync(ct));
+        }
+        var kind = old.Kind;
+        var target = dialect.Quote(new TableName(old.Schema, old.Name)) + "(" + old.Identity + ")";
+        await ExecuteCommand(c, tx, $"DROP {kind} {target}", ct);
+        await ExecuteCommand(c, tx, ddl, ct);
+        var fresh = Single(await DatabaseProcedureCatalog.Read(c, tx, DatabaseDialect.Postgres, old.Schema, old.Name, timeout, ct));
+        target = dialect.Quote(new TableName(old.Schema, old.Name)) + "(" + fresh.Identity + ")";
+        var defaultGrantees = new List<string>();
+        using (var cmd = DatabaseProcedureCatalog.Command(c, tx, """
+            SELECT DISTINCT CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a
+            WHERE n.nspname=@schema AND p.proname=@name AND a.grantee<>p.proowner
+            """, timeout))
+        {
+            DatabaseProcedureCatalog.Bind(cmd, "schema", old.Schema); DatabaseProcedureCatalog.Bind(cmd, "name", old.Name);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct)) defaultGrantees.Add(reader.GetString(0));
+        }
+        foreach (var grantee in defaultGrantees)
+            await ExecuteCommand(c, tx, $"REVOKE ALL ON {kind} {target} FROM {(grantee == "PUBLIC" ? "PUBLIC" : dialect.Quote(grantee))}", ct);
+        await ExecuteCommand(c, tx, $"ALTER {kind} {target} OWNER TO {dialect.Quote(owner)}", ct);
+        // Restore the original ACL after removing grants inherited from current defaults.
+        foreach (var grant in grants.Where(g => g.Grantee != owner))
+            await ExecuteCommand(c, tx, $"GRANT EXECUTE ON {kind} {target} TO {(grant.Grantee == "PUBLIC" ? "PUBLIC" : dialect.Quote(grant.Grantee))}{(grant.Grantable ? " WITH GRANT OPTION" : "")}", ct);
+    }
+
+    private async Task OracleErrors(DbConnection c, string schema, string name, string kind, CancellationToken ct)
+    {
+        using var cmd = DatabaseProcedureCatalog.Command(c, null, """
+            SELECT line, position, text FROM all_errors
+            WHERE owner=:owner AND name=:name AND type=:kind AND attribute='ERROR' ORDER BY sequence
+            """, timeout);
+        DatabaseProcedureCatalog.Bind(cmd, "owner", schema); DatabaseProcedureCatalog.Bind(cmd, "name", name);
+        DatabaseProcedureCatalog.Bind(cmd, "kind", kind);
+        var errors = new List<string>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) errors.Add($"Line {r.GetValue(0)}, column {r.GetValue(1)}: {r.GetString(2).Trim()}");
+        if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
+    }
+
+    private async Task<bool> OracleInvalid(DbConnection c, string schema, string name, string kind, CancellationToken ct)
+    {
+        using var cmd = DatabaseProcedureCatalog.Command(c, null, """
+            SELECT COUNT(*) FROM all_objects WHERE owner=:owner AND object_name=:name
+              AND object_type=:kind AND status='INVALID' AND subobject_name IS NULL
+            """, timeout);
+        DatabaseProcedureCatalog.Bind(cmd, "owner", schema); DatabaseProcedureCatalog.Bind(cmd, "name", name);
+        DatabaseProcedureCatalog.Bind(cmd, "kind", kind);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) > 0;
+    }
+
+    private async Task ExecuteCommand(DbConnection c, DbTransaction? tx, string sql, CancellationToken ct)
+    {
+        using var cmd = DatabaseProcedureCatalog.Command(c, tx, sql, timeout);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    internal async Task DeleteAsync(ProcedureDefinition entry, CancellationToken ct)
+    {
+        var name = ConnectionName(entry);
+        var d = Dialect(name);
+        if (entry.Dialect != d.ProviderName() || entry.Schema is null || entry.ObjectName is null)
+            throw new InvalidOperationException("The registered routine identity is unavailable.");
+        using var c = connections.CreateConnection(name);
+        await c.OpenAsync(ct);
+        using var tx = d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g ? null : await c.BeginTransactionAsync(ct);
+        var r = Single(await DatabaseProcedureCatalog.Read(c, tx, d, entry.Schema, entry.ObjectName, timeout, ct));
+        if (r.Kind != entry.ObjectKind || r.Identity != entry.IdentityArguments || r.Hash != entry.CatalogSha256)
+            throw new InvalidOperationException("The routine changed. Import or overwrite it before deleting.");
+        var target = Sql(d).Quote(new TableName(r.Schema, r.Name));
+        if (d == DatabaseDialect.Postgres) target += "(" + r.Identity + ")";
+        await ExecuteCommand(c, tx, $"DROP {r.Kind} {target}", ct);
+        if (tx is not null) await tx.CommitAsync(ct);
+    }
+
+    internal static string Rename(ProcedureDefinition entry, string name)
+    {
+        var d = FromEntry(entry);
+        var h = RoutineSql.Parse(entry.DeployedSource ?? throw new InvalidOperationException("No deployed source."), d);
+        var actual = d switch { DatabaseDialect.Postgres => name.ToLowerInvariant(),
+            DatabaseDialect.Oracle or DatabaseDialect.Oracle11g => name.ToUpperInvariant(), _ => name };
+        return RoutineSql.Emit(h, Sql(d), entry.Schema ?? throw new InvalidOperationException("No schema."), actual, d);
+    }
+
+    internal string FunctionSql(ProcedureDefinition entry, IReadOnlyDictionary<string, string> markers)
+    {
+        var d = FromEntry(entry);
+        var dialect = Sql(d);
+        if (entry.ObjectKind != "FUNCTION" || entry.Schema is null || entry.ObjectName is null)
+            throw new InvalidOperationException("A verified table-returning function is required.");
+        var args = new List<string>();
+        foreach (var p in entry.Parameters.OrderBy(p => p.Ordinal).Where(p => p.Direction != ProcedureDirection.Out))
+        {
+            var marker = markers.FirstOrDefault(m => m.Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Value;
+            if (marker is null)
+            {
+                if (!p.HasDefault) throw new ArgumentException($"Missing input {p.Name}.");
+                if (d == DatabaseDialect.SqlServer) args.Add("DEFAULT");
+                continue;
+            }
+            args.Add(d == DatabaseDialect.SqlServer ? marker : dialect.Quote(p.Name) + " => " + marker);
+        }
+        var call = dialect.Quote(new TableName(entry.Schema, entry.ObjectName)) + "(" + string.Join(", ", args) + ")";
+        return d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g ? "SELECT * FROM TABLE(" + call + ")" : "SELECT * FROM " + call;
+    }
+
+    private static object? Property(Exception ex, string name) => ex.GetType().GetProperty(name)?.GetValue(ex);
+
+    internal async Task<ProcedureResult> ExecuteAsync(ProcedureDefinition entry, IReadOnlyDictionary<string, object?> arguments,
+        DbConnection? connection, DbTransaction? transaction, int limit, CancellationToken ct)
+    {
+        var d = FromEntry(entry);
+        var owned = connection is null;
+        var c = connection ?? connections.CreateConnection(ConnectionName(entry));
+        try
+        {
+            if (owned) await c.OpenAsync(ct);
+            var dialect = Sql(d);
+            if (entry.Schema is null || entry.ObjectName is null) throw new InvalidOperationException("The routine has no verified identity.");
+            using var cmd = DatabaseProcedureCatalog.Command(c, transaction, "", timeout);
+            dialect.ConfigureCommand(cmd);
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var output = new List<(string Name, DbParameter Parameter, bool Cursor)>();
+            var function = entry.ObjectKind == "FUNCTION";
+            foreach (var p in entry.Parameters.OrderBy(p => p.Ordinal))
+            {
+                var supplied = arguments.FirstOrDefault(a => a.Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase));
+                var hasValue = supplied.Key is not null;
+                if (p.Direction == ProcedureDirection.In && !hasValue)
+                {
+                    if (!p.HasDefault) throw new ArgumentException($"Missing input {p.Name}.");
+                    continue;
+                }
+                if (function && p.Direction == ProcedureDirection.Out) continue;
+                if (d == DatabaseDialect.Postgres && !function && p.Direction == ProcedureDirection.Out) continue;
+                var param = cmd.CreateParameter();
+                var markerName = function || d == DatabaseDialect.Postgres ? "p" + p.Ordinal.ToString(CultureInfo.InvariantCulture) : p.Name;
+                param.ParameterName = markerName;
+                SetType(param, p.StoreType ?? p.Kind, d, p.IsCursor);
+                if (!function && d != DatabaseDialect.Postgres && p.Direction != ProcedureDirection.In)
+                {
+                    param.Direction = p.Direction == ProcedureDirection.InOut && hasValue ? ParameterDirection.InputOutput : ParameterDirection.Output;
+                    output.Add((p.Name, param, p.IsCursor));
+                }
+                try { param.Value = hasValue ? ConvertValue(supplied.Value, p.StoreType ?? p.Kind) ?? DBNull.Value : DBNull.Value; }
+                catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException)
+                { throw new ProcedureBindingException(p.Name, $"Enter a valid value for {p.Name}."); }
+                cmd.Parameters.Add(param);
+                values[p.Name] = dialect.Marker(markerName);
+            }
+            if (function) cmd.CommandText = FunctionSql(entry, values);
+            else if (d == DatabaseDialect.Postgres)
+            {
+                var args = new List<string>();
+                foreach (var p in entry.Parameters.OrderBy(p => p.Ordinal))
+                {
+                    if (p.Direction == ProcedureDirection.Out) args.Add(dialect.Quote(p.Name) + " => NULL");
+                    else if (values.TryGetValue(p.Name, out var marker)) args.Add(dialect.Quote(p.Name) + " => " + marker);
+                }
+                cmd.CommandText = "CALL " + dialect.Quote(new TableName(entry.Schema, entry.ObjectName)) + "(" + string.Join(", ", args) + ")";
+            }
+            else
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandText = dialect.Quote(new TableName(entry.Schema, entry.ObjectName));
+            }
+            var rows = new List<IReadOnlyDictionary<string, object?>>();
+            var outputs = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            var hasRows = false;
+            await using (var reader = await cmd.ExecuteReaderAsync(ct))
+            {
+                do
+                {
+                    if (reader.FieldCount <= 0) continue;
+                    if (d == DatabaseDialect.Postgres && !function)
+                    {
+                        if (await reader.ReadAsync(ct))
+                            for (var i = 0; i < reader.FieldCount; i++) outputs[reader.GetName(i)] = ReadValue(reader, i);
+                        continue;
+                    }
+                    // A procedure may produce several results. Consume the first tabular result.
+                    if (hasRows) continue;
+                    hasRows = true;
+                    while (await reader.ReadAsync(ct))
+                    {
+                        if (rows.Count >= limit) throw new ProcedureLimitException();
+                        rows.Add(ReadRow(reader));
+                    }
+                } while (await reader.NextResultAsync(ct));
+            }
+            foreach (var (name, p, cursor) in output)
+            {
+                if (cursor && p.Value is not null && p.Value != DBNull.Value)
+                {
+                    var getReader = p.Value.GetType().GetMethod("GetDataReader", Type.EmptyTypes);
+                    if (getReader?.Invoke(p.Value, null) is DbDataReader cursorReader)
+                    {
+                        await using (cursorReader)
+                        {
+                            if (!hasRows)
+                            {
+                                hasRows = true;
+                                while (await cursorReader.ReadAsync(ct))
+                                {
+                                    if (rows.Count >= limit) throw new ProcedureLimitException();
+                                    rows.Add(ReadRow(cursorReader));
+                                }
+                            }
+                        }
+                    }
+                    else if (!hasRows) throw new InvalidOperationException("The provider did not return a readable cursor.");
+                }
+                else if (!cursor) outputs[name] = Normalize(p.Value);
+            }
+            return new ProcedureResult(rows, outputs, hasRows);
+        }
+        catch (DbException ex)
+        {
+            if (Refusal(ex) is { } message) throw new ProcedureRefusal(message);
+            throw;
+        }
+        finally { if (owned) await c.DisposeAsync(); }
+    }
+
+    private static IReadOnlyDictionary<string, object?> ReadRow(DbDataReader reader)
+    {
+        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < reader.FieldCount; i++)
+            if (!row.TryAdd(reader.GetName(i), ReadValue(reader, i)))
+                throw new InvalidOperationException("The routine returned duplicate column names.");
+        return row;
+    }
+
+    private static object? ReadValue(DbDataReader reader, int i)
+    {
+        if (reader.IsDBNull(i)) return null;
+        var value = Normalize(reader.GetValue(i));
+        // Providers often return native JSON columns as strings. The declared
+        // database type distinguishes them from SQL Server FOR JSON text.
+        var type = reader.GetDataTypeName(i);
+        if (type.Equals("json", StringComparison.OrdinalIgnoreCase) || type.Equals("jsonb", StringComparison.OrdinalIgnoreCase))
+        {
+            if (value is System.Text.Json.JsonDocument document) return document.RootElement.Clone();
+            if (value is System.Text.Json.JsonElement element) return element.Clone();
+            if (value is string json)
+            {
+                using var parsed = System.Text.Json.JsonDocument.Parse(json);
+                return parsed.RootElement.Clone();
+            }
+        }
+        return value;
+    }
+    private static object? Normalize(object? value)
+    {
+        if (value is null or DBNull) return null;
+        var t = value.GetType();
+        if (t.Namespace?.StartsWith("Oracle.ManagedDataAccess.Types", StringComparison.Ordinal) == true)
+        {
+            if (t.GetProperty("IsNull")?.GetValue(value) is true) return null;
+            return t.GetProperty("Value")?.GetValue(value) ?? value.ToString();
+        }
+        return value;
+    }
+
+    internal static object? ConvertValue(object? value, string type)
+    {
+        if (value is null or DBNull) return null;
+        var t = type.ToLowerInvariant().Split('(')[0].Trim();
+        if (value is System.Text.Json.JsonElement json)
+            value = json.ValueKind == System.Text.Json.JsonValueKind.String ? json.GetString() : json.GetRawText();
+        if (value is not string s)
+        {
+            if (value is decimal number && decimal.Truncate(number) != number &&
+                t is "int" or "integer" or "int4" or "smallint" or "int2" or "bigint" or "int8" or "tinyint")
+                throw new FormatException("Enter a whole number.");
+            if (t is "int" or "integer" or "int4") return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+            if (t is "smallint" or "int2") return Convert.ToInt16(value, CultureInfo.InvariantCulture);
+            if (t is "bigint" or "int8") return Convert.ToInt64(value, CultureInfo.InvariantCulture);
+            if (t == "tinyint") return Convert.ToByte(value, CultureInfo.InvariantCulture);
+            return value;
+        }
+        return t switch {
+            "int" or "integer" or "int4" => int.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
+            "smallint" or "int2" => short.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
+            "bigint" or "int8" => long.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
+            "tinyint" => byte.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
+            "numeric" or "decimal" or "number" or "money" or "smallmoney"
+                => decimal.Parse(s, NumberStyles.Number, CultureInfo.InvariantCulture),
+            "float" or "float8" or "double precision" or "real" or "float4" or "binary_double" or "binary_float"
+                => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
+            "bit" or "boolean" or "bool" => bool.Parse(s),
+            "uuid" or "uniqueidentifier" => Guid.Parse(s),
+            "date" or "datetime" or "datetime2" or "smalldatetime" or "timestamp" or "timestamp without time zone"
+                => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            "datetimeoffset" or "timestamp with time zone" or "timestamptz"
+                => DateTimeOffset.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            _ => s
+        };
+    }
+
+    private static void SetType(DbParameter p, string type, DatabaseDialect d, bool cursor)
+    {
+        if (cursor && d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
+        {
+            var prop = p.GetType().GetProperty("OracleDbType") ?? throw new InvalidOperationException("The Oracle cursor type is unavailable.");
+            prop.SetValue(p, Enum.Parse(prop.PropertyType, "RefCursor"));
+            return;
+        }
+        var lower = type.ToLowerInvariant();
+        var t = lower.Split('(')[0].Trim();
+        if (t == "json" && d is DatabaseDialect.SqlServer or DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
+        {
+            var prop = p.GetType().GetProperty(d == DatabaseDialect.SqlServer ? "SqlDbType" : "OracleDbType");
+            if (prop?.PropertyType.IsEnum == true && Enum.TryParse(prop.PropertyType, "Json", true, out var jsonType))
+            {
+                prop.SetValue(p, jsonType);
+                return;
+            }
+        }
+        // Npgsql needs an explicit provider type for JSON and other nonstandard types.
+        if (d == DatabaseDialect.Postgres && t is "json" or "jsonb" or "uuid" or "xml")
+        {
+            var prop = p.GetType().GetProperty("NpgsqlDbType");
+            if (prop is not null) { prop.SetValue(p, Enum.Parse(prop.PropertyType, t, true)); return; }
+        }
+        p.DbType = t switch {
+            "bigint" or "int8" => DbType.Int64,
+            "int" or "integer" or "int4" => DbType.Int32,
+            "smallint" or "int2" => DbType.Int16,
+            "tinyint" => DbType.Byte,
+            "numeric" or "decimal" or "number" or "money" or "smallmoney" => DbType.Decimal,
+            "real" or "float4" or "binary_float" => DbType.Single,
+            "float" or "float8" or "double precision" or "binary_double" => DbType.Double,
+            "bit" or "boolean" or "bool" => DbType.Boolean,
+            "uuid" or "uniqueidentifier" => DbType.Guid,
+            "date" => DbType.Date,
+            "datetime" or "smalldatetime" => DbType.DateTime,
+            "datetime2" or "timestamp" or "timestamp without time zone" => DbType.DateTime2,
+            "datetimeoffset" or "timestamp with time zone" or "timestamptz" => DbType.DateTimeOffset,
+            "time" or "time without time zone" => DbType.Time,
+            "binary" or "varbinary" or "bytea" or "raw" or "blob" => DbType.Binary,
+            "char" or "varchar" or "varchar2" => DbType.AnsiString,
+            _ => DbType.String
+        };
+        if (d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g && t is "varchar2" or "nvarchar2" or "char" or "nchar")
+            p.Size = 32767;
+        var open = lower.IndexOf('(');
+        if (open >= 0)
+        {
+            var close = lower.IndexOf(')', open);
+            if (close > open && int.TryParse(lower[(open + 1)..close], out var size) && size > 0) p.Size = size;
+            else if (close > open && lower[(open + 1)..close] == "max") p.Size = -1;
+        }
+    }
+
+    internal static bool IsTimeout(Exception error) => error is TimeoutException ||
+        error is DbException db && (Property(db, "Number") is -2 || Property(db, "SqlState") as string == "57014" ||
+            db.InnerException is TimeoutException);
+
+    internal static string? Refusal(DbException error)
+    {
+        if (Property(error, "SqlState") as string == "P0001")
+            return Property(error, "MessageText") as string;
+        var number = Property(error, "Number") as int?;
+        if (number is >= 50000)
+        {
+            // SqlException can contain several errors. Only the application error is public.
+            if (Property(error, "Errors") is System.Collections.IEnumerable errors)
+                foreach (var item in errors)
+                    if (item?.GetType().GetProperty("Number")?.GetValue(item) is int n && n >= 50000)
+                        return item.GetType().GetProperty("Message")?.GetValue(item) as string;
+            return error.Message;
+        }
+        if (number is >= 20000 and <= 20999)
+        {
+            var line = error.Message.Split('\n')[0].Trim();
+            return System.Text.RegularExpressions.Regex.Replace(line, @"^ORA-\d{5}:\s*", "");
+        }
+        return null;
+    }
+}

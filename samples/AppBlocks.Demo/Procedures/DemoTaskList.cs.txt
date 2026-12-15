@@ -1,0 +1,16 @@
+using AurorisNet.AppBlocks.Procedures;
+
+public sealed class DemoTaskList
+{
+    public sealed record TaskRow(long Id, string Title);
+
+    public async Task<List<TaskRow>> ExecuteAsync(ProcedureContext context, CancellationToken ct)
+    {
+        var db = await context.OpenConnectionAsync(ct: ct);
+        using var command = db.CreateCommand("SELECT id, title FROM AppBlocksDemoTasks ORDER BY id");
+        using var reader = await command.ExecuteReaderAsync(ct);
+        var rows = new List<TaskRow>();
+        while (await reader.ReadAsync(ct)) rows.Add(new(reader.GetInt64(0), reader.GetString(1)));
+        return rows;
+    }
+}

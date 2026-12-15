@@ -154,7 +154,7 @@ The script packs core, Abstractions, Testing and the optional features. Interact
 dotnet run --project samples/AppBlocks.Demo --urls http://localhost:5079
 ```
 
-The demo references InteractiveReports and Code. The Code plugin includes Roslyn and enables the C# editor in Development.
+The demo references InteractiveReports, Code and Roslyn. The site supplies the compiler. See [procedures](procedures.md) for deployment and access settings.
 
 The demo can seed sample content: a task table, and an article page with a Block List and a Block Grid. The seed is website code in the demo, outside the packages. Turn it on with `AppBlocksDemo:SeedContent` in the demo's `appsettings.Development.local.json`, which git ignores and publishing leaves out. Use it on a local SQLite installation only.
 

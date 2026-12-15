@@ -16,7 +16,10 @@ namespace AurorisNet.AppBlocks.Api;
 /// <param name="Order">Columns of the row source to sort by, as the schema spells them.</param>
 /// <param name="QueryParameters">The <c>:PARAM.</c> names the query string may fill, besides the route's own parameters.</param>
 public sealed record ApiEndpointDefinition(Guid Key, string Alias, string Name, ApiRouteTemplate Route, DataSourceDefinition Source, bool PicksSource,
-    ApiEndpointShape Shape, int MaximumRows, IReadOnlyList<(string Column, bool Descending)> Order, IReadOnlyList<string> QueryParameters);
+    ApiEndpointShape Shape, int MaximumRows, IReadOnlyList<(string Column, bool Descending)> Order, IReadOnlyList<string> QueryParameters)
+{
+    internal bool Unavailable { get; init; }
+}
 
 /// <summary>
 /// The published API endpoints, wherever in the content tree editors put them, read once per request scope from Umbraco's published cache, so publishing, unpublishing or deleting
@@ -76,6 +79,8 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
             var entry = data.PlanOf(source).Entry;
             if (entry.Plan is not { } plan)
                 errors.Add(picks ? "The selected data source cannot read its database schema." : "The endpoint's SQL cannot be read: " + entry.Problem);
+            else if (!plan.CanQuery)
+                errors.Add("An API endpoint requires a readable data source.");
             else
             {
                 foreach (var (column, descending) in ordered)
@@ -85,6 +90,7 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
                 // A request parameter nobody can send would bind NULL silently, so every one the SQL uses must have a way in.
                 var bound = route!.Parameters.Concat(query).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var variable in new[] { plan.Query, plan.Restriction }.OfType<SqlTemplate>().SelectMany(t => t.Variables)
+                    .Concat(plan.ReadProcedure?.Arguments.Select(a => a.Variable).OfType<BindVariable>() ?? [])
                     .Where(v => v.Kind == BindVariableKind.Param).DistinctBy(v => v.Name!.ToUpperInvariant()))
                     if (!bound.Contains(variable.Name!))
                         errors.Add($"The SQL uses {variable}, which is neither a route parameter nor listed under Query parameters.");
@@ -178,7 +184,18 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
             Func<string, object?> value = property => node.GetProperty(property)?.GetValue();
             var endpoint = runtime.Definition(node.Key, node.UpdateDate, () => Logged(node, errors => Read(node.Key, node.Name, value, names.Resolve, errors)),
                 Dependencies(node.Key, node.Name, value, names.Resolve));
-            if (endpoint is null) continue;
+            if (endpoint is null)
+            {
+                // Reserve the route if a formerly valid published source lost a registered procedure.
+                var source = data.ResolveSource(Text(value, "dataSource"));
+                if (source == null || !ProcedureCallSpec.IsProcedure(source.Source) &&
+                    !new[] { source.CustomStatements.Insert, source.CustomStatements.Update, source.CustomStatements.Delete }.Any(ProcedureCallSpec.IsProcedure)
+                    || data.PlanOf(source).Entry.Plan != null
+                    || ApiRouteTemplate.Parse(Text(value, "route"), new List<string>(), options?.Value.MaxRouteSegments ?? ApiRouteTemplate.DefaultMaxSegments) is not { } route)
+                    continue;
+                endpoint = new(node.Key, Text(value, "alias"), node.Name, route, source, true, ApiEndpointShape.Collection,
+                    DefaultMaximumRows, [], []) { Unavailable = true };
+            }
             if (found.FirstOrDefault(other => other.Alias.Equals(endpoint.Alias, StringComparison.OrdinalIgnoreCase)) is not null) { warnings.Hidden(node, endpoint.Alias); continue; }
             if (found.FirstOrDefault(other => other.Route.Overlaps(endpoint.Route)) is { } earlier)
             {
@@ -207,7 +224,8 @@ public sealed class ApiEndpointCatalog(IUmbracoContextFactory contexts, IDocumen
 /// endpoint, or another endpoint in the same publish, already answers, and an alias another one has.
 /// </summary>
 public sealed class ApiEndpointValidator(ApiEndpointCatalog catalog, IMemberGroupService groups, BindVariableProviders? providers = null,
-    Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, Authentication.ApplicationAccessPolicy? access = null)
+    Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, Authentication.ApplicationAccessPolicy? access = null,
+    IEnumerable<IApiRouteSource>? routes = null)
     : INotificationAsyncHandler<ContentPublishingNotification>
 {
     public async Task HandleAsync(ContentPublishingNotification notification, CancellationToken cancellationToken)
@@ -222,6 +240,10 @@ public sealed class ApiEndpointValidator(ApiEndpointCatalog catalog, IMemberGrou
         await catalog.LoadAsync();
         var names = new MemberGroupNames((await groups.GetAllAsync()).ToArray());
         var batch = new List<ApiEndpointDefinition>();
+        var external = new List<ApiRoute>();
+        foreach (var source in routes ?? [])
+            if (source is not PublishedApiRoutes)
+                external.AddRange((await source.RoutesAsync(cancellationToken)).Where(r => HttpMethods.IsGet(r.Method)));
         foreach (var node in nodes)
         {
             var errors = new List<string>();
@@ -230,6 +252,8 @@ public sealed class ApiEndpointValidator(ApiEndpointCatalog catalog, IMemberGrou
                 var others = catalog.Endpoints.Where(other => other.Key != node.Key && !nodes.Any(n => n.Key == other.Key)).Concat(batch).ToArray();
                 if (others.FirstOrDefault(other => other.Route.Overlaps(endpoint.Route)) is { } route)
                     errors.Add($"The endpoint {route.Name} already answers the route {route.Route}.");
+                if (external.FirstOrDefault(other => other.Template.Overlaps(endpoint.Route)) is { } occupied)
+                    errors.Add($"The {occupied.SourceKind} {occupied.Alias} already answers the route {occupied.Template}.");
                 if (others.Any(other => other.Alias.Equals(endpoint.Alias, StringComparison.OrdinalIgnoreCase)))
                     errors.Add("Another published endpoint already uses this alias.");
                 batch.Add(endpoint);

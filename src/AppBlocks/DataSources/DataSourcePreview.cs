@@ -11,7 +11,8 @@ public sealed record DataSourcePreviewResult(IReadOnlyList<DataSourcePreviewColu
     IReadOnlyDictionary<string, object?>? Row, IReadOnlyList<string> Errors, IReadOnlyList<string>? ApplicationNames = null, IReadOnlyList<string>? Warnings = null);
 
 /// <summary>Tests the editor's current definition with sample bind values. Only the row source is executed.</summary>
-public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariableProviders? providers = null)
+public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariableProviders? providers = null,
+    IProcedureInvoker? procedures = null, IHttpContextAccessor? http = null)
 {
     public async Task<DataSourcePreviewResult> TestAsync(DataSourceDefinition definition, DataSourceUser editor,
         IReadOnlyDictionary<string, JsonElement> samples, CancellationToken ct)
@@ -75,8 +76,23 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
         trace.Statement = [];
         try
         {
+            if (!plan.CanQuery) return new(columns, null, []);
+            if (plan.ReadProcedure is { } call)
+            {
+                if (http?.HttpContext?.User is not { } principal)
+                    return new(columns, null, ["A signed-in editor is required to preview a procedure."]);
+                var context = new FormExecutionContext(principal, Guid.Empty, Guid.Empty, plan.ContractVersion);
+                var invocation = ProcedureExecution.Bind(plan, call, "Query", editor, context, new Dictionary<string, object?>(), Value, null, null);
+                if (plan.InMemory)
+                {
+                    var result = await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+                    var first = result.Rows.FirstOrDefault();
+                    return new(columns, first?.ToDictionary(p => p.Key, p => FieldValues.ToJson(p.Value)), []);
+                }
+                await ProcedureExecution.AuthorizeAsync(procedures, invocation, ct);
+            }
             var parameters = plan.Parameters(trace);
-            var from = plan.From(parameters, Value);
+            var from = plan.From(parameters, Value, user: editor);
             var restriction = plan.Restriction?.Render(parameters, Value);
             var statement = plan.Dialect.Select(from, plan.Columns.Select(c => c.Column), [], restriction, limit: 1);
             await using var connection = await runtime.OpenAsync(definition.Connection, ct);
@@ -94,7 +110,9 @@ public sealed class DataSourcePreview(DataSourceRuntime runtime, BindVariablePro
             }
             return new(columns, row, []);
         }
-        catch (Exception error) when (error is System.Data.Common.DbException or DataSourceException or InvalidCastException or OverflowException)
+        catch (Exception error) when (error is System.Data.Common.DbException or DataSourceException or InvalidCastException or OverflowException
+            or ProcedureBindingException or ProcedureUnavailableException or ProcedureAccessException or ProcedureTimeoutException or ProcedureRowLimitException
+            or AurorisNet.AppBlocks.Procedures.ProcedureRefusal)
         {
             return new(columns, null, [error.Message, .. trace.Statement]);
         }

@@ -16,7 +16,7 @@ namespace AurorisNet.AppBlocks.DataSources;
 /// </summary>
 public sealed class DataSourceRuntime(IApplicationConnectionFactory connections, ILogger<DataSourceRuntime> logger,
     TimeProvider? time = null, ConnectionCatalog? managed = null, IOptions<DataSourceOptions>? options = null, IDataSourceReceiptStore? receipts = null,
-    IHostApplicationLifetime? lifetime = null)
+    IHostApplicationLifetime? lifetime = null, IProcedureBridge? procedures = null)
 {
     private static readonly TimeSpan PlanLifetime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan ProblemLifetime = TimeSpan.FromSeconds(5);
@@ -81,7 +81,7 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
 
     /// <summary>Prepares a read projection for a companion query engine; null when the source's schema is unavailable.</summary>
     public DataSourceReadQuery? PrepareQuery(DataSourceDefinition definition, string? additionalPredicate = null)
-        => Plan(definition).Plan is { } plan ? new(plan, () => Now(definition), additionalPredicate) : null;
+        => Plan(definition).Plan is { InMemory: false, CanQuery: true } plan ? new(plan, () => Now(definition), additionalPredicate) : null;
 
     internal ILogger Logger => logger;
     internal DataSourceOptions Options { get; } = options?.Value ?? new();
@@ -140,7 +140,20 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
 
     /// <summary>The plan cache's key for a definition: its fingerprint, computed once per definition instance, and its connection's revision.</summary>
     private string PlanKey(DataSourceDefinition definition)
-        => fingerprints.GetValue(definition, static d => d.ComputeFingerprint()) + ":" + managed?.Revision(definition.Connection);
+        => fingerprints.GetValue(definition, static d => d.ComputeFingerprint()) + ":" + managed?.Revision(definition.Connection)
+            + ":" + ProcedureRevision(definition);
+
+    /// <summary>Includes missing and unavailable registrations so cached failures also change on registration.</summary>
+    public string ProcedureRevision(DataSourceDefinition definition) => string.Join("|",
+        new[] { definition.Source, definition.CustomStatements.Insert, definition.CustomStatements.Update, definition.CustomStatements.Delete }
+            .Where(ProcedureCallSpec.IsProcedure).Select(text => {
+                var spec = ProcedureCallSpec.Parse(text, text == definition.Source ? SqlUse.RowSource : SqlUse.Statement, []);
+                return spec is null ? "invalid" : spec.Name + ":" + (procedures?.Describe(spec.Name)?.Revision ?? "missing")
+                    + ":" + (procedures?.Describe(spec.Name)?.Available.ToString() ?? "false");
+            }));
+
+    internal bool IsCurrent(DataSourcePlan plan) => plan.ConnectionRevision == managed?.Revision(plan.Definition.Connection)
+        && plan.ProcedureRevisions.All(pair => procedures?.Describe(pair.Key) is { Available: true } entry && entry.Revision == pair.Value);
 
     /// <summary>The build running for a key, or a new one that this caller <paramref name="started"/>.</summary>
     private Lazy<PlanEntry> Building(string key, DataSourceDefinition definition, out bool started)
@@ -256,6 +269,7 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
         definition.ValidateAccess(errors);
         if (errors.Count != start) return null;
         if (Dialect(definition.Connection, errors) is not { } dialect) return null;
+        var connectionRevision = managed?.Revision(definition.Connection);
         try
         {
             using var connection = connections.CreateConnection(definition.Connection);
@@ -265,7 +279,9 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
                 dialect = OracleDialect.Legacy;
                 connections.SetDetectedDialect(definition.Connection, DatabaseDialect.Oracle11g);
             }
-            return DataSourcePlanner.Build(definition, dialect, connection, errors, compileStatements, warnings, Options.CommandTimeoutSeconds, trace);
+            var plan = DataSourcePlanner.Build(definition, dialect, connection, errors, compileStatements, warnings, Options.CommandTimeoutSeconds, trace, procedures);
+            if (plan is not null) plan.ConnectionRevision = connectionRevision;
+            return plan;
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

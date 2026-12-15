@@ -32,7 +32,7 @@ namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>Backoffice previews and the C# editor on an Umbraco site with the Code plugin installed.</summary>
 [Collection("Standalone Umbraco")]
-public sealed class DataSourceAuthoringHttpTests
+public sealed partial class DataSourceAuthoringHttpTests
 {
     [Fact]
     public async Task Previews_and_code_editing_require_AppBlocks_administration_and_Umbraco_permissions()
@@ -127,7 +127,7 @@ public sealed class DataSourceAuthoringHttpTests
             // Content and Settings access, including the legacy code group, do not grant AppBlocks administration.
             await ExpectPreviews(client, HttpStatusCode.Forbidden);
             const string codePath = "/umbraco/management/api/v1/appblocks/code";
-            Assert.False((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath + "/access")).StatusCode);
             // The Test editors ask the same question first, so this editor sees why there is no Test button.
             const string administratorPath = "/umbraco/management/api/v1/appblocks/administrator";
             Assert.False((await client.GetFromJsonAsync<JsonElement>(administratorPath)).GetProperty("allowed").GetBoolean());
@@ -141,11 +141,11 @@ public sealed class DataSourceAuthoringHttpTests
             users.Save(editor);
             Assert.DoesNotContain(editor.Groups, group => group.Alias == Constants.Security.AdminGroupAlias);
             await ExpectPreviews(client, HttpStatusCode.OK);
-            Assert.False((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
+            Assert.True((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
             Assert.True((await client.GetFromJsonAsync<JsonElement>(administratorPath)).GetProperty("allowed").GetBoolean());
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(codePath)).StatusCode);
             using var createCode = await client.PostAsJsonAsync(codePath + "/file/new", codeFile);
-            Assert.Equal(HttpStatusCode.Forbidden, createCode.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, createCode.StatusCode);
 
             // Umbraco's own Administrators continue to pass the same rule without additional configuration.
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
@@ -183,21 +183,20 @@ public sealed class DataSourceAuthoringHttpTests
             editor.RemoveGroup(administrators.Alias);
             users.Save(editor);
             await ExpectPreviews(client, HttpStatusCode.Forbidden);
-            Assert.False((await client.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath + "/access")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(codePath + "/file/new", codeFile)).StatusCode);
 
-            // Removing Settings access still hides the code editor from an AppBlocks administrator.
+            // Settings access is required for the menu, while the management API checks AppBlocks administration.
             editor.AddGroup(administrators.ToReadOnlyGroup());
             editor.RemoveGroup(legacyEditors.Alias);
             users.Save(editor);
             using (var contentOnly = await SignInAsync(address, editor.Username, password))
             {
                 await ExpectPreviews(contentOnly, HttpStatusCode.OK);
-                // Without Settings the code section's own question is refused, but the Test editors' is answered: this administrator tests.
                 Assert.True((await contentOnly.GetFromJsonAsync<JsonElement>(administratorPath)).GetProperty("allowed").GetBoolean());
-                Assert.Equal(HttpStatusCode.Forbidden, (await contentOnly.GetAsync(codePath + "/access")).StatusCode);
-                Assert.Equal(HttpStatusCode.Forbidden, (await contentOnly.GetAsync(codePath)).StatusCode);
+                Assert.True((await contentOnly.GetFromJsonAsync<JsonElement>(codePath + "/access")).GetProperty("allowed").GetBoolean());
+                Assert.Equal(HttpStatusCode.OK, (await contentOnly.GetAsync(codePath)).StatusCode);
             }
 
         }
@@ -209,7 +208,7 @@ public sealed class DataSourceAuthoringHttpTests
     /// preset that starts a new SQL data source at Public. The server never fills the value in: a source created in code starts empty.
     /// </summary>
     [Fact]
-    public async Task Code_editing_is_read_only_without_runtime_compilation()
+    public async Task Code_editing_is_available_in_Production_when_the_site_has_a_compiler()
     {
         await using var app = BuildSite("Production");
         try
@@ -218,14 +217,14 @@ public sealed class DataSourceAuthoringHttpTests
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
             using var result = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/appblocks/code/file/new",
                 new { path = "ReadOnlyProbe.cs", content = "public sealed class ReadOnlyProbe { }" });
-            Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
-            var detail = (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
-            Assert.Contains("AppBlocks:EnableRuntimeCompilation", detail);
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            var state = await result.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(state.GetProperty("canEdit").GetBoolean());
         }
         finally { await app.StopAsync(); }
     }
 
-    private static WebApplication BuildSite(string environment)
+    private static WebApplication BuildSite(string environment, Dictionary<string, string?>? settings = null)
     {
         var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-authoring-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
@@ -250,6 +249,7 @@ public sealed class DataSourceAuthoringHttpTests
             // The removed setting must not grant code editing or preview access.
             ["AppBlocks:CodeEditorGroups:0"] = "legacyCodeEditors",
         });
+        if (settings != null) builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();

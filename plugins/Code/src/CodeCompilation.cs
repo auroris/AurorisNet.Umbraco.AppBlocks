@@ -4,6 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
+using AurorisNet.AppBlocks.Procedures;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Options;
 
 namespace AurorisNet.AppBlocks.Code;
@@ -20,10 +23,19 @@ public sealed class CodeOptions
     public bool EnableRuntimeCompilation { get; set; }
 }
 
+public sealed class CodeSettings
+{
+    public const string Section = "AppBlocks:Code";
+    public bool CSharp { get; set; } = true;
+    public bool ReadOnly { get; set; }
+    public int MaxFileBytes { get; set; } = CodeFolder.MaxFileBytes;
+    public int MaxFiles { get; set; } = CodeFolder.MaxFiles;
+}
+
 /// <summary>The extension points AppBlocks reads from the compiled folder, in the order the section lists them.</summary>
 public static class CodeExtensionPoints
 {
-    public static readonly Type[] All = [typeof(IFormResource), typeof(IDataSourceHandler), typeof(IDataSourcePolicy), typeof(IBindVariableProvider)];
+    public static readonly Type[] All = [typeof(IFormResource), typeof(IDataSourceHandler), typeof(IDataSourcePolicy), typeof(IBindVariableProvider), typeof(IProcedurePolicy)];
 }
 
 /// <summary>
@@ -32,10 +44,12 @@ public static class CodeExtensionPoints
 /// </summary>
 public sealed class CodeGeneration
 {
-    internal CodeGeneration(int number, Assembly? assembly, AssemblyLoadContext? context, DateTimeOffset compiled)
+    internal CodeGeneration(int number, Assembly? assembly, AssemblyLoadContext? context, DateTimeOffset compiled,
+        Func<string, (string? File, int Line)?>? locate = null)
     {
         Number = number; Assembly = assembly; Context = context; Compiled = compiled;
         var types = assembly is null ? [] : Loadable(assembly);
+        TypeFiles = types.Where(t => t.FullName is not null).ToDictionary(t => t, t => locate?.Invoke(t.FullName!)?.File);
         Implementations = CodeExtensionPoints.All.ToDictionary(point => point, point => (IReadOnlyList<Type>)types
             .Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters && type.IsVisible && point.IsAssignableFrom(type))
             .OrderBy(type => type.FullName, StringComparer.Ordinal).ToArray());
@@ -48,6 +62,30 @@ public sealed class CodeGeneration
     public Assembly? Assembly { get; }
     internal AssemblyLoadContext? Context { get; }
     internal Task Registration { get; set; } = Task.CompletedTask;
+    internal string Fingerprint { get; set; } = "";
+    internal IReadOnlyDictionary<string, string?> SourceFiles { get; set; } = new Dictionary<string, string?>();
+    internal IReadOnlyDictionary<Type, string?> TypeFiles { get; }
+    internal JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    private readonly Lock lifetime = new();
+    private int leases;
+    private bool retired;
+    internal IDisposable Acquire()
+    {
+        lock (lifetime) { leases++; return new Lease(this); }
+    }
+    private sealed class Lease(CodeGeneration owner) : IDisposable
+    {
+        private CodeGeneration? current = owner;
+        public void Dispose() { Interlocked.Exchange(ref current, null)?.Release(); }
+    }
+    private void Release()
+    {
+        lock (lifetime) { leases--; if (retired && leases == 0) Context?.Unload(); }
+    }
+    internal void Retire()
+    {
+        lock (lifetime) { retired = true; if (leases == 0) Context?.Unload(); }
+    }
     public DateTimeOffset Compiled { get; }
     /// <summary>The public classes implementing each of <see cref="CodeExtensionPoints.All"/>, in name order.</summary>
     public IReadOnlyDictionary<Type, IReadOnlyList<Type>> Implementations { get; }
@@ -86,7 +124,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     /// <summary>Set while compiled classes are made to check them, when the generation they belong to is already serving.</summary>
     private static readonly AsyncLocal<bool> registering = new();
 
-    private readonly RoslynCompiler? compiler;
+    private readonly ICodeCompiler? compiler;
     private readonly IServiceScopeFactory scopes;
     private readonly ILogger<CodeCompilation> logger;
     private readonly SemaphoreSlim compiling = new(1, 1);
@@ -102,17 +140,26 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private FileSystemWatcher? watcher;
     private Timer? debounce;
 
-    public CodeCompilation(IHostEnvironment environment, IOptions<CodeOptions> options, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
-        : this(CodeFolder.Under(environment.ContentRootPath, options.Value.CodeDirectory),
-            environment.IsDevelopment() || options.Value.EnableRuntimeCompilation ? new RoslynCompiler() : null, scopes, logger) { }
+    public CodeCompilation(IHostEnvironment environment, IOptions<CodeOptions> options, IOptions<CodeSettings> settings,
+        RoslynAvailability availability, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
+        : this(new CodeFolder(Path.Combine(environment.ContentRootPath, string.IsNullOrWhiteSpace(options.Value.CodeDirectory)
+                ? CodeFolder.DefaultDirectory : options.Value.CodeDirectory), settings.Value.MaxFileBytes, settings.Value.MaxFiles),
+            availability.Available ? RoslynProbe.CreateCompiler() : null, scopes, logger)
+    {
+        Availability = availability;
+        ReadOnly = settings.Value.ReadOnly;
+    }
 
-    internal CodeCompilation(CodeFolder folder, RoslynCompiler? compiler, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
+    internal CodeCompilation(CodeFolder folder, ICodeCompiler? compiler, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
     {
         Folder = folder; this.compiler = compiler; this.scopes = scopes; this.logger = logger;
+        Availability = new(compiler is not null, null, compiler is null ? "C# compiler unavailable." : null);
         status = new(CanCompile, folder.Root, true, null, 0, null, [], []);
     }
 
     public CodeFolder Folder { get; }
+    public RoslynAvailability Availability { get; }
+    public bool ReadOnly { get; }
     /// <summary>Whether runtime compilation is enabled for this site.</summary>
     public bool CanCompile => compiler is not null;
     public CodeStatus Status => status;
@@ -129,8 +176,18 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         }
     }
 
+    // A save and startup can share one registration task. Await startup before reading Serving
+    // so an inline continuation never blocks the thread that must complete startup.
+    internal Task WaitForStartupAsync(CancellationToken ct)
+        => registering.Value || Volatile.Read(ref initial) is not { IsCompleted: false } pending
+            ? Task.CompletedTask : pending.WaitAsync(ct);
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        if (Availability.Available)
+            logger.LogInformation("AppBlocks C# compiler available: Roslyn {Version}.", Availability.Version);
+        else if (Folder.Files().Count > 0)
+            logger.LogWarning("AppBlocks C# files cannot run. {Reason}", Availability.Reason);
         if (CanCompile && Folder.Exists) Begin();
         return Task.CompletedTask;
     }
@@ -242,14 +299,15 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             var skipped = new List<CodeDiagnostic>();
             foreach (var entry in Folder.Files())
             {
-                if (entry.Size > CodeFolder.MaxFileBytes) { skipped.Add(new(CodeDiagnostic.Warning, "AB0100", $"The file is left out: it is larger than {CodeFolder.MaxFileBytes / 1024} KB.", entry.Path, 1, 1)); continue; }
+                if (sources.Count >= Folder.FilesLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0102", $"The file is left out: the folder exceeds {Folder.FilesLimit} files.", entry.Path, 1, 1)); continue; }
+                if (entry.Size > Folder.FileByteLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0100", $"The file is left out: it is larger than {Folder.FileByteLimit / 1024} KB.", entry.Path, 1, 1)); continue; }
                 string full;
                 try { full = Folder.Resolve(entry.Path, file: true); }
                 catch (CodePathException error) { skipped.Add(new(CodeDiagnostic.Warning, "AB0101", "The file is left out: " + error.Message, entry.Path, 1, 1)); continue; }
                 sources.Add((full, await File.ReadAllTextAsync(full, ct)));
             }
             // What is left out counts too, so a file growing past the limit is reported although nothing compiled has changed.
-            var hash = Hash([.. sources, .. skipped.Select(d => ("\0" + d.File, d.Message))]);
+            var hash = Hash([.. sources.Select(s => (Folder.Relative(s.Path), s.Text)), .. skipped.Select(d => ("\0" + d.File, d.Message))]);
             if (!force && hash == attemptedHash)
                 return registration is not null && !registering.Value ? registration : Task.FromResult(status);
             attemptedHash = hash;
@@ -287,7 +345,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             var context = new AssemblyLoadContext($"AppBlocks.Code.{number}", isCollectible: true);
             using var image = new MemoryStream(output.Image);
             using var symbols = new MemoryStream(output.Symbols!);
-            var generation = new CodeGeneration(number, context.LoadFromStream(image, symbols), context, DateTimeOffset.UtcNow);
+            var generation = new CodeGeneration(number, context.LoadFromStream(image, symbols), context, DateTimeOffset.UtcNow, output.Locate) { Fingerprint = hash, SourceFiles = sources.ToDictionary(s => Folder.Relative(s.Path), s => (string?)s.Text, StringComparer.OrdinalIgnoreCase) };
             Swap(generation);
             lock (watching) active++;
             registration = Task.Run(async () =>
@@ -337,7 +395,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             _ = previous.Registration.ContinueWith(_ =>
             {
                 // Registration may still be constructing classes that load dependencies from this context.
-                try { context.Unload(); }
+                try { previous.Retire(); }
                 catch (InvalidOperationException error) { logger.LogDebug(error, "Generation {Generation} could not be unloaded.", previous.Number); }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }

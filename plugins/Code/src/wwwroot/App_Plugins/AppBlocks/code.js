@@ -5,6 +5,7 @@ import "@umbraco-cms/backoffice/components";
 // Defines umb-code-editor, the backoffice's Monaco, which the backoffice otherwise loads only for its own editors.
 import "@umbraco-cms/backoffice/code-editor";
 import { appBlocksRequest } from "./api.js";
+import "./procedures.js";
 import { forgetCatalogue } from "../ApplicationBlocks/catalogue.repository.js";
 
 // A blank file's class name from its file name: the name's words joined, each starting with a capital, so "Order Form.cs"
@@ -27,8 +28,9 @@ const accessChoices = [["public", "Public", "Anyone the page admits may read, wi
 /** C# code: the site's C# folder, its compiler messages, and the New file wizard. */
 export default class CodeWorkspace extends UmbLitElement {
     static properties = {
+        procedureEntries: { state: true }, initialName: { state: true },
         state: { state: true }, loading: { state: true }, busy: { state: true }, error: { state: true }, message: { state: true },
-        view: { state: true }, open: { state: true }, draft: { state: true }, folder: { state: true }, newPath: { state: true }, wizard: { state: true },
+        view: { state: true }, open: { state: true }, draft: { state: true }, folder: { state: true }, newPath: { state: true }, wizard: { state: true }, registerPath: { state: true },
     };
     static styles = css`
         :host { display:block; height:100%; color:var(--uui-color-text); }
@@ -78,9 +80,28 @@ export default class CodeWorkspace extends UmbLitElement {
         await this.call(() => appBlocksRequest("code"));
         this.loading = false;
     }
-    canLeave() { return !this.dirty || confirm(`Discard the unsaved changes to ${this.open.path}?`); }
+    canLeave() {
+        if (this.view === "procedures") return this.renderRoot.querySelector("appblocks-procedures")?.canLeave() ?? true;
+        return !this.dirty || confirm(`Discard the unsaved changes to ${this.open.path}?`);
+    }
+    async showProcedures(name) {
+        const editor = this.renderRoot.querySelector("appblocks-procedures");
+        if (editor) {
+            const entry = editor.state?.entries.find(e => e.definition.name === name);
+            if (entry) await editor.open(entry);
+            return;
+        }
+        if (!this.canLeave()) return;
+        this.registerPath = undefined;
+        this.initialName = name;
+        this.view = "procedures";
+    }
+    proceduresChanged(event) {
+        this.procedureEntries = event.detail.map(e => ({ ...e.definition, state: e.state }));
+        forgetCatalogue(this.auth);
+    }
     async openFile(path, line, column) {
-        if (this.open?.path !== path && !this.canLeave()) return;
+        if ((this.view === "procedures" || this.open?.path !== path) && !this.canLeave()) return;
         if (this.open?.path !== path) await this.call(() => appBlocksRequest(`code/file?path=${encodeURIComponent(path)}`), file => {
             this.open = file; this.draft = file.content; this.view = "file";
         });
@@ -198,10 +219,23 @@ export default class CodeWorkspace extends UmbLitElement {
         await this.call(async () => { this.wizard = { ...this.wizard, preview: await appBlocksRequest("code/wizard/preview", this.recipeRequest()) }; });
     }
     renderTree() {
-        const entries = this.state?.entries ?? [];
+        const procedures = this.procedureEntries ?? this.state?.procedures ?? [];
+        const owned = new Set(procedures.map(p => p.codePath?.toLowerCase()).filter(Boolean));
+        const entries = (this.state?.entries ?? []).filter(e => !owned.has(e.path.toLowerCase()));
         const editable = this.state?.canEdit;
         return html`<nav class="tree" aria-label="C# files">
-            <div class="actions"><button class="primary" ?disabled=${!editable || this.busy} @click=${this.startNew}>New file</button><button ?disabled=${!editable || this.busy} @click=${this.newFolder}>New folder</button></div>
+            <button @click=${() => this.showProcedures()}>Procedures</button>
+            ${[["Database", "Database"], ["CSharp", "C#"]].map(([location, label]) => {
+                const group = procedures.filter(p => p.location === location);
+                return group.length ? html`<h3>${label}</h3><ul>${group.map(p => html`
+                    <li><button @click=${() => this.showProcedures(p.name)}>${p.name}${p.state ? " · " + p.state : ""}</button></li>
+                `)} </ul>` : "";
+            })}
+            <h3>Classes</h3>
+            <div class="actions">
+                <button class="primary" ?disabled=${!editable || this.busy} @click=${this.startNew}>New file</button>
+                <button ?disabled=${!editable || this.busy} @click=${this.newFolder}>New folder</button>
+            </div>
             <p>${this.state?.folder}${this.folder ? html` · new files go in <strong>${this.folder}</strong> <button @click=${() => this.folder = ""}>Use the top folder</button>` : ""}</p>
             ${entries.length ? html`<ul>${entries.map(entry => {
                 const depth = entry.path.split("/").length - 1, name = entry.path.split("/").at(-1);
@@ -216,6 +250,9 @@ export default class CodeWorkspace extends UmbLitElement {
         return html`<div class="actions"><span class="path">${this.open.path}${this.dirty ? " •" : ""}</span>
                 <button class="primary" ?disabled=${!editable || this.busy || !this.dirty} @click=${this.save}>Save</button>
                 <button ?disabled=${!editable || this.busy} @click=${() => this.rename(this.open.path)}>Rename</button>
+                <button ?disabled=${!editable || this.busy || this.dirty} @click=${() => {
+                    this.initialName = undefined; this.registerPath = this.open.path; this.view = "procedures";
+                }}>Register as procedure</button>
                 <button ?disabled=${!editable || this.busy} @click=${() => this.remove(this.open.path)}>Delete</button></div>
             <umb-code-editor id="source" language="csharp" label=${`C# source of ${this.open.path}`} .code=${this.draft} ?readonly=${!editable}
                 @input=${event => { this.draft = event.target.code; }} @loaded=${() => this.mark()}
@@ -272,7 +309,7 @@ export default class CodeWorkspace extends UmbLitElement {
         if (!compile) return "";
         const at = value => value ? new Date(value).toLocaleString() : "";
         return html`<section aria-label="Compilation">
-            <div class="status"><h2>Compilation</h2>${!this.state.canEdit ? html`<span class="badge">Not compiled on this site</span>`
+            <div class="status"><h2>Compilation</h2>${this.state.availability?.available === false ? html`<span class="badge">Compiler unavailable</span>`
                 : !compile.attempted ? html`<span class="badge">Nothing compiled yet</span>`
                 : compile.succeeded ? html`<span class="badge ok">Compiled</span>` : html`<span class="badge failed">Does not compile</span>`}
                 ${compile.generation ? html`<span>Generation ${compile.generation} in use since ${at(compile.compiled)}</span>` : ""}
@@ -284,12 +321,12 @@ export default class CodeWorkspace extends UmbLitElement {
         </section>`;
     }
     render() {
-        return html`<umb-body-layout headline="C# code">
+        return html`<umb-body-layout headline="Procedures & C#">
             <div aria-live="polite">${this.error ? html`<div class="error" role="alert">${this.error}</div>` : ""}${this.message ? html`<div class="notice" role="status">${this.message}</div>` : ""}</div>
             ${this.loading ? html`<p role="status">Loading the C# folder…</p>` : !this.state ? "" : html`
-                ${this.state.canEdit ? html`<p>C# here is compiled into the site while it runs, the way development mode compiles views. Classes implementing IFormResource, IDataSourceHandler, IDataSourcePolicy or IBindVariableProvider are used beside the site's own; the site's own keep an alias they share. Code saved here runs with the site's full rights.</p>`
-                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> Runtime compilation requires the ASP.NET Core <code>Development</code> environment or <code>AppBlocks:EnableRuntimeCompilation</code>.</div>`}
-                <div class="layout">${this.renderTree()}<section aria-label="Editor">${this.view === "file" && this.open ? this.renderFile() : this.view === "new" ? this.renderNew() : this.view === "wizard" && this.wizard ? this.renderWizard()
+                ${this.state.canEdit ? html`<p>C# here is compiled into the running site using the site's Roslyn compiler. Classes implementing IFormResource, IDataSourceHandler, IDataSourcePolicy, IBindVariableProvider or IProcedurePolicy are used beside the site's own. The site's own keep an alias they share. Code saved here runs with the site's full rights.</p>`
+                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> ${this.state.availability?.reason ?? "Editing is disabled by AppBlocks:Code:ReadOnly."}</div>`}
+                <div class="layout">${this.renderTree()}<section aria-label="Editor">${this.view === "procedures" ? html`<appblocks-procedures .registerPath=${this.registerPath} .initialName=${this.initialName} @procedures-changed=${this.proceduresChanged}></appblocks-procedures>` : this.view === "file" && this.open ? this.renderFile() : this.view === "new" ? this.renderNew() : this.view === "wizard" && this.wizard ? this.renderWizard()
                     : html`<p>${this.state.entries.length ? "Choose a file to open it." : ""}</p>`}</section></div>
                 ${this.renderCompile()}`}
         </umb-body-layout>`;

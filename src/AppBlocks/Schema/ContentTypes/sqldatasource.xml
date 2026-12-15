@@ -204,9 +204,9 @@
       <Alias>source</Alias>
       <Definition>64d2fba9-1cb2-490b-9de9-37211a072cf4</Definition>
       <Type>Umbraco.TextArea</Type>
-      <Mandatory>true</Mandatory>
+        <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[A table name, such as ORDERS or dbo.ORDERS, or a SELECT without ORDER BY. With a SELECT, writes go to the table the key columns come from, and its other columns are read only. It may use :USER_, :PARAM. and :APP. bind variables; :APP.tenant, say, is a value the application's registered bind variable provider computes for the page and the person, so one source can serve a page copied per tenant.]]></Description>
+        <Description><![CDATA[A table name, a SELECT without ORDER BY, or a registered call such as PROCEDURE OrderList(customerId => :PARAM.customer). A SELECT writes to the table its key columns come from. Leave empty for a Create-only insert procedure. Bind variables include :USER_, :PARAM. and :APP.]]></Description>
       <SortOrder>2</SortOrder>
       <Tab Alias="definition">Definition</Tab>
       <Variations>Nothing</Variations>

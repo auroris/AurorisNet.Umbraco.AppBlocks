@@ -2,6 +2,7 @@ using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.Code;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Code.Generation;
+using AurorisNet.AppBlocks.Procedures;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,14 +22,13 @@ public sealed record CodeRecipeRequest(string Connection, string Table, string R
     bool AllowAnonymousWrites = false, string? Folder = null, string? DataSource = null);
 
 /// <summary>
-/// The C# section: the folder's files, the compiler's messages and the New file wizard. Saving code here runs it inside the site, so every
-/// endpoint checks current Umbraco Administrators membership as well as Umbraco's Settings section access, every write is refused when the site has no
-/// compiler, and every save, create, rename and delete goes to Umbraco's audit log.
+/// The C# folder, compiler messages and New file wizard. The management API checks current AppBlocks administrator
+/// membership. Writes require a usable compiler and a writable editor, and are recorded in Umbraco's audit log.
 /// </summary>
 [ApiVersion("1.0")]
 [VersionedApiBackOfficeRoute("appblocks/code")]
 [ApiExplorerSettings(GroupName = "AppBlocks")]
-[Authorize(Policy = AuthorizationPolicies.SectionAccessSettings)]
+[Authorize(Policy = AppBlocksAuthorization.AdministratorPolicy)]
 public sealed class CodeController(CodeCompilation compilation, ApplicationAccessPolicy access, IAuditService audit, IBackOfficeSecurityAccessor security,
     DataSourceRuntime runtime, DataSourceCatalog catalog, IMemberGroupService memberGroups, IUserGroupService userGroups, IHostEnvironment environment,
     ILogger<CodeController> logger) : ManagementApiControllerBase
@@ -37,8 +37,7 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
     private CodeFolder Folder => compilation.Folder;
 
     private async Task<bool> MayManageCodeAsync()
-        => (await access.ActiveUserAsync(User))?.Groups.Any(group =>
-            group.Alias.Equals(Umbraco.Cms.Core.Constants.Security.AdminGroupAlias, StringComparison.OrdinalIgnoreCase)) == true;
+        => await access.IsBackOfficeAdministratorAsync(User);
 
     [HttpGet("access")]
     public async Task<IActionResult> Access()
@@ -55,12 +54,14 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
 
     [HttpPost("file")]
     public Task<IActionResult> Save(CodeFileRequest request, CancellationToken ct) => Write(async () => {
+        GuardProcedurePath(request.Path);
         await Folder.WriteAsync(request.Path, request.Content ?? "", create: false, ct);
         return await Changed(AuditType.Save, "Saved", request.Path, ct);
     });
 
     [HttpPost("file/new")]
     public Task<IActionResult> Create(CodeFileRequest request, CancellationToken ct) => Write(async () => {
+        GuardProcedurePath(request.Path);
         var content = request.Starter is null ? request.Content ?? "" : CodeRecipes.Starter(request.Starter, request.ClassName ?? "");
         await Folder.WriteAsync(request.Path, content, create: true, ct);
         return await Changed(AuditType.New, "Created", request.Path, ct);
@@ -74,12 +75,15 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
 
     [HttpPost("rename")]
     public Task<IActionResult> Rename(CodeRenameRequest request, CancellationToken ct) => Write(async () => {
+        GuardProcedurePath(request.From);
+        GuardProcedurePath(request.To);
         Folder.Rename(request.From, request.To);
         return await Changed(AuditType.Move, "Renamed " + CodeFolder.Normalize(request.From, request.From.EndsWith(".cs", StringComparison.Ordinal)) + " to", request.To, ct);
     });
 
     [HttpPost("delete")]
     public Task<IActionResult> Delete(CodeFileRequest request, CancellationToken ct) => Write(async () => {
+        GuardProcedurePath(request.Path);
         Folder.Delete(request.Path);
         return await Changed(AuditType.Delete, "Deleted", request.Path, ct);
     });
@@ -135,6 +139,16 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
 
     private static CodeRecipeKind ParseKind(string? recipe) => recipe == "backingClass" ? CodeRecipeKind.BackingClass : CodeRecipeKind.FormClass;
 
+    private void GuardProcedurePath(string path)
+    {
+        var procedures = HttpContext.RequestServices.GetRequiredService<ProcedureStore>();
+        var file = path.EndsWith(".cs", StringComparison.Ordinal);
+        var normalized = CodeFolder.Normalize(path, file);
+        if (procedures.OwnsPath(normalized) || !file && Folder.Files().Any(f =>
+            f.Path.StartsWith(normalized + "/", StringComparison.OrdinalIgnoreCase) && procedures.OwnsPath(f.Path)))
+            throw new CodePathException("This file belongs to a registered procedure. Edit it in Procedures.");
+    }
+
     /// <summary>The table as the connection's catalog describes it, and the SQL the connection speaks.</summary>
     private async Task<(TableSchema Table, SqlDialect Dialect)> TableAsync(string connection, string table, CancellationToken ct)
     {
@@ -147,7 +161,10 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
     }
 
     private object Snapshot(CodeStatus status) => new {
-        canEdit = compilation.CanCompile, package = status.Package,
+        canEdit = compilation.CanCompile && !compilation.ReadOnly, readOnly = compilation.ReadOnly,
+        availability = compilation.Availability, package = status.Package,
+        procedures = HttpContext.RequestServices.GetRequiredService<ProcedureStore>().Read().Entries
+            .Select(p => new { p.Name, location = p.Location.ToString(), p.CodePath }),
         folder = Path.GetRelativePath(environment.ContentRootPath, Folder.Root).Replace(Path.DirectorySeparatorChar, '/'),
         entries = Folder.List().Select(e => new { path = e.Path, isFolder = e.IsFolder, size = e.Size, modified = e.Modified }),
         compile = new { status.Succeeded, status.Attempted, status.Generation, status.Compiled, status.Diagnostics, status.Classes },
@@ -162,6 +179,7 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
         var reason = char.ToLowerInvariant(comment[0]) + comment[1..];
         logger.LogInformation("{User} {Comment}.", user?.Username ?? "A backoffice user", reason);
         compilation.Begin();
+        await compilation.WaitForStartupAsync(ct);
         return Ok(Snapshot(await compilation.CompileAsync(reason, ct)));
     }
 
@@ -186,7 +204,18 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
         }
     }
 
-    /// <summary>A write requires runtime compilation to be enabled for the site.</summary>
-    private Task<IActionResult> Write(Func<Task<IActionResult>> action) => Run(() => compilation.CanCompile ? action()
-        : Task.FromResult<IActionResult>(Problem("The C# section is read-only. Runtime compilation requires the ASP.NET Core Development environment or AppBlocks:EnableRuntimeCompilation.", statusCode: 409)));
+    // Do not allow a class edit to race a procedure registration or rename of the same file.
+    private Task<IActionResult> Write(Func<Task<IActionResult>> action) => Run(async () =>
+    {
+        if (!compilation.CanCompile || compilation.ReadOnly)
+            return Problem("The C# editor is read-only. Check AppBlocks:Code:ReadOnly and the C# compiler availability.", statusCode: 409);
+        var store = HttpContext.RequestServices.GetRequiredService<ProcedureStore>();
+        await store.Gate.WaitAsync(HttpContext.RequestAborted);
+        try
+        {
+            if (store.Read().Problems.Count > 0) return Problem("Repair procedures.json before editing the code folder.", statusCode: 409);
+            return await action();
+        }
+        finally { store.Gate.Release(); }
+    });
 }

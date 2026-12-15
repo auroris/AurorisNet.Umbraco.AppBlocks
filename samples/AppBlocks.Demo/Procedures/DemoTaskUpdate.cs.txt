@@ -1,0 +1,14 @@
+using AurorisNet.AppBlocks.Procedures;
+
+public sealed class DemoTaskUpdate
+{
+    public async Task ExecuteAsync(long id, string title, ProcedureContext context, CancellationToken ct)
+    {
+        var db = await context.OpenConnectionAsync(ct: ct);
+        using var command = db.CreateCommand("UPDATE AppBlocksDemoTasks SET title = @title WHERE id = @id");
+        db.AddParameter(command, "@id", id);
+        db.AddParameter(command, "@title", title);
+        if (await command.ExecuteNonQueryAsync(ct) != 1)
+            throw new ProcedureRefusal("The task could not be updated.");
+    }
+}

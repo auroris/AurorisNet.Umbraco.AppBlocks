@@ -121,7 +121,7 @@ public sealed record FormDefinition(IPublishedContent Page, BlockGridItem Block,
         var rules = FieldRule.Published(block.Content, resource.Fields);
         if (FieldRule.Problems(rules, bindings).FirstOrDefault() is { } problem) return Invalid(problem);
         return new(page, block, configuration, resource, fields) { Ancestors = path.SkipLast(1).ToArray(),
-            Registry = resources, Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, FieldBlocks = fieldBlocks, QueryBlockAliases = installedPlugins.Where(plugin => plugin.RendersQueryValues).Select(plugin => plugin.Alias).ToFrozenSet(StringComparer.Ordinal), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + list.DataSource.ComputeFingerprint() + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
+            Registry = resources, Rules = rules, Relationship = FormRelationship.Read(block.Content, page, culture), Culture = culture, FieldBlocks = fieldBlocks, QueryBlockAliases = installedPlugins.Where(plugin => plugin.RendersQueryValues).Select(plugin => plugin.Alias).ToFrozenSet(StringComparer.Ordinal), ListsRevision = string.Concat(lists.Select(list => ":" + list!.Key + ":" + definitions!.SourceVersion(list.DataSource) + ":" + list.DisplayColumn + ":" + list.ValueColumn + ":" + list.MaximumRows)) };
     }
 
     public async Task<FormResult> LoadAsync(string? key, FormExecutionContext context, CancellationToken ct)

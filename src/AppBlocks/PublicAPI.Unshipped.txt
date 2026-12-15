@@ -84,7 +84,6 @@ AurorisNet.AppBlocks.Api.ApiEndpointTestResult.Path.init -> void
 AurorisNet.AppBlocks.Api.ApiEndpointTestResult.Status.get -> int?
 AurorisNet.AppBlocks.Api.ApiEndpointTestResult.Status.init -> void
 AurorisNet.AppBlocks.Api.ApiEndpointValidator
-AurorisNet.AppBlocks.Api.ApiEndpointValidator.ApiEndpointValidator(AurorisNet.AppBlocks.Api.ApiEndpointCatalog! catalog, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy? access = null) -> void
 AurorisNet.AppBlocks.Api.ApiEndpointValidator.HandleAsync(Umbraco.Cms.Core.Notifications.ContentPublishingNotification! notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Api.ApiRouteTemplate
 AurorisNet.AppBlocks.Api.ApiRouteTemplate.Literals.get -> int
@@ -559,7 +558,6 @@ AurorisNet.AppBlocks.DataSources.DataSourceAuthoringController
 AurorisNet.AppBlocks.DataSources.DataSourceAuthoringController.DataSourceAuthoringController(Umbraco.Cms.Core.Services.IContentService! content, Microsoft.AspNetCore.Authorization.IAuthorizationService! authorization, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor! security, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.DataSourcePreview! preview) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceAuthoringController.Test(AurorisNet.AppBlocks.DataSources.DataSourceTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.DataSources.DataSourceCatalog
-AurorisNet.AppBlocks.DataSources.DataSourceCatalog.DataSourceCatalog(Umbraco.Cms.Core.Web.IUmbracoContextFactory! contexts, Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService! navigation, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog!>! logger, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceCatalog.DataSources.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.SqlDataSource!>!
 AurorisNet.AppBlocks.DataSources.DataSourceCatalog.FindByKey(System.Guid key) -> AurorisNet.AppBlocks.DataSources.SqlDataSource?
 AurorisNet.AppBlocks.DataSources.DataSourceCatalog.LoadAsync() -> System.Threading.Tasks.Task!
@@ -737,7 +735,6 @@ AurorisNet.AppBlocks.DataSources.DataSourcePlan.Dialect.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Field(string! alias) -> AurorisNet.AppBlocks.DataSources.PlanColumn?
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Forms.FormField!>!
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.Fields.init -> void
-AurorisNet.AppBlocks.DataSources.DataSourcePlan.From(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value, System.Func<string!, string!>? reportMarker = null) -> string!
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.get -> AurorisNet.AppBlocks.DataSources.SqlTemplate?
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertStatement.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.IsAudit(AurorisNet.AppBlocks.DataSources.PlanColumn! column) -> bool
@@ -774,7 +771,6 @@ AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope.Matches(AurorisNet.AppBlo
 AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope.Pages.get -> System.Collections.Generic.IReadOnlyCollection<System.Guid>?
 AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope.Pages.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePreview
-AurorisNet.AppBlocks.DataSources.DataSourcePreview.DataSourcePreview(AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePreview.TestAsync(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.DataSourceUser! editor, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! samples, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourcePreviewResult!>!
 AurorisNet.AppBlocks.DataSources.DataSourcePreviewColumn
 AurorisNet.AppBlocks.DataSources.DataSourcePreviewColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.DataSourcePreviewColumn!
@@ -815,7 +811,6 @@ AurorisNet.AppBlocks.DataSources.DataSourcePublishValidator.Warning(System.Guid 
 AurorisNet.AppBlocks.DataSources.DataSourceQueries
 AurorisNet.AppBlocks.DataSources.DataSourceQueries.AllowsAnonymousRead(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition) -> bool
 AurorisNet.AppBlocks.DataSources.DataSourceQueries.AuthorizeAsync(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceUser!>!
-AurorisNet.AppBlocks.DataSources.DataSourceQueries.DataSourceQueries(AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceQueries.QueryAsync(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, int maximumRows = 1000, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceQueryResult!>!
 AurorisNet.AppBlocks.DataSources.DataSourceQueries.QueryOrderedAsync(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, int maximumRows, System.Collections.Generic.IReadOnlyList<(string! Column, bool Descending)>? order, bool firstRows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceQueryResult!>!
 AurorisNet.AppBlocks.DataSources.DataSourceQueryColumn
@@ -906,7 +901,6 @@ AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Rows.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Status.get -> int
 AurorisNet.AppBlocks.DataSources.DataSourceRowsResult.Status.init -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime
-AurorisNet.AppBlocks.DataSources.DataSourceRuntime.DataSourceRuntime(AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory! connections, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.DataSources.DataSourceRuntime!>! logger, System.TimeProvider? time = null, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.DataSources.DataSourceOptions!>? options = null, AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore? receipts = null, Microsoft.Extensions.Hosting.IHostApplicationLifetime? lifetime = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.Definition<T>(System.Guid key, System.DateTime updated, System.Func<T?>! read, string! dependencies = "") -> T?
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.Dialect(string! connection, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.DataSources.SqlDialect?
 AurorisNet.AppBlocks.DataSources.DataSourceRuntime.Inspect(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, System.Collections.Generic.List<string!>! errors, System.Collections.Generic.ICollection<string!>? warnings = null, AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null) -> AurorisNet.AppBlocks.DataSources.DataSourcePlan?
@@ -1167,7 +1161,6 @@ AurorisNet.AppBlocks.DataSources.SqlDataSource.SaveRowsAsync(AurorisNet.AppBlock
 AurorisNet.AppBlocks.DataSources.SqlDataSource.SaveWithDetailsAsync(string? key, System.Text.Json.JsonElement input, string? checksum, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceDetailBatch!>! details, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Func<AurorisNet.AppBlocks.Forms.FormRecord!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int?>!>? beforeDetails, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceSaveResult!>!
 AurorisNet.AppBlocks.DataSources.SqlDataSource.SaveWithDetailsAsync(string? key, System.Text.Json.JsonElement input, string? checksum, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.DataSourceDetailBatch!>! details, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.DataSourceSaveResult!>!
 AurorisNet.AppBlocks.DataSources.SqlDataSource.SharesConnectionWith(AurorisNet.AppBlocks.DataSources.SqlDataSource! other) -> bool
-AurorisNet.AppBlocks.DataSources.SqlDataSource.SqlDataSource(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null) -> void
 AurorisNet.AppBlocks.DataSources.SqlDataSource.UpdateAsync(string! key, System.Text.Json.JsonElement input, string? checksum, AurorisNet.AppBlocks.Forms.FormExecutionContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult!>!
 AurorisNet.AppBlocks.DataSources.SqlDialect
 AurorisNet.AppBlocks.DataSources.SqlDialect.Delete(AurorisNet.AppBlocks.DataSources.TableName! table, System.Collections.Generic.IReadOnlyList<(string! Column, string! Marker)>! keys, string? exists) -> string!
@@ -2519,7 +2512,6 @@ static AurorisNet.AppBlocks.DataSources.DataSourceOutcome.Refuse(int status = 40
 static AurorisNet.AppBlocks.DataSources.DataSourceOutcome.operator !=(AurorisNet.AppBlocks.DataSources.DataSourceOutcome? left, AurorisNet.AppBlocks.DataSources.DataSourceOutcome? right) -> bool
 static AurorisNet.AppBlocks.DataSources.DataSourceOutcome.operator ==(AurorisNet.AppBlocks.DataSources.DataSourceOutcome? left, AurorisNet.AppBlocks.DataSources.DataSourceOutcome? right) -> bool
 static AurorisNet.AppBlocks.DataSources.DataSourcePlan.Field(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.PlanColumn!>! columns, string! alias) -> AurorisNet.AppBlocks.DataSources.PlanColumn?
-static AurorisNet.AppBlocks.DataSources.DataSourcePlanner.Build(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect, System.Data.Common.DbConnection! connection, System.Collections.Generic.ICollection<string!>! errors, bool compileStatements = false, System.Collections.Generic.ICollection<string!>? warnings = null, int commandTimeout = 30, AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null) -> AurorisNet.AppBlocks.DataSources.DataSourcePlan?
 static AurorisNet.AppBlocks.DataSources.DataSourcePolicyExtensions.AddDataSourcePolicy<TPolicy>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope! scope) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static AurorisNet.AppBlocks.DataSources.DataSourcePolicyExtensions.AllowAsync(this System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, AurorisNet.AppBlocks.DataSources.DataSourceRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 static AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope.operator !=(AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope? left, AurorisNet.AppBlocks.DataSources.DataSourcePolicyScope? right) -> bool
@@ -2766,3 +2758,256 @@ static AurorisNet.AppBlocks.Databases.ApplicationDatabase.RegisterTimeZoneFuncti
 AurorisNet.AppBlocks.Blocks.AppPageAccess.AppPageAccess(AurorisNet.AppBlocks.Blocks.AppBlockContent! content, Umbraco.Cms.Core.Security.IPublicAccessChecker! access, Microsoft.AspNetCore.Http.IHttpContextAccessor! http, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy! applicationAccess, Umbraco.Cms.Core.Services.IPublicAccessService! publicAccess, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Authentication.IProtectedPageAdmission!>! admissions, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Blocks.IPageAccessPolicy!>? policies = null) -> void
 AurorisNet.AppBlocks.Blocks.IPageAccessPolicy.AllowsAsync(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page, System.Security.Claims.ClaimsPrincipal! member, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 AurorisNet.AppBlocks.Blocks.IPageAccessPolicy.IsRestricted(Umbraco.Cms.Core.Models.PublishedContent.IPublishedContent! page) -> bool
+AurorisNet.AppBlocks.Api.ApiCall
+AurorisNet.AppBlocks.Api.ApiCall.<Clone>$() -> AurorisNet.AppBlocks.Api.ApiCall!
+AurorisNet.AppBlocks.Api.ApiCall.ApiCall(Microsoft.AspNetCore.Http.HttpContext! Http, System.Security.Claims.ClaimsPrincipal! Principal, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! RouteValues) -> void
+AurorisNet.AppBlocks.Api.ApiCall.Deconstruct(out Microsoft.AspNetCore.Http.HttpContext! Http, out System.Security.Claims.ClaimsPrincipal! Principal, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! RouteValues) -> void
+AurorisNet.AppBlocks.Api.ApiCall.Equals(AurorisNet.AppBlocks.Api.ApiCall? other) -> bool
+AurorisNet.AppBlocks.Api.ApiCall.Http.get -> Microsoft.AspNetCore.Http.HttpContext!
+AurorisNet.AppBlocks.Api.ApiCall.Http.init -> void
+AurorisNet.AppBlocks.Api.ApiCall.Principal.get -> System.Security.Claims.ClaimsPrincipal!
+AurorisNet.AppBlocks.Api.ApiCall.Principal.init -> void
+AurorisNet.AppBlocks.Api.ApiCall.RouteValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+AurorisNet.AppBlocks.Api.ApiCall.RouteValues.init -> void
+AurorisNet.AppBlocks.Api.ApiEndpointValidator.ApiEndpointValidator(AurorisNet.AppBlocks.Api.ApiEndpointCatalog! catalog, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor? security = null, AurorisNet.AppBlocks.Authentication.ApplicationAccessPolicy? access = null, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Api.IApiRouteSource!>? routes = null) -> void
+AurorisNet.AppBlocks.Api.ApiRoute
+AurorisNet.AppBlocks.Api.ApiRoute.<Clone>$() -> AurorisNet.AppBlocks.Api.ApiRoute!
+AurorisNet.AppBlocks.Api.ApiRoute.Alias.get -> string!
+AurorisNet.AppBlocks.Api.ApiRoute.Alias.init -> void
+AurorisNet.AppBlocks.Api.ApiRoute.ApiRoute(string! Method, AurorisNet.AppBlocks.Api.ApiRouteTemplate! Template, string! SourceKind, string! Alias, System.Func<AurorisNet.AppBlocks.Api.ApiCall!, System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!>! Handle) -> void
+AurorisNet.AppBlocks.Api.ApiRoute.Deconstruct(out string! Method, out AurorisNet.AppBlocks.Api.ApiRouteTemplate! Template, out string! SourceKind, out string! Alias, out System.Func<AurorisNet.AppBlocks.Api.ApiCall!, System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!>! Handle) -> void
+AurorisNet.AppBlocks.Api.ApiRoute.Equals(AurorisNet.AppBlocks.Api.ApiRoute? other) -> bool
+AurorisNet.AppBlocks.Api.ApiRoute.Handle.get -> System.Func<AurorisNet.AppBlocks.Api.ApiCall!, System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!>!
+AurorisNet.AppBlocks.Api.ApiRoute.Handle.init -> void
+AurorisNet.AppBlocks.Api.ApiRoute.Method.get -> string!
+AurorisNet.AppBlocks.Api.ApiRoute.Method.init -> void
+AurorisNet.AppBlocks.Api.ApiRoute.SourceKind.get -> string!
+AurorisNet.AppBlocks.Api.ApiRoute.SourceKind.init -> void
+AurorisNet.AppBlocks.Api.ApiRoute.Template.get -> AurorisNet.AppBlocks.Api.ApiRouteTemplate!
+AurorisNet.AppBlocks.Api.ApiRoute.Template.init -> void
+AurorisNet.AppBlocks.Api.IApiRouteSource
+AurorisNet.AppBlocks.Api.IApiRouteSource.RoutesAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Api.ApiRoute!>!>
+AurorisNet.AppBlocks.DataSources.DataSourceCatalog.DataSourceCatalog(Umbraco.Cms.Core.Web.IUmbracoContextFactory! contexts, Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService! navigation, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog!>! logger, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null, AurorisNet.AppBlocks.DataSources.IProcedureInvoker? procedures = null) -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanCreate.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanDelete.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanLoad.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanQuery.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanUpdate.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.DeleteProcedure.get -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.DeleteProcedure.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.From(AurorisNet.AppBlocks.DataSources.SqlParameters! parameters, System.Func<AurorisNet.AppBlocks.DataSources.BindVariable!, object?>! value, System.Func<string!, string!>? reportMarker = null, AurorisNet.AppBlocks.DataSources.DataSourceUser? user = null) -> string!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.InMemory.get -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertProcedure.get -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.InsertProcedure.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ProcedureRevision.get -> string!
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ProcedureRevision.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ReadDescription.get -> AurorisNet.AppBlocks.DataSources.ProcedureDescription?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ReadDescription.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ReadProcedure.get -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.ReadProcedure.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdateProcedure.get -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec?
+AurorisNet.AppBlocks.DataSources.DataSourcePlan.UpdateProcedure.init -> void
+AurorisNet.AppBlocks.DataSources.DataSourceQueries.DataSourceQueries(AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null, AurorisNet.AppBlocks.DataSources.IProcedureInvoker? procedures = null) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceRuntime.DataSourceRuntime(AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory! connections, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.DataSources.DataSourceRuntime!>! logger, System.TimeProvider? time = null, AurorisNet.AppBlocks.Connections.ConnectionCatalog? managed = null, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.DataSources.DataSourceOptions!>? options = null, AurorisNet.AppBlocks.DataSources.IDataSourceReceiptStore? receipts = null, Microsoft.Extensions.Hosting.IHostApplicationLifetime? lifetime = null, AurorisNet.AppBlocks.DataSources.IProcedureBridge? procedures = null) -> void
+AurorisNet.AppBlocks.DataSources.DataSourceRuntime.ProcedureRevision(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition) -> string!
+AurorisNet.AppBlocks.DataSources.IProcedureBridge
+AurorisNet.AppBlocks.DataSources.IProcedureBridge.Describe(string! name) -> AurorisNet.AppBlocks.DataSources.ProcedureDescription?
+AurorisNet.AppBlocks.DataSources.IProcedureBridge.RenderFunction(string! name, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument!>! arguments) -> string!
+AurorisNet.AppBlocks.DataSources.IProcedureInvoker
+AurorisNet.AppBlocks.DataSources.IProcedureInvoker.AuthorizeAsync(AurorisNet.AppBlocks.DataSources.ProcedureInvocation! invocation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AurorisNet.AppBlocks.DataSources.IProcedureInvoker.InvokeAsync(AurorisNet.AppBlocks.DataSources.ProcedureInvocation! invocation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.DataSources.ProcedureResult!>!
+AurorisNet.AppBlocks.DataSources.ProcedureAccessException
+AurorisNet.AppBlocks.DataSources.ProcedureAccessException.ProcedureAccessException(string! message) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureArgument
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureArgument!
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Deconstruct(out string! Name, out string? Literal, out AurorisNet.AppBlocks.DataSources.BindVariable? Variable) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Equals(AurorisNet.AppBlocks.DataSources.ProcedureArgument? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Literal.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Literal.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.ProcedureArgument(string! Name, string? Literal, AurorisNet.AppBlocks.DataSources.BindVariable? Variable = null) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Variable.get -> AurorisNet.AppBlocks.DataSources.BindVariable?
+AurorisNet.AppBlocks.DataSources.ProcedureArgument.Variable.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBindingException
+AurorisNet.AppBlocks.DataSources.ProcedureBindingException.ProcedureBindingException(string! message) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument!
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Deconstruct(out string! Name, out string! Parameter, out object? Value) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Equals(AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Parameter.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Parameter.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.ProcedureBoundArgument(string! Name, string! Parameter, object? Value) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Value.get -> object?
+AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Value.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec!
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Arguments.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureArgument!>!
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Arguments.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureArgument!>! Arguments) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Equals(AurorisNet.AppBlocks.DataSources.ProcedureCallSpec? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.ProcedureCallSpec(string! Name, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureArgument!>! Arguments) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureColumn
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureColumn!
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Deconstruct(out string! Name, out string! Kind) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Equals(AurorisNet.AppBlocks.DataSources.ProcedureColumn? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Kind.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureColumn.ProcedureColumn(string! Name, string! Kind) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureDescription!
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Available.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Available.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Columns.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureColumn!>!
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Columns.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Connection.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Connection.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Deconstruct(out string! Name, out string! Revision, out string? Connection, out bool Available, out bool IsFunction, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo!>! Parameters, out System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureColumn!>! Columns, out string? Error) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Equals(AurorisNet.AppBlocks.DataSources.ProcedureDescription? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Error.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Error.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.IsFunction.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.IsFunction.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Parameters.get -> System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo!>!
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Parameters.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.ProcedureDescription(string! Name, string! Revision, string? Connection, bool Available, bool IsFunction, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo!>! Parameters, System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.DataSources.ProcedureColumn!>! Columns, string? Error = null) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Revision.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.Revision.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureInvocation!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Arguments.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Caller.get -> AurorisNet.AppBlocks.DataSources.DataSourceUser!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Caller.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Connection.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Connection.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.DataSourceAlias.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.DataSourceAlias.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.DbConnection.get -> System.Data.Common.DbConnection?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.DbConnection.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Deferred.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Deferred.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Equals(AurorisNet.AppBlocks.DataSources.ProcedureInvocation? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Operation.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Operation.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Revision.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Revision.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Transaction.get -> System.Data.Common.DbTransaction?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Transaction.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.User.get -> System.Security.Claims.ClaimsPrincipal!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.User.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Values.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo!
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Context.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Context.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Equals(AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.HasDefault.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.HasDefault.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Input.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Input.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Kind.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Kind.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Name.get -> string!
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Name.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Output.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Output.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Required.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Required.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureResult
+AurorisNet.AppBlocks.DataSources.ProcedureResult.<Clone>$() -> AurorisNet.AppBlocks.DataSources.ProcedureResult!
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! Rows, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Outputs, out object? Scalar) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Equals(AurorisNet.AppBlocks.DataSources.ProcedureResult? other) -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Outputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Outputs.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureResult.ProcedureResult(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! Rows, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Outputs, object? Scalar = null) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Rows.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Scalar.get -> object?
+AurorisNet.AppBlocks.DataSources.ProcedureResult.Scalar.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureRowLimitException
+AurorisNet.AppBlocks.DataSources.ProcedureRowLimitException.ProcedureRowLimitException(string! message) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureTimeoutException
+AurorisNet.AppBlocks.DataSources.ProcedureTimeoutException.ProcedureTimeoutException(string! message) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureUnavailableException
+AurorisNet.AppBlocks.DataSources.ProcedureUnavailableException.ProcedureUnavailableException(string! message) -> void
+AurorisNet.AppBlocks.DataSources.SqlDataSource.SqlDataSource(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null, AurorisNet.AppBlocks.DataSources.IProcedureInvoker? procedures = null) -> void
+AurorisNet.AppBlocks.Setup.ContentPatcher.PatchValues(Umbraco.Cms.Core.Models.IContent! content, System.Collections.Generic.IReadOnlyDictionary<string!, System.Func<string?, string?>!>! changes, int userId) -> bool
+override AurorisNet.AppBlocks.Api.ApiCall.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Api.ApiCall.GetHashCode() -> int
+override AurorisNet.AppBlocks.Api.ApiCall.ToString() -> string!
+override AurorisNet.AppBlocks.Api.ApiRoute.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Api.ApiRoute.GetHashCode() -> int
+override AurorisNet.AppBlocks.Api.ApiRoute.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureArgument.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureArgument.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureArgument.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureColumn.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureColumn.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureDescription.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureDescription.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureDescription.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureInvocation.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureInvocation.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.ProcedureResult.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.DataSources.ProcedureResult.GetHashCode() -> int
+override AurorisNet.AppBlocks.DataSources.ProcedureResult.ToString() -> string!
+static AurorisNet.AppBlocks.Api.ApiCall.operator !=(AurorisNet.AppBlocks.Api.ApiCall? left, AurorisNet.AppBlocks.Api.ApiCall? right) -> bool
+static AurorisNet.AppBlocks.Api.ApiCall.operator ==(AurorisNet.AppBlocks.Api.ApiCall? left, AurorisNet.AppBlocks.Api.ApiCall? right) -> bool
+static AurorisNet.AppBlocks.Api.ApiEndpointRunner.ProcedureItem(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! row) -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+static AurorisNet.AppBlocks.Api.ApiRoute.operator !=(AurorisNet.AppBlocks.Api.ApiRoute? left, AurorisNet.AppBlocks.Api.ApiRoute? right) -> bool
+static AurorisNet.AppBlocks.Api.ApiRoute.operator ==(AurorisNet.AppBlocks.Api.ApiRoute? left, AurorisNet.AppBlocks.Api.ApiRoute? right) -> bool
+static AurorisNet.AppBlocks.DataSources.DataSourcePlanner.Build(AurorisNet.AppBlocks.DataSources.DataSourceDefinition! definition, AurorisNet.AppBlocks.DataSources.SqlDialect! dialect, System.Data.Common.DbConnection! connection, System.Collections.Generic.ICollection<string!>! errors, bool compileStatements = false, System.Collections.Generic.ICollection<string!>? warnings = null, int commandTimeout = 30, AurorisNet.AppBlocks.DataSources.SqlPreviewTrace? trace = null, AurorisNet.AppBlocks.DataSources.IProcedureBridge? procedures = null) -> AurorisNet.AppBlocks.DataSources.DataSourcePlan?
+static AurorisNet.AppBlocks.DataSources.ProcedureArgument.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureArgument? left, AurorisNet.AppBlocks.DataSources.ProcedureArgument? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureArgument.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureArgument? left, AurorisNet.AppBlocks.DataSources.ProcedureArgument? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument? left, AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument? left, AurorisNet.AppBlocks.DataSources.ProcedureBoundArgument? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.IsProcedure(string? text) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureCallSpec? left, AurorisNet.AppBlocks.DataSources.ProcedureCallSpec? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureCallSpec? left, AurorisNet.AppBlocks.DataSources.ProcedureCallSpec? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureCallSpec.Parse(string? text, AurorisNet.AppBlocks.DataSources.SqlUse use, System.Collections.Generic.ICollection<string!>! errors) -> AurorisNet.AppBlocks.DataSources.ProcedureCallSpec?
+static AurorisNet.AppBlocks.DataSources.ProcedureColumn.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureColumn? left, AurorisNet.AppBlocks.DataSources.ProcedureColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureColumn.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureColumn? left, AurorisNet.AppBlocks.DataSources.ProcedureColumn? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureDescription.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureDescription? left, AurorisNet.AppBlocks.DataSources.ProcedureDescription? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureDescription.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureDescription? left, AurorisNet.AppBlocks.DataSources.ProcedureDescription? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureInvocation.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureInvocation? left, AurorisNet.AppBlocks.DataSources.ProcedureInvocation? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureInvocation.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureInvocation? left, AurorisNet.AppBlocks.DataSources.ProcedureInvocation? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo? left, AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo? left, AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureResult.operator !=(AurorisNet.AppBlocks.DataSources.ProcedureResult? left, AurorisNet.AppBlocks.DataSources.ProcedureResult? right) -> bool
+static AurorisNet.AppBlocks.DataSources.ProcedureResult.operator ==(AurorisNet.AppBlocks.DataSources.ProcedureResult? left, AurorisNet.AppBlocks.DataSources.ProcedureResult? right) -> bool
+AurorisNet.AppBlocks.DataSources.DataSourcePreview.DataSourcePreview(AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.IProcedureInvoker? procedures = null, Microsoft.AspNetCore.Http.IHttpContextAccessor? http = null) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.Deconstruct(out string! Name, out string! Kind, out bool Input, out bool Output, out bool Required, out bool HasDefault, out bool Context, out bool RawBody) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.ProcedureParameterInfo(string! Name, string! Kind, bool Input, bool Output, bool Required, bool HasDefault, bool Context, bool RawBody = false) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.RawBody.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureParameterInfo.RawBody.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Context.get -> AurorisNet.AppBlocks.Forms.FormExecutionContext?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Context.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Deconstruct(out string! Name, out string! Operation, out string! Connection, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, out AurorisNet.AppBlocks.DataSources.DataSourceUser! Caller, out System.Security.Claims.ClaimsPrincipal! User, out System.Data.Common.DbConnection? DbConnection, out System.Data.Common.DbTransaction? Transaction, out bool Deferred, out string? DataSourceAlias, out string? Revision, out AurorisNet.AppBlocks.Forms.FormExecutionContext? Context, out string? Key, out AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Key.get -> string?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Key.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.ProcedureInvocation(string! Name, string! Operation, string! Connection, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, AurorisNet.AppBlocks.DataSources.DataSourceUser! Caller, System.Security.Claims.ClaimsPrincipal! User, System.Data.Common.DbConnection? DbConnection = null, System.Data.Common.DbTransaction? Transaction = null, bool Deferred = false, string? DataSourceAlias = null, string? Revision = null, AurorisNet.AppBlocks.Forms.FormExecutionContext? Context = null, string? Key = null, AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope = null) -> void
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
+AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.init -> void

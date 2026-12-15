@@ -1,0 +1,12 @@
+using AurorisNet.AppBlocks.Procedures;
+
+public sealed class DemoTaskInsert
+{
+    public async Task<long> ExecuteAsync(string title, ProcedureContext context, CancellationToken ct)
+    {
+        var db = await context.OpenConnectionAsync(ct: ct);
+        using var command = db.CreateCommand("INSERT INTO AppBlocksDemoTasks (title) VALUES (@title); SELECT last_insert_rowid();");
+        db.AddParameter(command, "@title", title);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(ct));
+    }
+}

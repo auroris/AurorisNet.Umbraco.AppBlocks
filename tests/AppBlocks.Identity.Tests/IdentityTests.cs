@@ -55,12 +55,14 @@ public sealed class IdentityTests
         });
         var users = Stub<IUserService>((method, _) => method.Name == "GetAsync" ? Task.FromResult<IUser?>(user) : throw new NotImplementedException(method.Name));
         var principal = Principal(Constants.Security.BackOfficeAuthenticationType, Guid.NewGuid().ToString());
-        // By default only Umbraco's Administrators group counts.
+        // An unconfigured group does not grant administration.
         Assert.False(await new ApplicationAccessPolicy(users).IsBackOfficeAdministratorAsync(principal));
         Assert.False(await new ApplicationAccessPolicy(users, Microsoft.Extensions.Options.Options.Create(new AdministratorOptions())).IsBackOfficeAdministratorAsync(principal));
         Assert.True(await new ApplicationAccessPolicy(users, Microsoft.Extensions.Options.Options.Create(new AdministratorOptions { AdministratorGroups = ["SITEOPERATIONS"] }))
             .IsBackOfficeAdministratorAsync(principal));
         groups = [Group("Administrators", Constants.Security.AdminGroupAlias)];
+        Assert.True(await new ApplicationAccessPolicy(users).IsBackOfficeAdministratorAsync(principal));
+        groups = [Group("AppBlocks administrators", "appBlocksAdministrator")];
         Assert.True(await new ApplicationAccessPolicy(users).IsBackOfficeAdministratorAsync(principal));
     }
 

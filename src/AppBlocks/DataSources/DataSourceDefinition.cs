@@ -101,18 +101,23 @@ public sealed record DataSourceDefinition
     public IReadOnlyList<string> ApplicationNames()
     {
         var names = new List<string>();
+        foreach (var variable in ProcedureVariables().Where(v => v.Kind == BindVariableKind.App)) names.Add(variable.Name!);
         foreach (var (text, use) in new[] { (SqlTemplate.IsQuery(Source) ? Source : null, SqlUse.RowSource), (RowRestriction, SqlUse.RowRestriction),
             (CustomStatements.Insert, SqlUse.Statement), (CustomStatements.Update, SqlUse.Statement), (CustomStatements.Delete, SqlUse.Statement) })
-            if (text is not null && SqlTemplate.Parse(text, use, "", new List<string>()) is { } template)
+            if (text is not null && !ProcedureCallSpec.IsProcedure(text) && SqlTemplate.Parse(text, use, "", new List<string>()) is { } template)
                 names.AddRange(template.Variables.Where(v => v.Kind == BindVariableKind.App).Select(v => v.Name!));
         names.AddRange(InsertDefaults.Select(d => d.Variable).Where(v => v?.Kind == BindVariableKind.App).Select(v => v!.Name!));
         return names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     /// <summary>The <c>:REPORT.</c> names the row source uses, as written, which a report's parameters must bind.</summary>
-    public IReadOnlyList<string> ReportNames() => SqlTemplate.IsQuery(Source) && SqlTemplate.Parse(Source, SqlUse.RowSource, "", new List<string>()) is { } template
-        ? template.Variables.Where(v => v.Kind == BindVariableKind.Report).Select(v => v.Name!).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
-        : [];
+    public IReadOnlyList<string> ReportNames() => (SqlTemplate.IsQuery(Source) && SqlTemplate.Parse(Source, SqlUse.RowSource, "", new List<string>()) is { } template
+        ? template.Variables : []).Concat(ProcedureCallSpec.Parse(Source, SqlUse.RowSource, [])?.Arguments.Select(a => a.Variable).OfType<BindVariable>() ?? [])
+        .Where(v => v.Kind == BindVariableKind.Report).Select(v => v.Name!).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    internal IEnumerable<BindVariable> ProcedureVariables() => new[] { Source, CustomStatements.Insert, CustomStatements.Update, CustomStatements.Delete }
+        .SelectMany((text, index) => ProcedureCallSpec.Parse(text, index == 0 ? SqlUse.RowSource : SqlUse.Statement, [])?.Arguments
+            .Select(a => a.Variable).OfType<BindVariable>() ?? []);
 
     /// <summary>
     /// A hash of every setting the plan and the form contract depend on, so a changed definition gets a new plan and invalidates loaded
@@ -149,8 +154,7 @@ public sealed record DataSourceDefinition
         var connection = Text("connection");
         if (connection.Length == 0) connection = AurorisNet.AppBlocks.Connections.ConnectionCatalog.ApplicationConnection;
         var source = Text("source");
-        if (source.Length == 0) errors.Add("Enter the row source: a table name or a SELECT statement.");
-        else if (source.Length > MaxSourceLength) errors.Add($"The row source is longer than {MaxSourceLength} characters.");
+        if (source.Length > MaxSourceLength) errors.Add($"The row source is longer than {MaxSourceLength} characters.");
         var restriction = Text("rowRestriction");
         if (restriction.Length > MaxRestrictionLength) errors.Add($"The row restriction is longer than {MaxRestrictionLength} characters.");
         var mode = Text("concurrencyMode");
@@ -183,7 +187,10 @@ public sealed record DataSourceDefinition
             CustomStatements = ReadCustomStatements(Text("customStatements"), errors),
         };
         definition.ValidateAccess(errors);
-        if (definition.AllowsWrites && definition.KeyColumns.Count == 0)
+        if (source.Length == 0 && (!definition.AllowInsert || definition.AllowUpdate || definition.AllowDelete
+            || ProcedureCallSpec.Parse(definition.CustomStatements.Insert, SqlUse.Statement, errors) is null || definition.RowRestriction is not null))
+            errors.Add("An empty row source requires an insert procedure and Create only.");
+        if (definition.AllowsWrites && source.Length > 0 && definition.KeyColumns.Count == 0)
             errors.Add("Enter the key columns: writes find their row by key.");
         return errors.Count == start ? definition : null;
 

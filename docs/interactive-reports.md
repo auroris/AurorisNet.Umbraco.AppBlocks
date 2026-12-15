@@ -4,6 +4,8 @@
 
 The package supplies the report block and its rendering partials, the report editors, the browser runtime, the JSON and download endpoints, saved views and report authorization. AppBlocks supplies the connections, data sources, forms and page access.
 
+Reports can read a published data source backed by a table, SELECT or table-returning database function. In-memory procedures and create-only sources are unavailable in the report picker. Use a table-valued or pipelined function, or a view, when a report needs SQL pushdown. Procedure caller rules and policies apply to previews, saved views and exports as well as ordinary report reads. A policy receives deferred report arguments when the report engine has yet to bind them and must deny access if it cannot make the required decision. See [procedures in SQL data sources](data-sources.md).
+
 ## Adding a report
 
 Install the package. Its composer registers it, and at startup it installs the report element type and data types beside AppBlocks' own.

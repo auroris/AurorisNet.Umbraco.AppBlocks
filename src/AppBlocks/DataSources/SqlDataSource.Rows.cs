@@ -110,6 +110,7 @@ public sealed partial class SqlDataSource
             };
         }
         catch (DataSourceFieldException error) { return DataSourceRowsResult.From(FormResult.Invalid(error.Field, error.Message)); }
+        catch (AurorisNet.AppBlocks.Procedures.ProcedureRefusal error) { return DataSourceRowsResult.From(ProcedureRefused(plan, error)); }
         catch (DataSourceException error) { return DataSourceRowsResult.From(FormResult.Invalid("", error.Message)); }
         catch (DbException error) { return DataSourceRowsResult.From(Failed(plan, error, write: transaction is not null)); }
         catch (Exception error) when (error is InvalidCastException or OverflowException) { return DataSourceRowsResult.From(Unreadable(plan, error, write: transaction is not null)); }
@@ -205,6 +206,12 @@ public sealed partial class SqlDataSource
             FormResult result;
             try { result = await ApplyAsync(plan, user, context, link, value, changes[i], now, connection, transaction, app, ct); }
             catch (DataSourceFieldException error) { result = FormResult.Invalid(error.Field, error.Message); }
+            catch (AurorisNet.AppBlocks.Procedures.ProcedureRefusal error) { result = ProcedureRefused(plan, error); }
+            catch (ProcedureBindingException error) { result = FormResult.Invalid("", error.Message); }
+            catch (ProcedureAccessException) { result = FormResult.Denied(); }
+            catch (ProcedureUnavailableException) { result = Unavailable(); }
+            catch (ProcedureTimeoutException) { result = Unavailable(); }
+            catch (ProcedureRowLimitException error) { result = FormResult.Invalid("", error.Message); }
             catch (DataSourceException error) { result = FormResult.Invalid("", error.Message); }
             catch (DbException error) { result = Failed(plan, error, write: true); }
             catch (Exception error) when (error is InvalidCastException or OverflowException) { result = Unreadable(plan, error, write: true); }
@@ -262,11 +269,28 @@ public sealed partial class SqlDataSource
     }
 
     /// <summary>The rows whose link column holds the parent's key, through the restriction, sorted by their keys.</summary>
-    private static async Task<(List<Row> Rows, bool More)> ReadScopeAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, PlanColumn link, object? value,
+    private async Task<(List<Row> Rows, bool More)> ReadScopeAsync(DataSourcePlan plan, DbConnection connection, DbTransaction? transaction, PlanColumn link, object? value,
         Binder binder, int maximumRows, bool history, object? upperBound, CancellationToken ct)
     {
+        if (plan.ReadProcedure is { } call)
+        {
+            var values = plan.InMemory ? new Dictionary<string, object?> { [link.Field] = value } : new();
+            var invocation = ProcedureExecution.Bind(plan, call, "Query", binder.User, binder.Context, values, binder.Value, connection, transaction,
+                scope: new(link.Field, Convert.ToString(FieldValues.ToIdentity(value), System.Globalization.CultureInfo.InvariantCulture) ?? ""));
+            if (plan.InMemory)
+            {
+                var result = await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+                var supplied = result.Rows.Select(row => ProcedureRow(plan, row)).Where(row => FieldValues.Same(row.Values.GetValueOrDefault(link), value)).ToList();
+                supplied.Sort((a, b) => CompareKeys(plan, a.Values, b.Values));
+                if (upperBound is not null) supplied = supplied.Where(row => CompareKeys(plan, row.Values, new Dictionary<PlanColumn, object?> { [plan.Keys[0]] = upperBound }) < 0).ToList();
+                if (!history && supplied.Count > maximumRows) throw new DataSourceException($"The procedure returned more than {maximumRows} rows.");
+                var moreRows = supplied.Count > maximumRows;
+                return (supplied.TakeLast(maximumRows).ToList(), moreRows);
+            }
+            await ProcedureExecution.AuthorizeAsync(procedures, invocation, ct);
+        }
         var parameters = plan.Parameters();
-        var from = plan.From(parameters, binder.Value);
+        var from = plan.From(parameters, binder.Value, user: binder.User);
         var match = new[] { (link.Column, parameters.Add(ToDatabase(plan, link, value))) };
         var restriction = plan.Restriction?.Render(parameters, binder.Value);
         if (upperBound is not null)

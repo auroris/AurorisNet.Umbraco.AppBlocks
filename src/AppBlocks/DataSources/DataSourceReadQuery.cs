@@ -36,14 +36,14 @@ public sealed class DataSourceReadQuery
         IReadOnlyDictionary<string, object?>? applicationValues = null, string? linkField = null, string? parentKey = null)
     {
         var values = new BindVariableValues(user, parameters, now(), applicationValues);
-        return Build(variable => values.Bind(variable, plan.Dialect), linkField, parentKey);
+        return Build(variable => values.Bind(variable, plan.Dialect), linkField, parentKey, user);
     }
 
-    private DataSourceQueryCommand Build(Func<BindVariable, object?> value, string? linkField = null, string? parentKey = null)
+    private DataSourceQueryCommand Build(Func<BindVariable, object?> value, string? linkField = null, string? parentKey = null, DataSourceUser? user = null)
     {
         var parameters = plan.Parameters();
         // Interactive Reports binds the :REPORT. names itself, as the dialect's own markers with the bare name.
-        var from = plan.From(parameters, value, plan.Dialect.Marker);
+        var from = plan.From(parameters, value, plan.Dialect.Marker, user);
         var restriction = plan.Restriction?.Render(parameters, value);
         var where = predicate is null ? restriction : predicate + (restriction is null ? "" : " AND (" + restriction + ")");
         var match = new List<(string Column, string Marker)>();

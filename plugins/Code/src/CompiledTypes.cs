@@ -18,14 +18,16 @@ public sealed class CompiledTypes(CodeCompilation compilation, IServiceProvider 
     /// The compiled classes implementing <typeparamref name="T"/>. A class whose constructor asks, through a registry, for the classes of its own
     /// extension point while they are being made gets none, rather than making itself again without end.
     /// </summary>
-    public IReadOnlyList<T> Create<T>() where T : class
+    public IReadOnlyList<T> Create<T>() where T : class => Create<T>(compilation.Serving);
+
+    internal IReadOnlyList<T> Create<T>(CodeGeneration generation) where T : class
     {
         if (made.TryGetValue(typeof(T), out var known)) return (IReadOnlyList<T>)known;
         if (!making.Add(typeof(T))) return [];
         try
         {
             var instances = new List<T>();
-            foreach (var type in compilation.Serving.Of(typeof(T)))
+            foreach (var type in generation.Of(typeof(T)))
             {
                 try
                 {

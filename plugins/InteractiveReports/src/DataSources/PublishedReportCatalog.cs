@@ -139,7 +139,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         {
             source = blockSource ?? data.ResolveSource(selection);
             if (source is null) errors.Add($"Published SQL data source {selection} was not found.");
-            else if (QueryOf(source).Query is not { } plan) errors.Add($"Data source {source.Alias} cannot read its database schema.");
+            else if (QueryOf(source).Query is not { } plan) errors.Add($"Data source {source.Alias} cannot be queried by a report. Select a table-valued function, view or SELECT source.");
             else
             {
                 report.Connection = source.Connection;
@@ -208,7 +208,7 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
     /// <summary>One prepared query per source and scope, so a cached definition and the version it is cached under agree.</summary>
     private (string Fingerprint, DataSourceReadQuery? Query) QueryOf(DataSourceDefinition source)
     {
-        var fingerprint = source.ComputeFingerprint() + ":" + (managed?.Revision(source.Connection) ?? "");
+        var fingerprint = source.ComputeFingerprint() + ":" + (managed?.Revision(source.Connection) ?? "") + ":" + runtime.ProcedureRevision(source);
         if (!queries.TryGetValue(fingerprint, out var entry)) queries[fingerprint] = entry = runtime.PrepareQuery(source, RowRestrictionMarker);
         return (fingerprint, entry);
     }

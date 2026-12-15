@@ -3,6 +3,8 @@
   <ItemGroup>
     <Content Update="appsettings.*.local.json" CopyToPublishDirectory="Never" />
     <Content Include="Schema/**/*.sql" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Procedures/*.cs.txt" LogicalName="DemoProcedures.%(Filename)%(Extension)" WithCulture="false" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
     <ProjectReference Include="../../plugins/Code/src/AppBlocks.Code.csproj" />
     <ProjectReference Include="../../plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj" />

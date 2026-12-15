@@ -74,7 +74,8 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
     private SqlDataSource? Source(Umbraco.Cms.Core.Models.PublishedContent.IPublishedElement element, out TabularBlock block)
     {
         block = TabularBlock.Read(element, options.Value.MaxRows);
-        return block.DataSource.Length > 0 && block.LinkField.Length > 0 && resources.Find(block.DataSource) is SqlDataSource { Problem: null } source ? source : null;
+        return block.DataSource.Length > 0 && block.LinkField.Length > 0 && resources.Find(block.DataSource) is SqlDataSource { Problem: null } source
+            && source.Definition.Source.Length > 0 && source.Definition.KeyColumns.Count > 0 ? source : null;
     }
 
     private TabularScope Unresolved(TabularBlock block)

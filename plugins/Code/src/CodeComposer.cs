@@ -26,12 +26,16 @@ public static class CodeExtensions
         services.AddControllersWithViews().AddApplicationPart(assembly);
         services.AddAppBlocksTranslations(assembly);
         services.AddOptions<CodeOptions>().Bind(builder.Config.GetSection(CodeOptions.Section)).ValidateOnStart();
+        services.AddOptions<CodeSettings>().Bind(builder.Config.GetSection(CodeSettings.Section))
+            .Validate(o => o.MaxFiles > 0 && o.MaxFileBytes > 0, "Code file limits must be positive.").ValidateOnStart();
+        services.AddSingleton(provider => RoslynProbe.Check(builder.Config, provider.GetRequiredService<ILoggerFactory>().CreateLogger("AppBlocks.Code")));
         services.AddSingleton<CodeCompilation>();
         services.AddHostedService(provider => provider.GetRequiredService<CodeCompilation>());
         services.AddScoped<CompiledTypes>();
         services.AddScoped<ICompiledTypes>(provider => provider.GetRequiredService<CompiledTypes>());
         services.AddScoped<Databases.IAppBlocksHealthContributor, CodeHealthContributor>();
         services.AddScoped<IDataSourcePolicy, CompiledDataSourcePolicies>();
+        services.AddProcedures(builder);
         return builder;
     }
 }

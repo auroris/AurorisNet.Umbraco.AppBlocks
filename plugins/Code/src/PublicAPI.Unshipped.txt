@@ -16,7 +16,6 @@ AurorisNet.AppBlocks.Code.CodeClass.Type.get -> string!
 AurorisNet.AppBlocks.Code.CodeClass.Type.init -> void
 AurorisNet.AppBlocks.Code.CodeCompilation
 AurorisNet.AppBlocks.Code.CodeCompilation.CanCompile.get -> bool
-AurorisNet.AppBlocks.Code.CodeCompilation.CodeCompilation(Microsoft.Extensions.Hosting.IHostEnvironment! environment, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Code.CodeOptions!>! options, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Code.CodeCompilation!>! logger) -> void
 AurorisNet.AppBlocks.Code.CodeCompilation.CompileAsync(string! reason, System.Threading.CancellationToken ct, bool force = false) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.Code.CodeStatus!>!
 AurorisNet.AppBlocks.Code.CodeCompilation.Dispose() -> void
 AurorisNet.AppBlocks.Code.CodeCompilation.Folder.get -> AurorisNet.AppBlocks.Code.CodeFolder!
@@ -61,7 +60,6 @@ AurorisNet.AppBlocks.Code.CodeEntry.Size.init -> void
 AurorisNet.AppBlocks.Code.CodeExtensionPoints
 AurorisNet.AppBlocks.Code.CodeExtensions
 AurorisNet.AppBlocks.Code.CodeFolder
-AurorisNet.AppBlocks.Code.CodeFolder.CodeFolder(string! root) -> void
 AurorisNet.AppBlocks.Code.CodeFolder.CreateFolder(string! path) -> void
 AurorisNet.AppBlocks.Code.CodeFolder.Delete(string! path) -> void
 AurorisNet.AppBlocks.Code.CodeFolder.Exists.get -> bool
@@ -223,8 +221,6 @@ const AurorisNet.AppBlocks.Code.CodeDiagnostic.Info = "info" -> string!
 const AurorisNet.AppBlocks.Code.CodeDiagnostic.Warning = "warning" -> string!
 const AurorisNet.AppBlocks.Code.CodeFolder.DefaultDirectory = "AppBlocks/Code" -> string!
 const AurorisNet.AppBlocks.Code.CodeFolder.MaxDepth = 8 -> int
-const AurorisNet.AppBlocks.Code.CodeFolder.MaxFileBytes = 524288 -> int
-const AurorisNet.AppBlocks.Code.CodeFolder.MaxFiles = 500 -> int
 const AurorisNet.AppBlocks.Code.CodeFolder.MaxNameLength = 100 -> int
 const AurorisNet.AppBlocks.Code.CodeOptions.Section = "AppBlocks" -> string!
 override AurorisNet.AppBlocks.Code.CodeClass.Equals(object? obj) -> bool
@@ -277,3 +273,51 @@ static AurorisNet.AppBlocks.Management.CodeRecipeRequest.operator ==(AurorisNet.
 static AurorisNet.AppBlocks.Management.CodeRenameRequest.operator !=(AurorisNet.AppBlocks.Management.CodeRenameRequest? left, AurorisNet.AppBlocks.Management.CodeRenameRequest? right) -> bool
 static AurorisNet.AppBlocks.Management.CodeRenameRequest.operator ==(AurorisNet.AppBlocks.Management.CodeRenameRequest? left, AurorisNet.AppBlocks.Management.CodeRenameRequest? right) -> bool
 static readonly AurorisNet.AppBlocks.Code.CodeExtensionPoints.All -> System.Type![]!
+AurorisNet.AppBlocks.Code.CodeCompilation.Availability.get -> AurorisNet.AppBlocks.Code.RoslynAvailability!
+AurorisNet.AppBlocks.Code.CodeCompilation.CodeCompilation(Microsoft.Extensions.Hosting.IHostEnvironment! environment, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Code.CodeOptions!>! options, Microsoft.Extensions.Options.IOptions<AurorisNet.AppBlocks.Code.CodeSettings!>! settings, AurorisNet.AppBlocks.Code.RoslynAvailability! availability, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.Code.CodeCompilation!>! logger) -> void
+AurorisNet.AppBlocks.Code.CodeCompilation.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Code.CodeSettings
+AurorisNet.AppBlocks.Code.CodeSettings.CodeSettings() -> void
+AurorisNet.AppBlocks.Code.CodeSettings.CSharp.get -> bool
+AurorisNet.AppBlocks.Code.CodeSettings.CSharp.set -> void
+AurorisNet.AppBlocks.Code.CodeSettings.MaxFileBytes.get -> int
+AurorisNet.AppBlocks.Code.CodeSettings.MaxFileBytes.set -> void
+AurorisNet.AppBlocks.Code.CodeSettings.MaxFiles.get -> int
+AurorisNet.AppBlocks.Code.CodeSettings.MaxFiles.set -> void
+AurorisNet.AppBlocks.Code.CodeSettings.ReadOnly.get -> bool
+AurorisNet.AppBlocks.Code.CodeSettings.ReadOnly.set -> void
+AurorisNet.AppBlocks.Code.RoslynAvailability
+AurorisNet.AppBlocks.Code.RoslynAvailability.<Clone>$() -> AurorisNet.AppBlocks.Code.RoslynAvailability!
+AurorisNet.AppBlocks.Code.RoslynAvailability.Available.get -> bool
+AurorisNet.AppBlocks.Code.RoslynAvailability.Available.init -> void
+AurorisNet.AppBlocks.Code.RoslynAvailability.Deconstruct(out bool Available, out System.Version? Version, out string? Reason) -> void
+AurorisNet.AppBlocks.Code.RoslynAvailability.Equals(AurorisNet.AppBlocks.Code.RoslynAvailability? other) -> bool
+AurorisNet.AppBlocks.Code.RoslynAvailability.Reason.get -> string?
+AurorisNet.AppBlocks.Code.RoslynAvailability.Reason.init -> void
+AurorisNet.AppBlocks.Code.RoslynAvailability.RoslynAvailability(bool Available, System.Version? Version, string? Reason) -> void
+AurorisNet.AppBlocks.Code.RoslynAvailability.Version.get -> System.Version?
+AurorisNet.AppBlocks.Code.RoslynAvailability.Version.init -> void
+AurorisNet.AppBlocks.Procedures.ProcedureOptions
+AurorisNet.AppBlocks.Procedures.ProcedureOptions.CommandTimeoutSeconds.get -> int
+AurorisNet.AppBlocks.Procedures.ProcedureOptions.CommandTimeoutSeconds.set -> void
+AurorisNet.AppBlocks.Procedures.ProcedureOptions.MaxBodyBytes.get -> int
+AurorisNet.AppBlocks.Procedures.ProcedureOptions.MaxBodyBytes.set -> void
+AurorisNet.AppBlocks.Procedures.ProcedureOptions.ProcedureOptions() -> void
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxFileBytes = 1048576 -> int
+const AurorisNet.AppBlocks.Code.CodeFolder.MaxFiles = 2000 -> int
+const AurorisNet.AppBlocks.Code.CodeSettings.Section = "AppBlocks:Code" -> string!
+const AurorisNet.AppBlocks.Procedures.ProcedureOptions.Section = "AppBlocks:Procedures" -> string!
+override AurorisNet.AppBlocks.Code.RoslynAvailability.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.Code.RoslynAvailability.GetHashCode() -> int
+override AurorisNet.AppBlocks.Code.RoslynAvailability.ToString() -> string!
+static AurorisNet.AppBlocks.Code.RoslynAvailability.operator !=(AurorisNet.AppBlocks.Code.RoslynAvailability? left, AurorisNet.AppBlocks.Code.RoslynAvailability? right) -> bool
+static AurorisNet.AppBlocks.Code.RoslynAvailability.operator ==(AurorisNet.AppBlocks.Code.RoslynAvailability? left, AurorisNet.AppBlocks.Code.RoslynAvailability? right) -> bool
+AurorisNet.AppBlocks.Management.ProceduresController
+AurorisNet.AppBlocks.Management.ProceduresController.Change(string! operation, System.Text.Json.JsonElement body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.ProceduresController.Import(string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.ProceduresController.ProceduresController() -> void
+AurorisNet.AppBlocks.Management.ProceduresController.Source(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.ProceduresController.State(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Management.ProceduresController.Usages(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.Code.CodeFolder.CodeFolder(string! root) -> void
+AurorisNet.AppBlocks.Management.ProceduresController.NameLimit(string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!

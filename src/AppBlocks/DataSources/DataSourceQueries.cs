@@ -12,7 +12,7 @@ public sealed class DataSourceRowLimitException(string message) : DataSourceExce
 
 /// <summary>The shared read path for lists and paper reports. All callers keep the source's own access rules.</summary>
 public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUserResolver users, IEnumerable<IDataSourcePolicy> policies, BindVariableProviders? providers = null,
-    DataSourceHandlers? handlers = null)
+    DataSourceHandlers? handlers = null, IProcedureInvoker? procedures = null)
 {
     /// <summary>Whether this definition supports anonymous reads, before page access and custom policies are checked.</summary>
     public bool AllowsAnonymousRead(DataSourceDefinition definition) => CanRead(definition, DataSourceUser.Anonymous, runtime.Plan(definition).Plan);
@@ -29,6 +29,7 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
     {
         if (maximumRows < 1) throw new ArgumentOutOfRangeException(nameof(maximumRows));
         var plan = runtime.Plan(definition).Plan ?? throw new DataSourceException("The data source is not available.");
+        if (!plan.CanQuery) throw new DataSourceException("A create-only data source cannot return rows.");
         if (definition.Handler is { } alias && handlers?.Find(alias) is null) throw new DataSourceException("The data source is not available: its backing class is not registered.");
         // The caller's account and the source's access setting are checked before any connection opens, so a refused caller costs no
         // database round trip. The connection is then opened before the backing class and the policies are asked, so they can read other
@@ -47,7 +48,17 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
             operation.Sql = helper;
             if (await handler.ReadAsync(operation, ct) is { } supplied) return Supplied(plan, supplied, maximumRows, order, firstRows);
         }
-        var from = plan.From(parameters, Value);
+        if (plan.InMemory && plan.ReadProcedure is { } call)
+        {
+            var invocation = ProcedureExecution.Bind(plan, call, "Query", user, context, new Dictionary<string, object?>(), Value, connection, null);
+            var result = await ProcedureExecution.InvokeAsync(procedures, invocation, ct);
+            foreach (var row in result.Rows)
+                foreach (var column in plan.Columns)
+                    if (row.Count(p => p.Key.Equals(column.Column, StringComparison.OrdinalIgnoreCase)) != 1)
+                        throw new DataSourceException($"The procedure did not return column {column.Column} uniquely.");
+            return Supplied(plan, result.Rows, maximumRows, order, firstRows);
+        }
+        var from = plan.From(parameters, Value, user: user);
         var predicate = plan.Restriction?.Render(parameters, Value) ?? "1 = 1";
         var sql = plan.Dialect.Select(from, plan.Columns.Select(c => c.Column), [], predicate, firstRows || maximumRows == int.MaxValue ? maximumRows : maximumRows + 1, order);
         await using var command = parameters.Command(connection, null, sql);
@@ -152,6 +163,15 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
     /// <summary>The backing class's and the policies' say on a read by a caller <see cref="ReaderAsync"/> admitted.</summary>
     private async Task AskHandlerAndPoliciesAsync(DataSourceDefinition definition, FormExecutionContext context, DataSourceUser user, DbConnection? connection, CancellationToken ct)
     {
+        if (runtime.Plan(definition).Plan is not { } currentPlan) throw new ProcedureUnavailableException("The data source is unavailable.");
+        if (currentPlan.ReadProcedure is { } call)
+        {
+            var app = providers is null ? null : await providers.ResolveAsync(context, ct);
+            object? Value(BindVariable variable) => Bind(variable, user, context.Parameters, runtime.Now(definition), currentPlan.Dialect, app);
+            var invocation = ProcedureExecution.Bind(currentPlan, call, "Query", user, context, new Dictionary<string, object?>(), Value, connection, null,
+                deferred: definition.ReportNames().Count > 0);
+            await ProcedureExecution.AuthorizeAsync(procedures, invocation, ct);
+        }
         if (definition.Handler is { } alias)
         {
             // A backing class that is not there leaves the data source refused, never unguarded.

@@ -17,7 +17,7 @@ using AurorisNet.AppBlocks.Blocks;
 /// <summary>Optional, demo-only website content. The AppBlocks package supplies no page type or template.</summary>
 public sealed class DemoSeed(IConfiguration configuration, IServiceProvider services, IContentTypeService types, IDataTypeService dataTypes,
     IContentService contents, ITemplateService templates, IShortStringHelper strings, DataEditorCollection editors,
-    IConfigurationEditorJsonSerializer serializer, IWebHostEnvironment environment, ConnectionCatalog connections)
+    IConfigurationEditorJsonSerializer serializer, IWebHostEnvironment environment, ConnectionCatalog connections, DemoProcedures procedures)
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     public static Guid Key(string value) => BlockDefinitionKeys.Key("standalone-demo:" + value);
@@ -36,6 +36,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
                 if (changed) existing.SetValue(alias, value!.ToJsonString());
             }
             if (changed) Save(existing);
+            if (types.Get("demoText") is { } demoText) await procedures.SeedAsync(demoText.Key, ct);
             return;
         }
         await ActivatorUtilities.CreateInstance<SchemaInstaller>(services).EnsureAsync(ct);
@@ -73,6 +74,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         page.SetValue("mainContent", PageBlocks("Umbraco.BlockList", richText.Key, "main").ToJsonString());
         page.SetValue("sidebar", PageBlocks("Umbraco.BlockGrid", richText.Key, "side").ToJsonString());
         Save(page);
+        await procedures.SeedAsync(richText.Key, ct);
         void Save(IContent content) {
             if (!contents.Save(content).Success) throw new InvalidOperationException("Could not save demo " + content.Name);
             var result = contents.Publish(content, ["*"]);
@@ -91,7 +93,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
         return type;
     }
 
-    internal static JsonObject PageBlocks(string editor, Guid textType, string prefix)
+    internal static JsonObject PageBlocks(string editor, Guid textType, string prefix, string resource = "demo.tasks")
     {
         var body = Set(editor);
         Add(body, editor, Key(prefix + "-text"), textType, ("text", JsonValue.Create("This text belongs to the website. The following forms and reports use native Umbraco blocks.")));
@@ -100,7 +102,7 @@ public sealed class DemoSeed(IConfiguration configuration, IServiceProvider serv
             ("formOnThisPage", JsonValue.Create(1)), ("keyColumn", JsonValue.Create("id")), ("keyParameter", JsonValue.Create(prefix + "Id")));
         var fields = Set("Umbraco.BlockGrid");
         var iface = Set("Umbraco.SingleBlock");
-        Add(iface, "Umbraco.SingleBlock", Key(prefix + "-interface"), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create("demo.tasks")), ("keyParameter", JsonValue.Create(prefix + "Id")));
+        Add(iface, "Umbraco.SingleBlock", Key(prefix + "-interface"), BlockDefinitionKeys.Key("appFormInterface"), ("resource", JsonValue.Create(resource)), ("keyParameter", JsonValue.Create(prefix + "Id")));
         var form = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-form"), BlockDefinitionKeys.Key("appForm"), ("heading", JsonValue.Create("Task")), ("sidePanel", JsonValue.Create(1)), ("formInterface", iface));
         var field = Add(fields, "Umbraco.BlockGrid", Key(prefix + "-title"), BlockDefinitionKeys.Key("appText"), ("field", JsonValue.Create("title")), ("label", JsonValue.Create("Task title")));
         fields["layout"]!["Umbraco.BlockGrid"]!.AsArray().Remove(field);
