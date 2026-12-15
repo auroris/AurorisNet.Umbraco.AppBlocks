@@ -89,10 +89,44 @@ internal static class RoutineSql
         return new(kind, schema, Fold(last, dialect), last.Quoted, first.Start, last.End, i, sql);
     }
 
-    internal static string Emit(Header header, SqlDialect dialect, string schema, string name, DatabaseDialect kind)
+    internal static string Emit(Header header, SqlDialect dialect, string schema, string name, DatabaseDialect kind, bool replace = true)
     {
-        var prefix = kind == DatabaseDialect.SqlServer ? "CREATE OR ALTER " : "CREATE OR REPLACE ";
+        var prefix = "CREATE ";
+        if (replace) prefix += kind == DatabaseDialect.SqlServer ? "OR ALTER " : "OR REPLACE ";
         return prefix + header.Kind + " " + dialect.Quote(schema) + "." + dialect.Quote(name) + header.Text[header.End..];
+    }
+
+    internal static string PostgresDeclaration(Header header)
+    {
+        var declaration = header.Text[header.End..];
+        var tokens = Lex(declaration, DatabaseDialect.Postgres);
+        var depth = 0;
+        var i = 0;
+        for (; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Quoted) continue;
+            if (token.Text == "(") depth++;
+            if (token.Text == ")" && --depth == 0) break;
+        }
+        if (i >= tokens.Count) return "";
+        var end = tokens[i].End;
+        if (i + 2 >= tokens.Count || !tokens[i + 1].Text.Equals("RETURNS", StringComparison.OrdinalIgnoreCase) ||
+            tokens[i + 2].Text.Equals("NULL", StringComparison.OrdinalIgnoreCase))
+            return declaration[..end].Trim();
+        for (i += 2; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (depth == 0 && !token.Quoted && token.Text.ToUpperInvariant() is
+                "LANGUAGE" or "TRANSFORM" or "WINDOW" or "IMMUTABLE" or "STABLE" or "VOLATILE" or "LEAKPROOF" or
+                "NOT" or "CALLED" or "RETURNS" or "STRICT" or "SECURITY" or "EXTERNAL" or "PARALLEL" or
+                "COST" or "ROWS" or "SUPPORT" or "SET" or "AS" or "RETURN" or "BEGIN" or ";")
+                break;
+            if (!token.Quoted && token.Text == "(") depth++;
+            if (!token.Quoted && token.Text == ")") depth--;
+            end = token.End;
+        }
+        return declaration[..end].Trim();
     }
 
     private static string Fold(Token t, DatabaseDialect d) => t.Quoted ? t.Text : d switch {

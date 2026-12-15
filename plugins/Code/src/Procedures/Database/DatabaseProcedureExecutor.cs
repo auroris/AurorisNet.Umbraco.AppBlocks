@@ -2,9 +2,12 @@ using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
 using AurorisNet.AppBlocks.Connections;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Databases;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 
 namespace AurorisNet.AppBlocks.Procedures;
@@ -21,10 +24,13 @@ internal sealed class DatabaseProcedureExecutor
     private readonly IApplicationConnectionFactory connections;
     private readonly int timeout;
     private readonly ProcedureValidator? validator;
-    public DatabaseProcedureExecutor(IApplicationConnectionFactory connections, IConfiguration configuration, ProcedureValidator? validator = null)
+    private readonly IDataProtector replacementProtector;
+    public DatabaseProcedureExecutor(IApplicationConnectionFactory connections, IConfiguration configuration, ProcedureValidator? validator = null,
+        IDataProtectionProvider? protection = null)
     {
         this.connections = connections;
         this.validator = validator;
+        replacementProtector = (protection ?? new EphemeralDataProtectionProvider()).CreateProtector("AppBlocks.Procedures.PostgresReplacement.v1");
         timeout = configuration.GetValue<int?>("AppBlocks:Procedures:CommandTimeoutSeconds") ?? 30;
     }
 
@@ -72,20 +78,66 @@ internal sealed class DatabaseProcedureExecutor
 
     internal async Task<ProcedureDefinition?> InspectAsync(ProcedureDefinition entry, CancellationToken ct)
     {
+        if (entry.ObjectName is null || entry.Schema is null) return null;
+        var observed = await ObserveAsync(entry, ct);
+        if (observed.IsInvalid) throw new InvalidOperationException($"Routine {observed.Schema}.{observed.ObjectName} is invalid.");
+        return observed.Routine;
+    }
+
+    internal async Task<DatabaseProcedureObservation> ObserveAsync(ProcedureDefinition entry, CancellationToken ct)
+    {
         var name = ConnectionName(entry);
         var d = Dialect(name);
         if (entry.Dialect is not null && entry.Dialect != d.ProviderName())
             throw new InvalidOperationException("The connection's database dialect has changed.");
-        if (entry.ObjectName is null || entry.Schema is null) return null;
         using var c = connections.CreateConnection(name);
+        var connectionRevision = ProcedureStore.Hash(c.ConnectionString);
         await c.OpenAsync(ct);
-        var rows = await DatabaseProcedureCatalog.Read(c, null, d, entry.Schema, entry.ObjectName, timeout, ct);
-        if (rows.Count == 0) return null;
-        var r = Single(rows);
-        if (entry.ObjectKind is not null && entry.ObjectKind != r.Kind ||
-            d == DatabaseDialect.Postgres && entry.IdentityArguments is not null && entry.IdentityArguments != r.Identity)
+        var header = entry.ObjectName is null && entry.PendingSource is { } pending ? RoutineSql.Parse(pending, d) : null;
+        if (header is not null)
+            CheckHeader(entry, header);
+        var schema = entry.Schema ?? header?.Schema ?? await DatabaseProcedureCatalog.DefaultSchema(c, d, timeout, ct);
+        var objectName = entry.ObjectName ?? header?.Name ?? entry.Name;
+        var routine = await ReadTargetAsync(c, null, d, schema, objectName, ct);
+        if (routine is not null && (entry.ObjectKind is not null && entry.ObjectKind != routine.Kind ||
+            d == DatabaseDialect.Postgres && entry.IdentityArguments is not null && entry.IdentityArguments != routine.Identity))
             throw new InvalidOperationException("The registered routine identity has changed.");
-        return Apply(entry, r, d);
+        return DescribeTarget(entry, c, d, connectionRevision, schema, objectName, routine);
+    }
+
+    internal async Task RequireCurrentAsync(ProcedureDefinition entry, CancellationToken ct)
+    {
+        try
+        {
+            var observed = await ObserveAsync(entry, ct);
+            if (observed.Routine is not null && observed.CatalogSha256 == entry.CatalogSha256) return;
+        }
+        catch (InvalidOperationException) { }
+        throw new ProcedureConflictException("The routine changed in the database. Import or overwrite it before renaming.");
+    }
+
+    private async Task<DatabaseRoutine?> ReadTargetAsync(DbConnection c, DbTransaction? tx, DatabaseDialect d, string schema,
+        string objectName, CancellationToken ct)
+    {
+        var rows = await DatabaseProcedureCatalog.Read(c, tx, d, schema, objectName, timeout, ct, includeInvalidOracle: true);
+        return rows.Count == 0 ? null : Single(rows);
+    }
+
+    private static DatabaseProcedureObservation DescribeTarget(ProcedureDefinition entry, DbConnection c, DatabaseDialect d,
+        string connectionRevision, string schema, string objectName, DatabaseRoutine? routine)
+    {
+        schema = routine?.Schema ?? schema;
+        objectName = routine?.Name ?? objectName;
+        var connection = ConnectionName(entry);
+        var dialect = d.ProviderName();
+        var revision = ProcedureStore.Hash(JsonSerializer.Serialize(new {
+            Connection = connection.ToUpperInvariant(), Dialect = dialect, c.DataSource, c.Database, connectionRevision,
+            Schema = schema, ObjectName = objectName, Kind = routine?.Kind, Identity = routine?.Identity,
+            ObjectId = routine?.ObjectId, Hash = routine?.Hash, Valid = routine?.Valid,
+            Parameters = routine?.Parameters, Columns = routine?.Columns,
+        }));
+        return new(connection, dialect, c.Database, schema, objectName, routine?.Kind, routine?.Identity,
+            routine?.Hash, routine is { Valid: false }, routine is { Valid: true } ? Apply(entry, routine, d) : null, revision);
     }
 
     internal async Task<IReadOnlyList<ProcedureDefinition>> ListAsync(string connection, CancellationToken ct)
@@ -102,7 +154,8 @@ internal sealed class DatabaseProcedureExecutor
     }
 
     internal async Task<ProcedureDefinition> DeployAsync(ProcedureDefinition proposed, string sql, ProcedureDefinition? previous,
-        bool overwrite, CancellationToken ct)
+        bool overwrite, CancellationToken ct, DatabaseProcedureObservation? expectedTarget = null, string? replacementToken = null,
+        ProcedureDefinition? renameSource = null)
     {
         var connection = ConnectionName(proposed);
         var d = Dialect(connection);
@@ -111,9 +164,9 @@ internal sealed class DatabaseProcedureExecutor
             throw new InvalidOperationException("A deployed routine cannot be retargeted to another connection.");
         var dialect = Sql(d);
         var h = RoutineSql.Parse(sql, d);
-        if (!h.Name.Equals(proposed.Name, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("The routine name must match the procedure name.");
+        CheckHeader(proposed, h);
         using var c = connections.CreateConnection(connection);
+        var connectionRevision = ProcedureStore.Hash(c.ConnectionString);
         await c.OpenAsync(ct);
         if (d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
         {
@@ -121,24 +174,31 @@ internal sealed class DatabaseProcedureExecutor
             if (proposed.Name.Length > limit) throw new ArgumentException($"Oracle routine names are limited to {limit} characters.");
         }
         var proposedSchema = string.IsNullOrWhiteSpace(proposed.Schema) ? null : proposed.Schema.Trim();
+        var comparer = d == DatabaseDialect.SqlServer ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var schema = previous?.Schema ?? proposedSchema ?? h.Schema ?? await DatabaseProcedureCatalog.DefaultSchema(c, d, timeout, ct);
-        if (h.Schema is not null && !h.Schema.Equals(schema, StringComparison.OrdinalIgnoreCase))
+        if (proposedSchema is not null && !comparer.Equals(schema, proposedSchema) ||
+            h.Schema is not null && !comparer.Equals(schema, h.Schema))
             throw new ArgumentException("The routine schema does not match the selected schema.");
         var objectName = previous?.ObjectName ?? proposed.ObjectName ?? h.Name;
-        if (!objectName.Equals(h.Name, StringComparison.OrdinalIgnoreCase))
+        if (!comparer.Equals(objectName, h.Name))
             throw new ArgumentException("The routine identity cannot be changed by editing its source.");
         var oracle = d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g;
         using var tx = oracle ? null : await c.BeginTransactionAsync(ct);
         try
         {
-            var invalidOracle = oracle && overwrite && await OracleInvalid(c, schema, objectName, h.Kind, ct);
-            var existing = invalidOracle ? [] : await DatabaseProcedureCatalog.Read(c, tx, d, schema, objectName, timeout, ct);
-            DatabaseRoutine? old = existing.Count == 0 ? null : Single(existing);
+            if (renameSource is not null)
+                await CheckRenameSourceAsync(c, tx, d, connection, renameSource, ct);
+            DatabaseRoutine? old;
+            try { old = await ReadTargetAsync(c, tx, d, schema, objectName, ct); }
+            catch (InvalidOperationException) when (overwrite) { throw TargetChanged(); }
+            var target = DescribeTarget(proposed, c, d, connectionRevision, schema, objectName, old);
+            if (overwrite && (expectedTarget is null || target.Revision != expectedTarget.Revision))
+                throw TargetChanged();
             if (old is not null)
             {
                 if (old.Kind != h.Kind) throw new InvalidOperationException("The existing object has a different kind.");
-                if (previous?.ObjectName is null && !overwrite) throw new InvalidOperationException("An unmanaged routine already exists. Import or overwrite it.");
-                if (previous?.CatalogSha256 is not null && previous.CatalogSha256 != old.Hash && !overwrite)
+                if (previous?.CatalogSha256 is null && !overwrite) throw new InvalidOperationException("An unmanaged routine already exists. Import or overwrite it.");
+                if ((!old.Valid || previous?.CatalogSha256 != old.Hash) && !overwrite)
                     throw new InvalidOperationException("The routine changed in the database. Import or overwrite it.");
                 if (previous?.IdentityArguments is not null && previous.IdentityArguments != old.Identity)
                     throw new InvalidOperationException("The routine signature changed in the database.");
@@ -148,9 +208,10 @@ internal sealed class DatabaseProcedureExecutor
                 throw new InvalidOperationException("The registered routine is missing. Deploy again explicitly.");
             var ddl = RoutineSql.Emit(h, dialect, schema, objectName, d);
             if (d == DatabaseDialect.Postgres && old is not null)
-                await ReplacePostgres(c, tx!, dialect, old, ddl, ct);
+                await ReplacePostgres(c, tx!, dialect, old, target, h, sql, ddl, replacementToken, ct);
             else
             {
+                if (replacementToken is not null) throw TargetChanged();
                 try { await ExecuteCommand(c, tx, ddl, ct); }
                 catch when (oracle)
                 {
@@ -173,73 +234,158 @@ internal sealed class DatabaseProcedureExecutor
         }
     }
 
-    private async Task ReplacePostgres(DbConnection c, DbTransaction tx, SqlDialect dialect, DatabaseRoutine old,
-        string ddl, CancellationToken ct)
+    private static ProcedureConflictException TargetChanged() =>
+        new("The target changed since preview. Refresh before deploying.");
+
+    private static void CheckHeader(ProcedureDefinition entry, RoutineSql.Header header)
     {
-        tx.Save("appblocks_replace");
-        bool recreate = false;
+        if (!header.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The routine name must match the procedure name.");
+    }
+
+    private async Task CheckRenameSourceAsync(DbConnection c, DbTransaction? tx, DatabaseDialect d, string connection,
+        ProcedureDefinition original, CancellationToken ct)
+    {
+        DatabaseRoutine? current = null;
+        if (d.ProviderName() == original.Dialect && original.Schema is not null && original.ObjectName is not null &&
+            connection.Equals(ConnectionName(original), StringComparison.OrdinalIgnoreCase))
+            current = await ReadTargetAsync(c, tx, d, original.Schema, original.ObjectName, ct);
+        if (current is not { Valid: true } || current.Kind != original.ObjectKind ||
+            current.Identity != original.IdentityArguments || current.Hash != original.CatalogSha256)
+            throw new ProcedureConflictException("The routine changed in the database. Import or overwrite it before renaming.");
+    }
+
+    private sealed record PostgresGrant(string Grantee, bool IsPublic, bool Grantable);
+    private sealed record PostgresRoutineAccess(string Owner, string? Result, IReadOnlyList<PostgresGrant> Grants);
+
+    private async Task ReplacePostgres(DbConnection c, DbTransaction tx, SqlDialect dialect, DatabaseRoutine old,
+        DatabaseProcedureObservation target, RoutineSql.Header header, string source, string ddl, string? confirmation,
+        CancellationToken ct)
+    {
+        const string probe = "appblocks_replace";
+        await tx.SaveAsync(probe, ct);
+        string proposedSignature;
         try
         {
             await ExecuteCommand(c, tx, ddl, ct);
-            using var count = DatabaseProcedureCatalog.Command(c, tx,
-                "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=@schema AND p.proname=@name", timeout);
-            DatabaseProcedureCatalog.Bind(count, "schema", old.Schema); DatabaseProcedureCatalog.Bind(count, "name", old.Name);
-            recreate = Convert.ToInt32(await count.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) != 1;
+            var routines = await ReadTargetCandidates(c, tx, old, ct);
+            if (routines.Count == 1 && routines[0].Id == old.ObjectId)
+            {
+                if (confirmation is not null) throw TargetChanged();
+                return;
+            }
+            if (routines.Count != 2 || !routines.Any(r => r.Id == old.ObjectId))
+                throw TargetChanged();
+            var candidate = routines.Single(r => r.Id != old.ObjectId);
+            if (!candidate.Supported)
+                throw new InvalidOperationException("Functions must return a set of rows.");
+            proposedSignature = PostgresSignature(candidate.Arguments, candidate.Result);
         }
         catch (DbException ex) when (Property(ex, "SqlState") as string == "42P13")
         {
-            recreate = true;
+            // The server recognized the existing signature but rejected an in-place change.
+            proposedSignature = RoutineSql.PostgresDeclaration(header);
         }
-        if (!recreate) return;
-        tx.Rollback("appblocks_replace");
-        // Capture owner and explicit EXECUTE grants before dropping. Refuse grants issued
-        // by another grantor, whose grant chains cannot safely be reconstructed here.
-        string owner;
-        var grants = new List<(string Grantee, bool Grantable)>();
-        using (var cmd = DatabaseProcedureCatalog.Command(c, tx, """
-            SELECT pg_get_userbyid(p.proowner), pg_get_userbyid(a.grantor),
-                CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, a.is_grantable
+        await tx.RollbackAsync(probe, ct);
+
+        var current = await ReadTargetAsync(c, tx, DatabaseDialect.Postgres, old.Schema, old.Name, ct);
+        if (current is null || current.ObjectId != old.ObjectId || current.Kind != old.Kind ||
+            current.Identity != old.Identity || current.Hash != old.Hash ||
+            !current.Parameters.SequenceEqual(old.Parameters) || !current.Columns.SequenceEqual(old.Columns))
+            throw TargetChanged();
+        var original = await ReadPostgresAccess(c, tx, old.ObjectId, ct);
+        var database = $"{target.Connection} / {target.Database}";
+        var name = dialect.Quote(new TableName(old.Schema, old.Name));
+        var currentIdentity = $"{database} · {old.Kind} {name}{PostgresSignature(old.Identity, original.Result)}";
+        var proposedIdentity = $"{database} · {header.Kind} {name}{proposedSignature}";
+        using var session = DatabaseProcedureCatalog.Command(c, tx, """
+            SELECT json_build_array(inet_server_addr(), inet_server_port(), current_user, current_setting('search_path'))::text
+            """, timeout);
+        var sessionIdentity = (string?)await session.ExecuteScalarAsync(ct);
+        var replacementRevision = ProcedureStore.Hash(JsonSerializer.Serialize(new {
+            target.Revision, source, ddl, proposedIdentity, original, sessionIdentity,
+        }));
+        if (!ConfirmedReplacement(confirmation, replacementRevision))
+            throw new PostgresReplacementRequiredException(new(replacementProtector.Protect(replacementRevision), currentIdentity, proposedIdentity));
+
+        var kind = old.Kind;
+        await ExecuteCommand(c, tx, $"DROP {kind} {name}({old.Identity})", ct);
+        await ExecuteCommand(c, tx, RoutineSql.Emit(header, dialect, old.Schema, old.Name, DatabaseDialect.Postgres, replace: false), ct);
+        var fresh = Single(await DatabaseProcedureCatalog.Read(c, tx, DatabaseDialect.Postgres, old.Schema, old.Name, timeout, ct));
+        var freshTarget = $"{name}({fresh.Identity})";
+        var defaults = await ReadPostgresAccess(c, tx, fresh.ObjectId, ct);
+        string Grantee(PostgresGrant grant) => grant.IsPublic ? "PUBLIC" : dialect.Quote(grant.Grantee);
+        foreach (var grant in defaults.Grants.Where(g => g.IsPublic || g.Grantee != defaults.Owner))
+            await ExecuteCommand(c, tx, $"REVOKE ALL ON {kind} {freshTarget} FROM {Grantee(grant)}", ct);
+        if (defaults.Owner != original.Owner)
+            await ExecuteCommand(c, tx, $"ALTER {kind} {freshTarget} OWNER TO {dialect.Quote(original.Owner)}", ct);
+
+        var ownerHasExecute = original.Grants.Any(g => !g.IsPublic && g.Grantee == original.Owner);
+        if (!ownerHasExecute)
+            await ExecuteCommand(c, tx, $"REVOKE EXECUTE ON {kind} {freshTarget} FROM {dialect.Quote(original.Owner)}", ct);
+        foreach (var grant in original.Grants.Where(g => g.IsPublic || g.Grantee != original.Owner || g.Grantable))
+            await ExecuteCommand(c, tx, $"GRANT EXECUTE ON {kind} {freshTarget} TO {Grantee(grant)}{(grant.Grantable ? " WITH GRANT OPTION" : "")}", ct);
+        var actual = await ReadPostgresAccess(c, tx, fresh.ObjectId, ct);
+        if (actual.Owner != original.Owner || !actual.Grants.SequenceEqual(original.Grants))
+            throw new InvalidOperationException("PostgreSQL could not preserve the routine owner and execute grants.");
+    }
+
+    private bool ConfirmedReplacement(string? confirmation, string revision)
+    {
+        if (confirmation is null) return false;
+        try { return replacementProtector.Unprotect(confirmation) == revision; }
+        catch (CryptographicException) { return false; }
+    }
+
+    private static string PostgresSignature(string? arguments, string? result) =>
+        $"({arguments})" + (result is null ? "" : $" RETURNS {result}");
+
+    private async Task<List<(string Id, string Arguments, string? Result, bool Supported)>> ReadTargetCandidates(
+        DbConnection c, DbTransaction tx, DatabaseRoutine old, CancellationToken ct)
+    {
+        using var cmd = DatabaseProcedureCatalog.Command(c, tx, """
+            SELECT p.oid::text, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid),
+                (p.prokind = 'p' OR (p.prokind = 'f' AND p.proretset))
             FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname=@schema AND p.proname=@name
+            """, timeout);
+        DatabaseProcedureCatalog.Bind(cmd, "schema", old.Schema);
+        DatabaseProcedureCatalog.Bind(cmd, "name", old.Name);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        var candidates = new List<(string, string, string?, bool)>();
+        while (await reader.ReadAsync(ct))
+            candidates.Add((reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetBoolean(3)));
+        return candidates;
+    }
+
+    private async Task<PostgresRoutineAccess> ReadPostgresAccess(DbConnection c, DbTransaction tx, string id, CancellationToken ct)
+    {
+        // Grants from other grantors may have dependent grant chains that cannot be reproduced here.
+        string owner;
+        string? result;
+        var grants = new List<PostgresGrant>();
+        using (var cmd = DatabaseProcedureCatalog.Command(c, tx, """
+            SELECT pg_get_userbyid(p.proowner), pg_get_function_result(p.oid), pg_get_userbyid(a.grantor),
+                CASE WHEN a.grantee=0 THEN '' ELSE pg_get_userbyid(a.grantee)::text END, a.grantee=0, a.is_grantable
+            FROM pg_proc p
             LEFT JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a ON a.privilege_type='EXECUTE'
-            WHERE n.nspname=@schema AND p.proname=@name AND pg_get_function_identity_arguments(p.oid)=@identity
+            WHERE p.oid=CAST(@oid AS oid)
+            ORDER BY a.grantee, a.grantor
             """, timeout))
         {
-            DatabaseProcedureCatalog.Bind(cmd, "schema", old.Schema); DatabaseProcedureCatalog.Bind(cmd, "name", old.Name);
-            DatabaseProcedureCatalog.Bind(cmd, "identity", old.Identity ?? "");
+            DatabaseProcedureCatalog.Bind(cmd, "oid", id);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) throw new InvalidOperationException("The old routine identity cannot be resolved.");
             owner = r.GetString(0);
+            result = r.IsDBNull(1) ? null : r.GetString(1);
             do
             {
-                if (r.IsDBNull(1)) continue;
-                if (r.GetString(1) != owner) throw new InvalidOperationException("Cannot preserve grants issued by another grantor.");
-                grants.Add((r.GetString(2), r.GetBoolean(3)));
+                if (r.IsDBNull(2)) continue;
+                if (r.GetString(2) != owner) throw new InvalidOperationException("Cannot preserve grants issued by another grantor.");
+                grants.Add(new(r.GetString(3), r.GetBoolean(4), r.GetBoolean(5)));
             } while (await r.ReadAsync(ct));
         }
-        var kind = old.Kind;
-        var target = dialect.Quote(new TableName(old.Schema, old.Name)) + "(" + old.Identity + ")";
-        await ExecuteCommand(c, tx, $"DROP {kind} {target}", ct);
-        await ExecuteCommand(c, tx, ddl, ct);
-        var fresh = Single(await DatabaseProcedureCatalog.Read(c, tx, DatabaseDialect.Postgres, old.Schema, old.Name, timeout, ct));
-        target = dialect.Quote(new TableName(old.Schema, old.Name)) + "(" + fresh.Identity + ")";
-        var defaultGrantees = new List<string>();
-        using (var cmd = DatabaseProcedureCatalog.Command(c, tx, """
-            SELECT DISTINCT CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END
-            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-            CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a
-            WHERE n.nspname=@schema AND p.proname=@name AND a.grantee<>p.proowner
-            """, timeout))
-        {
-            DatabaseProcedureCatalog.Bind(cmd, "schema", old.Schema); DatabaseProcedureCatalog.Bind(cmd, "name", old.Name);
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) defaultGrantees.Add(reader.GetString(0));
-        }
-        foreach (var grantee in defaultGrantees)
-            await ExecuteCommand(c, tx, $"REVOKE ALL ON {kind} {target} FROM {(grantee == "PUBLIC" ? "PUBLIC" : dialect.Quote(grantee))}", ct);
-        await ExecuteCommand(c, tx, $"ALTER {kind} {target} OWNER TO {dialect.Quote(owner)}", ct);
-        // Restore the original ACL after removing grants inherited from current defaults.
-        foreach (var grant in grants.Where(g => g.Grantee != owner))
-            await ExecuteCommand(c, tx, $"GRANT EXECUTE ON {kind} {target} TO {(grant.Grantee == "PUBLIC" ? "PUBLIC" : dialect.Quote(grant.Grantee))}{(grant.Grantable ? " WITH GRANT OPTION" : "")}", ct);
+        return new(owner, result, grants);
     }
 
     private async Task OracleErrors(DbConnection c, string schema, string name, string kind, CancellationToken ct)
@@ -254,17 +400,6 @@ internal sealed class DatabaseProcedureExecutor
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) errors.Add($"Line {r.GetValue(0)}, column {r.GetValue(1)}: {r.GetString(2).Trim()}");
         if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
-    }
-
-    private async Task<bool> OracleInvalid(DbConnection c, string schema, string name, string kind, CancellationToken ct)
-    {
-        using var cmd = DatabaseProcedureCatalog.Command(c, null, """
-            SELECT COUNT(*) FROM all_objects WHERE owner=:owner AND object_name=:name
-              AND object_type=:kind AND status='INVALID' AND subobject_name IS NULL
-            """, timeout);
-        DatabaseProcedureCatalog.Bind(cmd, "owner", schema); DatabaseProcedureCatalog.Bind(cmd, "name", name);
-        DatabaseProcedureCatalog.Bind(cmd, "kind", kind);
-        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) > 0;
     }
 
     private async Task ExecuteCommand(DbConnection c, DbTransaction? tx, string sql, CancellationToken ct)

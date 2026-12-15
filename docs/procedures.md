@@ -13,7 +13,7 @@ Install matching versions of AppBlocks, Code and any Interactive Reports adapter
 
 ## Add a read route
 
-Choose **New procedure**, name it `OrderSummary`, expose a GET at `orders/:id` and leave **Allowed callers** at signed-in. Choose **C#**. Save the following class.
+Choose **New procedure** and name it `OrderSummary`. New procedures start with an HTTP GET route and **Signed in** selected. Enter `orders/:id` as the route, choose **C#** and save the following class.
 
 ```csharp
 using AurorisNet.AppBlocks.Procedures;
@@ -31,7 +31,11 @@ Keep GET repeatable. Choose POST for changes. Use a unique name of up to 63 ASCI
 
 ### Access and POST
 
-A routed procedure requires an explicit caller rule. A Member group rule requires membership in at least one selected group. Backoffice-only users can use signed-in routes when `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` is enabled. Anonymous exposes a route publicly. A public POST also requires explicit confirmation. Internal procedures can defer access to the calling data source.
+A routed procedure requires an explicit caller rule. A Member group rule requires membership in at least one selected group. Backoffice-only users can use signed-in routes when `AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers` is enabled. Anonymous exposes a route publicly. A public POST also requires explicit confirmation.
+
+Switching off **Expose an HTTP route** retains the caller rule for data source calls. Choose **Defer to data source** to remove that additional restriction. Data source access checks and procedure policies still apply. Database imports and registrations of existing C# classes start with no HTTP route.
+
+When you register an existing class, Save includes edits made during registration. If another author changed the file, reopen it before trying again. After a compiler error, unchanged registrations can keep using the last successful build. A new route or changed caller rule stays unavailable until the current files compile successfully.
 
 Every authenticated POST requires an antiforgery header, including a signed-in visitor posting to a public route. Use [memberRequest](api-endpoints.md) or obtain the token and header name from `/api/antiforgery/token` using the same Member session. An opted-in backoffice session uses `/api/procedures/antiforgery/token`. Both token paths follow `AppBlocks:ApiRoot`. The procedure route follows `AppBlocks:ApiBasePath`.
 
@@ -58,7 +62,9 @@ Responses use `Cache-Control: no-store`. A failure while shaping a result cannot
 
 Select the connection, choose a routine template, check the schema and save its complete declaration. The editor reads the deployed identity and parameters back from the database. Use **Import** to register an existing routine without giving it a public route. Avoid overloaded names. **Overwrite** replaces a database definition, so check the connection, schema, name, signature and source first.
 
-SQL Server and PostgreSQL validate deployment within a transaction. Oracle DDL commits implicitly. After an Oracle error, check the actual object before retrying. A failed edit can leave pending source beside the last deployed source. The registry, C# files and database cannot commit together.
+SQL Server and PostgreSQL validate deployment within a transaction. If PostgreSQL needs to drop and recreate a routine, review both signatures and choose **Confirm recreation**. Changing the SQL or the target requires a fresh preview. **Deploy all** leaves these replacements for individual confirmation. Oracle DDL commits implicitly. After an Oracle error, check the actual object before retrying. A failed edit can leave pending source beside the last deployed source. The registry, C# files and database cannot commit together.
+
+If a first deployment finds an existing routine, check its identity before importing it or overwriting it with the pending source. Refresh if the database changed since preview. Reconcile drift and pending edits before renaming.
 
 | State | What to check |
 | --- | --- |
@@ -70,7 +76,7 @@ SQL Server and PostgreSQL validate deployment within a transaction. Oracle DDL c
 
 ## Use a data source
 
-Enter `PROCEDURE OrderSummary(id => :PARAM.orderId)` as a row source and map the returned columns. A procedure can also supply insert, update or delete statements. For a procedure used only from data sources, switch off its route. See [reading, writing and transactions](data-sources.md) for keys, checksums, create-only submissions and report restrictions.
+Enter `PROCEDURE OrderSummary(id => :PARAM.orderId)` as a row source and map the returned columns. A procedure can also supply insert, update or delete statements. For a procedure used only from data sources, switch off its route. C# methods returning `IResult`, including asynchronous ones, require a direct HTTP call and cannot be published as data source operations. See [reading, writing and transactions](data-sources.md) for keys, checksums, create-only submissions and report restrictions.
 
 In C# use `await using var db = await context.OpenConnectionAsync(ct: ct);` and build commands through `db.CreateCommand()`. During a save this borrows the data source's connection and transaction, including for master and detail operations. Leave commit and rollback to AppBlocks. External side effects and connections opened independently cannot be rolled back by AppBlocks.
 

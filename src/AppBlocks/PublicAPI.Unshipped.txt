@@ -2872,6 +2872,8 @@ AurorisNet.AppBlocks.DataSources.ProcedureDescription.Deconstruct(out string! Na
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.Equals(AurorisNet.AppBlocks.DataSources.ProcedureDescription? other) -> bool
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.Error.get -> string?
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.Error.init -> void
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.HttpOnly.get -> bool
+AurorisNet.AppBlocks.DataSources.ProcedureDescription.HttpOnly.init -> void
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.IsFunction.get -> bool
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.IsFunction.init -> void
 AurorisNet.AppBlocks.DataSources.ProcedureDescription.Name.get -> string!

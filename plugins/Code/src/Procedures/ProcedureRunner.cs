@@ -117,7 +117,8 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         var generation = compilation.Serving;
         using var lease = generation.Acquire();
         var active = await catalog.LoadAsync(ct);
-        if (!entry.Available || active.Generation != generation.Number || active.Find(p.Name)?.Revision != entry.Revision)
+        if (!entry.Available || active.Generation != generation.Number || active.Fingerprint != generation.Fingerprint
+            || active.Find(p.Name)?.Revision != entry.Revision)
             throw new ProcedureUnavailableException("The procedure changed. Reload before retrying.");
         var values = input.Values;
         ProcedureBindingException? errors = null;
@@ -258,6 +259,7 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         var entry = (await catalog.LoadAsync(ct)).Find(call.Name);
         if (entry is not { Available: true } || call.Revision != null && entry.Revision != call.Revision)
             throw new ProcedureUnavailableException("The procedure is unavailable or changed.");
+        if (entry.HttpOnly) throw new ProcedureUnavailableException("The procedure can only be called over HTTP.");
         var p = entry.Definition;
         if (p.Location == ProcedureLocation.Database && !call.Connection.Equals(p.Connection ?? ConnectionCatalog.ApplicationConnection, StringComparison.OrdinalIgnoreCase))
             throw new ProcedureUnavailableException("The procedure requires a different connection.");

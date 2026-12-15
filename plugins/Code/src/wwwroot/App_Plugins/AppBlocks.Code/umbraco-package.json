@@ -33,11 +33,83 @@
       "kind": "default",
       "alias": "AppBlocks.Code.Workspace",
       "name": "AppBlocks C# code workspace",
-      "element": "/App_Plugins/AppBlocks/code.js",
+      "element": "/App_Plugins/AppBlocks/workspace-views.js",
       "meta": {
         "entityType": "appblocks-code",
         "headline": "Procedures & C#"
       }
+    },
+    {
+      "type": "workspaceView",
+      "alias": "AppBlocks.Code.WorkspaceView.procedures",
+      "name": "AppBlocks Procedures",
+      "element": "/App_Plugins/AppBlocks/code.js",
+      "weight": 100,
+      "meta": {
+        "label": "Procedures",
+        "pathname": "procedures",
+        "icon": "icon-nodes"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Code.Workspace"
+        }
+      ]
+    },
+    {
+      "type": "workspaceView",
+      "alias": "AppBlocks.Code.WorkspaceView.classes",
+      "name": "AppBlocks C# classes",
+      "element": "/App_Plugins/AppBlocks/code.js",
+      "weight": 90,
+      "meta": {
+        "label": "C# classes",
+        "pathname": "classes",
+        "icon": "icon-code"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Code.Workspace"
+        }
+      ]
+    },
+    {
+      "type": "workspaceView",
+      "alias": "AppBlocks.Code.WorkspaceView.wizard",
+      "name": "AppBlocks Class wizard",
+      "element": "/App_Plugins/AppBlocks/code.js",
+      "weight": 80,
+      "meta": {
+        "label": "Class wizard",
+        "pathname": "wizard",
+        "icon": "icon-wand"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Code.Workspace"
+        }
+      ]
+    },
+    {
+      "type": "workspaceView",
+      "alias": "AppBlocks.Code.WorkspaceView.compilation",
+      "name": "AppBlocks Compilation",
+      "element": "/App_Plugins/AppBlocks/code.js",
+      "weight": 70,
+      "meta": {
+        "label": "Compilation",
+        "pathname": "compilation",
+        "icon": "icon-diagnostics"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "AppBlocks.Code.Workspace"
+        }
+      ]
     }
   ]
 }

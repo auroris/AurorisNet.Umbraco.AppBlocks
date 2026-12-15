@@ -50,7 +50,11 @@ public sealed class CodeController(CodeCompilation compilation, ApplicationAcces
     public Task<IActionResult> State() => Run(() => Task.FromResult<IActionResult>(Ok(Snapshot(compilation.Status))));
 
     [HttpGet("file")]
-    public Task<IActionResult> Read(string path, CancellationToken ct) => Run(async () => Ok(new { path = CodeFolder.Normalize(path, file: true), content = await Folder.ReadAsync(path, ct) }));
+    public Task<IActionResult> Read(string path, CancellationToken ct) => Run(async () =>
+    {
+        var content = await Folder.ReadAsync(path, ct);
+        return Ok(new { path = CodeFolder.Normalize(path, file: true), content, sourceSha256 = ProcedureStore.Hash(content) });
+    });
 
     [HttpPost("file")]
     public Task<IActionResult> Save(CodeFileRequest request, CancellationToken ct) => Write(async () => {

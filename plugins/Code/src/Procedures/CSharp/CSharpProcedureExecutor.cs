@@ -59,6 +59,9 @@ internal sealed class CSharpProcedureExecutor(IServiceProvider services)
     }
 
     internal static ProcedureDefinition Describe(ProcedureDefinition entry, CodeGeneration generation)
+        => Describe(entry, generation, out _);
+
+    internal static ProcedureDefinition Describe(ProcedureDefinition entry, CodeGeneration generation, out bool httpOnly)
     {
         var (_, method) = Find(entry, generation);
         var path = (entry.Route ?? "").Split('/').Where(s => s.StartsWith(':')).Select(s => Normal(s[1..])).ToHashSet();
@@ -78,10 +81,11 @@ internal sealed class CSharpProcedureExecutor(IServiceProvider services)
         var resultType = method.ReturnType;
         while (resultType.IsGenericType && resultType.GetGenericTypeDefinition() is var generic
             && (generic == typeof(Task<>) || generic == typeof(ValueTask<>))) resultType = resultType.GetGenericArguments()[0];
+        httpOnly = typeof(IResult).IsAssignableFrom(resultType);
         var sequence = resultType.GetInterfaces().Append(resultType).FirstOrDefault(t => t.IsGenericType
             && (t.GetGenericTypeDefinition() == typeof(IEnumerable<>) || t.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>)));
         if (sequence is not null && resultType != typeof(string)) resultType = sequence.GetGenericArguments()[0];
-        var columns = resultType.IsClass && resultType != typeof(string) && resultType != typeof(void)
+        var columns = !httpOnly && resultType.IsClass && resultType != typeof(string) && resultType != typeof(void)
             ? resultType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is not null)
                 .Select(p => new ProcedureColumn(p.Name, (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name)).ToArray() : [];
         var text = generation.SourceFiles[CodeFolder.Normalize(entry.CodePath, true)] ?? "";

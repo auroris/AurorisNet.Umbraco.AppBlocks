@@ -124,7 +124,6 @@ The data source checks its own Access, groups and allow flags before it asks a b
 - Static state starts again with each compilation, because each compilation's types are new types.
 - Only the five extension points above are read from the folder. Other services, such as an `IProtectedPageAdmission`, still belong in the site's project.
 - The wizard writes a class once. It never changes a file again, and a table that changes needs its class changed by hand.
-- The downloadable sample on **Settings → AppBlocks → Forms** is an example to copy into your own code. AppBlocks itself never compiles or runs the sample.
 
 ## Form field kinds
 

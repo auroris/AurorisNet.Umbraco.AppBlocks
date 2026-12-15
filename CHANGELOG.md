@@ -24,6 +24,10 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - **Review Production before upgrading.** Sites now supply Roslyn. With a usable compiler, existing C# files can execute in every environment. Set `AppBlocks:Code:CSharp=false` before deploying to keep them disabled. Explicit `AppBlocks:EnableRuntimeCompilation=false` still works when the new setting is absent. Read-only mode blocks editing and Test while allowing existing code to execute.
 - **Review administrator groups.** Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can now edit C# and deploy procedures. Both management APIs use the shared administrator policy without a separate Settings section requirement.
 - Unknown API paths now return 404 regardless of method. A known path with the wrong method returns 405 with the supported methods in `Allow`.
+- New procedures default to a signed-in GET route. Removing the route preserves the caller rule. Internal procedures can explicitly defer to the data source. Methods returning `IResult` are limited to HTTP.
+- C# registration saves edits and checks for concurrent file changes. A failed build cannot attach new caller rules or routes to older code.
+- Overwrite verifies the current database target, including collisions on first deployment. Reconcile changed routines before renaming. PostgreSQL shows the old and proposed signatures before recreating a routine.
+- Raised the minimum `Microsoft.Bcl.Cryptography` version to 10.0.16 for [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
 
 **Public members added, changed or removed.**
 

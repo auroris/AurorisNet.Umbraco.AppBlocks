@@ -50,9 +50,7 @@ async function mount({ guide = markdown, failOnce = false, installed = manifestP
             if (failOnce && guideRequests.length === 1) return route.fulfill({status:503, contentType:'application/json', body:JSON.stringify({detail:'Please try again.'})});
             return route.fulfill({contentType:'text/markdown', body:guide});
         }
-        if (path.endsWith('/sample')) return route.fulfill({contentType:'text/plain', body:'public class ExampleForm { }'});
-        const data = path.endsWith('/forms') ? {forms:[{name:'Example', pageName:'Page', resource:'example', fields:[], pageKey:'page', formKey:'form'}], problems:[]} : [];
-        return route.fulfill({contentType:'application/json', body:JSON.stringify(data)});
+        return route.fulfill({contentType:'application/json', body:JSON.stringify([])});
     });
     await page.goto('http://localhost/sub/dashboard');
     await page.waitForFunction(() => document.querySelector('appblocks-dashboard')?.loading === false);
@@ -92,31 +90,27 @@ test('business rules opens inside AppBlocks with every section, exact code, navi
     await page.close();
 });
 
-test('getting started and form samples link to the inline help', async () => {
+test('getting started is the first tab, omits the removed Forms tab, and links to Procedures & C# and business rules', async () => {
     const {page, errors} = await mount();
-    await page.getByRole('tab', {name:'Getting started', exact:true}).click();
+    const tabs = await page.getByRole('tab').allTextContents();
+    assert.equal(tabs[0], 'Getting started');
+    assert.ok(!tabs.includes('Forms'));
+    assert.equal(await page.getByRole('tab', {name:'Getting started', exact:true}).getAttribute('aria-selected'), 'true');
     await page.getByText(/A form can bind to a published SQL data source or a registered C# form class/).waitFor();
+    const codeLink = page.getByRole('link', {name:'Settings → AppBlocks → Procedures & C#'});
+    await codeLink.waitFor();
+    assert.match(await codeLink.getAttribute('href'), /\/section\/settings\/workspace\/appblocks-code$/);
     await page.getByRole('link', {name:'Read business rules', exact:true}).click();
     await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
-    await page.getByRole('tab', {name:'Forms', exact:true}).click();
-    await page.getByRole('button', {name:'View sample C#', exact:true}).click();
-    await page.getByRole('link', {name:'Settings → AppBlocks → C# code'}).waitFor();
-    const downloaded = page.waitForEvent('download');
-    await page.getByRole('button', {name:'Download sample C#', exact:true}).click();
-    const sample = await downloaded;
-    assert.equal(sample.suggestedFilename(), 'SampleFormRepository.cs');
-    assert.equal(await readFile(await sample.path(), 'utf8'), 'public class ExampleForm { }');
-    await page.getByRole('link', {name:'Read business rules', exact:true}).click();
-    await page.getByRole('heading', {name:'Business rules for AppBlocks forms', exact:true}).waitFor();
+    assert.equal(await page.getByRole('tab', {name:'Business rules', exact:true}).getAttribute('aria-selected'), 'true');
     assert.deepEqual(errors, []);
     await page.close();
 });
 
-test('a core-only form sample omits the unavailable Code wizard', async () => {
+test('a core-only getting started view omits the unavailable Code workspace link', async () => {
     const {page, errors} = await mount({installed: manifestPaths.filter(path => !path.replaceAll('\\', '/').includes('/plugins/'))});
-    await page.getByRole('button', {name:'View sample C#', exact:true}).click();
-    await page.getByRole('button', {name:'Download sample C#', exact:true}).waitFor();
-    assert.equal(await page.getByRole('link', {name:'Settings → AppBlocks → C# code'}).count(), 0);
+    await page.getByRole('heading', {name:'Choose what the form edits', exact:true}).waitFor();
+    assert.equal(await page.getByRole('link', {name:'Settings → AppBlocks → Procedures & C#'}).count(), 0);
     assert.deepEqual(errors, []);
     await page.close();
 });

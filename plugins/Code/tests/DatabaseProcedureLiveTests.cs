@@ -72,6 +72,60 @@ public sealed class DatabaseProcedureLiveTests
     }
 
     [Theory(Explicit = true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Postgres_recreation_needs_a_preview_for_the_current_object_and_sql(bool changeArguments)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var supplied = Environment.GetEnvironmentVariable("APPBLOCKS_POSTGRES_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(supplied), "Set APPBLOCKS_POSTGRES_CONNECTION to a disposable database with CREATE SCHEMA permission.");
+        var options = new NpgsqlConnectionStringBuilder(supplied) { Pooling = false, Timeout = 10 };
+        await using var control = new NpgsqlConnection(options.ConnectionString);
+        await control.OpenAsync(ct);
+        var schema = "ab_proc_" + Guid.NewGuid().ToString("N");
+        await Execute(control, $"CREATE SCHEMA {schema}", ct);
+        try
+        {
+            options.SearchPath = schema;
+            var executor = new DatabaseProcedureExecutor(new Connections(DatabaseDialect.Postgres,
+                () => new NpgsqlConnection(options.ConnectionString)), new ConfigurationBuilder().Build());
+            const string source = "CREATE FUNCTION orderlist(id integer) RETURNS SETOF integer LANGUAGE sql AS $$ SELECT id $$";
+            var entry = new ProcedureDefinition { Name = "orderlist", Location = ProcedureLocation.Database };
+            var deployed = await executor.DeployAsync(entry, source, null, false, ct);
+
+            var arguments = changeArguments ? "bigint" : "integer";
+            var replacement = $"CREATE FUNCTION orderlist(id {arguments}) RETURNS SETOF bigint LANGUAGE sql AS $$ SELECT id::bigint $$";
+            var preview = (await Assert.ThrowsAsync<PostgresReplacementRequiredException>(() =>
+                executor.DeployAsync(deployed, replacement, deployed, false, ct))).Preview;
+            Assert.Contains($"{schema}\".\"orderlist\"(id integer) RETURNS SETOF integer", preview.CurrentIdentity);
+            Assert.Contains($"{schema}\".\"orderlist\"(id {arguments}) RETURNS SETOF bigint", preview.ProposedIdentity);
+            Assert.Equal(deployed.CatalogSha256, (await executor.InspectAsync(deployed, ct))!.CatalogSha256);
+
+            var changed = (await Assert.ThrowsAsync<PostgresReplacementRequiredException>(() =>
+                executor.DeployAsync(deployed, replacement + " /* edited */", deployed, false, ct, replacementToken: preview.Token))).Preview;
+            Assert.NotEqual(preview.Token, changed.Token);
+            Assert.Equal(deployed.CatalogSha256, (await executor.InspectAsync(deployed, ct))!.CatalogSha256);
+
+            await Execute(control, $"REVOKE EXECUTE ON FUNCTION {schema}.orderlist(integer) FROM PUBLIC", ct);
+            var refreshed = (await Assert.ThrowsAsync<PostgresReplacementRequiredException>(() =>
+                executor.DeployAsync(deployed, replacement, deployed, false, ct, replacementToken: preview.Token))).Preview;
+            Assert.NotEqual(preview.Token, refreshed.Token);
+            var recreated = await executor.DeployAsync(deployed, replacement, deployed, false, ct, replacementToken: refreshed.Token);
+            Assert.Equal($"id {arguments}", recreated.IdentityArguments);
+            Assert.NotEqual(deployed.CatalogSha256, recreated.CatalogSha256);
+            Assert.Equal(recreated.CatalogSha256, (await executor.InspectAsync(recreated, ct))!.CatalogSha256);
+            using var grants = control.CreateCommand();
+            grants.CommandText = $"""
+                SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                CROSS JOIN LATERAL aclexplode(p.proacl) a
+                WHERE n.nspname = '{schema}' AND p.proname = 'orderlist' AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+                """;
+            Assert.Equal(0L, await grants.ExecuteScalarAsync(ct));
+        }
+        finally { await Execute(control, $"DROP SCHEMA {schema} CASCADE", CancellationToken.None); }
+    }
+
+    [Theory(Explicit = true)]
     [InlineData(DatabaseDialect.Oracle11g)]
     [InlineData(DatabaseDialect.Oracle)]
     public async Task Oracle_procedure_round_trips_in_the_supplied_test_schema(DatabaseDialect dialect)

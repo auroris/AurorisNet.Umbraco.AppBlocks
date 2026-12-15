@@ -11,7 +11,8 @@ namespace AurorisNet.AppBlocks.Procedures;
 
 internal sealed record ProcedureChange(string? Revision, string? Name, ProcedureDefinition? Definition, string? Code,
     string? NewName, bool UpdateReferences, string? Confirmation, bool RemoveOnly, string? ExpectedSourceSha256,
-    JsonElement Arguments, string? TestAs, string[]? Groups, Dictionary<string, string>? Targets, ProcedureUsage[]? Usages);
+    JsonElement Arguments, string? TestAs, string[]? Groups, Dictionary<string, string>? Targets, ProcedureUsage[]? Usages,
+    string? ReplacementToken = null);
 
 internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore store, ProcedureValidator validator,
     CodeCompilation compilation, DatabaseProcedureExecutor database, ApiEndpointCatalog endpoints, ConnectionCatalog connections,
@@ -95,13 +96,15 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
             var file = store.Check(request.Revision);
             previous = name == null ? null : file.Find(name);
             var outcomes = new List<string>();
-            void CheckTarget(ProcedureEntry? entry)
+            DatabaseProcedureObservation CheckTarget(ProcedureEntry? entry)
             {
-                if (entry == null || request.Targets?.GetValueOrDefault(entry.Definition.Name) != entry.Revision)
+                if (entry?.Observation == null || request.Targets?.GetValueOrDefault(entry.Definition.Name) != entry.Revision)
                     throw new ProcedureConflictException("The target changed since preview. Refresh before deploying.");
+                return entry.Observation;
             }
+            DatabaseProcedureObservation? expectedTarget = null;
             if (operation is "overwrite" or "import" && previous != null)
-                CheckTarget((await catalog.LoadAsync(ct, true)).Find(previous.Name));
+                expectedTarget = CheckTarget((await catalog.LoadAsync(ct, true)).Find(previous.Name));
             if (previous is { Location: ProcedureLocation.CSharp } && request.ExpectedSourceSha256 != null
                 && File.Exists(compilation.Folder.Resolve(previous.CodePath!, true))
                 && ProcedureStore.Hash(await compilation.Folder.ReadAsync(previous.CodePath!, ct)) != request.ExpectedSourceSha256)
@@ -118,16 +121,18 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
                     foreach (var entry in candidates) CheckTarget(entry);
                     foreach (var entry in candidates)
                     {
-                        var p = entry.Definition;
+                        var p = file.Find(entry.Definition.Name)!;
                         try
                         {
-                            file = await SaveAsync(file, p, p, p.DeployedSource!, true, false, ct);
+                            file = await SaveAsync(file, p, p, p.DeployedSource!, ct, overwriteTarget: entry.Observation);
                             outcomes.Add(p.Name + " deployed.");
                             await AuditAsync("deploy", p.Name, true);
                         }
                         catch (Exception error) when (error is not OperationCanceledException)
                         {
-                            outcomes.Add(p.Name + ": " + DatabaseProviderError.Describe(error));
+                            outcomes.Add(p.Name + ": " + (error is PostgresReplacementRequiredException
+                                ? "Open this procedure and confirm the PostgreSQL replacement individually."
+                                : DatabaseProviderError.Describe(error)));
                             await AuditAsync("deploy", p.Name, false);
                             file = store.Read();
                         }
@@ -145,10 +150,12 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
                     await RenameAsync(file, previous, request, ct);
                     break;
                 case "import":
-                    var target = previous ?? request.Definition ?? throw new ArgumentException("Select a routine to import.");
+                    var target = expectedTarget?.Routine ?? request.Definition ?? throw new ArgumentException("Select a routine to import.");
+                    if (previous != null && expectedTarget?.Routine == null)
+                        throw new ProcedureConflictException("The current database definition cannot be imported.");
                     if (target.Location != ProcedureLocation.Database || !string.Equals(target.ObjectName, target.Name, StringComparison.OrdinalIgnoreCase))
                         throw new ArgumentException("Choose a database routine with a matching name.");
-                    var imported = await database.InspectAsync(target, ct) ?? throw new ArgumentException("The routine was not found.");
+                    var imported = expectedTarget?.Routine ?? await database.InspectAsync(target, ct) ?? throw new ArgumentException("The routine was not found.");
                     if (previous == null && (target.CatalogSha256 == null || imported.CatalogSha256 != target.CatalogSha256))
                         throw new ProcedureConflictException("The selected routine changed. List the available routines again.");
                     imported = validator.Validate(imported with
@@ -170,13 +177,28 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
                         throw new ArgumentException("Choose an unregistered C# class.");
                     if (operation == "overwrite" && (previous == null || previous.Location != ProcedureLocation.Database))
                         throw new ArgumentException("Select a database entry before overwriting.");
-                    await SaveAsync(file, submitted, previous, request.Code ?? previous?.DeployedSource ?? "",
-                        operation == "overwrite", operation == "register", ct);
+                    if (operation == "overwrite")
+                    {
+                        // An overwrite confirms a particular saved source and target, never a new
+                        // connection, schema or unpreviewed change supplied with the confirmation.
+                        submitted = previous!;
+                        if (request.Code != null && request.Code != submitted.PendingSource && request.Code != submitted.DeployedSource)
+                            throw new ProcedureConflictException("The overwrite source changed. Reload the procedure.");
+                    }
+                    await SaveAsync(file, submitted, previous, request.Code ?? previous?.DeployedSource, ct,
+                        overwriteTarget: expectedTarget, registration: operation == "register" ? request : null,
+                        replacementToken: request.ReplacementToken);
                     break;
                 default: throw new ArgumentException("Unknown procedure or operation.");
             }
             success = true;
             return await SnapshotAsync(ct, outcomes);
+        }
+        catch (PostgresReplacementRequiredException replacement)
+        {
+            operation = "preview replacement";
+            success = true;
+            return new { replacementPreview = replacement.Preview };
         }
         finally
         {
@@ -186,19 +208,23 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
         }
     }
 
+    private static string DefinitionRevision(ProcedureDefinition definition)
+        => ProcedureStore.Hash(JsonSerializer.Serialize(definition, ProcedureStore.Json));
+
     private async Task<ProcedureFile> SaveAsync(ProcedureFile file, ProcedureDefinition submitted, ProcedureDefinition? previous,
-        string code, bool overwrite, bool register, CancellationToken ct, string? renameFromRevision = null)
+        string? code, CancellationToken ct, DatabaseProcedureObservation? overwriteTarget = null,
+        ProcedureChange? registration = null, string? replacementToken = null, ProcedureDefinition? renameSource = null)
     {
         var csharp = submitted.Location == ProcedureLocation.CSharp;
         var old = previous?.Location == submitted.Location ? previous : null;
         var p = submitted with
         {
-            CodePath = csharp ? old?.CodePath ?? (register ? CodeFolder.Normalize(submitted.CodePath, true) : CodePath(submitted.Name)) : null,
+            CodePath = csharp ? old?.CodePath ?? (registration != null ? CodeFolder.Normalize(submitted.CodePath, true) : CodePath(submitted.Name)) : null,
             Schema = csharp || string.IsNullOrWhiteSpace(submitted.Schema) ? null : submitted.Schema.Trim(),
             Connection = csharp || string.IsNullOrWhiteSpace(submitted.Connection) ? null : submitted.Connection.Trim(), ObjectKind = old?.ObjectKind, ObjectName = old?.ObjectName,
             IdentityArguments = old?.IdentityArguments, CatalogSha256 = old?.CatalogSha256, Dialect = old?.Dialect,
             DeployedSource = old?.DeployedSource, PendingSource = null, SourceSha256 = old?.SourceSha256,
-            Parameters = [], Columns = [], RenameFromRevision = renameFromRevision,
+            Parameters = [], Columns = [], RenameFromRevision = renameSource == null ? null : DefinitionRevision(renameSource),
         };
         await VerifyAsync(p, file);
         if (csharp)
@@ -208,8 +234,20 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
             var path = p.CodePath!;
             if (file.Entries.Any(e => e != old && path.Equals(e.CodePath, StringComparison.OrdinalIgnoreCase)))
                 throw new ProcedureConflictException("Another procedure already owns that file.");
-            var original = old == null || !File.Exists(folder.Resolve(path, true)) ? null : await folder.ReadAsync(path, ct);
-            if (!register) await folder.WriteAsync(path, code, original == null, ct);
+            var original = registration != null || old != null && File.Exists(folder.Resolve(path, true))
+                ? await folder.ReadAsync(path, ct) : null;
+            if (registration != null)
+            {
+                if (!Path.GetFileNameWithoutExtension(path).Equals(p.Name, StringComparison.Ordinal))
+                    throw new ArgumentException("The class name must match the file name.");
+                code ??= original;
+                if ((registration.ExpectedSourceSha256 != null || code != original)
+                    && registration.ExpectedSourceSha256 != ProcedureStore.Hash(original!))
+                    throw new ProcedureConflictException("The C# file changed. Reload it before registering.");
+            }
+            if (code == null) throw new ArgumentException("Supply the C# source.");
+            var changed = code != original;
+            if (changed) await folder.WriteAsync(path, code, original == null, ct);
             try
             {
                 compilation.Begin();
@@ -221,7 +259,7 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
             }
             catch
             {
-                if (!register)
+                if (changed)
                 {
                     if (original == null) folder.Delete(path);
                     else await folder.WriteAsync(path, original, false, CancellationToken.None);
@@ -230,8 +268,14 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
                 throw;
             }
         }
-        try { p = validator.Validate(await database.DeployAsync(p, code, old, overwrite, ct)); }
-        catch (Exception error) when (error is not OperationCanceledException && (old != null || previous == null))
+        if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Supply a database definition.");
+        try
+        {
+            p = validator.Validate(await database.DeployAsync(p, code, old, overwriteTarget != null, ct,
+                expectedTarget: overwriteTarget, replacementToken: replacementToken, renameSource: renameSource));
+        }
+        catch (Exception error) when (error is not (OperationCanceledException or ProcedureConflictException or PostgresReplacementRequiredException)
+            && renameSource == null && (old != null || previous == null))
         {
             var failed = old ?? p with { Method = null, Route = null, Callers = null };
             await store.SaveAsync(file, Replace(file, Stamp(failed with { PendingSource = code }, old)), CancellationToken.None);
@@ -265,7 +309,13 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
     private async Task RenameAsync(ProcedureFile file, ProcedureDefinition old, ProcedureChange change, CancellationToken ct)
     {
         var name = change.NewName ?? throw new ArgumentException("Choose the new name.");
-        var original = ProcedureStore.Hash(JsonSerializer.Serialize(old, ProcedureStore.Json));
+        if (old.Location == ProcedureLocation.Database)
+        {
+            if (old.PendingSource != null || old.DeployedSource == null || ProcedureStore.Hash(old.DeployedSource) != old.SourceSha256)
+                throw new ProcedureConflictException("Reconcile the pending database definition before renaming.");
+            await database.RequireCurrentAsync(old, ct);
+        }
+        var original = DefinitionRevision(old);
         var staged = file;
         if (file.Find(name) is { } existing)
         {
@@ -278,14 +328,25 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
             var code = old.Location == ProcedureLocation.CSharp
                 ? CSharpProcedureExecutor.Rename(await compilation.Folder.ReadAsync(old.CodePath!, ct), old.Name, name)
                 : DatabaseProcedureExecutor.Rename(old, name);
-            staged = await SaveAsync(file, next, null, code, false, false, ct, original);
+            staged = await SaveAsync(file, next, null, code, ct, renameSource: old);
         }
         catalog.Invalidate();
-        var checkedTarget = (await catalog.LoadAsync(ct, true)).Find(name);
+        var checkedSnapshot = await catalog.LoadAsync(ct, true);
+        var checkedTarget = checkedSnapshot.Find(name);
+        if (old.Location == ProcedureLocation.Database && checkedSnapshot.Find(old.Name)?.State != "Ready")
+            throw new ProcedureConflictException("The original database routine changed. Reconcile it before renaming.");
         if (checkedTarget is not { State: "Ready" } || checkedTarget.Definition.SourceSha256 != staged.Find(name)?.SourceSha256)
             throw new ProcedureConflictException("The staged replacement changed. Verify it before retrying.");
         var replacement = validator.Validate(staged.Find(name)! with { Method = old.Method, Route = old.Route, RenameFromRevision = null });
-        if (change.UpdateReferences) await usages.RewriteAsync(old.Name, name, change.Usages, ct);
+        if (change.UpdateReferences)
+        {
+            await usages.RewriteAsync(old.Name, name, change.Usages, ct);
+            if (old.Location == ProcedureLocation.Database)
+            {
+                await database.RequireCurrentAsync(old, ct);
+                await database.RequireCurrentAsync(replacement, ct);
+            }
+        }
         // Switch the route exactly once. Keep the old registration until its verified target is removed.
         var retired = old with { Method = null, Route = null };
         var switched = await store.SaveAsync(staged, Replace(staged, replacement).Select(e => e.Name == old.Name ? retired : e), ct);

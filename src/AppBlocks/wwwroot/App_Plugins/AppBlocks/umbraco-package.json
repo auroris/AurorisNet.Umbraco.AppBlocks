@@ -45,6 +45,7 @@
       "kind": "default",
       "alias": "AppBlocks.Workspace",
       "name": "AppBlocks workspace",
+      "element": "/App_Plugins/AppBlocks/workspace-views.js",
       "meta": {
         "entityType": "appblocks",
         "headline": "AppBlocks"
@@ -76,14 +77,14 @@
     },
     {
       "type": "workspaceView",
-      "alias": "AppBlocks.WorkspaceView.forms",
-      "name": "AppBlocks Forms",
+      "alias": "AppBlocks.WorkspaceView.help",
+      "name": "AppBlocks Getting started",
       "element": "/App_Plugins/AppBlocks/dashboard.js",
       "weight": 100,
       "meta": {
-        "label": "Forms",
-        "pathname": "forms",
-        "icon": "icon-document"
+        "label": "Getting started",
+        "pathname": "help",
+        "icon": "icon-help"
       },
       "conditions": [
         {
@@ -156,24 +157,6 @@
         "label": "Definitions",
         "pathname": "definitions",
         "icon": "icon-layers"
-      },
-      "conditions": [
-        {
-          "alias": "Umb.Condition.WorkspaceAlias",
-          "match": "AppBlocks.Workspace"
-        }
-      ]
-    },
-    {
-      "type": "workspaceView",
-      "alias": "AppBlocks.WorkspaceView.help",
-      "name": "AppBlocks Getting started",
-      "element": "/App_Plugins/AppBlocks/dashboard.js",
-      "weight": 50,
-      "meta": {
-        "label": "Getting started",
-        "pathname": "help",
-        "icon": "icon-help"
       },
       "conditions": [
         {

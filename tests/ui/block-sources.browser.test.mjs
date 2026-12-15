@@ -43,7 +43,10 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
             export const UMB_AUTH_CONTEXT = "auth";
             export class UmbChangeEvent extends Event { constructor() { super("change", { bubbles: true }); } }`);
         requests.push({ path, headers: route.request().headers() });
-        if (path.endsWith("/catalogue")) return json({ formClasses, resources: [{ alias: "content-node", selection: "umb://document/8289c03196e6834ec0df40d38196eb8a", dataSource: { name: "Old source", key: "8289c031-96e6-834e-c0df-40d38196eb8a" } }] });
+        if (path.endsWith("/catalogue")) return json({ formClasses, resources: [
+            { alias: "content-node", selection: "umb://document/8289c03196e6834ec0df40d38196eb8a", dataSource: { name: "Old source", key: "8289c031-96e6-834e-c0df-40d38196eb8a", reportable: true } },
+            { alias: "procedure-node", selection: "umb://document/11111111111111111111111111111111", dataSource: { name: "Procedure source", key: "11111111-1111-1111-1111-111111111111", reportable: false } },
+        ] });
         if (path.endsWith("/connections")) return json([{ name: "AppBlocksDb" }, { name: "Business" }]);
         if (path.endsWith("/tables")) return url.searchParams.get("connection") === "Business"
             ? fail ? json({ detail: "Connection unavailable" }, 422) : json([{ name: "sales.Order.Items", value: '"sales"."Order.Items"' }])
@@ -83,10 +86,13 @@ test("SQL mode saves its chosen data source and query; changing mode clears the 
     assert.deepEqual(errors, []); await page.close();
 });
 
-test("a report selects a published document and reopens the same key", async () => {
+test("a report selects a published reportable document, omits non-reportable procedure sources, and reopens the same key", async () => {
     const { page, errors } = await mount();
     await page.getByLabel("Source type").selectOption("dataSource");
-    await page.getByLabel("SQL data source").selectOption({ label: "Old source (content-node)" });
+    const picker = page.getByLabel("SQL data source");
+    await picker.getByRole("option", { name: "Old source (content-node)" }).waitFor({ state: "attached" });
+    assert.deepEqual(await picker.locator("option").allTextContents(), ["Select sql data source", "Old source (content-node)"]);
+    await picker.selectOption({ label: "Old source (content-node)" });
     const saved = await page.evaluate(() => window.changes.at(-1));
     assert.deepEqual(JSON.parse(saved), { kind: "dataSource", source: "umb://document/8289c03196e6834ec0df40d38196eb8a" });
     assert.deepEqual(errors, []);

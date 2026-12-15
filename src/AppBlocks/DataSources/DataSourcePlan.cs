@@ -144,6 +144,8 @@ public static class DataSourcePlanner
             var description = procedures?.Describe(call.Name);
             if (description is null || !description.Available)
             { errors.Add($"The {operation} procedure {call.Name} is unavailable. {description?.Error ?? "Register it in the Code plugin."}"); return null; }
+            if (description.HttpOnly)
+            { errors.Add($"The {operation} procedure {call.Name} returns an HTTP result and cannot be used by a data source."); return null; }
             revisions.Add(call.Name + ":" + description.Revision);
             revisionByName[call.Name] = description.Revision;
             if (description.Connection is { } connectionName && !connectionName.Equals(d.Connection, StringComparison.OrdinalIgnoreCase))

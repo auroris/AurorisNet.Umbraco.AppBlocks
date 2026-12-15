@@ -19,7 +19,10 @@ public interface IProcedureInvoker
 }
 
 public sealed record ProcedureDescription(string Name, string Revision, string? Connection, bool Available, bool IsFunction,
-    IReadOnlyList<ProcedureParameterInfo> Parameters, IReadOnlyList<ProcedureColumn> Columns, string? Error = null);
+    IReadOnlyList<ProcedureParameterInfo> Parameters, IReadOnlyList<ProcedureColumn> Columns, string? Error = null)
+{
+    public bool HttpOnly { get; init; }
+}
 public sealed record ProcedureParameterInfo(string Name, string Kind, bool Input, bool Output, bool Required, bool HasDefault, bool Context, bool RawBody = false);
 public sealed record ProcedureColumn(string Name, string Kind);
 public sealed record ProcedureBoundArgument(string Name, string Parameter, object? Value);

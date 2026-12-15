@@ -17,12 +17,12 @@
 /App_Plugins/AppBlocks/dashboard/anti-spam.js
 /App_Plugins/AppBlocks/dashboard/connections.js
 /App_Plugins/AppBlocks/dashboard/definitions.js
-/App_Plugins/AppBlocks/dashboard/forms.js
 /App_Plugins/AppBlocks/dashboard/help.js
 /App_Plugins/AppBlocks/dashboard/setup.js
 /App_Plugins/AppBlocks/table-picker.js
 /App_Plugins/AppBlocks/umbraco-package.json
 /App_Plugins/AppBlocks/user-group-picker.js
+/App_Plugins/AppBlocks/workspace-views.js
 /App_Plugins/ApplicationBlocks/account-picker-search.js
 /App_Plugins/ApplicationBlocks/account-picker.css
 /App_Plugins/ApplicationBlocks/account-picker.html

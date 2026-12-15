@@ -2,7 +2,7 @@
 
 Who may read and change the data behind a form, a report or a file, and where to state each rule: on the page, on a SQL data source, or in C#. The recipes are examples to adapt in your application.
 
-**Settings → AppBlocks → Forms** offers a C# sample for each saved form, with its fields and example database reads and writes. AppBlocks never compiles or runs the sample. The sample stores its rows in a `SampleForm` table in SQLite, with dates and times as ISO strings, so replace the table with your application's storage. On a development site, the [C# code](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Code/src/README.md) wizard writes a form class or a backing class for a table with the checks of this guide in place.
+On a development site with the [Code plugin](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/plugins/Code/src/README.md) installed, the **Class wizard** in **Settings → AppBlocks → Procedures & C#** writes a form class or a SQL data source backing class for a table with the checks of this guide in place.
 
 Keep application data in the `AppBlocksDb` database, which is separate from Umbraco's. [Connections](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/connections.md) describes it and the upload store. The application owns its business tables and their schema changes.
 

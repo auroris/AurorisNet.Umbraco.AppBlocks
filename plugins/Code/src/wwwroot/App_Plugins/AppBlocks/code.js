@@ -4,7 +4,7 @@ import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import "@umbraco-cms/backoffice/components";
 // Defines umb-code-editor, the backoffice's Monaco, which the backoffice otherwise loads only for its own editors.
 import "@umbraco-cms/backoffice/code-editor";
-import { appBlocksRequest } from "./api.js";
+import { appBlocksRequest, backofficePath } from "./api.js";
 import "./procedures.js";
 import { forgetCatalogue } from "../ApplicationBlocks/catalogue.repository.js";
 
@@ -25,97 +25,176 @@ const accessChoices = [["public", "Public", "Anyone the page admits may read, wi
     ["notPublic", "Not public", "Any signed-in Member or backoffice User may read."],
     ["specificGroups", "Specific groups", "Only Members and Users in the read or write groups below may read."]];
 
-function stateTone(state) {
-    if (state === "Ready") return "ok";
-    if (state === "Drifted") return "warn";
-    return state ? "failed" : "";
-}
+// Carries file, line, or registration handoffs across Umbraco router tab transitions.
+let pendingHandoff = null;
 
-/** Procedures & C#: registered database and C# procedures, the site's C# folder, compiler diagnostics, and the New file wizard. */
+/** Procedures & C# workspace views: Procedures, C# classes, Class wizard, and Compilation. */
 export default class CodeWorkspace extends UmbLitElement {
     static properties = {
-        procedureEntries: { state: true }, initialName: { state: true }, activeProcedure: { state: true },
+        tab: { state: true }, ready: { state: true },
+        procedureEntries: { state: true }, initialName: { state: true }, registerPath: { state: true },
         state: { state: true }, loading: { state: true }, busy: { state: true }, error: { state: true }, message: { state: true },
-        view: { state: true }, open: { state: true }, draft: { state: true }, folder: { state: true }, newPath: { state: true },
-        wizard: { state: true }, registerPath: { state: true }, treeFilter: { state: true },
+        subview: { state: true }, open: { state: true }, draft: { state: true }, folder: { state: true }, newPath: { state: true },
+        wizard: { state: true }, treeFilter: { state: true },
         folderPrompt: { state: true }, folderDraft: { state: true }, renameTarget: { state: true }, renameDraft: { state: true },
     };
     static styles = css`
-        :host { display:block; height:100%; color:var(--uui-color-text); }
+        :host { display:block; height:100%; min-height:0; color:var(--uui-color-text); }
         * { box-sizing:border-box; }
-        h2 { margin:0 0 10px; font-size:17px; }
-        h3 { margin:16px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--uui-color-text-alt); }
-        .editor-card h3, form h3 { text-transform:none; letter-spacing:normal; font-size:15px; color:var(--uui-color-text); }
+        uui-box { display:block; }
+        h2 { margin:0 0 6px; font-size:18px; }
+        h3 { margin:18px 0 8px; font-size:15px; color:var(--uui-color-text); }
+        .section-label { margin:12px 0 6px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--uui-color-text-alt); }
         p { line-height:1.6; color:var(--uui-color-text-alt); margin:4px 0 12px; }
-        .intro-banner { font-size:13px; margin:0 0 16px; max-width:960px; }
-        .error, .notice, .readonly { padding:12px 16px; border-left:3px solid; border-radius:var(--uui-border-radius); background:var(--uui-color-surface); margin-bottom:14px; line-height:1.5; }
+        a { color:var(--uui-color-interactive); }
+        .top-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:14px; }
+        .top-bar p { margin:0; font-size:13px; flex:1; min-width:280px; }
+        .compile-pill { display:inline-flex; align-items:center; gap:8px; font-size:13px; white-space:nowrap; }
+        .error, .notice, .readonly { padding:12px 16px; border-left:3px solid; border-radius:var(--uui-border-radius); background:var(--uui-color-surface); margin-bottom:16px; line-height:1.5; }
         .error { color:var(--uui-color-danger); border-left-color:var(--uui-color-danger); }
         .notice { color:var(--uui-color-positive); border-left-color:var(--uui-color-positive); }
         .readonly { border-left-color:var(--uui-color-warning); }
-        button { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:7px 13px; background:var(--uui-color-surface); color:inherit; cursor:pointer; font:inherit; transition:border-color .12s, background .12s; }
+        button { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:8px 14px; background:var(--uui-color-surface); color:inherit; cursor:pointer; font:inherit; transition:border-color .12s, background .12s; }
         button:hover:not(:disabled):not([aria-current=true]) { border-color:var(--uui-color-interactive); background:var(--uui-color-surface-emphasis, var(--uui-color-surface-alt)); }
         button.primary { background:var(--uui-color-interactive); border-color:var(--uui-color-interactive); color:var(--uui-color-interactive-contrast); font-weight:600; }
         button.primary:hover:not(:disabled) { background:var(--uui-color-interactive-emphasis, var(--uui-color-interactive)); }
-        button.subtle { padding:4px 9px; font-size:12px; }
+        button.subtle { padding:4px 10px; font-size:12px; }
         button:disabled { opacity:.55; cursor:default; }
         :focus-visible { outline:2px solid var(--uui-color-focus); outline-offset:2px; }
-        input[type=text], input[type=search], select { width:100%; max-width:520px; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); background:var(--uui-color-surface); color:inherit; padding:8px 10px; font:inherit; }
-        label { display:block; font-weight:600; margin:12px 0 6px; }
+        input[type=text], input[type=search], select { width:100%; max-width:540px; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); background:var(--uui-color-surface); color:inherit; padding:8px 10px; font:inherit; }
+        label { display:block; font-weight:600; margin:12px 0 6px; font-size:13px; }
         .choice { font-weight:normal; display:flex; gap:8px; align-items:flex-start; margin:6px 0; cursor:pointer; }
         .choice small { display:block; color:var(--uui-color-text-alt); margin-top:2px; }
         fieldset { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:10px 14px; margin:10px 0; background:var(--uui-color-surface); }
         legend { font-weight:600; padding:0 6px; }
-        .layout { display:grid; grid-template-columns:minmax(230px, 280px) minmax(0, 1fr); gap:20px; min-height:460px; align-items:start; }
-        @media (max-width: 860px) { .layout { grid-template-columns:1fr; } }
-        .tree { background:var(--uui-color-surface); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:12px; }
-        .tree-nav-btn { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-weight:600; padding:8px 10px; border:1px solid var(--uui-color-border); background:var(--uui-color-surface-alt); }
-        .tree-nav-btn[aria-current=true] { background:var(--uui-color-current); color:var(--uui-color-current-contrast); border-color:var(--uui-color-current); }
-        .tree-filter { margin:10px 0 4px; max-width:none; padding:6px 9px; font-size:13px; }
-        .tree ul { list-style:none; margin:4px 0 10px; padding:0; display:grid; gap:2px; }
-        .tree li button { display:flex; gap:6px; align-items:center; width:100%; text-align:left; border:0; border-radius:var(--uui-border-radius); padding:6px 8px; background:none; }
+        .classes-layout { display:grid; grid-template-columns:minmax(240px, 290px) minmax(0, 1fr); gap:20px; align-items:start; }
+        @media (max-width: 860px) { .classes-layout { grid-template-columns:1fr; } }
+        .tree-filter { margin:8px 0 6px; max-width:none; padding:6px 9px; font-size:13px; }
+        .tree ul { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:2px; }
+        .tree li button { display:flex; gap:7px; align-items:center; width:100%; text-align:left; border:0; border-radius:var(--uui-border-radius); padding:6px 8px; background:none; }
         .tree li button:hover:not([aria-current=true]) { background:var(--uui-color-surface-alt); }
-        .tree li button[aria-current=true] { background:var(--uui-color-current); color:var(--uui-color-current-contrast); font-weight:600; }
+        .tree li button[aria-current=true] { background:var(--uui-color-interactive); color:var(--uui-color-interactive-contrast); font-weight:600; }
         .tree li button.folder { font-weight:600; }
         .tree li button.selected-folder { outline:1px dashed var(--uui-color-border-emphasis); background:var(--uui-color-surface-alt); }
         .tree .item-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-        .folder-note { font-size:12px; margin:6px 0 8px; padding:6px 8px; background:var(--uui-color-surface-alt); border-radius:var(--uui-border-radius); }
-        .inline-form { background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:10px; margin:8px 0; }
+        .folder-note { font-size:12px; margin:8px 0; padding:6px 8px; background:var(--uui-color-surface-alt); border-radius:var(--uui-border-radius); overflow-wrap:anywhere; }
+        .inline-form { background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:10px 12px; margin:8px 0 12px; }
         .inline-form label { margin-top:0; font-size:12px; }
         .inline-form input { max-width:none; margin-bottom:8px; }
-        .editor-pane { background:var(--uui-color-surface); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:16px 20px; min-width:0; }
         .file-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--uui-color-border); }
         .file-toolbar .path { flex:1; min-width:180px; font-family:ui-monospace,monospace; font-size:13px; font-weight:600; overflow-wrap:anywhere; display:flex; align-items:center; gap:8px; }
+        .file-diagnostics { list-style:none; padding:8px 12px; margin:0 0 12px; border-radius:var(--uui-border-radius); background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); font-size:12px; display:grid; gap:4px; }
+        .file-diagnostics button { border:0; background:none; padding:0; color:var(--uui-color-interactive); text-decoration:underline; font-family:ui-monospace,monospace; font-size:12px; }
         .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
-        umb-code-editor { display:block; height:54vh; min-height:320px; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); overflow:hidden; }
-        umb-code-editor.preview { height:40vh; }
-        .badge { display:inline-flex; align-items:center; font-size:11px; font-weight:600; line-height:1.2; border-radius:999px; padding:3px 8px; background:var(--uui-color-surface-alt); color:var(--uui-color-text); white-space:nowrap; }
+        umb-code-editor { display:block; height:60vh; min-height:340px; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); overflow:hidden; }
+        umb-code-editor.preview { height:42vh; min-height:260px; }
+        .badge { display:inline-flex; align-items:center; font-size:11px; font-weight:600; line-height:1.2; border-radius:999px; padding:3px 9px; background:var(--uui-color-surface-alt); color:var(--uui-color-text); white-space:nowrap; }
         .badge.ok { background:var(--uui-color-positive); color:var(--uui-color-positive-contrast); }
         .badge.warn { background:var(--uui-color-warning); color:var(--uui-color-warning-contrast); }
         .badge.failed { background:var(--uui-color-danger); color:var(--uui-color-danger-contrast); }
-        .tree-nav-btn[aria-current=true] .badge,
-        .tree li button[aria-current=true] .badge:not(.ok):not(.warn):not(.failed) { background:rgba(255,255,255,.2); color:inherit; }
-        .compile-card { margin-top:20px; background:var(--uui-color-surface); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:14px 20px; }
-        .status { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:0 0 8px; }
-        .status h2 { margin:0; font-size:15px; }
-        .status .meta { font-size:13px; color:var(--uui-color-text-alt); flex:1; }
+        .toolbar { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--uui-color-border); }
+        .toolbar p { margin:4px 0 0; }
+        .toolbar .actions { margin:0; }
+        .wizard-step { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:16px 18px; margin:14px 0; background:var(--uui-color-surface); }
+        .wizard-step h3 { margin-top:0; }
+        .wizard-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px 16px; max-width:760px; }
+        .wizard-grid input, .wizard-grid select { max-width:none; }
+        .compile-facts { display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; margin:0 0 18px; font-size:13px; }
+        .compile-facts dt { font-weight:600; color:var(--uui-color-text-alt); }
+        .compile-facts dd { margin:0; }
         table { width:100%; border-collapse:collapse; font-size:13px; }
         th { text-align:left; font-size:12px; color:var(--uui-color-text-alt); font-weight:600; }
-        th, td { padding:8px 10px; border-bottom:1px solid var(--uui-color-border); vertical-align:top; }
+        th, td { padding:10px; border-bottom:1px solid var(--uui-color-border); vertical-align:top; }
         td.where button, td.type-link button { border:0; background:none; padding:0; color:var(--uui-color-interactive); text-decoration:underline; font-family:ui-monospace,monospace; font-size:12px; }
         tr.error-row td:first-child { color:var(--uui-color-danger); font-weight:600; }
         .groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:4px 12px; }
-        .welcome { padding:20px 8px; max-width:640px; }
-        .welcome-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:16px; }
-        .welcome-card { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius); padding:14px; background:var(--uui-color-surface-alt); display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
-        .welcome-card strong { display:block; margin-bottom:4px; }
-        .welcome-card p { margin:0; font-size:13px; }
+        .empty-editor { padding:28px 12px; max-width:600px; }
     `;
     constructor() {
-        super(); this.loading = true; this.view = "empty"; this.folder = ""; this.treeFilter = "";
-        this.consumeContext(UMB_AUTH_CONTEXT, auth => { if (auth) { this.auth = auth; void this.load(); } });
+        super();
+        this.tab = "procedures";
+        this.ready = false;
+        this.loading = true;
+        this.subview = "empty";
+        this.folder = "";
+        this.treeFilter = "";
+        this.consumeContext(UMB_AUTH_CONTEXT, auth => {
+            if (auth) {
+                this.auth = auth;
+                this.ready = true;
+                void this.activateTab();
+            }
+        });
     }
-    get dirty() { return this.open && this.draft !== this.open.content; }
+    set manifest(value) {
+        const nextTab = value?.meta?.pathname || "procedures";
+        const changed = this.tab !== nextTab;
+        this.tab = nextTab;
+        if (this.auth && (changed || !this.activated)) void this.activateTab();
+    }
+    viewUrl(tab) {
+        return `${backofficePath}/section/settings/workspace/appblocks-code/view/${tab}`;
+    }
+    get dirty() { return !!(this.open && this.draft !== this.open.content); }
+    canLeave() {
+        if (this.tab === "procedures") return this.renderRoot.querySelector("appblocks-procedures")?.canLeave() ?? true;
+        if (this.tab === "classes") return !this.dirty || confirm(`Discard the unsaved changes to ${this.open.path}?`);
+        return true;
+    }
+    navigateToTab(tab, handoff = null) {
+        if (!this.canLeave()) return;
+        pendingHandoff = handoff ? { tab, ...handoff } : null;
+        const link = document.createElement("a");
+        link.href = this.viewUrl(tab);
+        link.hidden = true;
+        this.renderRoot.append(link);
+        const event = new MouseEvent("click", { bubbles: true, cancelable: true, composed: true });
+        link.dispatchEvent(event);
+        link.remove();
+        if (!event.defaultPrevented) {
+            this.tab = tab;
+            void this.activateTab();
+        }
+    }
+    async activateTab() {
+        this.activated = true;
+        const handoff = pendingHandoff?.tab === this.tab ? pendingHandoff : null;
+        if (handoff) pendingHandoff = null;
+        this.error = undefined;
+        this.message = undefined;
+
+        if (this.tab === "procedures") {
+            this.registerPath = handoff?.registerPath;
+            this.initialName = handoff?.initialName;
+            this.loading = false;
+            return;
+        }
+
+        if (handoff?.state) {
+            this.state = handoff.state;
+            this.loading = false;
+        } else {
+            this.loading = true;
+            await this.call(() => appBlocksRequest("code"));
+            this.loading = false;
+        }
+
+        if (this.tab === "classes") {
+            if (handoff?.openPath) {
+                this.open = undefined;
+                await this.openFile(handoff.openPath, handoff.line, handoff.column);
+            } else if (this.open) {
+                const owned = new Set((this.state?.procedures ?? []).map(p => p.codePath?.toLowerCase()).filter(Boolean));
+                const exists = (this.state?.entries ?? []).some(e => !e.isFolder && e.path === this.open.path) && !owned.has(this.open.path.toLowerCase());
+                if (!exists) { this.open = undefined; this.draft = undefined; this.subview = "empty"; }
+                else this.subview = "file";
+            }
+            if (handoff?.message) this.message = handoff.message;
+            if (handoff?.error) this.error = handoff.error;
+        } else if (this.tab === "wizard" && this.state?.canEdit) {
+            await this.initWizard(handoff?.folder ?? this.folder);
+        }
+    }
     async call(action, done) {
         this.busy = true; this.error = undefined; this.message = undefined;
         try {
@@ -132,42 +211,36 @@ export default class CodeWorkspace extends UmbLitElement {
         await this.call(() => appBlocksRequest("code"));
         this.loading = false;
     }
-    canLeave() {
-        if (this.view === "procedures") return this.renderRoot.querySelector("appblocks-procedures")?.canLeave() ?? true;
-        return !this.dirty || confirm(`Discard the unsaved changes to ${this.open.path}?`);
-    }
-    async showProcedures(name) {
-        const editor = this.renderRoot.querySelector("appblocks-procedures");
-        if (editor && this.view === "procedures") {
-            if (!name) {
-                if (editor.canLeave()) { editor.closeDraft(); this.activeProcedure = undefined; }
-                return;
-            }
-            const entry = editor.state?.entries.find(e => e.definition.name === name);
-            if (entry) await editor.open(entry);
-            return;
-        }
-        if (!this.canLeave()) return;
-        this.registerPath = undefined;
-        this.initialName = name;
-        this.activeProcedure = name;
-        this.view = "procedures";
-    }
     proceduresChanged(event) {
         this.procedureEntries = event.detail.map(e => ({ ...e.definition, state: e.state }));
+        if (this.open && this.procedureEntries.some(p => p.codePath === this.open.path)) {
+            this.open = undefined;
+            this.draft = undefined;
+            this.subview = "empty";
+        }
         forgetCatalogue(this.auth);
     }
-    procedureSelected(event) {
-        this.activeProcedure = event.detail?.name;
+    openSourceLocation(path, line, column) {
+        const procedures = this.procedureEntries ?? this.state?.procedures ?? [];
+        const owner = procedures.find(p => p.codePath?.toLowerCase() === path.toLowerCase());
+        if (owner) {
+            this.navigateToTab("procedures", { initialName: owner.name });
+            return;
+        }
+        if (this.tab === "classes") {
+            void this.openFile(path, line, column);
+            return;
+        }
+        this.navigateToTab("classes", { state: this.state, openPath: path, line, column });
     }
     async openFile(path, line, column) {
-        if ((this.view === "procedures" || this.open?.path !== path) && !this.canLeave()) return;
+        if (this.open?.path !== path && !this.canLeave()) return;
         this.renameTarget = undefined;
         if (this.open?.path !== path) await this.call(() => appBlocksRequest(`code/file?path=${encodeURIComponent(path)}`), file => {
-            this.open = file; this.draft = file.content; this.view = "file"; this.activeProcedure = undefined;
+            this.open = file; this.draft = file.content; this.subview = "file";
         });
         if (this.open?.path === path) {
-            this.view = "file"; this.activeProcedure = undefined; await this.updateComplete;
+            this.subview = "file"; await this.updateComplete;
             this.reveal(line, column); this.mark();
         }
     }
@@ -176,7 +249,7 @@ export default class CodeWorkspace extends UmbLitElement {
         if (!editor || !line) return;
         editor.revealLineInCenter(line); editor.setPosition({ lineNumber: line, column: column || 1 }); editor.focus();
     }
-    /** Shows the open file's compiler messages in the editor as well as in the list. */
+    /** Shows the open file's compiler messages in the editor as well as in the Compilation view. */
     async mark() {
         const editor = this.renderRoot.querySelector("umb-code-editor#source")?.editor?.monacoEditor;
         const model = editor?.getModel();
@@ -196,16 +269,30 @@ export default class CodeWorkspace extends UmbLitElement {
             return this.mark();
         });
     }
-    /** Says what a change did to the compiled classes: a notice when the folder compiled, an alert when the earlier classes stay in use. */
-    report(state, done) {
+    describeCompile(state, done) {
         const compile = state.compile;
         const errors = compile.diagnostics.filter(d => d.severity === "error" && !d.id.startsWith("AB")).length;
-        if (compile.succeeded) this.message = `${done} The folder compiled; ${compile.classes.length} class${compile.classes.length === 1 ? "" : "es"} in use.`;
-        else this.error = `${done} The folder does not compile (${errors} error${errors === 1 ? "" : "s"}), so the classes compiled before stay in use.`;
+        return compile.succeeded
+            ? { message: `${done} The folder compiled; ${compile.classes.length} class${compile.classes.length === 1 ? "" : "es"} in use.` }
+            : { error: `${done} The folder does not compile (${errors} error${errors === 1 ? "" : "s"}), so the classes compiled before stay in use.` };
+    }
+    /** Says what a change did to the compiled classes: a notice when the folder compiled, an alert when the earlier classes stay in use. */
+    report(state, done) {
+        const outcome = this.describeCompile(state, done);
+        this.message = outcome.message;
+        this.error = outcome.error;
     }
     async createFile(path, content, starter) {
         await this.call(() => appBlocksRequest("code/file/new", { path, content, starter, className: starter ? className(path.split("/").at(-1)) : undefined }), async state => {
-            this.open = undefined; await this.openFile(path); this.report(state, `Created ${path}.`);
+            const outcome = this.describeCompile(state, `Created ${path}.`);
+            if (this.tab !== "classes") {
+                this.navigateToTab("classes", { state, openPath: path, ...outcome });
+                return;
+            }
+            this.open = undefined;
+            await this.openFile(path);
+            this.message = outcome.message;
+            this.error = outcome.error;
         });
     }
     startNewFolder() {
@@ -234,27 +321,30 @@ export default class CodeWorkspace extends UmbLitElement {
             this.renameTarget = undefined;
             this.message = `Renamed ${path} to ${to}.`;
             if (this.open?.path === path) { this.open = undefined; await this.openFile(to); this.message = `Renamed ${path} to ${to}.`; }
-            else if (this.open?.path.startsWith(path + "/")) { const moved = to + this.open.path.slice(path.length); this.open = undefined; await this.openFile(moved); }
+            else if (this.open?.path.startsWith(path + "/")) { const moved = to + this.open.path.slice(path.length); this.open = undefined; await this.openFile(moved); this.message = `Renamed ${path} to ${to}.`; }
         });
     }
     async remove(path) {
         if (!confirm(`Delete ${path}${path.endsWith(".cs") ? "" : " and everything in it"}? The classes it holds stop being used.`)) return;
         await this.call(() => appBlocksRequest("code/delete", { path }), () => {
-            if (this.open && (this.open.path === path || this.open.path.startsWith(path + "/"))) { this.open = undefined; this.view = "empty"; }
+            if (this.open && (this.open.path === path || this.open.path.startsWith(path + "/"))) { this.open = undefined; this.subview = "empty"; }
             this.message = `Deleted ${path}.`;
         });
     }
     startNew() {
         if (!this.canLeave()) return;
-        this.view = "new"; this.activeProcedure = undefined;
-        this.newPath = `${this.folder ? this.folder + "/" : ""}NewClass.cs`; this.error = undefined; this.message = undefined;
+        this.subview = "new";
+        this.newPath = `${this.folder ? this.folder + "/" : ""}NewClass.cs`;
+        this.error = undefined;
+        this.message = undefined;
     }
     // The wizard: each answer loads the next step's choices.
-    async startWizard() {
-        if (this.view === "procedures" && !this.canLeave()) return;
-        this.view = "wizard"; this.activeProcedure = undefined;
-        this.wizard = { step: "connection", recipe: "formClass", access: "notPublic", connections: [], tables: [], dataSources: [], groups: { memberGroups: [], userGroups: [] },
-            read: { member: [], user: [] }, write: { member: [], user: [] }, anonymous: false, folder: this.folder };
+    async initWizard(initialFolder = this.folder) {
+        this.wizard = {
+            step: "connection", recipe: "formClass", access: "notPublic", connections: [], tables: [], dataSources: [],
+            groups: { memberGroups: [], userGroups: [] }, read: { member: [], user: [] }, write: { member: [], user: [] },
+            anonymous: false, folder: initialFolder,
+        };
         await this.call(async () => {
             const [connections, groups] = await Promise.all([appBlocksRequest("connections"), appBlocksRequest("code/wizard/groups")]);
             this.wizard = { ...this.wizard, connections, groups };
@@ -297,6 +387,9 @@ export default class CodeWorkspace extends UmbLitElement {
         if (!form?.reportValidity()) return;
         await this.call(async () => { this.wizard = { ...this.wizard, preview: await appBlocksRequest("code/wizard/preview", this.recipeRequest()) }; });
     }
+    renderReadOnly() {
+        return html`<div class="readonly" role="note"><strong>Read-only.</strong> ${this.state?.availability?.reason ?? "Editing is disabled by AppBlocks:Code:ReadOnly."}</div>`;
+    }
     renderTree() {
         const procedures = this.procedureEntries ?? this.state?.procedures ?? [];
         const owned = new Set(procedures.map(p => p.codePath?.toLowerCase()).filter(Boolean));
@@ -310,26 +403,11 @@ export default class CodeWorkspace extends UmbLitElement {
             return !hasOwned || hasUnowned;
         });
         const query = (this.treeFilter ?? "").trim().toLowerCase();
-        const filteredProcedures = query ? procedures.filter(p => p.name.toLowerCase().includes(query)) : procedures;
         const entries = query ? allEntries.filter(e => e.path.toLowerCase().includes(query)) : allEntries;
         const editable = this.state?.canEdit;
-        const showFilter = procedures.length + allEntries.length > 4 || query.length > 0;
-        return html`<nav class="tree" aria-label="C# files">
-            <button class="tree-nav-btn" aria-current=${this.view === "procedures" && !this.activeProcedure} @click=${() => this.showProcedures()}>
-                <span>Procedures</span>
-                ${procedures.length ? html`<span class="badge" aria-hidden="true">${procedures.length}</span>` : ""}
-            </button>
-            ${showFilter ? html`<input class="tree-filter" type="search" aria-label="Filter procedures and files" placeholder="Filter procedures and files…"
-                .value=${this.treeFilter} @input=${event => this.treeFilter = event.target.value}>` : ""}
-            ${[["Database", "Database"], ["CSharp", "C#"]].map(([location, label]) => {
-                const group = filteredProcedures.filter(p => p.location === location);
-                return group.length ? html`<h3>${label}</h3><ul>${group.map(p => html`
-                    <li><button aria-current=${this.view === "procedures" && this.activeProcedure === p.name} @click=${() => this.showProcedures(p.name)}>
-                        <span class="item-name">${p.name}</span>${p.state ? html`<span class="sr-only"> · </span><span class="badge ${stateTone(p.state)}">${p.state}</span>` : ""}
-                    </button></li>
-                `)}</ul>` : "";
-            })}
-            <h3>Classes</h3>
+        const showFilter = allEntries.length > 5 || query.length > 0;
+        return html`<uui-box class="panel"><nav class="tree" aria-label="C# files">
+            <div class="section-label" style="margin-top:0">C# files</div>
             <div class="actions">
                 <button class="primary" ?disabled=${!editable || this.busy} @click=${this.startNew}>New file</button>
                 <button ?disabled=${!editable || this.busy} @click=${this.startNewFolder}>New folder</button>
@@ -346,23 +424,24 @@ export default class CodeWorkspace extends UmbLitElement {
             </form>` : ""}
             <div class="folder-note"><code>${this.state?.folder}</code>${this.folder ? html` · into <strong>${this.folder}</strong>
                 <button class="subtle" @click=${() => this.folder = ""}>Top folder</button>` : ""}</div>
+            ${showFilter ? html`<input class="tree-filter" type="search" aria-label="Filter C# files" placeholder="Filter files…"
+                .value=${this.treeFilter} @input=${event => this.treeFilter = event.target.value}>` : ""}
             ${entries.length ? html`<ul>${entries.map(entry => {
                 const depth = entry.path.split("/").length - 1, name = entry.path.split("/").at(-1);
                 return html`<li style="padding-left:${depth * 14}px">${entry.isFolder
                     ? html`<button class="folder ${this.folder === entry.path ? "selected-folder" : ""}" title="New files go in this folder" @click=${() => this.folder = this.folder === entry.path ? "" : entry.path}><umb-icon name="icon-folder" aria-hidden="true"></umb-icon><span class="item-name">${name}</span></button>`
-                    : html`<button aria-current=${this.view === "file" && this.open?.path === entry.path} @click=${() => this.openFile(entry.path)}><umb-icon name="icon-document" aria-hidden="true"></umb-icon><span class="item-name">${name}</span></button>`}</li>`;
-            })}</ul>` : query ? html`<p>No matching files.</p>` : html`<p>No C# files yet.${editable ? " Create one, or let the wizard write a form class or backing class for a table." : ""}</p>`}
-        </nav>`;
+                    : html`<button aria-current=${this.subview === "file" && this.open?.path === entry.path} @click=${() => this.openFile(entry.path)}><umb-icon name="icon-document" aria-hidden="true"></umb-icon><span class="item-name">${name}</span></button>`}</li>`;
+            })}</ul>` : query ? html`<p>No matching files.</p>` : html`<p>No C# files yet.${editable ? " Create one from a starter, or use the Class wizard to generate one from a table." : ""}</p>`}
+        </nav></uui-box>`;
     }
     renderFile() {
         const editable = this.state?.canEdit;
+        const diagnostics = (this.state?.compile?.diagnostics ?? []).filter(d => d.file === this.open.path);
         return html`<div class="file-toolbar">
                 <span class="path">${this.open.path}${this.dirty ? html`<span class="badge warn">Unsaved</span>` : ""}</span>
                 <button class="primary" ?disabled=${!editable || this.busy || !this.dirty} @click=${this.save}>Save</button>
                 <button ?disabled=${!editable || this.busy} @click=${() => this.startRename(this.open.path)}>Rename</button>
-                <button ?disabled=${!editable || this.busy || this.dirty} @click=${() => {
-                    this.initialName = undefined; this.activeProcedure = undefined; this.registerPath = this.open.path; this.view = "procedures";
-                }}>Register as procedure</button>
+                <button ?disabled=${!editable || this.busy || this.dirty} @click=${() => this.navigateToTab("procedures", { registerPath: this.open.path })}>Register as procedure</button>
                 <button ?disabled=${!editable || this.busy} @click=${() => this.remove(this.open.path)}>Delete</button>
             </div>
             ${this.renameTarget === this.open.path ? html`<form class="inline-form" @submit=${this.submitRename}>
@@ -375,19 +454,62 @@ export default class CodeWorkspace extends UmbLitElement {
                     <button class="subtle" type="button" @click=${() => this.renameTarget = undefined}>Cancel</button>
                 </div>
             </form>` : ""}
+            ${diagnostics.length ? html`<ul class="file-diagnostics" aria-label="Open file compiler messages">${diagnostics.map(d => html`<li>
+                <span class="badge ${d.severity === "error" ? "failed" : "warn"}">${d.severity}</span>
+                ${d.line > 0 ? html`<button type="button" @click=${() => this.reveal(d.line, d.column)}>Line ${d.line}:${d.column}</button>` : ""}
+                <strong>${d.id}</strong>: ${d.message}
+            </li>`)}</ul>` : ""}
             <umb-code-editor id="source" language="csharp" label=${`C# source of ${this.open.path}`} .code=${this.draft} ?readonly=${!editable}
                 @input=${event => { this.draft = event.target.code; }} @loaded=${() => this.mark()}
                 @keydown=${event => { if ((event.ctrlKey || event.metaKey) && event.key === "s") { event.preventDefault(); void this.save(); } }}></umb-code-editor>`;
     }
     renderNew() {
-        return html`<h2>New file</h2>
-            <h3>From a starter</h3><form @submit=${event => { event.preventDefault(); void this.createFile(this.newPath, undefined, event.currentTarget.elements.starter.value); }}>
+        return html`<h2>New C# file</h2>
+            <p>Start from a clean extension-point template, or generate a table-backed class in the Class wizard.</p>
+            <form @submit=${event => { event.preventDefault(); void this.createFile(this.newPath, undefined, event.currentTarget.elements.starter.value); }}>
                 <label for="starter">Starter</label><select id="starter" name="starter"><option value="blank">Blank class</option><option value="form">Form class</option><option value="backing">Data source backing class</option><option value="policy">Scoped data source policy</option><option value="procedurePolicy">Procedure policy</option><option value="variables">Bind variable provider</option></select>
                 <label for="new-path">Path</label><input id="new-path" type="text" required pattern=${newFilePattern} .value=${this.newPath} @input=${event => this.newPath = event.target.value}>
-                <p>Inside the C# folder, ending in .cs, such as Orders/OrderRules.cs. Folders are made as needed.</p>
-                <div class="actions"><button class="primary" type="submit" ?disabled=${this.busy}>Create file</button><button type="button" @click=${() => this.view = this.open ? "file" : "empty"}>Cancel</button></div></form>
-            <h3>From a table</h3><p>The wizard writes a form class with full create, read, update and delete for a table, or a backing class for a SQL data source on it, with the access checks you choose.</p>
-            <div class="actions"><button @click=${this.startWizard}>Use the wizard</button></div>`;
+                <p>Inside <code>${this.state?.folder}</code>, ending in <code>.cs</code>, such as <code>Orders/OrderRules.cs</code>. Folders are created as needed.</p>
+                <div class="actions">
+                    <button class="primary" type="submit" ?disabled=${this.busy}>Create file</button>
+                    <button type="button" @click=${() => this.navigateToTab("wizard", { folder: this.folder })}>Use the wizard</button>
+                    <button type="button" @click=${() => this.subview = this.open ? "file" : "empty"}>Cancel</button>
+                </div>
+            </form>`;
+    }
+    renderClassesEmpty() {
+        const editable = this.state?.canEdit;
+        return html`<div class="empty-editor">
+            <h2>C# extension classes</h2>
+            <p>Classes implementing <code>IFormResource</code>, <code>IDataSourceHandler</code>, <code>IDataSourcePolicy</code>, <code>IProcedurePolicy</code> or <code>IBindVariableProvider</code> are compiled into the running site with Roslyn and registered beside the site's own classes.</p>
+            ${editable ? html`<div class="actions">
+                <button class="primary" @click=${this.startNew}>New file</button>
+                <button @click=${() => this.navigateToTab("wizard", { folder: this.folder })}>Open Class wizard</button>
+            </div>` : ""}
+        </div>`;
+    }
+    renderClassesTab() {
+        const compile = this.state?.compile;
+        const diagnosticsCount = compile?.diagnostics?.length ?? 0;
+        return html`
+            ${this.state.canEdit ? html`<div class="top-bar">
+                <p>Runtime-compiled C# classes in <code>${this.state.folder}</code> run with the site's full rights. Site-compiled classes keep any alias they share.</p>
+                ${compile ? html`<span class="compile-pill">
+                    ${this.state.availability?.available === false ? html`<span class="badge">Compiler unavailable</span>`
+                        : !compile.attempted ? html`<span class="badge">Nothing compiled yet</span>`
+                        : compile.succeeded ? html`<span class="badge ok">Compiled · ${compile.classes.length} class${compile.classes.length === 1 ? "" : "es"}</span>`
+                        : html`<span class="badge failed">Does not compile</span>`}
+                    ${diagnosticsCount ? html`<span class="badge warn">${diagnosticsCount} message${diagnosticsCount === 1 ? "" : "s"}</span>` : ""}
+                    <a href=${this.viewUrl("compilation")}>Compilation</a>
+                </span>` : ""}
+            </div>` : this.renderReadOnly()}
+            <div class="classes-layout">
+                ${this.renderTree()}
+                <uui-box class="panel"><section aria-label="Editor">
+                    ${this.subview === "file" && this.open ? this.renderFile() : this.subview === "new" ? this.renderNew() : this.renderClassesEmpty()}
+                </section></uui-box>
+            </div>
+        `;
     }
     renderGroups(list, kind, options, legend) {
         if (!options.length) return html`<fieldset><legend>${legend}</legend><p>There are none on this site.</p></fieldset>`;
@@ -396,78 +518,133 @@ export default class CodeWorkspace extends UmbLitElement {
             return html`<label class="choice"><input type="checkbox" .checked=${this.wizard[list][kind].includes(value)} @change=${event => this.toggleGroup(list, kind, value, event.target.checked)}>${label}</label>`;
         })}</div></fieldset>`;
     }
-    renderWizard() {
+    renderWizardTab() {
+        if (!this.state.canEdit) {
+            return html`${this.renderReadOnly()}<uui-box class="panel"><h2>Class wizard</h2><p>Enable C# editing on a development site to generate form classes and data source backing classes from database tables.</p></uui-box>`;
+        }
         const w = this.wizard;
+        if (!w) return html`<p role="status">Loading wizard…</p>`;
         const writeGroups = w.write.member.length + w.write.user.length > 0;
-        return html`<h2>New file from a table</h2><form class="wizard" @submit=${event => { event.preventDefault(); void this.preview(); }}>
-            <h3>1. Connection and table</h3>
-            <label for="wizard-connection">Connection</label><select id="wizard-connection" required .value=${w.connection ?? ""} @change=${event => this.chooseConnection(event.target.value)}>
-                <option value="">Choose a connection</option>${w.connections.map(c => html`<option value=${c.name} ?selected=${w.connection === c.name}>${c.label}</option>`)}</select>
-            <label for="wizard-table">Table or view</label><select id="wizard-table" required ?disabled=${!w.connection} .value=${w.table ?? ""} @change=${event => this.chooseTable(event.target.value)}>
-                <option value="">${w.connection && !w.tables.length ? "No tables found" : "Choose a table or view"}</option>${w.tables.map(t => html`<option value=${t.value} ?selected=${w.table === t.value}>${t.name}</option>`)}</select>
-            <h3>2. Recipe</h3>
-            <label class="choice"><input type="radio" name="recipe" value="formClass" .checked=${w.recipe === "formClass"} @change=${() => this.chooseRecipe("formClass")}><span>Form class<small>Owns create, read, update and delete for the table, with optional checksum checking. Pick it in a form's Form Interface.</small></span></label>
-            <label class="choice"><input type="radio" name="recipe" value="backingClass" .checked=${w.recipe === "backingClass"} @change=${() => this.chooseRecipe("backingClass")}><span>Backing class<small>Runs around the reads and writes of a SQL data source on the table. Pick it in the data source's Backing class.</small></span></label>
-            ${w.recipe === "backingClass" ? html`<label for="wizard-data-source">Data source</label><select id="wizard-data-source" .value=${w.dataSource ?? ""} @change=${event => this.setWizard({ dataSource: event.target.value })}>
-                <option value="">None yet: list the table's columns</option>${w.dataSources.map(d => html`<option value=${d.alias} ?selected=${w.dataSource === d.alias}>${d.name} (${d.alias})</option>`)}</select>` : ""}
-            <h3>3. Access</h3>
-            ${accessChoices.map(([value, label, hint]) => html`<label class="choice"><input type="radio" name="access" value=${value} .checked=${w.access === value} @change=${() => this.setWizard({ access: value })}><span>${label}<small>${hint}</small></span></label>`)}
-            ${w.access === "specificGroups" ? html`${this.renderGroups("read", "member", w.groups.memberGroups, "Read Member groups")}${this.renderGroups("read", "user", w.groups.userGroups, "Read User groups")}` : ""}
-            ${this.renderGroups("write", "member", w.groups.memberGroups, "Write Member groups")}${this.renderGroups("write", "user", w.groups.userGroups, "Write User groups")}
-            <p>With no write groups, any account that may read may also write. With write groups, only their members may.</p>
-            ${w.access === "public" ? html`<label class="choice"><input type="checkbox" .checked=${w.anonymous} ?disabled=${writeGroups} @change=${event => this.setWizard({ anonymous: event.target.checked })}><span>Allow anonymous writes<small>Visitors without an account may create, change and delete records too. Not with write groups.</small></span></label>` : ""}
-            <h3>4. Names</h3>
-            <label for="wizard-class">Class name</label><input id="wizard-class" type="text" required pattern="[A-Za-z_][A-Za-z0-9_]{0,63}" .value=${w.className ?? ""} @input=${event => this.setWizard({ className: event.target.value })}>
-            <label for="wizard-alias">Alias</label><input id="wizard-alias" type="text" required pattern="[A-Za-z][A-Za-z0-9._\\-]{0,63}" .value=${w.alias ?? ""} @input=${event => this.setWizard({ alias: event.target.value })}>
-            <label for="wizard-folder">Folder</label><input id="wizard-folder" type="text" .value=${w.folder ?? ""} placeholder="The top of the C# folder" @input=${event => this.setWizard({ folder: event.target.value })}>
-            <div class="actions"><button class="primary" type="submit" ?disabled=${this.busy}>Preview</button><button type="button" @click=${() => { this.view = this.open ? "file" : "empty"; }}>Cancel</button></div></form>
-            ${w.preview ? html`<h3>5. Preview</h3><p>${w.preview.path} — read it before you create it: this code runs inside the site once it is saved.</p>
-                <umb-code-editor class="preview" language="csharp" label="Preview of the generated class" .code=${w.preview.content} readonly></umb-code-editor>
-                <div class="actions"><button class="primary" ?disabled=${this.busy} @click=${() => this.createFile(w.preview.path, w.preview.content)}>Create file</button></div>` : ""}`;
-    }
-    renderWelcome() {
-        const editable = this.state?.canEdit;
-        return html`<div class="welcome">
-            <h2>Procedures &amp; C# workspace</h2>
-            <p>${this.state.entries.length ? "Choose a procedure or C# file from the sidebar, or start from one of the options below."
-                : "Register database routines and C# procedures for HTTP routes and SQL data sources, or author runtime-compiled C# classes."}</p>
-            <div class="welcome-cards">
-                <div class="welcome-card">
-                    <div><strong>Procedures</strong><p>Expose a database routine or C# class as an HTTP endpoint or a SQL data source operation.</p></div>
-                    <div><button class="primary" @click=${() => this.showProcedures()}>Open procedures</button></div>
+        return html`<uui-box class="panel">
+            <div class="toolbar">
+                <div>
+                    <h2>Class wizard</h2>
+                    <p>Generate a form class with create, read, update and delete for a table, or a backing class for a SQL data source on it, with caller checks built in.</p>
                 </div>
-                ${editable ? html`<div class="welcome-card">
-                    <div><strong>C# class from table</strong><p>Generate a form class or data source backing class with caller checks for one table.</p></div>
-                    <div><button @click=${this.startWizard}>Open table wizard</button></div>
-                </div>` : ""}
             </div>
-        </div>`;
+            <form class="wizard" @submit=${event => { event.preventDefault(); void this.preview(); }}>
+                <div class="wizard-step">
+                    <h3>1. Connection and table</h3>
+                    <div class="wizard-grid">
+                        <div>
+                            <label for="wizard-connection">Connection</label>
+                            <select id="wizard-connection" required .value=${w.connection ?? ""} @change=${event => this.chooseConnection(event.target.value)}>
+                                <option value="">Choose a connection</option>${w.connections.map(c => html`<option value=${c.name} ?selected=${w.connection === c.name}>${c.label}</option>`)}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="wizard-table">Table or view</label>
+                            <select id="wizard-table" required ?disabled=${!w.connection} .value=${w.table ?? ""} @change=${event => this.chooseTable(event.target.value)}>
+                                <option value="">${w.connection && !w.tables.length ? "No tables found" : "Choose a table or view"}</option>${w.tables.map(t => html`<option value=${t.value} ?selected=${w.table === t.value}>${t.name}</option>`)}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="wizard-step">
+                    <h3>2. Recipe</h3>
+                    <label class="choice"><input type="radio" name="recipe" value="formClass" .checked=${w.recipe === "formClass"} @change=${() => this.chooseRecipe("formClass")}><span>Form class<small>Owns create, read, update and delete for the table, with optional checksum checking. Pick it in a form's Form Interface.</small></span></label>
+                    <label class="choice"><input type="radio" name="recipe" value="backingClass" .checked=${w.recipe === "backingClass"} @change=${() => this.chooseRecipe("backingClass")}><span>Backing class<small>Runs around the reads and writes of a SQL data source on the table. Pick it in the data source's Backing class.</small></span></label>
+                    ${w.recipe === "backingClass" ? html`<label for="wizard-data-source">Data source</label><select id="wizard-data-source" .value=${w.dataSource ?? ""} @change=${event => this.setWizard({ dataSource: event.target.value })}>
+                        <option value="">None yet: list the table's columns</option>${w.dataSources.map(d => html`<option value=${d.alias} ?selected=${w.dataSource === d.alias}>${d.name} (${d.alias})</option>`)}</select>` : ""}
+                </div>
+                <div class="wizard-step">
+                    <h3>3. Access</h3>
+                    ${accessChoices.map(([value, label, hint]) => html`<label class="choice"><input type="radio" name="access" value=${value} .checked=${w.access === value} @change=${() => this.setWizard({ access: value })}><span>${label}<small>${hint}</small></span></label>`)}
+                    ${w.access === "specificGroups" ? html`${this.renderGroups("read", "member", w.groups.memberGroups, "Read Member groups")}${this.renderGroups("read", "user", w.groups.userGroups, "Read User groups")}` : ""}
+                    ${this.renderGroups("write", "member", w.groups.memberGroups, "Write Member groups")}${this.renderGroups("write", "user", w.groups.userGroups, "Write User groups")}
+                    <p>With no write groups, any account that may read may also write. With write groups, only their members may.</p>
+                    ${w.access === "public" ? html`<label class="choice"><input type="checkbox" .checked=${w.anonymous} ?disabled=${writeGroups} @change=${event => this.setWizard({ anonymous: event.target.checked })}><span>Allow anonymous writes<small>Visitors without an account may create, change and delete records too. Not with write groups.</small></span></label>` : ""}
+                </div>
+                <div class="wizard-step">
+                    <h3>4. Names</h3>
+                    <div class="wizard-grid">
+                        <div>
+                            <label for="wizard-class">Class name</label>
+                            <input id="wizard-class" type="text" required pattern="[A-Za-z_][A-Za-z0-9_]{0,63}" .value=${w.className ?? ""} @input=${event => this.setWizard({ className: event.target.value })}>
+                        </div>
+                        <div>
+                            <label for="wizard-alias">Alias</label>
+                            <input id="wizard-alias" type="text" required pattern="[A-Za-z][A-Za-z0-9._\\-]{0,63}" .value=${w.alias ?? ""} @input=${event => this.setWizard({ alias: event.target.value })}>
+                        </div>
+                        <div>
+                            <label for="wizard-folder">Folder</label>
+                            <input id="wizard-folder" type="text" .value=${w.folder ?? ""} placeholder="The top of the C# folder" @input=${event => this.setWizard({ folder: event.target.value })}>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="primary" type="submit" ?disabled=${this.busy}>Preview</button>
+                        <button type="button" ?disabled=${this.busy} @click=${() => this.initWizard("")}>Reset</button>
+                    </div>
+                </div>
+            </form>
+            ${w.preview ? html`<div class="wizard-step">
+                <h3>5. Preview</h3>
+                <p><code>${w.preview.path}</code> — review the generated source before saving: this code compiles into the running site as soon as it is created.</p>
+                <umb-code-editor class="preview" language="csharp" label="Preview of the generated class" .code=${w.preview.content} readonly></umb-code-editor>
+                <div class="actions"><button class="primary" ?disabled=${this.busy} @click=${() => this.createFile(w.preview.path, w.preview.content)}>Create file</button></div>
+            </div>` : ""}
+        </uui-box>`;
     }
-    renderCompile() {
+    renderCompilationTab() {
         const compile = this.state?.compile;
         if (!compile) return "";
         const at = value => value ? new Date(value).toLocaleString() : "";
-        return html`<section class="compile-card" aria-label="Compilation">
-            <div class="status"><h2>Compilation</h2>${this.state.availability?.available === false ? html`<span class="badge">Compiler unavailable</span>`
-                : !compile.attempted ? html`<span class="badge">Nothing compiled yet</span>`
-                : compile.succeeded ? html`<span class="badge ok">Compiled</span>` : html`<span class="badge failed">Does not compile</span>`}
-                <span class="meta">${compile.generation ? `Generation ${compile.generation} in use since ${at(compile.compiled)}` : ""}</span>
-                ${this.state.canEdit ? html`<button ?disabled=${this.busy} @click=${() => this.call(() => appBlocksRequest("code/compile", {}), state => { this.report(state, "Compiled again."); return this.mark(); })}>Compile again</button>` : ""}</div>
-            ${compile.diagnostics.length ? html`<table aria-label="Compiler messages"><thead><tr><th>Severity</th><th>Where</th><th>Code</th><th>Message</th></tr></thead><tbody>${compile.diagnostics.map(d => html`<tr class=${d.severity === "error" ? "error-row" : ""}>
-                <td>${d.severity}</td><td class="where">${d.file ? html`<button @click=${() => this.openFile(d.file, d.line, d.column)}>${d.file}(${d.line},${d.column})</button>` : ""}</td><td>${d.id}</td><td>${d.message}</td></tr>`)}</tbody></table>`
-                : compile.attempted ? html`<p>No errors or warnings.</p>` : ""}
-            ${compile.classes.length ? html`<h3>Classes in use</h3><table aria-label="Classes in use"><thead><tr><th>Class</th><th>Extension point</th><th>Alias</th></tr></thead><tbody>${compile.classes.map(c => html`<tr><td class="type-link">${c.file ? html`<button @click=${() => this.openFile(c.file, c.line, 1)}>${c.type}</button>` : c.type}</td><td>${c.extensionPoint}</td><td>${c.alias ?? ""}</td></tr>`)}</tbody></table>` : ""}
-        </section>`;
+        return html`
+            ${!this.state.canEdit ? this.renderReadOnly() : ""}
+            <uui-box class="panel">
+                <section aria-label="Compilation">
+                    <div class="toolbar">
+                        <div>
+                            <div class="actions" style="margin:0 0 4px">
+                                <h2 style="margin:0">Compilation</h2>
+                                ${this.state.availability?.available === false ? html`<span class="badge">Compiler unavailable</span>`
+                                    : !compile.attempted ? html`<span class="badge">Nothing compiled yet</span>`
+                                    : compile.succeeded ? html`<span class="badge ok">Compiled</span>`
+                                    : html`<span class="badge failed">Does not compile</span>`}
+                            </div>
+                            <p>${compile.generation ? `Generation ${compile.generation} in use since ${at(compile.compiled)}.` : "Runtime C# compilation status, diagnostics and active extension classes."}</p>
+                        </div>
+                        <div class="actions">
+                            ${this.state.canEdit ? html`<button class="primary" ?disabled=${this.busy} @click=${() => this.call(() => appBlocksRequest("code/compile", {}), state => this.report(state, "Compiled again."))}>Compile again</button>` : ""}
+                            <button ?disabled=${this.busy} @click=${this.load}>Refresh</button>
+                        </div>
+                    </div>
+                    <dl class="compile-facts">
+                        <dt>C# folder</dt><dd><code>${this.state.folder}</code></dd>
+                        ${this.state.package ? html`<dt>Compiler</dt><dd><code>${this.state.package}${this.state.availability?.version ? ` (${this.state.availability.version})` : ""}</code></dd>` : ""}
+                        ${compile.attempted ? html`<dt>Last compile attempt</dt><dd>${at(compile.attempted)}</dd>` : ""}
+                    </dl>
+                    <h3>Compiler messages</h3>
+                    ${compile.diagnostics.length ? html`<table aria-label="Compiler messages"><thead><tr><th>Severity</th><th>Where</th><th>Code</th><th>Message</th></tr></thead><tbody>${compile.diagnostics.map(d => html`<tr class=${d.severity === "error" ? "error-row" : ""}>
+                        <td>${d.severity}</td><td class="where">${d.file ? html`<button @click=${() => this.openSourceLocation(d.file, d.line, d.column)}>${d.file}(${d.line},${d.column})</button>` : ""}</td><td>${d.id}</td><td>${d.message}</td></tr>`)}</tbody></table>`
+                        : html`<p>${compile.attempted ? "No errors or warnings." : "No compilation has run yet."}</p>`}
+                    <h3>Classes in use</h3>
+                    ${compile.classes.length ? html`<table aria-label="Classes in use"><thead><tr><th>Class</th><th>Extension point</th><th>Alias</th></tr></thead><tbody>${compile.classes.map(c => html`<tr><td class="type-link">${c.file ? html`<button @click=${() => this.openSourceLocation(c.file, c.line, 1)}>${c.type}</button>` : c.type}</td><td>${c.extensionPoint}</td><td>${c.alias ?? ""}</td></tr>`)}</tbody></table>`
+                        : html`<p>No runtime-compiled extension classes are currently active.</p>`}
+                </section>
+            </uui-box>
+        `;
     }
     render() {
-        return html`<umb-body-layout headline="Procedures & C#">
+        return html`<umb-body-layout>
             <div aria-live="polite">${this.error ? html`<div class="error" role="alert">${this.error}</div>` : ""}${this.message ? html`<div class="notice" role="status">${this.message}</div>` : ""}</div>
-            ${this.loading ? html`<p role="status">Loading the C# folder…</p>` : !this.state ? "" : html`
-                ${this.state.canEdit ? html`<p class="intro-banner">C# here is compiled into the running site using the site's Roslyn compiler. Classes implementing IFormResource, IDataSourceHandler, IDataSourcePolicy, IBindVariableProvider or IProcedurePolicy are used beside the site's own. The site's own keep an alias they share. Code saved here runs with the site's full rights.</p>`
-                    : html`<div class="readonly" role="note"><strong>Read-only.</strong> ${this.state.availability?.reason ?? "Editing is disabled by AppBlocks:Code:ReadOnly."}</div>`}
-                <div class="layout">${this.renderTree()}<section class="editor-pane" aria-label="Editor">${this.view === "procedures" ? html`<appblocks-procedures .registerPath=${this.registerPath} .initialName=${this.initialName} @procedures-changed=${this.proceduresChanged} @procedure-selected=${this.procedureSelected}></appblocks-procedures>` : this.view === "file" && this.open ? this.renderFile() : this.view === "new" ? this.renderNew() : this.view === "wizard" && this.wizard ? this.renderWizard()
-                    : this.renderWelcome()}</section></div>
-                ${this.renderCompile()}`}
+            ${!this.ready ? html`<p role="status">Loading…</p>`
+                : this.tab === "procedures" ? html`<uui-box class="panel"><appblocks-procedures .registerPath=${this.registerPath} .initialName=${this.initialName} @procedures-changed=${this.proceduresChanged}></appblocks-procedures></uui-box>`
+                : this.loading ? html`<p role="status">Loading the C# folder…</p>`
+                : !this.state ? ""
+                : this.tab === "classes" ? this.renderClassesTab()
+                : this.tab === "wizard" ? this.renderWizardTab()
+                : this.tab === "compilation" ? this.renderCompilationTab() : ""}
         </umb-body-layout>`;
     }
 }

@@ -18,8 +18,9 @@ after(async () => browser?.close());
 
 const generated = "// A backing class, made by the AppBlocks C# wizard.\nnamespace SiteCode;\n\npublic sealed class OrdersRules : IDataSourceHandler\n{\n    public string Alias => \"orders.rules\";\n}\n";
 
-/** The C# section and a backing-class picker on one page, against a management API that keeps the folder in memory. */
-async function mount({ canEdit = true, files = [], extraEntries = [], failedDeployment, procedureState = {}, importable = [],
+/** The four-tab Procedures & C# workspace and a backing-class picker on one page, against an in-memory management API. */
+async function mount({ view = "", canEdit = true, files = [], extraEntries = [], failedDeployment, procedureState = {}, importable = [],
+    replacement = false,
     usages = [{ key: "12345678-1234-1234-1234-123456789012", name: "Orders source", operation: "read", direct: true, trashed: false, versionId: 42, publishedVersionId: 40 }],
     testResponse = { status: 200, rows: [] } } = {}) {
     const page = await browser.newPage();
@@ -27,7 +28,7 @@ async function mount({ canEdit = true, files = [], extraEntries = [], failedDepl
     const contents = new Map(files);
     const procedures = {
         revision: "r1", entries: [], connections: [{ name: "Business", provider: "sqlServer", label: "Business" }],
-        groups: ["Buyers"], canCompile: true, readOnly: false, basePath: "/api/data", ...procedureState
+        groups: ["Buyers"], canCompile: canEdit, readOnly: !canEdit, basePath: "/api/data", ...procedureState
     };
     let saves = 0;
     const state = {
@@ -46,12 +47,10 @@ async function mount({ canEdit = true, files = [], extraEntries = [], failedDepl
         if (path === "/sub/section") return route.fulfill({ contentType: "text/html", body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
             "@umbraco-cms/backoffice/lit-element":"/umb.js", "@umbraco-cms/backoffice/external/lit":"/lit.js", "@umbraco-cms/backoffice/event":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js",
             "@umbraco-cms/backoffice/components":"/empty.js", "@umbraco-cms/backoffice/code-editor":"/code-editor.js"
-        }}</script><script type="module">
-            import "/sub/App_Plugins/AppBlocks/code.js";
+        }}</script><div data-workspace-outlet></div><script type="module" src="/workspace-harness.js?workspace=AppBlocks.Code.Workspace"></script><script type="module">
             import "/sub/App_Plugins/ApplicationBlocks/backing-class-picker.js";
             window.picker = () => document.body.appendChild(document.createElement("appblocks-backing-class-picker"));
             window.picker();
-            document.body.append(document.createElement("appblocks-code"));
         </script>` });
         if (path === "/lit.js") return js(await readFile(resolve(assets, "umbraco/backoffice/external/lit/index.js"), "utf8"));
         if (path === "/empty.js") return js("");
@@ -92,17 +91,23 @@ async function mount({ canEdit = true, files = [], extraEntries = [], failedDepl
         if (api === "appblocks/procedures/delete") { procedures.entries = []; return json(procedures); }
         if (api === "appblocks/procedures/deploy-all") return json({ ...procedures, outcomes: ["Deployed Orders"] });
         if (api === "appblocks/procedures/test") return json(testResponse);
-        if (api === "appblocks/procedures/save") {
+        if (api === "appblocks/procedures/save" || api === "appblocks/procedures/register" || api === "appblocks/procedures/overwrite") {
             const change = JSON.parse(body);
+            if (replacement && !change.replacementToken) return json({ replacementPreview: {
+                token: "preview-token", currentIdentity: "public.orders(integer)", proposedIdentity: "public.orders(text)"
+            } });
             if (failedDeployment && saves++ === 0) {
                 procedures.revision = "r2";
                 procedures.entries = failedDeployment === "unrelated"
                     ? [{ definition: { name: "Other", location: "Database" }, state: "Ready" }]
-                    : [{ definition: { ...change.definition, pendingSource: change.code }, state: "NotDeployed" }];
+                    : [{ definition: { ...change.definition, pendingSource: change.code }, state: "NotDeployed",
+                        ...(failedDeployment === "collision" ? { revision: "live-revision", observedTarget: { name: "Orders", location: "Database", objectName: "Orders",
+                            schema: "sales", connection: "Business", objectKind: "FUNCTION", catalogSha256: "live" } } : {}) }];
                 return json({ detail: "Database deployment failed." }, 422);
             }
             procedures.revision = "r3";
             procedures.entries = [{ definition: change.definition, state: "Ready" }];
+            state.procedures = procedures.entries.map(e => ({ name: e.definition.name, location: e.definition.location, codePath: e.definition.codePath }));
             return json(procedures);
         }
         if (api === "appblocks/procedures/source") return json({
@@ -126,7 +131,7 @@ async function mount({ canEdit = true, files = [], extraEntries = [], failedDepl
             state.entries = state.entries.map(e => e.path === from ? { ...e, path: to } : e);
             return json(state);
         }
-        if (api === "appblocks/code/file" && route.request().method() === "GET") return json({ path: url.searchParams.get("path"), content: contents.get(url.searchParams.get("path")) });
+        if (api === "appblocks/code/file" && route.request().method() === "GET") return json({ path: url.searchParams.get("path"), content: contents.get(url.searchParams.get("path")), sourceSha256: "file-hash" });
         if (api === "appblocks/code/file/new") {
             const created = JSON.parse(body);
             contents.set(created.path, created.content);
@@ -138,20 +143,33 @@ async function mount({ canEdit = true, files = [], extraEntries = [], failedDepl
         }
         return json({ detail: "Not found" }, 404);
     });
-    await page.goto("http://app.test/sub/section");
-    await page.getByRole("heading", { name: "Compilation" }).waitFor();
+    await page.goto("http://app.test/sub/section" + (view ? `?view=${view}` : ""));
+    await page.waitForFunction(() => {
+        const host = document.querySelector("appblocks-code");
+        return host?.ready && (host.tab === "procedures"
+            ? !!host.shadowRoot?.querySelector("appblocks-procedures")?.state
+            : host.loading === false);
+    });
     return { page, errors, requests };
 }
 
-test("the wizard creates a backing class, its messages show, and the backing-class picker offers it at once", async () => {
+test("four workspace tabs separate Procedures, C# classes, Class wizard and Compilation with smooth cross-tab handoffs", async () => {
     const { page, errors, requests } = await mount();
+    assert.deepEqual(await page.getByRole("tab").allTextContents(), ["Procedures", "C# classes", "Class wizard", "Compilation"]);
+    assert.equal(await page.getByRole("tab", { name: "Procedures", exact: true }).getAttribute("aria-selected"), "true");
+
     const firstPicker = page.locator("appblocks-backing-class-picker").first().getByLabel("Backing class");
     await firstPicker.locator("option", { hasText: "site.rules" }).waitFor({ state: "attached" });
     assert.deepEqual(await firstPicker.locator("option").allTextContents(), ["Select backing class", "site.rules"]);
+
+    await page.getByRole("tab", { name: "C# classes", exact: true }).click();
+    await page.getByRole("navigation", { name: "C# files" }).waitFor();
     assert.match(await page.getByRole("navigation", { name: "C# files" }).textContent(), /No C# files yet/);
 
-    await page.getByRole("button", { name: "New file" }).click();
+    await page.getByRole("navigation", { name: "C# files" }).getByRole("button", { name: "New file" }).click();
     await page.getByRole("button", { name: "Use the wizard" }).click();
+    assert.equal(await page.getByRole("tab", { name: "Class wizard", exact: true }).getAttribute("aria-selected"), "true");
+    await page.getByLabel("Connection").locator("option", { hasText: "Business" }).waitFor({ state: "attached" });
     await page.getByLabel("Connection").selectOption("Business");
     await page.getByLabel("Table or view").locator("option", { hasText: "sales.Orders" }).waitFor({ state: "attached" });
     await page.getByLabel("Table or view").selectOption({ label: "sales.Orders" });
@@ -174,14 +192,22 @@ test("the wizard creates a backing class, its messages show, and the backing-cla
 
     await page.getByRole("button", { name: "Create file" }).click();
     await page.getByRole("status").filter({ hasText: "Created Orders/OrdersRules.cs." }).waitFor();
+    assert.equal(await page.getByRole("tab", { name: "C# classes", exact: true }).getAttribute("aria-selected"), "true");
     assert.match(await page.getByRole("status").textContent(), /The folder compiled; 1 class in use\./);
     assert.deepEqual(requests.find(r => r.path.endsWith("/code/file/new")).body, { path: "Orders/OrdersRules.cs", content: generated });
     assert.equal(await page.getByLabel("C# source of Orders/OrdersRules.cs").inputValue(), generated);
     assert.equal(await page.getByRole("button", { name: "OrdersRules.cs", exact: true }).getAttribute("aria-current"), "true");
 
+    await page.getByRole("tab", { name: "Compilation", exact: true }).click();
     const messages = page.getByRole("table", { name: "Compiler messages" });
+    await messages.waitFor();
     assert.match(await messages.textContent(), /warning.*Orders\/OrdersRules\.cs\(12,13\).*CS0168.*declared but never used/s);
     assert.match(await page.getByRole("table", { name: "Classes in use" }).textContent(), /SiteCode\.OrdersRules\s*IDataSourceHandler\s*orders\.rules/);
+
+    // Clicking a compiler diagnostic jumps back to C# classes with that file open.
+    await messages.getByRole("button", { name: "Orders/OrdersRules.cs(12,13)" }).click();
+    assert.equal(await page.getByRole("tab", { name: "C# classes", exact: true }).getAttribute("aria-selected"), "true");
+    await page.getByLabel("C# source of Orders/OrdersRules.cs").waitFor();
 
     // The catalogue cached for the first picker is dropped by the compile, so a picker opened now offers the compiled class.
     await page.evaluate(() => window.picker());
@@ -194,8 +220,8 @@ test("the wizard creates a backing class, its messages show, and the backing-cla
     await page.close();
 });
 
-test("when compilation is disabled the section lists and shows files read-only", async () => {
-    const { page, errors, requests } = await mount({ canEdit: false, files: [["Orders.cs", "namespace SiteCode;\n"]] });
+test("when compilation is disabled the tabs list and show files read-only", async () => {
+    const { page, errors, requests } = await mount({ view: "classes", canEdit: false, files: [["Orders.cs", "namespace SiteCode;\n"]] });
     assert.match(await page.getByRole("note").textContent(), /Read-only\./s);
     assert.ok(await page.getByRole("button", { name: "New file" }).isDisabled());
     assert.ok(await page.getByRole("button", { name: "New folder" }).isDisabled());
@@ -204,7 +230,11 @@ test("when compilation is disabled the section lists and shows files read-only",
     await source.waitFor();
     assert.equal(await source.inputValue(), "namespace SiteCode;\n");
     assert.equal(await source.getAttribute("readonly"), "");
-    for (const name of ["Save", "Rename", "Delete"]) assert.ok(await page.getByRole("button", { name, exact: true }).isDisabled());
+    for (const name of ["Save", "Rename", "Register as procedure", "Delete"])
+        assert.ok(await page.getByRole("button", { name, exact: true }).isDisabled());
+
+    await page.getByRole("tab", { name: "Compilation", exact: true }).click();
+    await page.getByRole("heading", { name: "Compilation", exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Compile again" }).count(), 0);
     assert.ok(requests.every(r => r.method === "GET"));
     assert.deepEqual(errors, []);
@@ -213,7 +243,6 @@ test("when compilation is disabled the section lists and shows files read-only",
 
 test("a procedure can be named, routed to a member group and saved", async () => {
     const { page, errors, requests } = await mount();
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
     await page.getByRole("button", { name: "New procedure" }).click();
     await page.getByLabel("Procedure name").fill("Orders");
     await page.getByLabel("Expose an HTTP route").check();
@@ -230,9 +259,64 @@ test("a procedure can be named, routed to a member group and saved", async () =>
     await page.close();
 });
 
+test("new routes default to signed in and internal callers can defer or retain groups", async () => {
+    const { page, requests } = await mount();
+    await page.getByRole("button", { name: "New procedure" }).click();
+    assert.ok(await page.getByLabel("Expose an HTTP route").isChecked());
+    assert.equal(await page.getByLabel("Callers").inputValue(), "SignedIn");
+    await page.getByLabel("Procedure name").fill("Orders");
+    await page.getByLabel("Callers").selectOption("MemberGroups");
+    await page.getByLabel("Expose an HTTP route").uncheck();
+    assert.equal(await page.getByLabel("Callers").inputValue(), "MemberGroups");
+    assert.ok(await page.getByRole("button", { name: "Save", exact: true }).isDisabled());
+    await page.getByLabel("Buyers").check();
+    await page.getByLabel("Callers").selectOption("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved.", { exact: true }).waitFor();
+    const definition = requests.find(r => r.path.endsWith("/procedures/save")).body.definition;
+    assert.equal(definition.callers, null);
+    assert.equal(definition.route, null);
+    await page.close();
+});
+
+test("registration hands off from C# classes to Procedures with the original file hash", async () => {
+    const { page, requests } = await mount({ view: "classes", files: [["Orders.cs", "public sealed class Orders {}"]] });
+    await page.getByRole("button", { name: "Orders.cs", exact: true }).click();
+    await page.getByRole("button", { name: "Register as procedure" }).click();
+    assert.equal(await page.getByRole("tab", { name: "Procedures", exact: true }).getAttribute("aria-selected"), "true");
+    await page.getByLabel("C# source of Orders").waitFor();
+    await page.getByLabel("C# source of Orders").fill("public sealed class Orders { public int Execute() => 1; }");
+    assert.ok(await page.getByText("Unsaved changes", { exact: true }).isVisible());
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved.", { exact: true }).waitFor();
+    const body = requests.find(r => r.path.endsWith("/procedures/register")).body;
+    assert.equal(body.expectedSourceSha256, "file-hash");
+    assert.match(body.code, /Execute\(\) => 1/);
+    assert.equal(body.definition.route, null);
+    await page.close();
+});
+
+test("PostgreSQL recreation requires confirmation and edits invalidate the preview", async () => {
+    const { page, requests } = await mount({ replacement: true });
+    await page.getByRole("button", { name: "New procedure" }).click();
+    await page.getByLabel("Procedure name").fill("Orders");
+    await page.getByLabel("Location").selectOption("Database");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("heading", { name: "Confirm PostgreSQL routine recreation" }).waitFor();
+    await page.getByLabel("Route", { exact: true }).fill("other");
+    assert.equal(await page.getByRole("button", { name: "Confirm recreation" }).count(), 0);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm recreation" }).click();
+    await page.getByText("Saved.", { exact: true }).waitFor();
+    const saves = requests.filter(r => r.path.endsWith("/procedures/save"));
+    assert.equal(saves.length, 3);
+    assert.equal(saves[2].body.replacementToken, "preview-token");
+    assert.equal(saves[2].body.definition.route, "other");
+    await page.close();
+});
+
 test("new procedure previews the configured route and generates path inputs without replacing edited code", async () => {
     const { page, errors } = await mount({ procedureState: { basePath: "/custom/api" } });
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
     await page.getByRole("button", { name: "New procedure" }).click();
     await page.getByLabel("Procedure name").fill("Orders");
     await page.getByLabel("Expose an HTTP route").check();
@@ -258,7 +342,6 @@ test("Oracle names use the connection limit and show the target", async () => {
     const { page, requests } = await mount({ procedureState: {
         connections: [{ name: "Oracle", provider: "oracle11g", label: "Oracle" }]
     } });
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
     await page.getByRole("button", { name: "New procedure" }).click();
     await page.getByLabel("Location").selectOption("Database");
     await page.getByLabel("Procedure name").fill("A".repeat(31));
@@ -276,12 +359,13 @@ test("rename and delete preview references and send their versions", async () =>
         { name: "customerId", source: "Path", kind: "String", direction: "In", required: true, hasDefault: false }
     ] };
     const { page, requests, errors } = await mount({ procedureState: {
-        entries: [{ definition, state: "Drifted", revision: "entry-r1", error: "Inspection warning" }],
+        entries: [{ definition, state: "Ready", revision: "entry-r1", error: "Inspection warning" }],
         problems: ["Registry warning"]
     } });
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
     await page.getByText("Registry warning").waitFor();
-    await page.getByRole("button", { name: "Orders · Drifted" }).click();
+    const directory = page.getByRole("table", { name: "Registered procedures" });
+    assert.match(await directory.textContent(), /Orders.*Ready/s);
+    await directory.getByRole("button", { name: "Orders", exact: true }).click();
     await page.getByRole("heading", { name: "Saved parameters" }).waitFor();
     assert.deepEqual(await page.getByRole("row").nth(1).getByRole("cell").allTextContents(), ["customerId", "Path", "String", "In", "Yes", "No"]);
     await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -307,11 +391,12 @@ test("deploy all previews targets and live tests support member groups", async (
     const { page, requests } = await mount({ procedureState: { entries: [
         { definition: { name: "Orders", location: "Database", parameters: [] }, state: "Drifted", revision: "entry-r1" }
     ] } });
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
-    await page.getByRole("button", { name: "Deploy all" }).click();
+    await page.getByRole("button", { name: /^Deploy all/ }).click();
     await page.getByRole("button", { name: "Deploy listed procedures" }).click();
     assert.deepEqual(requests.find(r => r.path.endsWith("/procedures/deploy-all")).body.targets, { Orders: "entry-r1" });
-    await page.getByRole("button", { name: "Orders · Drifted" }).click();
+    const directory = page.getByRole("table", { name: "Registered procedures" });
+    assert.match(await directory.textContent(), /Orders.*Drifted/s);
+    await directory.getByRole("button", { name: "Orders", exact: true }).click();
     await page.getByRole("button", { name: "Test live" }).click();
     await page.getByLabel("Run as").selectOption("MemberGroups");
     await page.getByLabel("Buyers").check();
@@ -327,7 +412,6 @@ test("import distinguishes routines with the same name in different schemas", as
     const importable = ["sales", "archive"].map(schema => ({ name: "Orders", objectName: "Orders", schema,
         location: "Database", connection: "Business", catalogSha256: schema }));
     const { page, requests, errors } = await mount({ importable });
-    await page.getByRole("button", { name: "Procedures", exact: true }).click();
     await page.getByRole("button", { name: "Import from database" }).click();
     await page.getByRole("button", { name: "Find routines" }).click();
     await page.getByLabel("Routine").selectOption(JSON.stringify(["archive", "Orders"]));
@@ -342,7 +426,6 @@ test("import distinguishes routines with the same name in different schemas", as
 for (const [failure, expectedRevision] of [["own", "r2"], ["unrelated", "r1"]]) {
     test(`a ${failure} failed deployment ${failure === "own" ? "can retry" : "keeps the original revision"}`, async () => {
         const { page, requests } = await mount({ failedDeployment: failure });
-        await page.getByRole("button", { name: "Procedures", exact: true }).click();
         await page.getByRole("button", { name: "New procedure" }).click();
         await page.getByLabel("Procedure name").fill("Orders");
         await page.getByLabel("Location").selectOption("Database");
@@ -356,6 +439,23 @@ for (const [failure, expectedRevision] of [["own", "r2"], ["unrelated", "r1"]]) 
         await page.close();
     });
 }
+
+test("a failed first deployment exposes the existing target for import", async () => {
+    const { page, requests } = await mount({ failedDeployment: "collision" });
+    await page.getByRole("button", { name: "New procedure" }).click();
+    await page.getByLabel("Procedure name").fill("Orders");
+    await page.getByLabel("Location").selectOption("Database");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Business.sales.Orders", { exact: true }).waitFor();
+    assert.ok(await page.getByRole("button", { name: "Rename", exact: true }).isDisabled());
+    page.on("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Import current definition" }).click();
+    const body = requests.find(r => r.path.endsWith("/procedures/import") && r.method === "POST").body;
+    assert.equal(body.definition.catalogSha256, "live");
+    assert.equal(body.definition.schema, "sales");
+    assert.deepEqual(body.targets, { Orders: "live-revision" });
+    await page.close();
+});
 
 test("directory overview, guided test inputs, structured status output and unreferenced delete work smoothly", async () => {
     const entries = [
@@ -379,19 +479,21 @@ test("directory overview, guided test inputs, structured status output and unref
         usages: [],
         testResponse: { status: 422, body: { status: 422, title: "Order closed.", errors: { orderId: ["Order closed."] } }, error: "Order closed." }
     });
-    // Procedure-only folder is omitted from Classes while unregistered files remain visible.
-    const nav = page.getByRole("navigation", { name: "C# files" });
-    assert.equal(await nav.getByRole("button", { name: "Procedures", exact: true }).count(), 1);
-    assert.equal(await nav.getByRole("button", { name: "Rules.cs", exact: true }).count(), 1);
-
-    await page.getByRole("button", { name: "Open procedures" }).click();
     const directory = page.getByRole("table", { name: "Registered procedures" });
     await directory.waitFor();
     assert.match(await directory.textContent(), /OrderSummary.*GET.*\/sub\/api\/data\/orders\/:orderId.*Signed in.*Ready/s);
 
+    // Procedure-owned files and procedure-only folders are omitted from C# classes while unregistered files remain visible.
+    await page.getByRole("tab", { name: "C# classes", exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "C# files" });
+    await nav.waitFor();
+    assert.equal(await nav.getByRole("button", { name: "Procedures", exact: true }).count(), 0);
+    assert.equal(await nav.getByRole("button", { name: "OrderSummary.cs", exact: true }).count(), 0);
+    assert.equal(await nav.getByRole("button", { name: "Rules.cs", exact: true }).count(), 1);
+
+    await page.getByRole("tab", { name: "Procedures", exact: true }).click();
     await directory.getByRole("button", { name: "OrderSummary" }).click();
     await page.getByRole("heading", { name: "Saved parameters" }).waitFor();
-    assert.equal(await nav.getByRole("button", { name: "OrderSummary · Ready" }).getAttribute("aria-current"), "true");
     assert.match(await page.getByText("Discovered result columns").locator("..").textContent(), /Id.*Int32.*Total.*Decimal/s);
 
     await page.getByRole("button", { name: "Test live" }).click();
@@ -403,8 +505,9 @@ test("directory overview, guided test inputs, structured status output and unref
     await page.getByText("Order closed.").first().waitFor();
     assert.deepEqual(requests.find(r => r.path.endsWith("/procedures/test")).body.arguments, { orderId: 13, currency: "CAD" });
 
-    // An unreferenced procedure can be deleted without typing its name again.
+    // Opening Delete closes the live Test panel so panels do not stack.
     await page.getByRole("button", { name: "Delete", exact: true }).click();
+    assert.equal(await page.getByRole("heading", { name: "Test saved procedure" }).count(), 0);
     await page.getByText("No referencing content was found.").waitFor();
     assert.equal(await page.getByLabel("Confirm name").count(), 0);
     await page.getByRole("button", { name: "Confirm delete" }).click();
@@ -414,14 +517,14 @@ test("directory overview, guided test inputs, structured status output and unref
 });
 
 test("inline folder creation, inline file rename and procedure policy starter work without browser prompts", async () => {
-    const { page, requests, errors } = await mount({ files: [["Draft.cs", "namespace SiteCode;\n"]] });
+    const { page, requests, errors } = await mount({ view: "classes", files: [["Draft.cs", "namespace SiteCode;\n"]] });
     await page.getByRole("button", { name: "New folder" }).click();
     await page.getByLabel("Folder path").fill("Policies");
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "Created the folder Policies." }).waitFor();
     assert.deepEqual(requests.find(r => r.path.endsWith("/code/folder")).body, { path: "Policies" });
 
-    await page.getByRole("button", { name: "New file" }).click();
+    await page.getByRole("navigation", { name: "C# files" }).getByRole("button", { name: "New file" }).click();
     assert.ok((await page.getByLabel("Starter").locator("option").allTextContents()).includes("Procedure policy"));
 
     await page.getByRole("button", { name: "Draft.cs", exact: true }).click();

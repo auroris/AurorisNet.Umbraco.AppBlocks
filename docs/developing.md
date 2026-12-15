@@ -107,6 +107,10 @@ The tests run once in `oracle11g` mode and once in `oracle` mode, with the `Orac
 ```powershell
 $env:APPBLOCKS_POSTGRES_CONNECTION = "Host=HOST;Database=TEST_DATABASE;Username=TEST_USER;Password=TEST_PASSWORD"
 & $dotnet test --project tests/AppBlocks.DataSources.Published.Tests --explicit only --filter-class AurorisNet.AppBlocks.Tests.PostgresLiveTests
+& $dotnet test --project plugins/Code/tests --explicit only `
+    --filter-method AurorisNet.AppBlocks.Tests.DatabaseProcedureLiveTests.Postgres_function_and_procedure_round_trip_in_a_private_schema `
+    --filter-method AurorisNet.AppBlocks.Tests.DatabaseProcedureLiveTests.Postgres_recreation_needs_a_preview_for_the_current_object_and_sql `
+    --filter-method AurorisNet.AppBlocks.Tests.DataSourceAuthoringHttpTests.Postgres_replacement_preview_round_trips_between_management_requests_without_publishing_an_edit
 ```
 
 Each test creates its own uniquely named schema, refuses to run when it already exists, and drops it afterwards.

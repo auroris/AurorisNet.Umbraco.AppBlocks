@@ -7,7 +7,8 @@ using AurorisNet.AppBlocks.DataSources;
 namespace AurorisNet.AppBlocks.Procedures;
 
 internal sealed record DatabaseRoutine(string Schema, string Name, string Kind, string? Identity,
-    string Source, string Hash, IReadOnlyList<ProcedureParameter> Parameters, IReadOnlyList<ProcedureColumn> Columns);
+    string Source, string Hash, IReadOnlyList<ProcedureParameter> Parameters, IReadOnlyList<ProcedureColumn> Columns,
+    string ObjectId, bool Valid);
 
 internal static class DatabaseProcedureCatalog
 {
@@ -43,25 +44,25 @@ internal static class DatabaseProcedureCatalog
     }
 
     internal static async Task<IReadOnlyList<DatabaseRoutine>> Read(DbConnection c, DbTransaction? tx, DatabaseDialect d,
-        string? schema, string? name, int timeout, CancellationToken ct, bool skipUnreadable = false)
+        string? schema, string? name, int timeout, CancellationToken ct, bool skipUnreadable = false, bool includeInvalidOracle = false)
     {
-        var rows = new List<(string Schema, string Name, string Kind, string? Identity, string? Source, bool Valid)>();
+        var rows = new List<(string Schema, string Name, string Kind, string? Identity, string? Source, bool Valid, string ObjectId)>();
         var sql = d switch {
             DatabaseDialect.SqlServer => """
                 SELECT s.name, o.name, CASE WHEN o.type = 'P' THEN 'PROCEDURE' ELSE 'FUNCTION' END,
-                    CAST(NULL AS nvarchar(4000)), OBJECT_DEFINITION(o.object_id), CAST(1 AS bit)
+                    CAST(NULL AS nvarchar(4000)), OBJECT_DEFINITION(o.object_id), CAST(1 AS bit), CONVERT(varchar(20), o.object_id)
                 FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id
                 WHERE o.type IN ('P','IF','TF') AND o.is_ms_shipped = 0
                 """,
             DatabaseDialect.Postgres => """
                 SELECT n.nspname, p.proname, CASE WHEN p.prokind = 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END,
-                    pg_get_function_identity_arguments(p.oid), pg_get_functiondef(p.oid), true
+                    pg_get_function_identity_arguments(p.oid), pg_get_functiondef(p.oid), (p.prokind = 'p' OR p.proretset), p.oid::text
                 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-                WHERE p.prokind IN ('p','f') AND (p.prokind = 'p' OR p.proretset)
+                WHERE p.prokind IN ('p','f')
                   AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%'
                 """,
             _ => """
-                SELECT owner, object_name, object_type, NULL, NULL, CASE WHEN status = 'VALID' THEN 1 ELSE 0 END
+                SELECT owner, object_name, object_type, NULL, NULL, CASE WHEN status = 'VALID' THEN 1 ELSE 0 END, TO_CHAR(object_id)
                 FROM all_objects WHERE object_type IN ('PROCEDURE','FUNCTION') AND subobject_name IS NULL
                 """
         };
@@ -69,6 +70,7 @@ internal static class DatabaseProcedureCatalog
         var schemaCol = d switch { DatabaseDialect.SqlServer => "s.name", DatabaseDialect.Postgres => "n.nspname", _ => "owner" };
         var nameCol = d switch { DatabaseDialect.SqlServer => "o.name", DatabaseDialect.Postgres => "p.proname", _ => "object_name" };
         var mark = d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g ? ":" : "@";
+        if (d == DatabaseDialect.Postgres && name is null) sql += " AND (p.prokind = 'p' OR p.proretset)";
         if (schema is not null) sql += $" AND {schemaCol} = {mark}schema";
         if (name is not null) sql += $" AND {nameCol} = {mark}name";
         using (var cmd = Command(c, tx, sql, timeout))
@@ -78,15 +80,17 @@ internal static class DatabaseProcedureCatalog
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 rows.Add((r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3),
-                    r.IsDBNull(4) ? null : r.GetString(4), Convert.ToBoolean(r.GetValue(5))));
+                    r.IsDBNull(4) ? null : r.GetString(4), Convert.ToBoolean(r.GetValue(5)), r.GetString(6)));
         }
         var result = new List<DatabaseRoutine>();
+        var oracle = d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g;
         foreach (var row in rows)
         {
-            if (skipUnreadable && (!row.Valid || d is not (DatabaseDialect.Oracle or DatabaseDialect.Oracle11g) && string.IsNullOrWhiteSpace(row.Source))) continue;
-            if (!row.Valid) throw new InvalidOperationException($"Routine {row.Schema}.{row.Name} is invalid.");
+            if (skipUnreadable && (!row.Valid || !oracle && string.IsNullOrWhiteSpace(row.Source))) continue;
+            if (!row.Valid && !(oracle && includeInvalidOracle))
+                throw new InvalidOperationException($"Routine {row.Schema}.{row.Name} is invalid or unsupported.");
             var source = row.Source;
-            if (d is DatabaseDialect.Oracle or DatabaseDialect.Oracle11g)
+            if (oracle)
             {
                 using var cmd = Command(c, tx, """
                     SELECT text FROM all_source WHERE owner = :owner AND name = :name AND type = :kind ORDER BY line
@@ -99,6 +103,11 @@ internal static class DatabaseProcedureCatalog
             }
             if (string.IsNullOrWhiteSpace(source)) throw new InvalidOperationException($"The definition of {row.Schema}.{row.Name} is not readable.");
             var hash = Hash(source);
+            if (!row.Valid)
+            {
+                result.Add(new(row.Schema, row.Name, row.Kind, row.Identity, source, hash, [], [], row.ObjectId, false));
+                continue;
+            }
             // SQL Server stores the last ALTER statement verbatim. Import must yield a
             // deployable CREATE statement while the fingerprint describes the catalog.
             if (d == DatabaseDialect.SqlServer && source.TrimStart().StartsWith("ALTER ", StringComparison.OrdinalIgnoreCase))
@@ -109,7 +118,7 @@ internal static class DatabaseProcedureCatalog
             catch (InvalidOperationException) when (skipUnreadable) { continue; }
             if (d == DatabaseDialect.SqlServer && !skipUnreadable)
                 await DescribeSqlServerAsync(c, tx, row.Schema, row.Name, row.Kind, columns, timeout, ct);
-            result.Add(new(row.Schema, row.Name, row.Kind, row.Identity, source, hash, parameters, columns));
+            result.Add(new(row.Schema, row.Name, row.Kind, row.Identity, source, hash, parameters, columns, row.ObjectId, true));
         }
         return result;
     }

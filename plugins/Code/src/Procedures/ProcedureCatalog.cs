@@ -14,10 +14,18 @@ namespace AurorisNet.AppBlocks.Procedures;
 internal sealed record ProcedureEntry(ProcedureDefinition Definition, string State, string Revision, string? Error = null)
 {
     internal bool Available => State is "Ready" or "Drifted";
+    internal bool HttpOnly { get; init; }
+    internal DatabaseProcedureObservation? Observation { get; init; }
+    // Only the management editor needs a preview of a conflicting unmanaged object.
+    public object? ObservedTarget => State == "NotDeployed" && Observation?.Routine is { } live
+        ? new { live.Name, live.Location, live.Connection, live.Schema, live.ObjectName, live.ObjectKind, live.IdentityArguments, live.CatalogSha256, live.Parameters }
+        : null;
 }
 
 internal sealed record ProcedureSnapshot(ProcedureFile File, int Generation, string Connections, IReadOnlyList<ProcedureEntry> Entries)
 {
+    internal string Fingerprint { get; init; } = "";
+    internal long? PendingSourceCheck { get; init; }
     internal ProcedureEntry? Find(string name) => Entries.FirstOrDefault(p => p.Definition.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 }
 
@@ -27,14 +35,111 @@ internal sealed class ProcedureCatalog(ProcedureStore store, ProcedureValidator 
 {
     private readonly SemaphoreSlim reads = new(1, 1);
     private readonly Dictionary<string, string> externalEdits = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, ProcedureDefinition> workingCSharp = new(StringComparer.OrdinalIgnoreCase);
+    private string? workingFingerprint;
     private volatile ProcedureSnapshot? current;
     internal void Invalidate() => current = null;
 
     internal async Task<ProcedureSnapshot> LoadAsync(CancellationToken ct, bool refresh = false)
     {
-        var file = store.Read();
         await compilation.WaitForStartupAsync(ct);
-        var generation = compilation.Serving;
+        var (file, generation, sourceCheck, revisions, targets) = ReadInputs();
+        bool Fresh(ProcedureSnapshot snapshot) => !refresh && snapshot.File.Revision == file.Revision
+            && snapshot.Generation == generation.Number && snapshot.Fingerprint == generation.Fingerprint && snapshot.Connections == targets
+            && (snapshot.PendingSourceCheck == null || snapshot.PendingSourceCheck == sourceCheck)
+            && snapshot.File.Problems.SequenceEqual(file.Problems)
+            && !snapshot.Entries.Any(e => (e.Available || e.State == "Missing") && e.Definition.CodePath is { } path
+                && File.Exists(Path.Combine(compilation.Folder.Root, path)) != e.Available);
+        if (current is { } cached && Fresh(cached)) return cached;
+        await reads.WaitAsync(ct);
+        try
+        {
+            (file, generation, sourceCheck, revisions, targets) = ReadInputs();
+            if (current is { } other && Fresh(other)) return other;
+
+            var nextWorking = new Dictionary<string, ProcedureDefinition>(StringComparer.OrdinalIgnoreCase);
+            bool? currentSources = null;
+            bool waitingForSources = false;
+            var entries = new List<ProcedureEntry>();
+            foreach (var p in file.Entries)
+            {
+                var entry = p;
+                string state = "Ready";
+                DatabaseProcedureObservation? observation = null;
+                bool httpOnly = false;
+                string? error = null;
+                try
+                {
+                    var normalized = validator.Validate(p, signature: false);
+                    if (p.Location == ProcedureLocation.CSharp)
+                    {
+                        if (!compilation.CanCompile) throw new InvalidOperationException(compilation.Availability.Reason);
+                        entry = normalized;
+                        if (!File.Exists(compilation.Folder.Resolve(entry.CodePath!, true))) state = "Missing";
+                        else
+                        {
+                            var previous = workingFingerprint == generation.Fingerprint ? workingCSharp.GetValueOrDefault(p.Name) : null;
+                            if (previous != null) nextWorking[p.Name] = previous;
+                            if (previous is null || !SameRegistration(entry, previous))
+                            {
+                                waitingForSources = true;
+                                currentSources ??= await compilation.HasCurrentSourcesAsync(generation, ct);
+                                if (currentSources == false)
+                                    throw new InvalidOperationException("The C# registration requires a successful build of the current source files.");
+                            }
+                            entry = validator.Validate(CSharpProcedureExecutor.Describe(entry, generation, out httpOnly));
+                            if (store.Gate.CurrentCount > 0) await ObserveSourceAsync(p, entry);
+                            nextWorking[p.Name] = entry;
+                        }
+                    }
+                    else if (revisions[p.Connection ?? ConnectionCatalog.ApplicationConnection] == null)
+                        throw new InvalidOperationException("The procedure connection cannot be read.");
+                    else if (p.ObjectName != null && !p.Name.Equals(p.ObjectName, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("The database object name differs from the registration.");
+                    else
+                    {
+                        // An unsuccessful first deployment doesn't own the routine. Its preview must
+                        // still change if another author creates, alters or removes that object.
+                        if (p.DeployedSource == null || p.ObjectName == null) state = "NotDeployed";
+                        observation = await database.ObserveAsync(p, ct);
+                        if (observation.IsInvalid) throw new InvalidOperationException("The database routine is invalid.");
+                        if (state != "NotDeployed" && observation.Routine is { } live)
+                        {
+                            if (p.CatalogSha256 != live.CatalogSha256 && !Signature(p).SequenceEqual(Signature(live)))
+                                throw new InvalidOperationException("The database signature changed. Import or overwrite the routine.");
+                            entry = validator.Validate(live with { DeployedSource = p.DeployedSource });
+                            if (p.CatalogSha256 != live.CatalogSha256 || ProcedureStore.Hash(p.DeployedSource!) != p.SourceSha256) state = "Drifted";
+                        }
+                        else if (state != "NotDeployed") state = "Missing";
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (state != "NotDeployed") state = "Invalid";
+                    error = ex is InvalidOperationException or ArgumentException ? ex.Message : "The implementation could not be inspected.";
+                    logger.LogWarning("Procedure {Name} is unavailable ({Reason}).", p.Name, ex.GetType().Name);
+                }
+                var revision = ProcedureStore.Hash(JsonSerializer.Serialize(entry, ProcedureStore.Json) + state + observation?.Revision + generation.Fingerprint + targets);
+                entries.Add(new(entry, state, revision, error) { Observation = observation, HttpOnly = httpOnly });
+            }
+            workingCSharp = nextWorking;
+            workingFingerprint = generation.Fingerprint;
+            return current = new(file, generation.Number, targets, entries)
+            {
+                Fingerprint = generation.Fingerprint,
+                PendingSourceCheck = waitingForSources && currentSources != true ? sourceCheck : null,
+            };
+        }
+        finally { reads.Release(); }
+    }
+
+    private (ProcedureFile File, CodeGeneration Generation, long SourceCheck, Dictionary<string, string?> Revisions, string Targets) ReadInputs()
+    {
+        var file = store.Read();
+        // LoadAsync has already waited for startup. If startup begins concurrently, reading the
+        // generation here must not block class registration while the catalog lock is held.
+        var generation = compilation.CurrentGeneration;
+        var sourceCheck = compilation.SourceCheck;
         var revisions = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var name in file.Entries.Where(p => p.Location == ProcedureLocation.Database)
             .Select(p => p.Connection ?? ConnectionCatalog.ApplicationConnection).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -47,64 +152,19 @@ internal sealed class ProcedureCatalog(ProcedureStore store, ProcedureValidator 
                 logger.LogWarning("Procedure connection {Connection} is unavailable ({Reason}).", name, error.GetType().Name);
             }
         }
-        var targets = string.Join(";", revisions.Select(r => r.Key + "=" + r.Value));
-        bool Fresh(ProcedureSnapshot snapshot) => !refresh && snapshot.File.Revision == file.Revision
-            && snapshot.Generation == generation.Number && snapshot.Connections == targets
-            && snapshot.File.Problems.SequenceEqual(file.Problems)
-            && !snapshot.Entries.Any(e => e.Available && e.Definition.CodePath is { } path && !File.Exists(Path.Combine(compilation.Folder.Root, path)));
-        if (current is { } cached && Fresh(cached)) return cached;
-        await reads.WaitAsync(ct);
-        try
-        {
-            if (current is { } other && Fresh(other)) return other;
-            var entries = new List<ProcedureEntry>();
-            foreach (var p in file.Entries)
-            {
-                var entry = p;
-                string state = "Ready";
-                string? observedHash = null;
-                string? error = null;
-                try
-                {
-                    validator.Validate(p, signature: false);
-                    if (p.Location == ProcedureLocation.CSharp)
-                    {
-                        if (!compilation.CanCompile) throw new InvalidOperationException(compilation.Availability.Reason);
-                        if (!File.Exists(compilation.Folder.Resolve(p.CodePath!, true))) state = "Missing";
-                        else
-                        {
-                            entry = validator.Validate(CSharpProcedureExecutor.Describe(p, generation));
-                            if (store.Gate.CurrentCount > 0) await ObserveSourceAsync(p, entry);
-                        }
-                    }
-                    else if (revisions[p.Connection ?? ConnectionCatalog.ApplicationConnection] == null)
-                        throw new InvalidOperationException("The procedure connection cannot be read.");
-                    else if (p.DeployedSource == null || p.ObjectName == null) state = "NotDeployed";
-                    else if (!p.Name.Equals(p.ObjectName, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("The database object name differs from the registration.");
-                    else if (await database.InspectAsync(p, ct) is { } live)
-                    {
-                        observedHash = live.CatalogSha256;
-                        if (p.CatalogSha256 != live.CatalogSha256 && !Signature(p).SequenceEqual(Signature(live)))
-                            throw new InvalidOperationException("The database signature changed. Import or overwrite the routine.");
-                        entry = validator.Validate(live with { DeployedSource = p.DeployedSource });
-                        if (p.CatalogSha256 != live.CatalogSha256 || ProcedureStore.Hash(p.DeployedSource) != p.SourceSha256) state = "Drifted";
-                    }
-                    else state = "Missing";
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    state = "Invalid";
-                    error = ex is InvalidOperationException or ArgumentException ? ex.Message : "The implementation could not be inspected.";
-                    logger.LogWarning("Procedure {Name} is unavailable ({Reason}).", p.Name, ex.GetType().Name);
-                }
-                var revision = ProcedureStore.Hash(JsonSerializer.Serialize(entry, ProcedureStore.Json) + state + observedHash + generation.Fingerprint + targets);
-                entries.Add(new(entry, state, revision, error));
-            }
-            return current = new(file, generation.Number, targets, entries);
-        }
-        finally { reads.Release(); }
+        return (file, generation, sourceCheck, revisions, string.Join(";", revisions.Select(r => r.Key + "=" + r.Value)));
     }
+
+    // Removing the HTTP route is safe during a failed build if the data-source caller rule is retained.
+    private static bool SameRegistration(ProcedureDefinition entry, ProcedureDefinition previous)
+        => Registration(entry) == Registration(entry.Route == null ? previous with { Method = null, Route = null } : previous);
+
+    private static string Registration(ProcedureDefinition entry)
+        => JsonSerializer.Serialize(entry with
+        {
+            Parameters = [], Columns = [], SourceSha256 = null,
+            CreatedAt = default, CreatedBy = default, UpdatedAt = default, UpdatedBy = default,
+        }, ProcedureStore.Json);
 
     private async Task ObserveSourceAsync(ProcedureDefinition registered, ProcedureDefinition observed)
     {
@@ -135,7 +195,7 @@ internal sealed class ProcedureCatalog(ProcedureStore store, ProcedureValidator 
             found.Available, p.ObjectKind == "FUNCTION", p.Parameters.Select(a => new ProcedureParameterInfo(a.Name, a.Kind,
                 a.Direction != ProcedureDirection.Out, a.Direction != ProcedureDirection.In, a.Required, a.HasDefault,
                 a.Source == ParameterSource.Context, ProcedureValidator.Body(a.Name))).ToArray(),
-            p.Columns.Select(c => new DataSources.ProcedureColumn(c.Name, c.Kind)).ToArray(), found.Error);
+            p.Columns.Select(c => new DataSources.ProcedureColumn(c.Name, c.Kind)).ToArray(), found.Error) { HttpOnly = found.HttpOnly };
     }
 
     public string RenderFunction(string name, IReadOnlyList<ProcedureBoundArgument> arguments)

@@ -136,6 +136,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private volatile CodeStatus status;
     private Task? initial;
     private string? attemptedHash;
+    private long sourceCheck;
     private Task<CodeStatus>? registration;
     private FileSystemWatcher? watcher;
     private Timer? debounce;
@@ -163,6 +164,8 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     /// <summary>Whether runtime compilation is enabled for this site.</summary>
     public bool CanCompile => compiler is not null;
     public CodeStatus Status => status;
+    internal long SourceCheck => Interlocked.Read(ref sourceCheck);
+    internal CodeGeneration CurrentGeneration => serving;
 
     /// <summary>The generation serving requests, waiting for the first compilation of an existing folder to finish.</summary>
     public CodeGeneration Serving
@@ -294,20 +297,8 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         await compiling.WaitAsync(ct);
         try
         {
-            var sources = new List<(string Path, string Text)>();
-            // A file left out is reported and the rest compile, so one file the folder cannot take does not hold back every other change.
-            var skipped = new List<CodeDiagnostic>();
-            foreach (var entry in Folder.Files())
-            {
-                if (sources.Count >= Folder.FilesLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0102", $"The file is left out: the folder exceeds {Folder.FilesLimit} files.", entry.Path, 1, 1)); continue; }
-                if (entry.Size > Folder.FileByteLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0100", $"The file is left out: it is larger than {Folder.FileByteLimit / 1024} KB.", entry.Path, 1, 1)); continue; }
-                string full;
-                try { full = Folder.Resolve(entry.Path, file: true); }
-                catch (CodePathException error) { skipped.Add(new(CodeDiagnostic.Warning, "AB0101", "The file is left out: " + error.Message, entry.Path, 1, 1)); continue; }
-                sources.Add((full, await File.ReadAllTextAsync(full, ct)));
-            }
-            // What is left out counts too, so a file growing past the limit is reported although nothing compiled has changed.
-            var hash = Hash([.. sources.Select(s => (Folder.Relative(s.Path), s.Text)), .. skipped.Select(d => ("\0" + d.File, d.Message))]);
+            var (sources, skipped, hash) = await ReadSourcesAsync(ct);
+            Interlocked.Increment(ref sourceCheck);
             if (!force && hash == attemptedHash)
                 return registration is not null && !registering.Value ? registration : Task.FromResult(status);
             attemptedHash = hash;
@@ -357,6 +348,29 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             return registration;
         }
         finally { compiling.Release(); }
+    }
+
+    // Registry metadata can change before the debounced compiler sees a source edit.
+    internal async Task<bool> HasCurrentSourcesAsync(CodeGeneration generation, CancellationToken ct)
+        => generation.Assembly is not null && (await ReadSourcesAsync(ct)).Hash == generation.Fingerprint;
+
+    private async Task<(List<(string Path, string Text)> Sources, List<CodeDiagnostic> Skipped, string Hash)> ReadSourcesAsync(CancellationToken ct)
+    {
+        var sources = new List<(string Path, string Text)>();
+        // A file left out is reported and the rest compile, so one file the folder cannot take does not hold back every other change.
+        var skipped = new List<CodeDiagnostic>();
+        foreach (var entry in Folder.Files())
+        {
+            if (sources.Count >= Folder.FilesLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0102", $"The file is left out: the folder exceeds {Folder.FilesLimit} files.", entry.Path, 1, 1)); continue; }
+            if (entry.Size > Folder.FileByteLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0100", $"The file is left out: it is larger than {Folder.FileByteLimit / 1024} KB.", entry.Path, 1, 1)); continue; }
+            string full;
+            try { full = Folder.Resolve(entry.Path, file: true); }
+            catch (CodePathException error) { skipped.Add(new(CodeDiagnostic.Warning, "AB0101", "The file is left out: " + error.Message, entry.Path, 1, 1)); continue; }
+            sources.Add((full, await File.ReadAllTextAsync(full, ct)));
+        }
+        // What is left out counts too, so a file growing past the limit is reported although nothing compiled has changed.
+        var hash = Hash([.. sources.Select(s => (Folder.Relative(s.Path), s.Text)), .. skipped.Select(d => ("\0" + d.File, d.Message))]);
+        return (sources, skipped, hash);
     }
 
     // User constructors may resolve other services or initiate compilation. This task owns no compile lock while running them.
