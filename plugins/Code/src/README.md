@@ -14,7 +14,7 @@ A class in the folder that implements one of AppBlocks' extension points is used
 
 The [business rules guide](../../../docs/business-rules.md) describes each of them. A class in the folder can do what a class compiled into the site can. Only the place it is compiled differs.
 
-When upgrading a site that compiles this folder, update its `using` directives and fully qualified names before the first start. See the [namespace migration table](../../../docs/site-integration.md#migrating-c-namespaces). Check compilation in **Settings → AppBlocks → C# code** before admitting traffic. If compilation fails on startup, the folder's policies are unavailable and data sources use their configured Access rules.
+When upgrading a site that compiles this folder, update its `using` directives and fully qualified names before the first start. See the [namespace migration table](../../../docs/site-integration.md#migrating-c-namespaces). Check compilation in **Settings → AppBlocks → Procedures & C#** before admitting traffic. If compilation fails on startup, the folder's policies are unavailable and data sources use their configured Access rules.
 
 ## Runtime compilation
 
@@ -122,7 +122,7 @@ The data source checks its own Access, groups and allow flags before it asks a b
 
 - Only assemblies the site has loaded can be referenced. A package the site does not use cannot be added from the section.
 - Static state starts again with each compilation, because each compilation's types are new types.
-- Only the four extension points above are read from the folder. Other services, such as an `IProtectedPageAdmission`, still belong in the site's project.
+- Only the five extension points above are read from the folder. Other services, such as an `IProtectedPageAdmission`, still belong in the site's project.
 - The wizard writes a class once. It never changes a file again, and a table that changes needs its class changed by hand.
 - The downloadable sample on **Settings → AppBlocks → Forms** is an example to copy into your own code. AppBlocks itself never compiles or runs the sample.
 

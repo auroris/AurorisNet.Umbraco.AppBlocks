@@ -83,7 +83,7 @@ internal sealed class CSharpProcedureExecutor(IServiceProvider services)
         if (sequence is not null && resultType != typeof(string)) resultType = sequence.GetGenericArguments()[0];
         var columns = resultType.IsClass && resultType != typeof(string) && resultType != typeof(void)
             ? resultType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is not null)
-                .Select(p => new ProcedureColumn(p.Name, p.PropertyType.Name)).ToArray() : [];
+                .Select(p => new ProcedureColumn(p.Name, (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name)).ToArray() : [];
         var text = generation.SourceFiles[CodeFolder.Normalize(entry.CodePath, true)] ?? "";
         return entry with { Parameters = parameters, Columns = columns,
             SourceSha256 = ProcedureStore.Hash(text) };
@@ -285,8 +285,14 @@ internal sealed class CSharpProcedureExecutor(IServiceProvider services)
     {
         var target = Nullable.GetUnderlyingType(type) ?? type;
         if (target == typeof(string)) return text;
-        return target.IsEnum ? Enum.Parse(target, text, true)
-            : System.ComponentModel.TypeDescriptor.GetConverter(target).ConvertFromInvariantString(text);
+        if (target.IsEnum)
+        {
+            var parsed = Enum.Parse(target, text, true);
+            if (!Enum.IsDefined(target, parsed) && !target.IsDefined(typeof(FlagsAttribute), false))
+                throw new FormatException("Undefined enum value.");
+            return parsed;
+        }
+        return System.ComponentModel.TypeDescriptor.GetConverter(target).ConvertFromInvariantString(text);
     }
 
     private static object? Plain(JsonElement value) => value.ValueKind switch

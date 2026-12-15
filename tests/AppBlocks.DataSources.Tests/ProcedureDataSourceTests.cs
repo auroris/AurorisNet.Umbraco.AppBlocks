@@ -36,7 +36,7 @@ public sealed partial class DataSourceTests
         };
         var source = new SqlDataSource(definition, procedureRuntime, new TestUsers(), [], procedures: bridge);
         Assert.Null(source.Problem);
-        Assert.Equal("entry", Assert.Single(source.Fields).Key);
+        Assert.Equal([("entry", FieldKinds.Text), ("amount", FieldKinds.Number)], source.Fields.Select(f => (f.Key, f.Kind)));
         var context = Context(Owner);
         var first = await source.CreateAsync(Json(new { entry = "Once" }), context, default);
         var retry = await source.CreateAsync(Json(new { entry = "Once" }), context, default);
@@ -58,7 +58,10 @@ public sealed partial class DataSourceTests
         public bool Deny { get; set; }
         public int Writes { get; private set; }
         public ProcedureDescription? Describe(string name) => name == "AddLog"
-            ? new(name, Revision, null, true, false, [new("entry", "text", true, false, true, false, false)], []) : null;
+            ? new(name, Revision, null, true, false, [
+                new("entry", "nvarchar(100)", true, false, true, false, false),
+                new("amount", "decimal(18,2)", true, false, false, true, false),
+                new("payload", "varbinary(max)", true, false, false, true, false)], []) : null;
         public string RenderFunction(string name, IReadOnlyList<ProcedureBoundArgument> arguments) => throw new NotSupportedException();
         public Task AuthorizeAsync(ProcedureInvocation invocation, CancellationToken cancellationToken = default)
             => Deny ? Task.FromException(new ProcedureAccessException("Denied")) : Task.CompletedTask;

@@ -120,7 +120,8 @@ internal sealed class DatabaseProcedureExecutor
             var limit = d == DatabaseDialect.Oracle11g ? 30 : await OracleNameLimit(c, ct);
             if (proposed.Name.Length > limit) throw new ArgumentException($"Oracle routine names are limited to {limit} characters.");
         }
-        var schema = previous?.Schema ?? proposed.Schema ?? await DatabaseProcedureCatalog.DefaultSchema(c, d, timeout, ct);
+        var proposedSchema = string.IsNullOrWhiteSpace(proposed.Schema) ? null : proposed.Schema.Trim();
+        var schema = previous?.Schema ?? proposedSchema ?? h.Schema ?? await DatabaseProcedureCatalog.DefaultSchema(c, d, timeout, ct);
         if (h.Schema is not null && !h.Schema.Equals(schema, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The routine schema does not match the selected schema.");
         var objectName = previous?.ObjectName ?? proposed.ObjectName ?? h.Name;
@@ -487,6 +488,8 @@ internal sealed class DatabaseProcedureExecutor
             value = json.ValueKind == System.Text.Json.JsonValueKind.String ? json.GetString() : json.GetRawText();
         if (value is not string s)
         {
+            if (value is DateOnly dateOnly) return dateOnly.ToDateTime(TimeOnly.MinValue);
+            if (value is TimeOnly timeOnly) return timeOnly.ToTimeSpan();
             if (value is decimal number && decimal.Truncate(number) != number &&
                 t is "int" or "integer" or "int4" or "smallint" or "int2" or "bigint" or "int8" or "tinyint")
                 throw new FormatException("Enter a whole number.");
@@ -494,6 +497,12 @@ internal sealed class DatabaseProcedureExecutor
             if (t is "smallint" or "int2") return Convert.ToInt16(value, CultureInfo.InvariantCulture);
             if (t is "bigint" or "int8") return Convert.ToInt64(value, CultureInfo.InvariantCulture);
             if (t == "tinyint") return Convert.ToByte(value, CultureInfo.InvariantCulture);
+            if (t is "numeric" or "decimal" or "number" or "money" or "smallmoney") return Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+            if (t is "real" or "float4" or "binary_float") return Convert.ToSingle(value, CultureInfo.InvariantCulture);
+            if (t is "float" or "float8" or "double precision" or "binary_double") return Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            if (t is "bit" or "boolean" or "bool")
+                return value is bool flag ? flag : value is decimal bit ? bit == 1m ? true : bit == 0m ? false : throw new FormatException("Enter true or false.")
+                    : Convert.ToBoolean(value, CultureInfo.InvariantCulture);
             return value;
         }
         return t switch {
@@ -503,14 +512,18 @@ internal sealed class DatabaseProcedureExecutor
             "tinyint" => byte.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
             "numeric" or "decimal" or "number" or "money" or "smallmoney"
                 => decimal.Parse(s, NumberStyles.Number, CultureInfo.InvariantCulture),
-            "float" or "float8" or "double precision" or "real" or "float4" or "binary_double" or "binary_float"
+            "real" or "float4" or "binary_float"
+                => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
+            "float" or "float8" or "double precision" or "binary_double"
                 => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
-            "bit" or "boolean" or "bool" => bool.Parse(s),
+            "bit" or "boolean" or "bool" => s == "1" ? true : s == "0" ? false : bool.Parse(s),
             "uuid" or "uniqueidentifier" => Guid.Parse(s),
             "date" or "datetime" or "datetime2" or "smalldatetime" or "timestamp" or "timestamp without time zone"
                 => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
             "datetimeoffset" or "timestamp with time zone" or "timestamptz"
                 => DateTimeOffset.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            "time" or "time without time zone"
+                => TimeSpan.Parse(s, CultureInfo.InvariantCulture),
             _ => s
         };
     }

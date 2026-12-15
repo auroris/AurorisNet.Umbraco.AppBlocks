@@ -9,6 +9,19 @@ namespace AurorisNet.AppBlocks.Tests;
 
 public sealed class DatabaseProcedureTests
 {
+    [Fact]
+    public void Convert_value_matches_provider_parameter_types()
+    {
+        Assert.Equal(new TimeSpan(14, 30, 0), DatabaseProcedureExecutor.ConvertValue("14:30:00", "time"));
+        Assert.Equal(new TimeSpan(9, 15, 0), DatabaseProcedureExecutor.ConvertValue(new TimeOnly(9, 15), "time without time zone"));
+        Assert.Equal(3.5f, Assert.IsType<float>(DatabaseProcedureExecutor.ConvertValue(3.5m, "real")));
+        Assert.Equal(3.5f, Assert.IsType<float>(DatabaseProcedureExecutor.ConvertValue("3.5", "float4")));
+        Assert.Equal(3.5d, Assert.IsType<double>(DatabaseProcedureExecutor.ConvertValue(3.5m, "double precision")));
+        Assert.Equal(true, DatabaseProcedureExecutor.ConvertValue("1", "bit"));
+        Assert.Equal(false, DatabaseProcedureExecutor.ConvertValue("0", "boolean"));
+        Assert.Equal(true, DatabaseProcedureExecutor.ConvertValue(1m, "bool"));
+    }
+
     [Theory]
     [InlineData(DatabaseDialect.SqlServer, "CREATE OR ALTER PROCEDURE [dbo].[OrderTotals] @id int AS SELECT 'GO'", "dbo", "OrderTotals")]
     [InlineData(DatabaseDialect.Postgres, "CREATE OR REPLACE FUNCTION public.OrderTotals(id int) RETURNS SETOF integer AS $$ SELECT 1; $$ LANGUAGE sql;", "public", "ordertotals")]

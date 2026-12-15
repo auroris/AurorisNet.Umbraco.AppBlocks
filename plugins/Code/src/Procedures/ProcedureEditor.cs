@@ -153,7 +153,9 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
                         throw new ProcedureConflictException("The selected routine changed. List the available routines again.");
                     imported = validator.Validate(imported with
                     {
-                        Method = previous?.Method, Route = previous?.Route, Callers = previous?.Callers, PendingSource = null,
+                        Method = previous?.Method, Route = previous?.Route, Callers = previous?.Callers,
+                        MemberGroups = previous?.MemberGroups ?? [], Response = previous?.Response ?? ProcedureResponse.Auto,
+                        MaximumRows = previous?.MaximumRows ?? 1000, PendingSource = null,
                         CodePath = null, AllowAnonymousPost = previous?.AllowAnonymousPost ?? false, RenameFromRevision = null,
                     });
                     await VerifyAsync(imported, file);
@@ -192,8 +194,8 @@ internal sealed class ProcedureEditor(ProcedureCatalog catalog, ProcedureStore s
         var p = submitted with
         {
             CodePath = csharp ? old?.CodePath ?? (register ? CodeFolder.Normalize(submitted.CodePath, true) : CodePath(submitted.Name)) : null,
-            Schema = csharp ? null : submitted.Schema,
-            Connection = csharp ? null : submitted.Connection, ObjectKind = old?.ObjectKind, ObjectName = old?.ObjectName,
+            Schema = csharp || string.IsNullOrWhiteSpace(submitted.Schema) ? null : submitted.Schema.Trim(),
+            Connection = csharp || string.IsNullOrWhiteSpace(submitted.Connection) ? null : submitted.Connection.Trim(), ObjectKind = old?.ObjectKind, ObjectName = old?.ObjectName,
             IdentityArguments = old?.IdentityArguments, CatalogSha256 = old?.CatalogSha256, Dialect = old?.Dialect,
             DeployedSource = old?.DeployedSource, PendingSource = null, SourceSha256 = old?.SourceSha256,
             Parameters = [], Columns = [], RenameFromRevision = renameFromRevision,

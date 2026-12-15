@@ -119,7 +119,7 @@ internal static class DatabaseProcedureCatalog
         List<ProcedureColumn> columns, int timeout, CancellationToken ct)
     {
         using var cmd = Command(c, tx, kind == "FUNCTION" ? """
-            SELECT name, TYPE_NAME(user_type_id) FROM sys.columns
+            SELECT name, COALESCE(TYPE_NAME(system_type_id), TYPE_NAME(user_type_id)) FROM sys.columns
             WHERE object_id = OBJECT_ID(QUOTENAME(@schema) + '.' + QUOTENAME(@name)) ORDER BY column_id
             """ : """
             SELECT name, system_type_name FROM sys.dm_exec_describe_first_result_set_for_object(
@@ -154,7 +154,7 @@ internal static class DatabaseProcedureCatalog
         if (d == DatabaseDialect.SqlServer)
         {
             using var cmd = Command(c, tx, """
-                SELECT p.name, TYPE_NAME(p.user_type_id), p.max_length, p.precision, p.scale, p.is_output, p.parameter_id
+                SELECT p.name, COALESCE(TYPE_NAME(p.system_type_id), TYPE_NAME(p.user_type_id)), p.max_length, p.precision, p.scale, p.is_output, p.parameter_id
                 FROM sys.parameters p JOIN sys.objects o ON o.object_id = p.object_id
                 JOIN sys.schemas s ON s.schema_id = o.schema_id
                 WHERE s.name = @schema AND o.name = @name AND p.parameter_id > 0 ORDER BY p.parameter_id

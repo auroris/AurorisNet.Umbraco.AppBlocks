@@ -199,11 +199,9 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         }
     }
 
-    internal static IResult Shape(ProcedureDefinition p, ProcedureResult result)
+    internal static (int Status, object? Body) ShapePreview(ProcedureDefinition p, ProcedureResult result)
     {
-        if (result.Custom != null) return result.Custom;
-        var rows = result.Rows;
-        if (!result.HasRowSet && result.Outputs.Count > 0) rows = [result.Outputs];
+        var rows = !result.HasRowSet && result.Outputs.Count > 0 ? [result.Outputs] : result.Rows;
         var shape = p.Response;
         if (shape == ProcedureResponse.Auto)
         {
@@ -215,12 +213,20 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         object Item(IReadOnlyDictionary<string, object?> row) => p.Location == ProcedureLocation.Database ? ApiEndpointRunner.ProcedureItem(row) : row;
         return shape switch
         {
-            ProcedureResponse.None => Results.NoContent(),
-            ProcedureResponse.Collection when result.Scalar != null => Results.Json(new { items = new[] { result.Scalar } }),
-            ProcedureResponse.Collection => Results.Json(new { items = rows.Select(Item).ToArray() }),
-            _ when result.Scalar != null => Results.Json(result.Scalar),
-            _ => rows.Count == 0 ? Problem(404) : Results.Json(Item(rows[0])),
+            ProcedureResponse.None => (204, null),
+            ProcedureResponse.Collection when result.Scalar != null => (200, new { items = new[] { result.Scalar } }),
+            ProcedureResponse.Collection => (200, new { items = rows.Select(Item).ToArray() }),
+            _ when result.Scalar != null => (200, result.Scalar),
+            _ when rows.Count == 0 => (404, new { status = 404, title = "Not Found" }),
+            _ => (200, Item(rows[0])),
         };
+    }
+
+    internal static IResult Shape(ProcedureDefinition p, ProcedureResult result)
+    {
+        if (result.Custom != null) return result.Custom;
+        var (status, body) = ShapePreview(p, result);
+        return status == 204 ? Results.NoContent() : status == 404 ? Problem(404) : Results.Json(body, statusCode: status);
     }
 
     internal async Task<ProcedureResult> TestAsync(ProcedureEntry entry, DataSourceUser user, ClaimsPrincipal principal,
@@ -229,9 +235,17 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         await AdmitAsync(entry.Definition, user, test: true);
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         if (arguments.ValueKind == JsonValueKind.Object)
+        {
             foreach (var property in arguments.EnumerateObject())
-                values.Add(property.Name, entry.Definition.Location == ProcedureLocation.Database ? ParameterBinder.DatabaseValue(property.Value) : property.Value);
-        return await ExecuteAsync(entry, user, principal, "TEST", new(values, arguments), new Dictionary<string, string>(), null, null, false, ct);
+                if (!values.TryAdd(property.Name, entry.Definition.Location == ProcedureLocation.Database ? ParameterBinder.DatabaseValue(property.Value) : property.Value))
+                    throw new ProcedureBindingException(property.Name, "Send each value once.");
+            foreach (var p in entry.Definition.Parameters.Where(p => ProcedureValidator.Body(p.Name)))
+                values[p.Name] = arguments.GetRawText();
+        }
+        else if (arguments.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+            throw new ProcedureBindingException("", "Send arguments as a JSON object.");
+        return await ExecuteAsync(entry, user, principal, "TEST", new(values, arguments.ValueKind == JsonValueKind.Object ? arguments : null),
+            new Dictionary<string, string>(), null, null, false, ct);
     }
 
     public Task AuthorizeAsync(ProcedureInvocation invocation, CancellationToken cancellationToken = default)

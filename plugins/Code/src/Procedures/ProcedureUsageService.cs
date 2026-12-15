@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Actions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
@@ -130,15 +131,31 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
 
     internal Task RebuildAsync(CancellationToken ct)
     {
-        Type();
+        var type = Type();
         keys.SetValue(Seeded, "0");
-        // Reconcile indexed nodes as well, including nodes whose type changed.
-        foreach (var node in AllDocuments(ct)) Reconcile(node);
+        var existing = new List<IRelation>();
+        for (var page = 0; ; page++)
+        {
+            var batch = relations.GetPagedByRelationTypeId(type.Id, page, 100, out var total).ToArray();
+            existing.AddRange(batch);
+            if (batch.Length == 0 || (page + 1L) * 100 >= total) break;
+        }
+        // Reconcile indexed nodes first, including nodes that were removed or changed content type.
+        foreach (var relation in existing)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (relation.ParentId == relation.ChildId && content.GetById(relation.ParentId) is { } node) Reconcile(node);
+            else relations.Delete(relation);
+        }
+        foreach (var node in SqlDataSources(ct)) Reconcile(node);
         keys.SetValue(Seeded, "1");
         return Task.CompletedTask;
     }
 
-    private IEnumerable<IContent> AllDocuments(CancellationToken ct)
+    private IEnumerable<IContent> SqlDataSources(CancellationToken ct)
+        => Documents(ct, alias => alias.Equals(DataSourceSchema.SqlAlias, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<IContent> Documents(CancellationToken ct, Func<string, bool> includeType)
     {
         for (var page = 0; ; page++)
         {
@@ -146,7 +163,8 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
             foreach (var entity in batch)
             {
                 ct.ThrowIfCancellationRequested();
-                if (content.GetById(entity.Key) is { } node) yield return node;
+                if (entity is IDocumentEntitySlim doc && !includeType(doc.ContentTypeAlias)) continue;
+                if (content.GetById(entity.Key) is { } node && includeType(node.ContentType.Alias)) yield return node;
             }
             if (batch.Length == 0 || (page + 1L) * 100 >= total) yield break;
         }
@@ -157,7 +175,7 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
         var type = Type();
         if (keys.GetValue(Seeded) != "1")
         {
-            foreach (var node in AllDocuments(ct).Where(n => n.ContentType.Alias == "sqlDataSource" && References(n).Count > 0))
+            foreach (var node in SqlDataSources(ct).Where(n => References(n).Count > 0))
                 yield return node;
             yield break;
         }
@@ -184,14 +202,14 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
     }
 
     internal bool Referenced(string name, CancellationToken ct)
-        => AllDocuments(ct).Any(n => n.ContentType.Alias == "sqlDataSource" &&
-            References(n).Any(r => r.P.Equals(name, StringComparison.OrdinalIgnoreCase)));
+        => SqlDataSources(ct).Any(n => References(n).Any(r => r.P.Equals(name, StringComparison.OrdinalIgnoreCase)));
 
     internal async Task<IReadOnlyList<ProcedureUsage>> FindAsync(string name, CancellationToken ct)
     {
         var result = new List<ProcedureUsage>();
         var restricted = new HashSet<Guid>();
         var sources = new List<IContent>();
+        var checkedPairs = new HashSet<(Guid Owner, Guid Source)>();
         foreach (var node in Indexed(ct))
         {
             var refs = References(node).Where(r => r.P.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -208,24 +226,38 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
                 foreach (var item in page.Items)
                 {
                     ct.ThrowIfCancellationRequested();
-                    if (item.NodeKey == node.Key || content.GetById(item.NodeKey) is not { } owner) continue;
+                    if (item.NodeKey == node.Key || !checkedPairs.Add((item.NodeKey, node.Key))
+                        || content.GetById(item.NodeKey) is not { } owner) continue;
+                    var operations = IndirectOperations(owner, node).ToArray();
+                    if (operations.Length == 0) continue;
                     if (!await Accessible(owner, false)) { restricted.Add(owner.Key); continue; }
-                    foreach (var operation in IndirectOperations(owner, node))
+                    foreach (var operation in operations)
                         result.Add(new(owner.Key, owner.Name ?? "Untitled", operation, owner.Trashed, false));
                 }
                 if (page.Items.Count() < 100 || skip + 100 >= page.Total) break;
             }
         }
         // Form resources can select a data source by alias, without an Umbraco picker relation.
-        foreach (var owner in AllDocuments(ct).Where(n => n.ContentType.Alias != "sqlDataSource"))
+        if (sources.Count > 0)
         {
-            foreach (var source in sources)
+            var candidateTypes = types.GetAll()
+                .Where(t => !t.Alias.Equals(DataSourceSchema.SqlAlias, StringComparison.OrdinalIgnoreCase)
+                    && t.CompositionPropertyTypes.Any(p => p.Alias == "dataSource" || BlockDefinitionKeys.IsBlockEditor(p.PropertyEditorAlias)))
+                .Select(t => t.Alias).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (candidateTypes.Count > 0)
             {
-                var operations = IndirectOperations(owner, source).ToArray();
-                if (operations.Length == 0) continue;
-                if (!await Accessible(owner, false)) { restricted.Add(owner.Key); continue; }
-                foreach (var operation in operations)
-                    result.Add(new(owner.Key, owner.Name ?? "Untitled", operation, owner.Trashed, false));
+                foreach (var owner in Documents(ct, candidateTypes.Contains))
+                {
+                    foreach (var source in sources)
+                    {
+                        if (!checkedPairs.Add((owner.Key, source.Key))) continue;
+                        var operations = IndirectOperations(owner, source).ToArray();
+                        if (operations.Length == 0) continue;
+                        if (!await Accessible(owner, false)) { restricted.Add(owner.Key); continue; }
+                        foreach (var operation in operations)
+                            result.Add(new(owner.Key, owner.Name ?? "Untitled", operation, owner.Trashed, false));
+                    }
+                }
             }
         }
         if (restricted.Count > 0) result.Add(new(Guid.Empty, $"{restricted.Count} restricted document(s)", "Restricted", false, true));
@@ -277,7 +309,7 @@ internal sealed partial class ProcedureUsageService(IRelationService relations, 
     {
         var user = security.BackOfficeSecurity?.CurrentUser ?? throw new UnauthorizedAccessException();
         // The index may be incomplete after an interrupted rebuild. Check the documents themselves.
-        var nodes = AllDocuments(ct).Where(n => n.ContentType.Alias == "sqlDataSource" &&
+        var nodes = SqlDataSources(ct).Where(n =>
             References(n).Any(r => r.P.Equals(oldName, StringComparison.OrdinalIgnoreCase))).ToArray();
         var schedules = content.GetContentSchedulesByKeys(nodes.Select(n => n.Key).ToArray());
         foreach (var node in nodes)

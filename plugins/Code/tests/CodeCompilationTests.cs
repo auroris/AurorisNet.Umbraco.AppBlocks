@@ -45,13 +45,17 @@ public sealed class CodeCompilationTests : IDisposable
     public async Task ProcedureDiscoveryChecksRegisteredFileAndRoute()
     {
         using var site = Site();
-        await Write("Procedures/Totals.cs", "public sealed class Totals { public int Execute(int customerId) => customerId; }");
+        await Write("Procedures/Totals.cs", """
+            public sealed record TotalRow(int Id, int? Count, System.DateOnly? DueDate);
+            public sealed class Totals { public TotalRow Execute(int customerId) => new(customerId, null, null); }
+            """);
         var compilation = site.GetRequiredService<CodeCompilation>();
         Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
         var definition = new ProcedureDefinition { Name = "Totals", Location = ProcedureLocation.CSharp,
             CodePath = "Procedures/Totals.cs", Route = "customers/:customerId", Method = ProcedureMethod.Get };
         var described = CSharpProcedureExecutor.Describe(definition, compilation.Serving);
         Assert.Equal(ParameterSource.Path, Assert.Single(described.Parameters).Source);
+        Assert.Equal(["Int32", "Int32", "DateOnly"], described.Columns.Select(c => c.Kind));
         Assert.NotNull(described.SourceSha256);
         Assert.Contains("AB0204", Assert.Throws<InvalidOperationException>(() =>
             CSharpProcedureExecutor.Describe(definition with { Route = "customers/:missing" }, compilation.Serving)).Message);
@@ -152,6 +156,8 @@ public sealed class CodeCompilationTests : IDisposable
             ["input"] = JsonSerializer.SerializeToElement(new { name = "Widget", choice = 0 }), ["choice"] = "Second"
         };
         var bound = CSharpProcedureExecutor.BindArguments(entry, generation, arguments, null);
+        Assert.Equal("choice", Assert.Throws<ProcedureBindingException>(() => CSharpProcedureExecutor.BindArguments(entry, generation,
+            new Dictionary<string, object?> { ["input"] = arguments["input"], ["choice"] = "99" }, null)).Field);
         await using var context = new ProcedureContext("Orders", new ClaimsPrincipal(), DataSourceUser.Anonymous, "DATASOURCE",
             new Dictionary<string, string>(), null, null, (_, _) => throw new NotSupportedException());
         var result = await new CSharpProcedureExecutor(site).ExecuteAsync(bound, generation, context, 10, default);

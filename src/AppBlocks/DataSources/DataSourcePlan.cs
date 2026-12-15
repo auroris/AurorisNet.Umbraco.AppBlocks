@@ -480,17 +480,22 @@ public static class DataSourcePlanner
     /// <summary>Every bind variable is bound as NULL to read the schema, :USER_GROUPS as an empty list.</summary>
     private static object? Nothing(BindVariable variable) => null;
 
-    private static string? ProcedureKind(string? kind, SqlDialect dialect) => kind?.ToLowerInvariant() switch {
-        "text" or "string" or "char" => FieldKinds.Text,
-        "number" or "byte" or "sbyte" or "int16" or "int32" or "int64" or "uint16" or "uint32" or "uint64" or "decimal" or "double" or "single" => FieldKinds.Number,
-        "boolean" or "bool" or "checkbox" => FieldKinds.Checkbox,
-        "dateonly" or "date" => FieldKinds.Date,
-        "timeonly" or "timespan" or "time" => FieldKinds.Time,
-        "datetime" or "datetimeoffset" => FieldKinds.DateTime,
-        "guid" => FieldKinds.Text,
-        null => null,
-        _ => dialect.KindOf(kind!),
-    };
+    private static string? ProcedureKind(string? kind, SqlDialect dialect)
+    {
+        if (kind is null) return null;
+        var normalized = System.Text.RegularExpressions.Regex.Replace(kind, @"\([^)]*\)", "").Trim();
+        return normalized.ToLowerInvariant() switch {
+            "byte[]" or "binary" or "varbinary" or "bytea" or "raw" or "blob" or "image" or "rowversion" => null,
+            "text" or "string" or "char" => FieldKinds.Text,
+            "number" or "byte" or "sbyte" or "int16" or "int32" or "int64" or "uint16" or "uint32" or "uint64" or "decimal" or "double" or "single" => FieldKinds.Number,
+            "boolean" or "bool" or "checkbox" => FieldKinds.Checkbox,
+            "dateonly" or "date" => FieldKinds.Date,
+            "timeonly" or "timespan" or "time" => FieldKinds.Time,
+            "datetime" or "datetimeoffset" => FieldKinds.DateTime,
+            "guid" => FieldKinds.Text,
+            _ => dialect.KindOf(normalized),
+        };
+    }
 
     private static string Normalize(string name) => new(name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 

@@ -84,16 +84,39 @@ public sealed class ProceduresController : ManagementApiControllerBase
                 default: throw new ArgumentException("Choose a test identity.");
             }
             var administrator = HttpContext.User;
-            Procedures.ProcedureResult result;
             try
             {
                 HttpContext.User = principal;
-                result = await Service<ProcedureRunner>().TestAsync(entry, user, principal, request.Arguments, ct);
+                var result = await Service<ProcedureRunner>().TestAsync(entry, user, principal, request.Arguments, ct);
+                var (status, shaped) = ProcedureRunner.ShapePreview(entry.Definition, result);
+                success = status < 400;
+                return new { status, body = shaped, result.Rows, result.Outputs, result.Scalar };
+            }
+            catch (ProcedureAccessException)
+            {
+                var denied = user.IsAnonymous ? 401 : 403;
+                var title = user.IsAnonymous ? "Unauthorized" : "Forbidden";
+                return new { status = denied, body = (object)new { status = denied, title }, error = "The procedure refused access for the selected test caller." };
+            }
+            catch (Procedures.ProcedureBindingException binding)
+            {
+                return new { status = 400, body = (object)new { status = 400, title = "Bad Request", errors = binding.Errors }, error = binding.Message };
+            }
+            catch (ProcedureRefusal refusal)
+            {
+                return new { status = 422, body = (object)new { status = 422, title = refusal.Message,
+                    errors = new Dictionary<string, string[]> { [refusal.Field ?? ""] = [refusal.Message] } }, error = refusal.Message };
+            }
+            catch (ProcedureLimitException limit)
+            {
+                return new { status = 422, body = (object)new { status = 422, title = limit.Message,
+                    errors = new Dictionary<string, string[]> { [""] = [limit.Message] } }, error = limit.Message };
+            }
+            catch (Exception timeout) when (DatabaseProcedureExecutor.IsTimeout(timeout))
+            {
+                return new { status = 503, body = (object)new { status = 503, title = "Service Unavailable" }, error = "The procedure timed out." };
             }
             finally { HttpContext.User = administrator; }
-            success = true;
-            return new { status = result.HasRowSet || result.Outputs.Count != 0 || result.Scalar != null ? 200 : 204,
-                result.Rows, result.Outputs, result.Scalar };
         }
         finally { await Editor.AuditAsync("test", request.Name, success); }
     });

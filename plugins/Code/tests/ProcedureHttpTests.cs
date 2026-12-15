@@ -130,6 +130,17 @@ public sealed partial class DataSourceAuthoringHttpTests
             using var closed = await site.GetAsync("order/13");
             Assert.Equal(HttpStatusCode.UnprocessableEntity, closed.StatusCode);
             Assert.Equal("Order closed.", (await closed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("id")[0].GetString());
+            using var anonymousDeniedTest = await admin.PostAsJsonAsync(api + "/test", new { name = "ReadOrder", testAs = "Anonymous", arguments = new { id = 14 } });
+            Assert.Equal(HttpStatusCode.OK, anonymousDeniedTest.StatusCode);
+            Assert.Equal(401, (await anonymousDeniedTest.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());
+            using var adminDeniedTest = await admin.PostAsJsonAsync(api + "/test", new { name = "ReadOrder", testAs = "Administrator", arguments = new { id = 14 } });
+            Assert.Equal(HttpStatusCode.OK, adminDeniedTest.StatusCode);
+            Assert.Equal(403, (await adminDeniedTest.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());
+            using var refusedTest = await admin.PostAsJsonAsync(api + "/test", new { name = "ReadOrder", testAs = "Administrator", arguments = new { id = 13 } });
+            Assert.Equal(HttpStatusCode.OK, refusedTest.StatusCode);
+            var refusedBody = await refusedTest.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(422, refusedBody.GetProperty("status").GetInt32());
+            Assert.Equal("Order closed.", refusedBody.GetProperty("body").GetProperty("errors").GetProperty("id")[0].GetString());
 
             await using (var scope = app.Services.CreateAsyncScope())
             {
