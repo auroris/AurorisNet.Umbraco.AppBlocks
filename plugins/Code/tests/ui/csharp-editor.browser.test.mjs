@@ -19,7 +19,9 @@ after(async () => browser?.close());
 const generated = "// A backing class, made by the AppBlocks C# wizard.\nnamespace SiteCode;\n\npublic sealed class OrdersRules : IDataSourceHandler\n{\n    public string Alias => \"orders.rules\";\n}\n";
 
 /** The C# section and a backing-class picker on one page, against a management API that keeps the folder in memory. */
-async function mount({ canEdit = true, files = [], failedDeployment, procedureState = {}, importable = [] } = {}) {
+async function mount({ canEdit = true, files = [], extraEntries = [], failedDeployment, procedureState = {}, importable = [],
+    usages = [{ key: "12345678-1234-1234-1234-123456789012", name: "Orders source", operation: "read", direct: true, trashed: false, versionId: 42, publishedVersionId: 40 }],
+    testResponse = { status: 200, rows: [] } } = {}) {
     const page = await browser.newPage();
     const errors = [], requests = [];
     const contents = new Map(files);
@@ -30,7 +32,8 @@ async function mount({ canEdit = true, files = [], failedDeployment, procedureSt
     let saves = 0;
     const state = {
         canEdit, package: "Microsoft.CodeAnalysis.CSharp", folder: "AppBlocks/Code",
-        entries: files.map(([path]) => ({ path, isFolder: false, size: 10, modified: "2026-11-02T10:00:00Z" })),
+        procedures: procedures.entries.map(e => ({ name: e.definition.name, location: e.definition.location, codePath: e.definition.codePath })),
+        entries: [...extraEntries, ...files.map(([path]) => ({ path, isFolder: false, size: 10, modified: "2026-11-02T10:00:00Z" }))],
         compile: { succeeded: true, attempted: null, generation: 0, compiled: null, diagnostics: [], classes: [] },
     };
     page.on("pageerror", error => errors.push(error.message));
@@ -79,8 +82,7 @@ async function mount({ canEdit = true, files = [], failedDeployment, procedureSt
             procedures.entries = [{ definition: change.definition, state: "Ready", revision: "imported-r1" }];
             return json(procedures);
         }
-        if (api === "appblocks/procedures/usages") return json([{ key: "12345678-1234-1234-1234-123456789012", name: "Orders source",
-            operation: "read", direct: true, trashed: false, versionId: 42, publishedVersionId: 40 }]);
+        if (api === "appblocks/procedures/usages") return json(usages);
         if (api === "appblocks/procedures/rename") {
             const change = JSON.parse(body);
             procedures.entries = procedures.entries.map(e => e.definition.name === change.name
@@ -89,7 +91,7 @@ async function mount({ canEdit = true, files = [], failedDeployment, procedureSt
         }
         if (api === "appblocks/procedures/delete") { procedures.entries = []; return json(procedures); }
         if (api === "appblocks/procedures/deploy-all") return json({ ...procedures, outcomes: ["Deployed Orders"] });
-        if (api === "appblocks/procedures/test") return json({ status: 200, rows: [] });
+        if (api === "appblocks/procedures/test") return json(testResponse);
         if (api === "appblocks/procedures/save") {
             const change = JSON.parse(body);
             if (failedDeployment && saves++ === 0) {
@@ -112,6 +114,18 @@ async function mount({ canEdit = true, files = [], failedDeployment, procedureSt
         if (api === "appblocks/code/wizard/suggest") return json(url.searchParams.get("recipe") === "backingClass" ? { className: "OrdersRules", alias: "orders.rules" } : { className: "OrdersForm", alias: "orders" });
         if (api === "appblocks/code/wizard/data-sources") return json([{ alias: "orders", name: "Orders", handler: null, fields: [] }]);
         if (api === "appblocks/code/wizard/preview") return json({ path: "Orders/OrdersRules.cs", content: generated });
+        if (api === "appblocks/code/folder") {
+            const created = JSON.parse(body);
+            state.entries.push({ path: created.path, isFolder: true, size: 0, modified: "2026-11-02T10:00:00Z" });
+            return json(state);
+        }
+        if (api === "appblocks/code/rename") {
+            const { from, to } = JSON.parse(body);
+            contents.set(to, contents.get(from) ?? "");
+            contents.delete(from);
+            state.entries = state.entries.map(e => e.path === from ? { ...e, path: to } : e);
+            return json(state);
+        }
         if (api === "appblocks/code/file" && route.request().method() === "GET") return json({ path: url.searchParams.get("path"), content: contents.get(url.searchParams.get("path")) });
         if (api === "appblocks/code/file/new") {
             const created = JSON.parse(body);
@@ -342,3 +356,80 @@ for (const [failure, expectedRevision] of [["own", "r2"], ["unrelated", "r1"]]) 
         await page.close();
     });
 }
+
+test("directory overview, guided test inputs, structured status output and unreferenced delete work smoothly", async () => {
+    const entries = [
+        {
+            definition: {
+                name: "OrderSummary", location: "CSharp", codePath: "Procedures/OrderSummary.cs",
+                method: "GET", route: "orders/:orderId", callers: "SignedIn",
+                parameters: [
+                    { name: "orderId", source: "Path", kind: "Int32", direction: "In", required: true, hasDefault: false },
+                    { name: "currency", source: "Query", kind: "String", direction: "In", required: false, hasDefault: true }
+                ],
+                columns: [{ name: "Id", kind: "Int32" }, { name: "Total", kind: "Decimal" }]
+            },
+            state: "Ready", revision: "r-summary"
+        }
+    ];
+    const { page, requests, errors } = await mount({
+        extraEntries: [{ path: "Procedures", isFolder: true, size: 0, modified: "2026-11-02T10:00:00Z" }],
+        files: [["Procedures/OrderSummary.cs", "public sealed class OrderSummary {}"], ["Rules.cs", "namespace SiteCode;\n"]],
+        procedureState: { entries },
+        usages: [],
+        testResponse: { status: 422, body: { status: 422, title: "Order closed.", errors: { orderId: ["Order closed."] } }, error: "Order closed." }
+    });
+    // Procedure-only folder is omitted from Classes while unregistered files remain visible.
+    const nav = page.getByRole("navigation", { name: "C# files" });
+    assert.equal(await nav.getByRole("button", { name: "Procedures", exact: true }).count(), 1);
+    assert.equal(await nav.getByRole("button", { name: "Rules.cs", exact: true }).count(), 1);
+
+    await page.getByRole("button", { name: "Open procedures" }).click();
+    const directory = page.getByRole("table", { name: "Registered procedures" });
+    await directory.waitFor();
+    assert.match(await directory.textContent(), /OrderSummary.*GET.*\/sub\/api\/data\/orders\/:orderId.*Signed in.*Ready/s);
+
+    await directory.getByRole("button", { name: "OrderSummary" }).click();
+    await page.getByRole("heading", { name: "Saved parameters" }).waitFor();
+    assert.equal(await nav.getByRole("button", { name: "OrderSummary · Ready" }).getAttribute("aria-current"), "true");
+    assert.match(await page.getByText("Discovered result columns").locator("..").textContent(), /Id.*Int32.*Total.*Decimal/s);
+
+    await page.getByRole("button", { name: "Test live" }).click();
+    await page.getByLabel(/orderId/).fill("13");
+    await page.getByLabel(/currency/).fill("CAD");
+    page.on("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Run live test" }).click();
+    await page.getByText("HTTP 422").waitFor();
+    await page.getByText("Order closed.").first().waitFor();
+    assert.deepEqual(requests.find(r => r.path.endsWith("/procedures/test")).body.arguments, { orderId: 13, currency: "CAD" });
+
+    // An unreferenced procedure can be deleted without typing its name again.
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByText("No referencing content was found.").waitFor();
+    assert.equal(await page.getByLabel("Confirm name").count(), 0);
+    await page.getByRole("button", { name: "Confirm delete" }).click();
+    assert.equal(requests.find(r => r.path.endsWith("/procedures/delete")).body.name, "OrderSummary");
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test("inline folder creation, inline file rename and procedure policy starter work without browser prompts", async () => {
+    const { page, requests, errors } = await mount({ files: [["Draft.cs", "namespace SiteCode;\n"]] });
+    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByLabel("Folder path").fill("Policies");
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByRole("status").filter({ hasText: "Created the folder Policies." }).waitFor();
+    assert.deepEqual(requests.find(r => r.path.endsWith("/code/folder")).body, { path: "Policies" });
+
+    await page.getByRole("button", { name: "New file" }).click();
+    assert.ok((await page.getByLabel("Starter").locator("option").allTextContents()).includes("Procedure policy"));
+
+    await page.getByRole("button", { name: "Draft.cs", exact: true }).click();
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+    await page.getByLabel("Move or rename Draft.cs to").fill("Policies/OrderPolicy.cs");
+    await page.getByRole("button", { name: "Confirm rename" }).click();
+    await page.getByRole("status").filter({ hasText: "Renamed Draft.cs to Policies/OrderPolicy.cs." }).waitFor();
+    assert.deepEqual(requests.find(r => r.path.endsWith("/code/rename")).body, { from: "Draft.cs", to: "Policies/OrderPolicy.cs" });
+    assert.deepEqual(errors, []);
+    await page.close();
+});

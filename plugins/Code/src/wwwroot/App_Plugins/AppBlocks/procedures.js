@@ -13,6 +13,19 @@ const routeParameters = route => [...new Set([...(route ?? "").matchAll(/:([A-Za
 const safeName = name => /^[A-Za-z][A-Za-z0-9_]*$/.test(name ?? "") ? name : "NewProcedure";
 const keywords = new Set("abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while".split(" "));
 
+const responseHints = {
+    Auto: "Objects return a single JSON value, sequences return { items: [...] }, and empty writes return 204.",
+    Collection: "Always wraps returned rows under { items: [...] }.",
+    Single: "Returns the first row as a JSON object, or 404 when no row is returned.",
+    None: "Discards any body and returns HTTP 204 No Content."
+};
+
+function stateTone(state) {
+    if (state === "Ready") return "ok";
+    if (state === "Drifted") return "warn";
+    return state ? "failed" : "";
+}
+
 function csharpTemplate(name, route) {
     const safe = safeName(name);
     const parameters = routeParameters(route).map(p => `string ${keywords.has(p) ? "@" : ""}${p}`).join(", ");
@@ -57,42 +70,93 @@ END;`;
 export class ProceduresWorkspace extends UmbLitElement {
     static properties = {
         state: { state: true }, draft: { state: true }, code: { state: true },
-        error: { state: true }, result: { state: true }, busy: { state: true },
+        error: { state: true }, result: { state: true }, testResult: { state: true }, busy: { state: true },
         usages: { state: true }, testing: { state: true }, testArguments: { state: true },
         testAs: { state: true }, testGroups: { state: true }, importing: { state: true },
         importConnection: { state: true }, imports: { state: true }, selectedImport: { state: true }, importLoaded: { state: true },
-        dirty: { state: true }, registerPath: { type: String }, sourceHash: { state: true },
-        selectedState: { state: true }, registering: { state: true }, routeEnabled: { state: true }
-        , initialName: { type: String }, nameLimit: { state: true }, sqlKind: { state: true }, actionPanel: { state: true },
+        importFilter: { state: true }, dirty: { state: true }, registerPath: { type: String }, sourceHash: { state: true },
+        selectedState: { state: true }, registering: { state: true }, routeEnabled: { state: true },
+        initialName: { type: String }, nameLimit: { state: true }, sqlKind: { state: true }, actionPanel: { state: true },
         selectedError: { state: true }, actionName: { state: true }, updateReferences: { state: true }
     };
 
     static styles = css`
         :host { display:block; color:var(--uui-color-text); }
         * { box-sizing:border-box; }
-        section { border-bottom:1px solid var(--uui-color-border); padding:12px 0; }
-        h2 { font-size:16px; margin:0 0 8px; }
-        p { line-height:1.5; color:var(--uui-color-text-alt); }
-        label { display:block; margin:10px 0 4px; font-weight:600; }
+        h2 { font-size:16px; margin:0; }
+        h3 { font-size:14px; margin:14px 0 6px; }
+        p { line-height:1.5; color:var(--uui-color-text-alt); margin:6px 0; }
+        .hint { font-size:12px; color:var(--uui-color-text-alt); margin:4px 0 0; }
+        label { display:block; margin:10px 0 4px; font-weight:600; font-size:13px; }
+        label > input:not([type=checkbox]), label > select, label > textarea { margin-top:4px; }
         input, select, textarea, button {
             font:inherit; color:inherit; background:var(--uui-color-surface);
-            border:1px solid var(--uui-color-border); border-radius:4px; padding:8px;
+            border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); padding:8px 10px;
         }
-        input:not([type=checkbox]), select, textarea { width:100%; max-width:560px; }
-        button { cursor:pointer; margin:4px; }
-        button.primary { background:var(--uui-color-interactive); color:var(--uui-color-interactive-contrast); }
+        input:not([type=checkbox]), select, textarea { width:100%; max-width:560px; display:block; }
+        input[type=checkbox] { width:auto; padding:0; }
+        textarea { font-family:ui-monospace,monospace; font-size:13px; }
+        button { cursor:pointer; padding:7px 13px; transition:border-color .12s, background .12s; }
+        button:hover:not(:disabled) { border-color:var(--uui-color-interactive); background:var(--uui-color-surface-emphasis, var(--uui-color-surface-alt)); }
+        button.primary { background:var(--uui-color-interactive); border-color:var(--uui-color-interactive); color:var(--uui-color-interactive-contrast); font-weight:600; }
+        button.primary:hover:not(:disabled) { background:var(--uui-color-interactive-emphasis, var(--uui-color-interactive)); }
+        button.danger { background:var(--uui-color-danger); border-color:var(--uui-color-danger); color:var(--uui-color-danger-contrast); font-weight:600; }
+        button.subtle { padding:4px 10px; font-size:12px; }
         button:disabled { opacity:.55; cursor:default; }
-        umb-code-editor { height:45vh; min-height:260px; border:1px solid var(--uui-color-border); }
-        .error { color:var(--uui-color-danger); }
-        .actions { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
-        .choice { font-weight:normal; display:flex; align-items:center; gap:8px; }
-        .panel { padding:12px; background:var(--uui-color-surface-alt); margin:12px 0; }
-        pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+        :focus-visible { outline:2px solid var(--uui-color-focus); outline-offset:2px; }
+        .header-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--uui-color-border); margin-bottom:14px; }
+        .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+        .header-bar .actions { margin:0; }
+        .banner { padding:12px 16px; border-left:3px solid; border-radius:var(--uui-border-radius, 4px); background:var(--uui-color-surface-alt); margin:10px 0; line-height:1.5; }
+        .banner.error { color:var(--uui-color-danger); border-left-color:var(--uui-color-danger); }
+        .banner.notice { color:var(--uui-color-positive); border-left-color:var(--uui-color-positive); }
+        .banner.warn { border-left-color:var(--uui-color-warning); }
+        .error-text { color:var(--uui-color-danger); font-size:13px; margin:6px 0 0; }
+        .step-section { border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); padding:16px 18px; margin:14px 0; background:var(--uui-color-surface); }
+        .step-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+        .grid-2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px 16px; max-width:720px; align-items:start; }
+        .grid-2 input:not([type=checkbox]), .grid-2 select { max-width:none; }
+        .route-preview { display:inline-flex; align-items:center; gap:8px; padding:7px 12px; margin:8px 0 4px; background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); font-size:13px; max-width:100%; overflow-wrap:anywhere; }
+        .route-preview code, .target-bar code { font-family:ui-monospace,monospace; font-size:13px; }
+        .target-bar { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; margin-top:10px; background:var(--uui-color-surface-alt); border-radius:var(--uui-border-radius, 4px); font-size:13px; }
+        .choice { font-weight:normal; display:inline-flex; align-items:center; gap:8px; cursor:pointer; margin:8px 0; }
+        .groups-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:4px 12px; padding:10px 12px; margin:6px 0; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); background:var(--uui-color-surface-alt); max-width:720px; }
+        .groups-grid .choice { margin:3px 0; }
+        .badge { display:inline-flex; align-items:center; font-size:11px; font-weight:600; line-height:1.2; border-radius:999px; padding:3px 9px; background:var(--uui-color-surface-alt); color:var(--uui-color-text); white-space:nowrap; }
+        .badge.ok { background:var(--uui-color-positive); color:var(--uui-color-positive-contrast); }
+        .badge.warn { background:var(--uui-color-warning); color:var(--uui-color-warning-contrast); }
+        .badge.failed { background:var(--uui-color-danger); color:var(--uui-color-danger-contrast); }
+        .badge.method { background:var(--uui-color-interactive); color:var(--uui-color-interactive-contrast); border-radius:4px; letter-spacing:.03em; }
+        .draft-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 14px; background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); margin-bottom:12px; }
+        .draft-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:600; }
+        .code-toolbar { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px; margin-bottom:10px; }
+        .code-toolbar label { margin:0; min-width:210px; }
+        umb-code-editor { display:block; height:46vh; min-height:280px; border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); overflow:hidden; }
+        .panel { padding:16px 18px; background:var(--uui-color-surface-alt); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); margin:12px 0; }
+        .panel-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+        .usage-list { list-style:none; padding:0; margin:10px 0; display:grid; gap:6px; }
+        .usage-item { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:var(--uui-color-surface); border:1px solid var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); font-size:13px; }
+        .usage-item a { color:var(--uui-color-interactive); font-weight:600; text-decoration:none; }
+        .usage-item a:hover { text-decoration:underline; }
+        table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+        th { text-align:left; font-size:12px; color:var(--uui-color-text-alt); font-weight:600; }
+        th, td { padding:8px 10px; border-bottom:1px solid var(--uui-color-border); vertical-align:middle; }
+        td button.link { border:0; background:none; padding:0; color:var(--uui-color-interactive); font-weight:600; text-align:left; }
+        td button.link:hover { text-decoration:underline; background:none; }
+        pre.code-output { overflow:auto; padding:14px 16px; background:#202331; color:#e6e8f0; border-radius:6px; font:12px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:42vh; margin:10px 0 0; }
+        .test-output { margin-top:12px; padding-top:12px; border-top:1px solid var(--uui-color-border); }
+        .param-inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px 14px; margin:10px 0; max-width:720px; }
+        .param-inputs input { max-width:none; }
+        .empty-state { padding:24px 18px; border:1px dashed var(--uui-color-border); border-radius:var(--uui-border-radius, 4px); background:var(--uui-color-surface-alt); text-align:left; }
     `;
 
     connectedCallback() {
         super.connectedCallback();
         void this.initialize();
+    }
+
+    notifySelection(name) {
+        this.dispatchEvent(new CustomEvent("procedure-selected", { detail: { name }, bubbles: true, composed: true }));
     }
 
     async initialize() {
@@ -108,9 +172,16 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.draft = { ...blank(), name, codePath: this.registerPath };
         this.code = file.content;
         this.editRevision = this.state.revision;
+        this.baseline = undefined;
         this.baselineState = this.state;
+        this.selectedState = undefined;
+        this.selectedError = undefined;
+        this.routeEnabled = false;
+        this.result = this.testResult = this.usages = this.actionPanel = undefined;
+        this.testing = this.importing = false;
         this.registering = true;
         this.dirty = true;
+        this.notifySelection(undefined);
     }
 
     async request(path, body) {
@@ -132,6 +203,20 @@ export class ProceduresWorkspace extends UmbLitElement {
 
     canLeave() {
         return !this.dirty || confirm("Discard unsaved procedure changes?");
+    }
+
+    closeDraft() {
+        if (!this.canLeave()) return;
+        this.draft = undefined;
+        this.baseline = undefined;
+        this.selectedState = undefined;
+        this.selectedError = undefined;
+        this.registering = false;
+        this.dirty = false;
+        this.testing = false;
+        this.actionPanel = undefined;
+        this.testResult = undefined;
+        this.notifySelection(undefined);
     }
 
     async open(entry, retry = true) {
@@ -157,6 +242,8 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.registering = false;
         this.dirty = false;
         this.result = undefined;
+        this.testResult = undefined;
+        this.testConfirmed = false;
         this.usages = undefined;
         this.testing = false;
         this.testAs = "Administrator";
@@ -165,6 +252,7 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.importing = false;
         this.actionPanel = undefined;
         this.sqlKind = entry.definition.objectKind === "PROCEDURE" ? "procedure" : "function";
+        this.notifySelection(entry.definition.name);
         await this.loadLimit();
     }
 
@@ -187,9 +275,11 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.baseline = undefined;
         this.baselineState = this.state;
         this.selectedState = undefined;
+        this.selectedError = undefined;
         this.routeEnabled = false;
-        this.result = this.usages = undefined;
+        this.result = this.testResult = this.usages = undefined;
         this.testing = this.importing = false;
+        this.notifySelection(undefined);
         void this.loadLimit();
     }
 
@@ -256,7 +346,7 @@ export class ProceduresWorkspace extends UmbLitElement {
         const provider = this.connection?.provider?.toLowerCase();
         const raw = d.name || "";
         const name = provider?.startsWith("oracle") ? raw.toUpperCase() : provider === "postgres" ? raw.toLowerCase() : raw;
-        return [d.connection, d.schema, name || "NewProcedure"].filter(Boolean).join(".");
+        return [d.connection, d.schema?.trim(), name || "NewProcedure"].filter(Boolean).join(".");
     }
     get previousTarget() {
         const d = this.baseline;
@@ -265,6 +355,11 @@ export class ProceduresWorkspace extends UmbLitElement {
     get routePreview() {
         return `${pathBase}${this.state?.basePath ?? "/api/data"}/${(this.draft?.route ?? "").replace(/^[/]+/, "")}`;
     }
+    get canSave() {
+        const editable = this.state && !this.state.readOnly && !this.busy;
+        return !!(editable && this.draft && this.dirty && !this.nameProblem && !this.settingProblem
+            && !(this.draft.location === "CSharp" && !this.state.canCompile));
+    }
     regenerate() {
         if (this.code && !confirm("Replace the editor contents with the starter template?")) return;
         this.code = this.generated = this.template();
@@ -272,6 +367,7 @@ export class ProceduresWorkspace extends UmbLitElement {
     }
 
     async save() {
+        if (!this.canSave) return;
         const response = await this.request(this.registering ? "register" : "save", {
             revision: this.editRevision ?? this.state.revision, definition: this.draft, name: this.draft.name,
             code: this.code, expectedSourceSha256: this.sourceHash
@@ -313,46 +409,75 @@ export class ProceduresWorkspace extends UmbLitElement {
         finally { this.error = error; }
     }
 
+    parsedTestArgs() {
+        try {
+            const parsed = JSON.parse(this.testArguments || "{}");
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        } catch { return null; }
+    }
+
+    setTestArg(name, kind, rawValue) {
+        const current = this.parsedTestArgs() ?? {};
+        const next = { ...current };
+        if (rawValue === "") delete next[name];
+        else if (/^(int|int16|int32|int64|smallint|bigint|tinyint|decimal|numeric|number|float|double|single)/i.test(kind) && !Number.isNaN(Number(rawValue)))
+            next[name] = Number(rawValue);
+        else if (/^(bool|boolean|bit)$/i.test(kind) && (rawValue === "true" || rawValue === "false"))
+            next[name] = rawValue === "true";
+        else next[name] = rawValue;
+        this.testArguments = JSON.stringify(next, null, 2);
+    }
+
     async runTest() {
         if (this.dirty && !confirm("Test runs the saved procedure against the live site. Unsaved changes will be ignored. Continue?")) return;
-        if (!confirm("Testing executes the saved procedure against the live site and may write data. Continue?")) return;
+        if (!this.testConfirmed && !confirm("Testing executes the saved procedure against the live site and may write data. Continue?")) return;
+        this.testConfirmed = true;
         try {
             const args = JSON.parse(this.testArguments || "{}");
-            this.result = JSON.stringify(await this.request("test", {
+            const answer = await this.request("test", {
                 name: this.draft.name, arguments: args, testAs: this.testAs || "Administrator",
                 groups: this.testGroups ?? []
-            }), null, 2);
+            });
+            if (answer) this.testResult = answer;
         } catch (error) {
             this.error = error.message;
         }
     }
 
     async remove() {
-        const confirmation = this.actionName;
-        if (confirmation !== this.draft.name) return;
+        const requiresName = (this.usages?.length ?? 0) > 0;
+        const confirmation = requiresName ? this.actionName : this.draft.name;
+        if (requiresName && confirmation !== this.draft.name) return;
+        const deletedName = this.draft.name;
         const response = await this.request("delete", {
-            revision: this.editRevision ?? this.state.revision, name: this.draft.name, confirmation,
+            revision: this.editRevision ?? this.state.revision, name: deletedName, confirmation,
             expectedSourceSha256: this.sourceHash, removeOnly: ["Missing", "NotDeployed"].includes(this.selectedState)
         });
         if (response?.entries) {
             this.draft = undefined;
+            this.baseline = undefined;
+            this.selectedState = undefined;
             this.dirty = false;
             this.actionPanel = undefined;
+            this.result = `Deleted ${deletedName}.`;
+            this.notifySelection(undefined);
         }
     }
 
     async rename() {
         const newName = this.actionName;
         if (!this.validNewName(newName)) return;
+        const oldName = this.draft.name;
         const updateReferences = this.updateReferences;
         const response = await this.request("rename", {
-            revision: this.editRevision ?? this.state.revision, name: this.draft.name, newName, updateReferences,
+            revision: this.editRevision ?? this.state.revision, name: oldName, newName, updateReferences,
             expectedSourceSha256: this.sourceHash, usages: this.usages ?? []
         });
         if (response?.entries) {
             this.dirty = false;
             const entry = response.entries.find(e => e.definition.name === newName);
             if (entry) await this.open(entry);
+            this.result = `Renamed ${oldName} to ${newName}.`;
         }
     }
 
@@ -367,7 +492,10 @@ export class ProceduresWorkspace extends UmbLitElement {
             expectedSourceSha256: this.sourceHash, code: this.code, targets: this.targets([this.draft.name])
         });
         const entry = response?.entries?.find(e => e.definition.name === this.draft.name);
-        if (entry) await this.open(entry);
+        if (entry) {
+            await this.open(entry);
+            this.result = action === "overwrite" ? "Database routine overwritten." : "Imported current database definition.";
+        }
     }
 
     async deployAll() {
@@ -394,10 +522,12 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.importConnection = this.state.connections.find(c => c.provider?.toLowerCase() !== "sqlite")?.name;
         this.imports = [];
         this.selectedImport = "";
+        this.importFilter = "";
         this.importLoaded = false;
     }
 
     async findImports() {
+        if (!this.importConnection) return;
         this.imports = await this.request("import?connection=" + encodeURIComponent(this.importConnection));
         this.selectedImport = "";
         this.importLoaded = Array.isArray(this.imports);
@@ -410,8 +540,10 @@ export class ProceduresWorkspace extends UmbLitElement {
             targets: this.targets([definition.name]) });
         if (response?.entries) {
             this.dirty = false;
+            this.importing = false;
             const entry = response.entries.find(e => e.definition.name === definition.name);
             if (entry) await this.open(entry);
+            this.result = `Imported ${definition.name}.`;
         }
     }
 
@@ -421,9 +553,11 @@ export class ProceduresWorkspace extends UmbLitElement {
             && !this.state.entries.some(e => e.definition.name.toLowerCase() === name.toLowerCase());
     }
 
-    field(label, key, type = "text") {
+    field(label, key, type = "text", placeholder = "") {
         return html`<label>${label}
-            <input type=${type} ?disabled=${!!this.selectedState && (key === "name" || key === "schema" && this.baseline?.location === "Database")} .value=${String(this.draft[key] ?? "")}
+            <input type=${type} placeholder=${placeholder}
+                ?disabled=${!!this.selectedState && (key === "name" || key === "schema" && this.baseline?.location === "Database")}
+                .value=${String(this.draft[key] ?? "")}
                 @input=${event => this.change(key, type === "number" ? Number(event.target.value) : event.target.value)}>
         </label>`;
     }
@@ -438,46 +572,85 @@ export class ProceduresWorkspace extends UmbLitElement {
     }
 
     groups(selected, onChange) {
-        return html`${this.state.groups.map(group => html`<label class="choice">
+        if (!this.state.groups?.length) return html`<p class="hint">No Umbraco Member groups exist on this site yet.</p>`;
+        return html`<div class="groups-grid" role="group" aria-label="Member groups">${this.state.groups.map(group => html`<label class="choice">
             <input type="checkbox" .checked=${selected.includes(group)} @change=${event =>
                 onChange(event.target.checked ? [...selected, group] : selected.filter(g => g !== group))}>
-            ${group}</label>`)}`;
+            ${group}</label>`)}</div>`;
     }
 
     renderImport() {
-        return html`<section class="panel"><h2>Import from database</h2>
-            <label>Connection <select @change=${event => {
-                this.importConnection = event.target.value;
-                this.imports = [];
-                this.selectedImport = "";
-                this.importLoaded = false;
-            }}>
-                ${this.state.connections.filter(c => c.provider?.toLowerCase() !== "sqlite").map(c =>
-                    html`<option value=${c.name} ?selected=${c.name === this.importConnection}>${c.label}</option>`)}
-            </select></label>
-            <button @click=${this.findImports}>Find routines</button>
-            ${this.importLoaded && !this.imports?.length ? html`<p>No unregistered routines were found.</p>` : ""}
-            ${this.imports?.length ? html`<label>Routine <select @change=${event => this.selectedImport = event.target.value}>
-                <option value="">Choose a routine</option>
-                ${this.imports.map(e => html`<option value=${this.importKey(e)}>${[e.schema, e.name].filter(Boolean).join(".")}</option>`)}
-            </select></label>` : ""}
-            <button ?disabled=${!this.selectedImport} @click=${this.importRoutine}>Import</button>
-            <button @click=${() => this.importing = false}>Cancel</button>
+        const query = (this.importFilter ?? "").trim().toLowerCase();
+        const filtered = (this.imports ?? []).filter(e => !query || [e.schema, e.name].filter(Boolean).join(".").toLowerCase().includes(query));
+        const chosen = this.imports?.find(e => this.importKey(e) === this.selectedImport);
+        return html`<section class="panel" aria-label="Import from database">
+            <div class="panel-header"><h2>Import from database</h2></div>
+            <p class="hint">Imports an existing routine without exposing a public HTTP route until you configure one.</p>
+            <div class="grid-2">
+                <label>Connection <select @change=${event => {
+                    this.importConnection = event.target.value;
+                    this.imports = [];
+                    this.selectedImport = "";
+                    this.importLoaded = false;
+                }}>
+                    ${this.state.connections.filter(c => c.provider?.toLowerCase() !== "sqlite").map(c =>
+                        html`<option value=${c.name} ?selected=${c.name === this.importConnection}>${c.label}</option>`)}
+                </select></label>
+            </div>
+            <div class="actions">
+                <button ?disabled=${this.busy || !this.importConnection} @click=${this.findImports}>Find routines</button>
+            </div>
+            ${this.importLoaded && !this.imports?.length ? html`<p>No unregistered routines were found on this connection.</p>` : ""}
+            ${this.imports?.length ? html`
+                ${this.imports.length > 6 ? html`<label>Filter routines <input type="search" placeholder="Search by schema or name…"
+                    .value=${this.importFilter ?? ""} @input=${event => this.importFilter = event.target.value}></label>` : ""}
+                <label>Routine <select @change=${event => this.selectedImport = event.target.value}>
+                    <option value="">Choose a routine (${filtered.length})</option>
+                    ${filtered.map(e => html`<option value=${this.importKey(e)} ?selected=${this.selectedImport === this.importKey(e)}>${[e.schema, e.name].filter(Boolean).join(".")}${e.objectKind ? ` (${e.objectKind})` : ""}</option>`)}
+                </select></label>
+                ${chosen ? html`<p class="hint">Target: <code>${[this.importConnection, chosen.schema, chosen.objectName ?? chosen.name].filter(Boolean).join(".")}</code>${chosen.parameters?.length ? ` · ${chosen.parameters.length} parameter(s)` : ""}</p>` : ""}
+            ` : ""}
+            <div class="actions">
+                <button class="primary" ?disabled=${this.busy || !this.selectedImport} @click=${this.importRoutine}>Import</button>
+                <button @click=${() => this.importing = false}>Cancel</button>
+            </div>
         </section>`;
     }
 
     renderTest() {
-        return html`<section class="panel"><h2>Test saved procedure</h2>
-            <p>This executes live code and may change data.</p>
+        const inputs = (this.baseline?.parameters ?? []).filter(p => p.source !== "Context" && p.direction !== "Out"
+            && p.name.replaceAll("_", "").toLowerCase() !== "abbody");
+        const parsedArgs = this.parsedTestArgs();
+        const answer = this.testResult;
+        const statusTone = !answer ? "" : answer.status >= 200 && answer.status < 300 ? "ok" : answer.status < 500 ? "warn" : "failed";
+        const previewPayload = answer ? (answer.body !== undefined ? answer.body : answer) : undefined;
+        return html`<section class="panel" aria-label="Test saved procedure">
+            <div class="panel-header"><h2>Test saved procedure</h2></div>
+            <p class="hint">Executes the saved implementation against live data and can write even when the HTTP method is GET.</p>
             <label>Run as <select @change=${event => this.testAs = event.target.value}>
                 ${[["Administrator", "Current administrator"], ["Anonymous", "Anonymous"], ["MemberGroups", "Member with selected groups"]].map(([value, label]) => html`<option value=${value}
                     ?selected=${(this.testAs ?? "Administrator") === value}>${label}</option>`)}
             </select></label>
             ${this.testAs === "MemberGroups" ? this.groups(this.testGroups ?? [], value => this.testGroups = value) : ""}
-            <label>Arguments as JSON <textarea rows="5" .value=${this.testArguments ?? "{}"}
+            ${inputs.length && parsedArgs ? html`<div class="param-inputs">${inputs.map(p => html`<label>
+                <span>${p.name} <span class="badge">${p.source} · ${p.kind}${p.required ? " *" : ""}</span></span>
+                <input type="text" placeholder=${p.hasDefault ? "Default" : p.kind}
+                    .value=${parsedArgs[p.name] === undefined || parsedArgs[p.name] === null ? "" : typeof parsedArgs[p.name] === "object" ? JSON.stringify(parsedArgs[p.name]) : String(parsedArgs[p.name])}
+                    @input=${event => this.setTestArg(p.name, p.kind, event.target.value)}>
+            </label>`)}</div>` : ""}
+            <label>Arguments as JSON <textarea rows="4" .value=${this.testArguments ?? "{}"}
                 @input=${event => this.testArguments = event.target.value}></textarea></label>
-            <button ?disabled=${this.busy} @click=${this.runTest}>Run live test</button>
-            <button @click=${() => this.testing = false}>Close</button>
+            <div class="actions">
+                <button class="primary" ?disabled=${this.busy} @click=${this.runTest}>Run live test</button>
+                <button @click=${() => this.testing = false}>Close</button>
+            </div>
+            ${answer ? html`<div class="test-output" role="status">
+                <div class="actions">
+                    <span class="badge ${statusTone}">HTTP ${answer.status}</span>
+                    ${answer.error ? html`<span>${answer.error}</span>` : answer.status === 204 ? html`<span>No content returned.</span>` : ""}
+                </div>
+                ${previewPayload !== null && previewPayload !== undefined ? html`<pre class="code-output">${JSON.stringify(previewPayload, null, 2)}</pre>` : ""}
+            </div>` : ""}
         </section>`;
     }
 
@@ -486,9 +659,13 @@ export class ProceduresWorkspace extends UmbLitElement {
             ? html`<p>Could not load usages.</p><button @click=${this.loadUsages}>Retry</button>`
             : html`<p>Loading usages…</p>`;
         if (!this.usages?.length) return html`<p>No referencing content was found.</p>`;
-        return html`<ul>${this.usages.map(usage => html`<li>
-            <a href=${`${backofficePath}/section/content/workspace/document/edit/${usage.key}`} target="_blank" rel="noopener">${usage.name}</a>
-            · ${usage.operation} · ${usage.direct ? "Direct" : "Indirect"}${usage.trashed ? " · Recycle bin" : ""}
+        return html`<ul class="usage-list">${this.usages.map(usage => html`<li class="usage-item">
+            ${usage.key && usage.key !== "00000000-0000-0000-0000-000000000000"
+                ? html`<a href=${`${backofficePath}/section/content/workspace/document/edit/${usage.key}`} target="_blank" rel="noopener">${usage.name}</a>`
+                : html`<strong>${usage.name}</strong>`}
+            <span class="badge">${usage.operation}</span>
+            <span class="badge">${usage.direct ? "Direct" : "Indirect"}</span>
+            ${usage.trashed ? html`<span class="badge warn">Recycle bin</span>` : ""}
         </li>`)}</ul>`;
     }
 
@@ -497,35 +674,79 @@ export class ProceduresWorkspace extends UmbLitElement {
         if (this.actionPanel === "deploy-all") {
             const candidates = this.state.entries.filter(e => e.definition.location === "Database"
                 && ["Drifted", "Missing"].includes(e.state) && !e.definition.pendingSource);
-            return html`<section class="panel"><h2>Deploy saved database procedures</h2>
+            return html`<section class="panel">
+                <div class="panel-header"><h2>Deploy saved database procedures</h2></div>
                 <p>These objects will be replaced or recreated from their saved source.</p>
-                ${candidates.length ? html`<ul>${candidates.map(e => html`<li>${e.definition.name} · ${e.state}</li>`)}</ul>` : html`<p>No procedures need deployment.</p>`}
-                <button ?disabled=${this.busy || !candidates.length} @click=${this.deployAll}>Deploy listed procedures</button>
-                <button @click=${() => this.actionPanel = undefined}>Cancel</button>
+                ${candidates.length ? html`<ul class="usage-list">${candidates.map(e => html`<li class="usage-item"><strong>${e.definition.name}</strong><span class="badge ${stateTone(e.state)}">${e.state}</span><code>${[e.definition.connection, e.definition.schema, e.definition.objectName ?? e.definition.name].filter(Boolean).join(".")}</code></li>`)}</ul>`
+                    : html`<p>No procedures need deployment.</p>`}
+                <div class="actions">
+                    <button class="primary" ?disabled=${this.busy || !candidates.length} @click=${this.deployAll}>Deploy listed procedures</button>
+                    <button @click=${() => this.actionPanel = undefined}>Cancel</button>
+                </div>
             </section>`;
         }
         const rename = this.actionPanel === "rename", remove = this.actionPanel === "delete";
-        return html`<section class="panel"><h2>${rename ? "Rename procedure" : remove ? "Delete procedure" : "Used by"}</h2>
+        const referenced = (this.usages?.length ?? 0) > 0;
+        const removeOnly = ["Missing", "NotDeployed"].includes(this.selectedState);
+        return html`<section class="panel">
+            <div class="panel-header"><h2>${rename ? "Rename procedure" : remove ? "Delete procedure" : "Used by"}</h2></div>
             ${this.renderUsages()}
             ${rename ? html`<label>New name <input .value=${this.actionName ?? ""} @input=${e => this.actionName = e.target.value}></label>
                 <label class="choice"><input type="checkbox" .checked=${this.updateReferences} @change=${e => this.updateReferences = e.target.checked}>Update referencing content</label>
-                <p>The old implementation is removed after the replacement is ready. Check any cleanup warning if the operation stops.</p>
-                <button ?disabled=${this.busy || !this.usages || !this.validNewName(this.actionName)} @click=${this.rename}>Confirm rename</button>` : ""}
-            ${remove ? html`<p>References will become unavailable. Type ${this.draft.name} to confirm deletion.</p>
-                <label>Confirm name <input .value=${this.actionName ?? ""} @input=${e => this.actionName = e.target.value}></label>
-                <button ?disabled=${this.busy || !this.usages || this.actionName !== this.draft.name} @click=${this.remove}>Confirm delete</button>` : ""}
-            <button @click=${() => this.actionPanel = undefined}>Close</button>
+                <p class="hint">The old implementation is removed after the replacement is ready. Check any cleanup warning if the operation stops.</p>
+                <div class="actions">
+                    <button class="primary" ?disabled=${this.busy || !this.usages || !this.validNewName(this.actionName)} @click=${this.rename}>Confirm rename</button>
+                    <button @click=${() => this.actionPanel = undefined}>Close</button>
+                </div>` : ""}
+            ${remove ? html`
+                ${referenced ? html`<p>References will become unavailable. Type <strong>${this.draft.name}</strong> to confirm deletion.</p>
+                    <label>Confirm name <input .value=${this.actionName ?? ""} @input=${e => this.actionName = e.target.value}></label>`
+                    : html`<p>${removeOnly ? "Removes this registration from procedures.json." : `Removes ${this.draft.name} and its ${this.draft.location === "Database" ? "database routine" : "C# file"}.`}</p>`}
+                <div class="actions">
+                    <button class="danger" ?disabled=${this.busy || !this.usages || referenced && this.actionName !== this.draft.name} @click=${this.remove}>Confirm delete</button>
+                    <button @click=${() => this.actionPanel = undefined}>Close</button>
+                </div>` : ""}
+            ${!rename && !remove ? html`<div class="actions"><button @click=${() => this.actionPanel = undefined}>Close</button></div>` : ""}
         </section>`;
     }
 
     renderParameters() {
         const parameters = this.baseline?.parameters ?? [];
-        return html`<section><h2>Saved parameters</h2>
+        const columns = this.baseline?.columns ?? [];
+        return html`<section class="step-section"><h2>Saved parameters</h2>
             ${parameters.length ? html`<table><thead><tr><th>Name</th><th>Source</th><th>Kind</th><th>Direction</th><th>Required</th><th>Default</th></tr></thead>
-                <tbody>${parameters.map(p => html`<tr><td>${p.name}</td><td>${p.source}</td><td>${p.kind}</td>
+                <tbody>${parameters.map(p => html`<tr><td><code>${p.name}</code></td><td><span class="badge">${p.source}</span></td><td><code>${p.kind}</code></td>
                     <td>${p.direction}</td><td>${p.required ? "Yes" : "No"}</td><td>${p.hasDefault ? "Yes" : "No"}</td></tr>`)}</tbody></table>`
                 : html`<p>No saved parameters.</p>`}
+            ${columns.length ? html`<h3>Discovered result columns</h3>
+                <table><thead><tr><th>Column</th><th>Kind</th></tr></thead>
+                <tbody>${columns.map(c => html`<tr><td><code>${c.name}</code></td><td><code>${c.kind}</code></td></tr>`)}</tbody></table>` : ""}
         </section>`;
+    }
+
+    renderDirectory(editable, hasDatabase) {
+        const entries = this.state.entries ?? [];
+        if (!entries.length) {
+            return html`<div class="empty-state">
+                <h3>No procedures registered yet</h3>
+                <p>Create a C# or database procedure to expose a GET or POST endpoint under <code>${pathBase}${this.state.basePath ?? "/api/data"}</code>, or call it from a SQL data source with <code>PROCEDURE Name</code>.</p>
+                ${!this.state.canCompile && !hasDatabase ? html`<p class="error-text">Enable C# compilation or configure a SQL Server, PostgreSQL or Oracle connection first.</p>` : ""}
+            </div>`;
+        }
+        return html`<table aria-label="Registered procedures">
+            <thead><tr><th>Name</th><th>Location</th><th>HTTP route</th><th>Callers</th><th>State</th></tr></thead>
+            <tbody>${entries.map(entry => {
+                const d = entry.definition;
+                const target = d.location === "CSharp" ? d.codePath : [d.connection, d.schema, d.objectName ?? d.name].filter(Boolean).join(".");
+                return html`<tr>
+                    <td><button class="link" @click=${() => this.open(entry)}>${d.name}</button></td>
+                    <td>${d.location === "CSharp" ? "C#" : "Database"} · <code>${target}</code></td>
+                    <td>${d.route ? html`<span class="badge method">${d.method}</span> <code>${pathBase}${this.state.basePath ?? "/api/data"}/${d.route}</code>` : html`<span class="hint">Data source only</span>`}</td>
+                    <td>${d.callers === "MemberGroups" ? `Groups (${d.memberGroups?.join(", ")})` : d.callers === "SignedIn" ? "Signed in" : d.callers === "Anonymous" ? "Anonymous" : "Data source"}</td>
+                    <td><span class="badge ${stateTone(entry.state)}">${entry.state}</span></td>
+                </tr>`;
+            })}</tbody>
+        </table>`;
     }
 
     render() {
@@ -533,93 +754,125 @@ export class ProceduresWorkspace extends UmbLitElement {
         if (!this.state) return html`<p role="status">${this.error || "Loading procedures…"}</p>`;
         const editable = !this.state.readOnly && !this.busy;
         const hasDatabase = this.state.connections.some(c => c.provider?.toLowerCase() !== "sqlite");
+        const deployCandidates = (this.state.entries ?? []).filter(e => e.definition.location === "Database"
+            && ["Drifted", "Missing"].includes(e.state) && !e.definition.pendingSource).length;
         return html`
-            ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
-            <section><h2>Procedures</h2>
+            <div class="header-bar">
+                <h2>Procedures</h2>
                 <div class="actions">
                     <button class="primary" ?disabled=${!editable || !this.state.canCompile && !hasDatabase} @click=${this.create}>New procedure</button>
                     <button ?disabled=${!editable || !hasDatabase} @click=${this.loadImports}>Import from database</button>
-                    <button ?disabled=${!editable} @click=${() => this.previewAction("deploy-all")}>Deploy all</button>
-                    <button ?disabled=${!editable} @click=${() => this.request("rebuild", { revision: this.state.revision })}>Rebuild usages</button>
-                    <button @click=${() => this.request("")}>Refresh</button>
+                    <button ?disabled=${!editable} @click=${() => this.previewAction("deploy-all")}>Deploy all${deployCandidates ? ` (${deployCandidates})` : ""}</button>
+                    <button ?disabled=${!editable} @click=${async () => {
+                        if (await this.request("rebuild", { revision: this.state.revision })) this.result = "Rebuilt procedure usage index.";
+                    }}>Rebuild usages</button>
+                    <button ?disabled=${this.busy} @click=${() => this.request("")}>Refresh</button>
                 </div>
-                ${this.state.reason ? html`<p>${this.state.reason}</p>` : ""}
-                ${!this.state.canCompile && !hasDatabase ? html`<p>Enable C# compilation or configure a supported database connection to create a procedure.</p>` : ""}
-                ${this.state.problems?.length ? html`<ul class="error" role="alert">${this.state.problems.map(problem => html`<li>${problem}</li>`)}</ul>` : ""}
-            </section>
-            ${this.result ? html`<pre role="status">${this.result}</pre>` : ""}
+            </div>
+            ${this.error ? html`<div class="banner error" role="alert">${this.error}</div>` : ""}
+            ${this.result ? html`<div class="banner notice" role="status">${this.result}</div>` : ""}
+            ${this.state.reason && !this.state.canCompile ? html`<div class="banner warn">${this.state.reason}</div>` : ""}
+            ${this.state.problems?.length ? html`<ul class="banner error" role="alert">${this.state.problems.map(problem => html`<li>${problem}</li>`)}</ul>` : ""}
             ${this.importing ? this.renderImport() : ""}
             ${this.actionPanel === "deploy-all" ? this.renderAction() : ""}
             ${draft ? html`
-                <section><h2>1. Name</h2>${this.field("Procedure name", "name")}
-                    ${this.nameProblem ? html`<p class="error" role="status">${this.nameProblem}</p>` : ""}
-                    ${this.selectedState ? html`<p>State · ${this.selectedState}</p>` : ""}
-                    ${this.selectedError ? html`<p class="error" role="alert">${this.selectedError}</p>` : ""}
+                <div class="draft-header">
+                    <div class="draft-title">
+                        <span>${this.registering ? `Registering ${this.registerPath}` : this.selectedState ? this.baseline?.name : "New procedure"}</span>
+                        ${this.selectedState ? html`<span class="badge ${stateTone(this.selectedState)}">${this.selectedState}</span>` : html`<span class="badge">Draft</span>`}
+                        ${this.dirty ? html`<span class="badge warn">Unsaved changes</span>` : ""}
+                    </div>
+                    <button class="subtle" @click=${this.closeDraft}>All procedures</button>
+                </div>
+                ${this.selectedError ? html`<div class="banner error" role="alert">${this.selectedError}</div>` : ""}
+                ${draft.pendingSource ? html`<div class="banner warn">A previous deployment failed. The editor shows the pending source. Save to retry.</div>` : ""}
+
+                <section class="step-section">
+                    <div class="step-header"><h2>1. Name</h2><span class="hint">Up to ${this.nameLimit ?? 63} characters</span></div>
+                    ${this.field("Procedure name", "name", "text", "OrderSummary")}
+                    ${this.nameProblem ? html`<p class="error-text" role="status">${this.nameProblem}</p>` : ""}
                 </section>
-                <section><h2>2. API</h2>
+
+                <section class="step-section">
+                    <div class="step-header"><h2>2. API</h2><span class="hint">${this.routeEnabled ? "HTTP endpoint & SQL data sources" : "SQL data sources only"}</span></div>
                     <label class="choice"><input type="checkbox" .checked=${this.routeEnabled ?? false}
                         @change=${event => {
                             this.routeEnabled = event.target.checked;
                             if (!this.routeEnabled) this.change("route", "");
-                            else {
-                                this.change("callers", this.draft.callers ?? "SignedIn");
-                            }
+                            else this.change("callers", this.draft.callers ?? "SignedIn");
                         }}>Expose an HTTP route</label>
-                    ${this.routeEnabled ? this.field("Route", "route") : ""}
-                    ${draft.route ? this.select("Method", "method", [["GET", "GET"], ["POST", "POST"]]) : ""}
-                    ${draft.route ? html`<p><strong>${draft.method ?? "GET"}</strong> ${this.routePreview}</p>` : ""}
-                    ${this.routeEnabled ? this.select("Callers", "callers", [["SignedIn", "Signed in"],
-                        ["Anonymous", "Anonymous"], ["MemberGroups", "Member groups"]]) : ""}
-                    ${draft.callers === "MemberGroups" ? this.groups(draft.memberGroups ?? [], value => this.change("memberGroups", value)) : ""}
-                    ${draft.method === "POST" && draft.callers === "Anonymous" ? html`<label class="choice">
-                        <input type="checkbox" .checked=${draft.allowAnonymousPost}
-                            @change=${event => this.change("allowAnonymousPost", event.target.checked)}>Allow anonymous POST</label>` : ""}
-                    ${this.select("Response", "response", ["Auto", "Collection", "Single", "None"].map(x => [x, x]))}
-                    ${this.field("Maximum rows", "maxRows", "number")}
-                    ${this.settingProblem ? html`<p class="error" role="status">${this.settingProblem}</p>` : ""}
-                </section>
-                <section><h2>3. Location</h2>
-                    ${this.select("Location", "location", [
-                        ...(this.state.canCompile || draft.location === "CSharp" ? [["CSharp", "C#"]] : []),
-                        ...(this.state.connections.some(c => c.provider?.toLowerCase() !== "sqlite") ? [["Database", "Database"]] : [])
-                    ])}
-                    ${draft.location === "Database" ? html`
-                        ${this.select("Connection", "connection", this.state.connections
-                            .filter(c => c.provider?.toLowerCase() !== "sqlite").map(c => [c.name, c.label]))}
-                        ${this.field("Schema (optional)", "schema")}
+                    ${this.routeEnabled ? html`
+                        <div class="grid-2">
+                            ${this.field("Route", "route", "text", "orders/:id")}
+                            ${draft.route ? this.select("Method", "method", [["GET", "GET"], ["POST", "POST"]]) : ""}
+                        </div>
+                        ${draft.route ? html`<div class="route-preview"><span class="badge method">${draft.method ?? "GET"}</span><code>${this.routePreview}</code></div>` : ""}
+                        ${this.select("Callers", "callers", [["SignedIn", "Signed in"], ["Anonymous", "Anonymous"], ["MemberGroups", "Member groups"]])}
+                        ${draft.callers === "MemberGroups" ? this.groups(draft.memberGroups ?? [], value => this.change("memberGroups", value)) : ""}
+                        ${draft.method === "POST" && draft.callers === "Anonymous" ? html`<label class="choice">
+                            <input type="checkbox" .checked=${draft.allowAnonymousPost}
+                                @change=${event => this.change("allowAnonymousPost", event.target.checked)}>Allow anonymous POST</label>` : ""}
                     ` : ""}
-                    <p>Target · <code>${this.target}</code></p>
-                    ${this.baseline && this.baseline.location !== draft.location ? html`<p class="error">Changing location leaves <code>${this.previousTarget}</code> in place. Remove it after verifying the new target.</p>` : ""}
+                    <div class="grid-2">
+                        ${this.select("Response", "response", ["Auto", "Collection", "Single", "None"].map(x => [x, x]))}
+                        ${this.field("Maximum rows", "maxRows", "number")}
+                    </div>
+                    <p class="hint">${responseHints[draft.response] ?? ""}</p>
+                    ${this.settingProblem ? html`<p class="error-text" role="status">${this.settingProblem}</p>` : ""}
                 </section>
-                <section><h2>4. Code</h2>
-                    ${draft.location === "Database" && !this.connection?.provider?.toLowerCase().startsWith("oracle") ? html`
-                        <label>Starter type <select @change=${event => {
-                            this.sqlKind = event.target.value;
-                            if (!this.selectedState && this.code === this.generated) this.code = this.generated = this.template();
-                        }}>
-                            ${["function", "procedure"].map(kind => html`<option value=${kind} ?selected=${this.sqlKind === kind}>${kind === "function" ? "Table-valued function" : "Procedure"}</option>`)}
-                        </select></label>` : ""}
-                    <button ?disabled=${!editable} @click=${this.regenerate}>Generate starter</button>
+
+                <section class="step-section">
+                    <div class="step-header"><h2>3. Location</h2></div>
+                    <div class="grid-2">
+                        ${this.select("Location", "location", [
+                            ...(this.state.canCompile || draft.location === "CSharp" ? [["CSharp", "C#"]] : []),
+                            ...(hasDatabase ? [["Database", "Database"]] : [])
+                        ])}
+                        ${draft.location === "Database" ? this.select("Connection", "connection", this.state.connections
+                            .filter(c => c.provider?.toLowerCase() !== "sqlite").map(c => [c.name, c.label])) : ""}
+                    </div>
+                    ${draft.location === "Database" ? this.field("Schema (optional)", "schema", "text", "Default connection schema") : ""}
+                    <div class="target-bar"><span>Target</span><code>${this.target}</code></div>
+                    ${this.baseline && this.baseline.location !== draft.location ? html`<p class="error-text">Changing location leaves <code>${this.previousTarget}</code> in place. Remove it after verifying the new target.</p>` : ""}
+                </section>
+
+                <section class="step-section">
+                    <div class="code-toolbar">
+                        <h2>4. Code</h2>
+                        <div class="actions" style="margin:0">
+                            ${draft.location === "Database" && !this.connection?.provider?.toLowerCase().startsWith("oracle") ? html`
+                                <label>Starter type <select @change=${event => {
+                                    this.sqlKind = event.target.value;
+                                    if (!this.selectedState && this.code === this.generated) this.code = this.generated = this.template();
+                                }}>
+                                    ${["function", "procedure"].map(kind => html`<option value=${kind} ?selected=${this.sqlKind === kind}>${kind === "function" ? "Table-valued function" : "Procedure"}</option>`)}
+                                </select></label>` : ""}
+                            <button ?disabled=${!editable} @click=${this.regenerate}>Generate starter</button>
+                        </div>
+                    </div>
                     <umb-code-editor language=${draft.location === "CSharp" ? "csharp" : "sql"}
+                        label=${`${draft.location === "CSharp" ? "C#" : "SQL"} source of ${draft.name || "procedure"}`}
                         .code=${this.code ?? ""} ?readonly=${!editable || draft.location === "CSharp" && !this.state.canCompile}
-                        @input=${event => { this.code = event.target.code; this.dirty = true; }}></umb-code-editor>
+                        @input=${event => { this.code = event.target.code; this.dirty = true; }}
+                        @keydown=${event => { if ((event.ctrlKey || event.metaKey) && event.key === "s") { event.preventDefault(); void this.save(); } }}></umb-code-editor>
                     <div class="actions">
-                        <button class="primary" ?disabled=${!editable || !this.dirty || !!this.nameProblem || !!this.settingProblem || draft.location === "CSharp" && !this.state.canCompile} @click=${this.save}>Save</button>
-                        <button ?disabled=${!editable || this.dirty} @click=${() => this.testing = !this.testing}>Test live</button>
-                        <button ?disabled=${!editable || this.dirty} @click=${() => this.previewAction("rename")}>Rename</button>
-                        <button ?disabled=${!editable || this.dirty} @click=${() => this.previewAction("delete")}>Delete</button>
-                        <button ?disabled=${this.dirty} @click=${() => this.previewAction("usages")}>Used by</button>
+                        <button class="primary" ?disabled=${!this.canSave} @click=${this.save}>Save</button>
+                        ${this.selectedState ? html`
+                            <button ?disabled=${!editable || this.dirty} @click=${() => this.testing = !this.testing}>Test live</button>
+                            <button ?disabled=${!editable || this.dirty} @click=${() => this.previewAction("rename")}>Rename</button>
+                            <button ?disabled=${!editable || this.dirty} @click=${() => this.previewAction("delete")}>Delete</button>
+                            <button ?disabled=${this.dirty} @click=${() => this.previewAction("usages")}>Used by</button>
+                        ` : html`<button @click=${this.closeDraft}>Cancel</button>`}
                         ${["Drifted", "Invalid", "Missing", "NotDeployed"].includes(this.selectedState) && draft.location === "Database" ? html`
                             <button ?disabled=${!editable || this.dirty} @click=${() => this.recover("overwrite")}>Overwrite database</button>
                             ${this.selectedState !== "Missing" && this.selectedState !== "NotDeployed" ? html`<button ?disabled=${!editable || this.dirty} @click=${() => this.recover("import")}>Import current definition</button>` : ""}
                         ` : ""}
                     </div>
-                    ${draft.pendingSource ? html`<p class="error">A previous deployment failed. The editor shows the pending source. Save to retry.</p>` : ""}
                     ${this.testing ? this.renderTest() : ""}
                 </section>
                 ${this.actionPanel !== "deploy-all" ? this.renderAction() : ""}
                 ${this.selectedState ? this.renderParameters() : ""}
-            ` : ""}
+            ` : this.renderDirectory(editable, hasDatabase)}
         `;
     }
 }

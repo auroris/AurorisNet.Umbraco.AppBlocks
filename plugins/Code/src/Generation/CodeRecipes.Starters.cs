@@ -29,6 +29,17 @@ public static partial class CodeRecipes
                         => ValueTask.FromResult<IReadOnlyDictionary<string, object?>?>(null);
                 }
                 """,
+            "procedurePolicy" => $$"""
+                public sealed class {{className}} : AurorisNet.AppBlocks.Procedures.IProcedurePolicy
+                {
+                    public ValueTask<bool> IsAllowedAsync(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext context, CancellationToken ct)
+                    {
+                        if (!context.ProcedureName.Equals("ExampleProcedure", System.StringComparison.OrdinalIgnoreCase))
+                            return ValueTask.FromResult(true);
+                        return ValueTask.FromResult(!context.User.IsAnonymous);
+                    }
+                }
+                """,
             "form" => $$"""
                 public sealed class {{className}} : IFormResource
                 {

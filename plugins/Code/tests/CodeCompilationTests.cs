@@ -42,6 +42,16 @@ public sealed class CodeCompilationTests : IDisposable
     }
 
     [Fact]
+    public async Task ProcedurePolicyStarterCompilesAndRegistersAsExtensionPoint()
+    {
+        using var site = Site();
+        await Write("Policies/SamplePolicy.cs", AurorisNet.AppBlocks.Code.Generation.CodeRecipes.Starter("procedurePolicy", "SamplePolicy"));
+        var status = await site.GetRequiredService<CodeCompilation>().CompileAsync("starter", default);
+        Assert.True(status.Succeeded, string.Join("\n", status.Diagnostics));
+        Assert.Contains(status.Classes, c => c is { Type: "SiteCode.SamplePolicy", ExtensionPoint: "IProcedurePolicy" });
+    }
+
+    [Fact]
     public async Task ProcedureDiscoveryChecksRegisteredFileAndRoute()
     {
         using var site = Site();

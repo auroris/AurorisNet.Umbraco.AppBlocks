@@ -389,7 +389,6 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     {
         var previous = serving;
         serving = next;
-        status = status with { Generation = next.Number, Compiled = next.Compiled, Classes = [] };
         if (previous.Context is { } context && previous != next)
         {
             _ = previous.Registration.ContinueWith(_ =>
