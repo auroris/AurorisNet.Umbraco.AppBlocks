@@ -50,10 +50,45 @@ env:
   TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
 
 jobs:
+  # A release of a commit that a CI run started by hand has already passed needs no second test run. CI starts by hand
+  # on every test, while a pull request's run takes only the tests its changes touch, so only a run started by hand
+  # counts.
+  passed:
+    name: Find a passing CI run of this commit
+    if: ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$env:GITHUB_SHA&event=workflow_dispatch&status=success&per_page=1" --jq '.workflow_runs[0].html_url // empty'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list the CI runs of this commit.' }
+          if ($run) { "Tested by $run" >> $env:GITHUB_STEP_SUMMARY } else { 'No CI run started by hand has passed on this commit, so the release runs the tests.' >> $env:GITHUB_STEP_SUMMARY }
+          "run=$run" >> $env:GITHUB_OUTPUT
+
+  # The same jobs as CI, side by side, including the browser tests. Its Dependabot job is skipped here, but a called
+  # workflow cannot ask for more permissions than its caller grants, so this job grants that job's.
+  test:
+    name: Test
+    needs: passed
+    if: ${{ inputs.test && !needs.passed.outputs.run }}
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: write
+      pull-requests: write
+
   release:
-    name: Test and publish
+    name: Pack and publish
+    needs: [passed, test]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
@@ -80,28 +115,6 @@ jobs:
           version: ${{ inputs.version }}
           bump: ${{ inputs.bump }}
           dry-run: ${{ inputs.dry-run }}
-
-      # Test projects run on the Umbraco release in AppBlocks.Versions.props. The live-database tests need
-      # connection strings and run on a developer's machine, as docs/developing.md describes.
-      - name: Test
-        if: ${{ inputs.test }}
-        run: |
-          dotnet build AppBlocks.slnx -c Release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm test
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj,components/*/tests/*.Tests.csproj) {
-            ./tools/test-project.ps1 -Project $project.FullName
-            if ($LASTEXITCODE -ne 0) { throw "$project failed." }
-          }
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && inputs.test }}
-        with:
-          name: test-results
-          path: artifacts/test-results/
 
       # The packages share one version, including dependencies within the family.
       # ContinuousIntegrationBuild makes the packed build deterministic. It is set here and not for the tests, which find

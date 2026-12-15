@@ -1,16 +1,19 @@
 name: CI
 
 # Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that passes.
-# Updates to dependencies of the core and shipping plugins go in the next weekly release.
+# Updates to dependencies of the core and shipping plugins go in the next weekly release. The Release workflow calls
+# this workflow to test a commit that no CI run started by hand has passed.
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
+# The workflow's name keeps a release's own test run apart from a CI run of the same commit.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 defaults:
@@ -26,12 +29,34 @@ env:
   UsePressroomSource: 'false'
 
 jobs:
-  build:
+  # Choosing the tests reads the project files and the changed paths and needs no build, so the test jobs start
+  # alongside the full build instead of after it.
+  plan:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     outputs:
       projects: ${{ steps.select.outputs.projects }}
       browser: ${{ steps.select.outputs.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select changed tests
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $options = if ($env:BASE) { @{ Base = $env:BASE; Site = $true } } else { @{ All = $true } }
+          $checks = @(./tests/test-changed.ps1 -List @options)
+          $projects = @($checks | Where-Object Kind -eq project)
+          $browser = @($checks | Where-Object Kind -eq browser | ForEach-Object Path)
+          "projects=$(ConvertTo-Json -InputObject $projects -Compress)" >> $env:GITHUB_OUTPUT
+          "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,17 +74,6 @@ jobs:
             **/*.csproj
 
       - run: dotnet build AppBlocks.slnx -c Release
-      - name: Select changed tests
-        id: select
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          $options = if ($env:BASE) { @{ Base = $env:BASE; Site = $true } } else { @{ All = $true } }
-          $checks = @(./tests/test-changed.ps1 -List @options)
-          $projects = @($checks | Where-Object Kind -eq project)
-          $browser = @($checks | Where-Object Kind -eq browser | ForEach-Object Path)
-          "projects=$(ConvertTo-Json -InputObject $projects -Compress)" >> $env:GITHUB_OUTPUT
-          "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
       - name: Pack every library
         run: |
           foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
@@ -70,8 +84,8 @@ jobs:
       - run: npm test
 
   browser:
-    needs: build
-    if: needs.build.outputs.browser != '[]'
+    needs: plan
+    if: needs.plan.outputs.browser != '[]'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -92,14 +106,14 @@ jobs:
       - name: Restore the Umbraco browser assets
         run: dotnet restore tests/AppBlocks.Tests/AppBlocks.Tests.csproj
       - name: Build the API browser host
-        if: contains(needs.build.outputs.browser, 'api-endpoints.browser.test.mjs')
+        if: contains(needs.plan.outputs.browser, 'api-endpoints.browser.test.mjs')
         run: dotnet build tests/AppBlocks.Tests/AppBlocks.Tests.csproj -c Release --no-restore
       - name: Build the AntiSpam browser host
-        if: contains(needs.build.outputs.browser, 'anti-spam.browser.test.mjs')
+        if: contains(needs.plan.outputs.browser, 'anti-spam.browser.test.mjs')
         run: dotnet build components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj -c Release
       - run: npm ci
       - name: Read the reports browser fixture revision from the restored package
-        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.plan.outputs.browser, 'components/InteractiveReportsFormComponent/')
         id: reports
         run: |
           dotnet restore plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj
@@ -114,14 +128,14 @@ jobs:
           "assembly=$($client.FullName)" >> $env:GITHUB_OUTPUT
           "ref=$commit" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.plan.outputs.browser, 'components/InteractiveReportsFormComponent/')
         with:
           repository: auroris/AurorisNet.InteractiveReports
           ref: ${{ steps.reports.outputs.ref }}
           path: test-dependencies/InteractiveReports
           persist-credentials: false
       - name: Extract the widget shipped by the restored reports package
-        if: contains(needs.build.outputs.browser, 'components/InteractiveReportsFormComponent/')
+        if: contains(needs.plan.outputs.browser, 'components/InteractiveReportsFormComponent/')
         working-directory: test-dependencies/InteractiveReports
         env:
           CLIENT_ASSEMBLY: ${{ steps.reports.outputs.assembly }}
@@ -137,19 +151,19 @@ jobs:
           $files = @(ConvertFrom-Json $env:BROWSER_FILES)
           node --test --test-concurrency=1 @files
         env:
-          BROWSER_FILES: ${{ needs.build.outputs.browser }}
+          BROWSER_FILES: ${{ needs.plan.outputs.browser }}
           INTERACTIVE_REPORTS_ROOT: test-dependencies/InteractiveReports
           APPBLOCKS_BUILD_CONFIGURATION: Release
 
   test:
-    needs: build
-    if: needs.build.outputs.projects != '[]'
+    needs: plan
+    if: needs.plan.outputs.projects != '[]'
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.build.outputs.projects) }}
+        include: ${{ fromJSON(needs.plan.outputs.projects) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,8 +196,8 @@ jobs:
   # A workflow that runs for Dependabot gets a read-only token unless the job asks for more.
   dependabot:
     name: Merge Dependabot update
-    needs: [build, test, browser]
-    if: always() && needs.build.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    needs: [plan, build, test, browser]
+    if: always() && needs.plan.result == 'success' && needs.build.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
