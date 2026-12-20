@@ -24,6 +24,28 @@ public sealed class FieldDefaultVariableTests
     }
 
     [Fact]
+    public void A_parameter_the_address_repeats_has_no_value_for_a_field_default_as_for_a_data_source()
+    {
+        var query = new QueryCollection(new Dictionary<string, StringValues> {
+            ["id"] = new(["1", "2"]), ["same"] = new(["7", "7"]), ["topic"] = "sales", ["blank"] = "",
+        });
+        var variables = new AppBindVariables("1", null, "pilot", null, DateTimeOffset.Now, query);
+        // Neither the first nor the last of ?id=1&id=2 is the value, and two that agree are still two.
+        Assert.Null(variables.Resolve(":PARAM.id", "text"));
+        Assert.Null(variables.Resolve(":param.ID", "number"));
+        Assert.Null(variables.Resolve(":PARAM.same", "text"));
+        Assert.Equal("sales", variables.Resolve(":PARAM.topic", "text"));
+        Assert.Null(variables.Resolve(":PARAM.blank", "text"));
+        Assert.Null(variables.Resolve(":PARAM.missing", "text"));
+
+        // The data sources' reading of the same address agrees name by name.
+        var bound = AurorisNet.AppBlocks.Forms.FormRequestValues.Parameters(query);
+        Assert.Equal(["blank", "topic"], bound.Keys.Order());
+        foreach (var name in new[] { "id", "same", "topic", "missing" })
+            Assert.Equal(bound.GetValueOrDefault(name), variables.Resolve(":PARAM." + name, "text"));
+    }
+
+    [Fact]
     public void Field_defaults_read_the_clock_and_the_person_with_the_names_the_data_sources_use()
     {
         var query = new QueryCollection(new Dictionary<string, StringValues> { ["topic"] = "sales" });

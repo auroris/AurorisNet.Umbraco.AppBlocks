@@ -23,7 +23,7 @@ public sealed record AppBindVariables(string Key, string? Sid, string? Name, str
     /// <summary>
     /// Resolves a default for a field of the given kind (<see cref="Forms.FormField.Kind"/>): one of the variables,
     /// whole and in any case, as <see cref="BindVariable.Parse"/> reads it, or else the literal text. A variable without
-    /// a value, such as the SID of an account that has none or a parameter the address does not carry, resolves to null,
+    /// a value, such as the SID of an account that has none or a parameter the address does not carry or carries twice, resolves to null,
     /// which leaves the field as the resource initialised it. <c>:NOW</c> is written as the kind's own value: a date, a
     /// time, an ISO date and time with its offset, or for text the date and time in the invariant <c>yyyy-MM-dd HH:mm</c>;
     /// a number or a checkbox has no "now". <c>:NOW_UTC</c> is the same moment in UTC: the UTC date or time, for a date-time
@@ -38,7 +38,8 @@ public sealed record AppBindVariables(string Key, string? Sid, string? Name, str
         // Not one of the variables, so the editor meant the text itself.
         if (text[0] != ':' || BindVariable.Parse(text[1..]) is not { } variable) return text;
         var resolved = variable.Kind switch {
-            BindVariableKind.Param => Query[variable.Name!] is { Count: > 0 } values ? values[0] : null,
+            // A name the address repeats is ambiguous and has no value, as for a data source's :PARAM. (FormRequestValues.Parameters).
+            BindVariableKind.Param => Query[variable.Name!] is { Count: 1 } values ? values[0] : null,
             BindVariableKind.App => BindVariableProviders.Text(Application?.GetValueOrDefault(variable.Name!)),
             BindVariableKind.UserSid => Sid,
             BindVariableKind.UserName => Name,
