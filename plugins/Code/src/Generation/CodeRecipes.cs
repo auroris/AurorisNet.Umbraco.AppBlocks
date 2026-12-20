@@ -66,7 +66,7 @@ public static partial class CodeRecipes
         if (string.IsNullOrWhiteSpace(recipe.Connection)) errors.Add("Choose a connection.");
         if (string.IsNullOrWhiteSpace(recipe.Table) || TableName.Parse(recipe.Table) is null) errors.Add("Choose a table or view.");
         var groups = recipe.ReadMemberGroups.Concat(recipe.ReadUserGroups).Concat(recipe.WriteMemberGroups).Concat(recipe.WriteUserGroups).ToArray();
-        if (groups.Any(group => string.IsNullOrWhiteSpace(group) || group.Length > 256 || group.Any(char.IsControl))) errors.Add("A group name is empty, too long or has a control character.");
+        if (groups.Any(group => string.IsNullOrWhiteSpace(group) || group.Length > 256 || group.Any(c => char.IsControl(c) || EndsLine(c)))) errors.Add("A group name is empty, too long or has a control character.");
         if (recipe.Access == DataSourceAccess.SpecificGroups && recipe.ReadMemberGroups.Count + recipe.ReadUserGroups.Count == 0)
             errors.Add("Specific groups needs at least one read group, a Member group or a User group.");
         if (recipe.AllowAnonymousWrites && (recipe.Access != DataSourceAccess.Public || recipe.WriteMemberGroups.Count + recipe.WriteUserGroups.Count > 0))
@@ -75,6 +75,12 @@ public static partial class CodeRecipes
     }
 
     private static bool IsIdentifier(string name) => Identifier().IsMatch(name) && !Keywords.Contains(name);
+
+    /// <summary>
+    /// Whether C# ends a line at the character. The line and paragraph separators are no control characters, and a group name is
+    /// written into the file's header comment, where a line end would leave the rest of the name outside the comment as code.
+    /// </summary>
+    private static bool EndsLine(char c) => c is '\n' or '\r' or '\u0085' or '\u2028' or '\u2029';
 
     /// <summary>Where the wizard saves the class: <paramref name="folder"/>, then the class name.</summary>
     public static string FilePath(CodeRecipe recipe, string? folder)

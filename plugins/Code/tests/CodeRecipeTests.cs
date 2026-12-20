@@ -142,6 +142,35 @@ public sealed class CodeRecipeTests
             Assert.Contains($"string? {property} {{ get; init; }}", code);
     }
 
+    // A group name is written into string literals and into the file's header comment. Punctuation is safe in both; a character
+    // C# ends a line at would end the comment, and the rest of the name would be read as code.
+    [Fact]
+    public void A_group_name_with_punctuation_compiles_and_one_that_ends_a_line_is_refused()
+    {
+        const string punctuated = "Buyers (EMEA) & Co. */ // \"quoted\" 'x' \\ {0} @ \u00c9quipe; }";
+        foreach (var kind in Enum.GetValues<CodeRecipeKind>())
+        {
+            var recipe = Recipe(kind) with { Access = DataSourceAccess.SpecificGroups, ReadMemberGroups = [punctuated], WriteUserGroups = [punctuated] };
+            Assert.Empty(CodeRecipes.Validate(recipe));
+            var code = Generate(recipe, Table(DatabaseDialect.Sqlite), DatabaseDialect.Sqlite);
+            var problems = Compile(code);
+            Assert.True(problems.Count == 0, string.Join("\n", problems) + "\n\n" + code);
+            Assert.Contains("// Access: Specific groups: accounts in Member groups \"" + punctuated + "\"", code);
+
+            // The line and paragraph separators are no control characters, yet end a line in C# as a line feed does.
+            foreach (var end in new[] { '\n', '\r', '\u0085', '\u2028', '\u2029' })
+            {
+                var name = "Buyers" + end + "public static class Injected;";
+                foreach (var broken in new[] { recipe with { ReadMemberGroups = [name] }, recipe with { ReadUserGroups = [name] },
+                    recipe with { WriteMemberGroups = [name] }, recipe with { WriteUserGroups = [name] } })
+                {
+                    Assert.Contains("A group name is empty, too long or has a control character.", CodeRecipes.Validate(broken));
+                    Assert.Throws<CodeRecipeException>(() => Generate(broken, Table(DatabaseDialect.Sqlite), DatabaseDialect.Sqlite));
+                }
+            }
+        }
+    }
+
     [Fact]
     public void A_table_without_a_one_column_key_and_a_bad_choice_are_refused()
     {
