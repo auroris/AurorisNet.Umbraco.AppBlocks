@@ -284,9 +284,11 @@ test("registration hands off from C# classes to Procedures with the original fil
     await page.getByRole("button", { name: "Orders.cs", exact: true }).click();
     await page.getByRole("button", { name: "Register as procedure" }).click();
     assert.equal(await page.getByRole("tab", { name: "Procedures", exact: true }).getAttribute("aria-selected"), "true");
-    await page.getByLabel("C# source of Orders").waitFor();
-    await page.getByLabel("C# source of Orders").fill("public sealed class Orders { public int Execute() => 1; }");
-    assert.ok(await page.getByText("Unsaved changes", { exact: true }).isVisible());
+    // The Classes tab's editor is labelled "C# source of Orders.cs" until the hand-off replaces it, so match the whole label.
+    const source = page.getByLabel("C# source of Orders", { exact: true });
+    await source.waitFor();
+    await source.fill("public sealed class Orders { public int Execute() => 1; }");
+    await page.getByText("Unsaved changes", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved.", { exact: true }).waitFor();
     const body = requests.find(r => r.path.endsWith("/procedures/register")).body;

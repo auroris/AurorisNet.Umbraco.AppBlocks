@@ -17,9 +17,10 @@ public sealed class ComposedHealthTests
         var checks = scope.ServiceProvider.GetRequiredService<HealthCheckCollection>();
         var check = Assert.Single(checks.OfType<AppBlocksHealthCheck>());
         var statuses = (await check.GetStatusAsync()).ToArray();
-        foreach (var section in new[] { "Connections", "Definitions", "Published data sources", "Anti-spam", "C# code" })
+        // The check encodes each line as HTML for Umbraco's health dashboard.
+        foreach (var section in new[] { "Connections", "Definitions", "Published data sources", "Anti-spam", "Procedures & C#" })
         {
-            var status = Assert.Single(statuses, item => item.Message?.StartsWith(section + ":") == true);
+            var status = Assert.Single(statuses, item => item.Message?.StartsWith(WebUtility.HtmlEncode(section) + ":") == true);
             Assert.NotEqual(StatusResultType.Error, status.ResultType);
         }
     }
