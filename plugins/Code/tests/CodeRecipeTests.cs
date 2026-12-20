@@ -127,6 +127,21 @@ public sealed class CodeRecipeTests
         }
     }
 
+    // Column names are the database's to choose. Each still gets a C# property of its own, whatever its name holds.
+    [Fact]
+    public void A_table_whose_column_names_are_no_csharp_names_still_makes_a_class_that_compiles()
+    {
+        static TableColumn C(string name, bool key = false) => new(name, key ? "INTEGER" : "TEXT", !key, false, key, false, false);
+        var table = new TableSchema(new TableName(null, "Odd columns"), false,
+            [C("ID", key: true), C("Order Date"), C("order_date"), C("2nd line"), C("class"), C("Unit-Price"), C("ToString"), C("\u00c9quipe \"A\""), C("###")], [["ID"]]);
+        var code = CodeRecipes.FormClass(Recipe(CodeRecipeKind.FormClass) with { Access = DataSourceAccess.Public }, table, SqliteDialect.Instance);
+        var problems = Compile(code);
+        Assert.True(problems.Count == 0, string.Join("\n", problems) + "\n\n" + code);
+        // Two columns that read alike, one that starts with a digit, a keyword, one named as a record's own member and one with no letter at all.
+        foreach (var property in new[] { "OrderDate", "OrderDate2", "Column2ndLine", "Class", "UnitPrice", "ToString2", "QuipeA", "Column" })
+            Assert.Contains($"string? {property} {{ get; init; }}", code);
+    }
+
     [Fact]
     public void A_table_without_a_one_column_key_and_a_bad_choice_are_refused()
     {
