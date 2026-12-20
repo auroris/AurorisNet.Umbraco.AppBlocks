@@ -66,6 +66,23 @@ public sealed class DataSourceQueryTests : IDisposable
         Assert.Equal(0, await Count("One' OR 1=1 --"));
     }
 
+    /// <summary>An external engine's predicate goes in front of the restriction, which is bracketed a second time; a comment that ends it must not take that bracket.</summary>
+    [Fact]
+    public async Task A_restriction_that_ends_in_a_line_comment_still_closes_inside_an_external_query()
+    {
+        var definition = Definition with { RowRestriction = "OWNER = :USER_SID -- owner only" };
+        var bound = Assert.IsType<DataSourceReadQuery>(runtime.PrepareQuery(definition, "{{Access}}")).Bind(User);
+        await using var connection = new SqliteConnection($"Data Source={file};Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = bound.Sql.Replace("{{Access}}", "1=1");
+        foreach (var parameter in bound.Parameters) command.Parameters.AddWithValue(parameter.Key, parameter.Value ?? DBNull.Value);
+        await using var rows = await command.ExecuteReaderAsync();
+        var labels = new List<string>();
+        while (await rows.ReadAsync()) labels.Add(rows.GetString(rows.GetOrdinal("LABEL")));
+        Assert.Equal(["One", "Three"], labels.Order(StringComparer.Ordinal).ToArray());
+    }
+
     [Fact]
     public async Task Lists_and_paper_reports_read_many_rows_with_identity_restrictions_and_column_metadata()
     {
