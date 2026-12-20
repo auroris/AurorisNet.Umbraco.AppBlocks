@@ -1,4 +1,5 @@
 using AurorisNet.AppBlocks.Api;
+using Microsoft.Extensions.Configuration;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -47,6 +48,21 @@ public sealed class ApiRouteTemplateTests
     [InlineData("or:ders", "may use only")]
     public void Refuses_malformed_templates(string text, string message)
         => Assert.Contains(Errors(text), error => error.Contains(message, StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData(null, "/api/data")]
+    [InlineData("", "/api/data")]
+    [InlineData("  ", "/api/data")]
+    [InlineData("/", "/api/data")]
+    [InlineData("services/data", "/services/data")]
+    [InlineData("/services/data/", "/services/data")]
+    [InlineData(" //services/data// ", "/services/data")]
+    public void The_base_path_has_one_leading_slash_and_none_trailing(string? configured, string expected)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [ApiEndpointRoutes.BasePathSetting] = configured }).Build();
+        Assert.Equal(expected, ApiEndpointRoutes.BasePath(configuration));
+        Assert.Equal("/api/data", ApiEndpointRoutes.BasePath(null));
+    }
 
     [Fact]
     public void Eight_segments_are_allowed() => Assert.Equal(8, Template("a/b/c/d/e/f/g/:h").Segments.Count);

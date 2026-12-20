@@ -66,10 +66,64 @@ public sealed class ConnectionCatalogTests
         await catalog.SaveAsync(new("Business", "sqlServer", "Server=another-server;User ID=app;Password=" + secret), default);
         Assert.NotEqual(before, reopened.Revision("Business"));
         using (var connection = reopened.Openable("Business")) Assert.Contains("another-server", connection.ConnectionString);
+        // A blank connection string keeps the saved one, so its secret need not be typed again; it does not carry over to another database type or to a new name.
+        await catalog.SaveAsync(new("Business", "Microsoft.Data.SqlClient", "  "), default);
+        using (var connection = reopened.Openable("Business")) Assert.Contains("another-server", connection.ConnectionString);
+        Assert.Equal("Enter a connection string for the new database type.",
+            (await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("Business", "sqlite", null), default))).Message);
+        Assert.Equal("Enter a connection string.",
+            (await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("Fresh", "sqlServer", ""), default))).Message);
+        Assert.Equal("Choose SQLite, SQL Server, PostgreSQL, Oracle 11.2 or Oracle 12+.",
+            (await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("Fresh", "mysql", "Server=localhost"), default))).Message);
+        using (var connection = reopened.Openable("Business")) Assert.Contains(secret, connection.ConnectionString);
+        Assert.DoesNotContain(catalog.List(), c => c.Name == "Fresh");
         await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("UmbracoDb", "sqlite", "Data Source=other.db"), default));
         await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("AttachmentsDb", "sqlite", "Data Source=other.db"), default));
         await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("AppBlocksDb", "sqlite", "Data Source=other.db"), default));
         await Assert.ThrowsAsync<ArgumentException>(() => catalog.SaveAsync(new("../escape", "sqlite", "Data Source=other.db"), default));
+    }
+
+    [Theory]
+    [InlineData("sqlite", "sqlite")]
+    [InlineData(" SQLite ", "sqlite")]
+    [InlineData("Microsoft.Data.Sqlite", "sqlite")]
+    [InlineData("sqlserver", "sqlServer")]
+    [InlineData("Microsoft.Data.SqlClient", "sqlServer")]
+    [InlineData("System.Data.SqlClient", "sqlServer")]
+    [InlineData("PostgreSQL", "postgres")]
+    [InlineData("Npgsql", "postgres")]
+    [InlineData("Oracle.ManagedDataAccess.Client", "oracle")]
+    [InlineData("ORACLE11G", "oracle11g")]
+    public void A_database_type_is_read_from_its_name_or_its_drivers_in_any_case(string written, string provider)
+    {
+        Assert.Equal(provider, DatabaseKinds.NormalizeProvider(written));
+        Assert.Equal(provider, DatabaseKinds.FromProvider(provider).ProviderName());
+        Assert.Throws<ArgumentException>(() => DatabaseKinds.NormalizeProvider(written + "x"));
+    }
+
+    [Fact]
+    public void The_default_application_database_sits_beside_a_SQLite_Umbraco_database_and_is_never_that_file()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-default-file-").FullName;
+        IConfiguration Cms(string connection, string provider = "Microsoft.Data.Sqlite") => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["ConnectionStrings:umbracoDbDSN"] = connection, ["ConnectionStrings:umbracoDbDSN_ProviderName"] = provider,
+        }).Build();
+        var environment = new Environment(root);
+        var beside = Cms("Data Source=" + Path.Combine(root, "data", "Umbraco.sqlite.db"));
+        Assert.Equal(Path.Combine(root, "data", "AppBlocks.db"), LocalDatabaseFiles.PathFor(beside, environment, "AppBlocks.db"));
+        // The same file name as Umbraco's would put the application's tables in the CMS database.
+        var error = Assert.Throws<InvalidOperationException>(() => LocalDatabaseFiles.PathFor(beside, environment, "Umbraco.sqlite.db"));
+        Assert.Contains("would be Umbraco's database", error.Message);
+
+        // An Umbraco database that is no file on this server leaves the application database in the site's own data folder.
+        var fallback = Path.Combine(root, "App_Data", "AppBlocks.db");
+        foreach (var elsewhere in new[] {
+            Cms("Data Source=:memory:"), Cms("Data Source=cms;Mode=Memory;Cache=Shared"), Cms("Data Source=file:cms?mode=memory&cache=shared"),
+            Cms("Server=localhost;Database=Umbraco", "Microsoft.Data.SqlClient"), new ConfigurationBuilder().Build(),
+        })
+            Assert.Equal(fallback, LocalDatabaseFiles.PathFor(elsewhere, environment, "AppBlocks.db"));
+        var moved = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["AppBlocks:DataRoot"] = Path.Combine(root, "moved") }).Build();
+        Assert.Equal(Path.Combine(root, "moved", "App_Data", "AppBlocks.db"), LocalDatabaseFiles.PathFor(moved, environment, "AppBlocks.db"));
     }
 
     [Fact]

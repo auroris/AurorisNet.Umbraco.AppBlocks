@@ -50,4 +50,7 @@ public sealed class DatabaseProviderErrorTests
         Assert.DoesNotContain("secret", DatabaseProviderError.Describe(new InvalidOperationException("Invalid Pwd=secret")));
     }
 
+    [Fact]
+    public void A_connection_string_the_provider_cannot_parse_gets_the_plain_refusal()
+        => Assert.Equal(Rejected, DatabaseProviderError.Describe(new InvalidOperationException("Format of the initialization string does not conform to specification."), "not a connection string"));
 }

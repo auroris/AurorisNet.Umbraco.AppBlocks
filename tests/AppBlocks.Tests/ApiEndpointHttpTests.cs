@@ -128,6 +128,15 @@ public sealed class ApiEndpointHttpTests
             Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Unordered", ("alias", "unordered"), ("route", "unordered"), ("dataSource", "orders.lines"), ("orderBy", "MISSING"))));
         Assert.Contains("Select an access value",
             Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Open", ("alias", "open"), ("route", "open"), ("sql", "ORDERS"))));
+        // Each setting of the endpoint's own that cannot be read is refused by name.
+        foreach (var (setting, value, problem) in new[] {
+            ("maximumRows", "0", "Maximum rows must be a positive whole number."),
+            ("queryParameters", "item, 1st", "'1st' is not a query parameter name"),
+            ("queryParameters", "item ITEM", "Query parameters name ITEM twice."),
+            ("orderBy", "LINE_ID, line_id DESC", "Order by names line_id twice."),
+            ("orderBy", "LINE_ID, []", "'[]' in Order by is not a column name."),
+        })
+            Assert.Contains(problem, Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Misread", ("alias", "misread"), ("route", "misread"), ("dataSource", "orders.lines"), (setting, value))));
 
         // The Test button answers as the signed-in backoffice User, from unsaved values.
         using var administrator = await site.SignInAsAdministratorAsync();
