@@ -55,7 +55,9 @@ public sealed class AppBlocksHealthCheckTests
         var warning = new ServerRoleStartupWarning(services, services.GetRequiredService<ILogger<ServerRoleStartupWarning>>())
             { Interval = TimeSpan.FromMilliseconds(20), Attempts = 500 };
         await warning.StartAsync(TestContext.Current.CancellationToken);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        // The service has looked more than once while the role was unknown, and has said nothing.
+        for (var waited = 0; waited < 500 && role.Reads < 3; waited++) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.True(role.Reads >= 3, "The role was not read again while it was unknown.");
         Assert.DoesNotContain(logs.Entries, entry => entry.Level == LogLevel.Warning);
         role.Current = ServerRole.Subscriber;
         await warning.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -195,8 +197,11 @@ public sealed class AppBlocksHealthCheckTests
 
     private sealed class Role(ServerRole role) : IServerRoleAccessor
     {
+        private int reads;
         public ServerRole Current { get; set; } = role;
-        public ServerRole CurrentServerRole => Current;
+        /// <summary>How many times the role has been asked for.</summary>
+        public int Reads => Volatile.Read(ref reads);
+        public ServerRole CurrentServerRole { get { Interlocked.Increment(ref reads); return Current; } }
     }
 
     /// <summary>Reports the given lines, or throws when given none at all.</summary>

@@ -27,13 +27,13 @@ public sealed class PluginCacheTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void A_plugin_written_before_VariesByData_keeps_its_cache_behaviour(bool requiresUser, bool varies)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_plugin_written_before_VariesByData_keeps_its_cache_behaviour(bool requiresUser)
     {
         IAppBlockPlugin plugin = new OlderPlugin(requiresUser);
         Assert.Equal(requiresUser, plugin.VariesByData);
-        Assert.Equal(varies, AppBlockContent.Varies(plugin));
+        Assert.Equal(requiresUser, AppBlockContent.Varies(plugin));
     }
 
     [Fact]

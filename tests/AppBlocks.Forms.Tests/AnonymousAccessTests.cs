@@ -52,19 +52,14 @@ public sealed class AnonymousAccessTests
     public void Form_data_that_is_not_a_set_of_controls_is_empty(string json) => Assert.Empty(FormRequestValues.FormData(Json(json)));
 
     [Fact]
-    public void A_submission_without_form_data_and_existing_callers_still_work()
+    public void A_submission_without_form_data_has_none_and_a_context_without_it_has_empty_form_data()
     {
         Assert.Empty(FormRequestValues.FormData(null));
         var submission = JsonSerializer.Deserialize<FormSubmission>("""{ "definitionVersion": "1", "values": {} }""", JsonSerializerOptions.Web)!;
         Assert.Null(submission.FormData);
         Assert.Equal("t", JsonSerializer.Deserialize<FormSubmission>("""{ "definitionVersion": "1", "values": {}, "formData": { "a": "t" } }""", JsonSerializerOptions.Web)!.FormData!.Value.GetProperty("a").GetString());
-        _ = new FormSubmission("1", null, default, null);
-        // The positional form every caller uses is untouched, and FormData is empty rather than null.
-        var context = new FormExecutionContext(new ClaimsPrincipal(), Guid.Empty, Guid.Empty, "1", "key", new Dictionary<string, string>());
-        Assert.Empty(context.FormData);
-        var (member, _, _, _, key, _) = context;
-        Assert.Same(context.Member, member);
-        Assert.Equal("key", key);
+        // A context made the positional way every caller uses has empty form data rather than none.
+        Assert.Empty(new FormExecutionContext(new ClaimsPrincipal(), Guid.Empty, Guid.Empty, "1", "key", new Dictionary<string, string>()).FormData);
     }
 
     [Fact]

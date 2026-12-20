@@ -130,8 +130,8 @@ public sealed class ApiEndpointHttpTests
             Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Open", ("alias", "open"), ("route", "open"), ("sql", "ORDERS"))));
 
         // The Test button answers as the signed-in backoffice User, from unsaved values.
-        using var editor = await site.SignInAsAdministratorAsync();
-        using (var test = await editor.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new {
+        using var administrator = await site.SignInAsAdministratorAsync();
+        using (var test = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new {
             key = lines.Key,
             values = new { alias = "lines", route = "orders/:id/lines", access = "Not public", queryParameters = "item", orderBy = "LINE_ID DESC",
                 sql = "SELECT LINE_ID, ITEM FROM ORDER_LINES WHERE ORDER_ID = :PARAM.id AND (:PARAM.item IS NULL OR ITEM = :PARAM.item)" },
@@ -145,12 +145,12 @@ public sealed class ApiEndpointHttpTests
             Assert.Equal("/api/data/orders/5/lines", result.GetProperty("path").GetString());
             Assert.Equal(["Oil", "Chain"], result.GetProperty("body").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("item").GetString()));
         }
-        using (var settings = await editor.GetAsync("/umbraco/management/api/v1/api-endpoints/settings"))
+        using (var settings = await administrator.GetAsync("/umbraco/management/api/v1/api-endpoints/settings"))
             Assert.Equal("/api/data", (await settings.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("basePath").GetString());
-        using (var untested = await editor.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key, values = new { alias = "order", route = "orders/:id", access = "Public", sql = "ORDERS" } }))
+        using (var untested = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key, values = new { alias = "order", route = "orders/:id", access = "Public", sql = "ORDERS" } }))
             Assert.Contains("Enter a sample value for :id.", (await untested.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").EnumerateArray().Select(e => e.GetString()));
         // A body without values is refused before the controller reads them: the values are required, so it is not a server error.
-        using (var valueless = await editor.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key }))
+        using (var valueless = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key }))
             Assert.Equal(HttpStatusCode.BadRequest, valueless.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key, values = new { } })).StatusCode);
 

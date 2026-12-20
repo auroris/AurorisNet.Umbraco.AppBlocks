@@ -15,11 +15,7 @@ public sealed class DatabaseProviderErrorTests
     [InlineData("Cannot connect to postgres://alice:hunter2@db.example.test:5432/app")]
     [InlineData("Cannot connect to jdbc:oracle://alice:hunter2@db.example.test/app")]
     public void Credentials_in_provider_text_are_not_shown(string message)
-    {
-        var detail = DatabaseProviderError.Describe(new InvalidOperationException(message));
-        Assert.Equal(Rejected, detail);
-        Assert.DoesNotContain("hunter2", detail);
-    }
+        => Assert.Equal(Rejected, DatabaseProviderError.Describe(new InvalidOperationException(message)));
 
     [Theory]
     [InlineData("Username")]
