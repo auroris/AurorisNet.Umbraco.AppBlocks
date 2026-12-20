@@ -37,6 +37,7 @@ public sealed partial class ContentBlockRenderingTests
     }
 
     [Fact]
+    [Trait("Category", "Site")]
     public async Task Each_block_renders_as_the_baseline_on_a_page_and_inside_a_form()
     {
         var page = BlockPages.ContentBlocksForm();

@@ -17,7 +17,9 @@ import { chromium } from "@playwright/test";
 const pluginRoot = resolve(root, 'src/AppBlocks/wwwroot');
 const assets = resolve(umbracoAssets, 'umbraco/backoffice');
 const host = resolve(root, "tests/AppBlocks.Tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net10.0", process.platform === 'win32' ? 'AppBlocks.Tests.exe' : 'AppBlocks.Tests');
-const skipSite = existsSync(host) ? false : `build tests/AppBlocks.Tests first (${host} is missing)`;
+// A missing host is skipped on a developer's machine. CI builds it first, so there the tests run and fail when it is not there.
+const missingHost = existsSync(host) ? false : `build tests/AppBlocks.Tests first (${host} is missing)`;
+const skipSite = process.env.CI ? false : missingHost;
 
 let browser, site, control, settings;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
@@ -34,6 +36,7 @@ after(async () => {
 
 async function startSite() {
     if (settings) return settings;
+    if (missingHost) throw new Error(missingHost);
     control = resolve(process.env.API_TEMP || tmpdir(), `appblocks-api-${process.pid}.json`);
     await rm(control, { force: true });
     site = spawn(host, ['--filter-class', 'AurorisNet.AppBlocks.Tests.ApiEndpointBrowserHost', '--explicit', 'only'], { cwd: resolve(host, '..'), stdio: 'ignore', env: { ...process.env, APPBLOCKS_API_HOST: control } });
