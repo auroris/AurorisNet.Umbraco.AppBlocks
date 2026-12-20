@@ -12,12 +12,6 @@ updates:
     schedule:
       interval: weekly
       day: wednesday
-    # The Code plugin compiles against the oldest Roslyn it supports, 5.0.0, and runs on the compiler the site supplies:
-    # Umbraco 18.4 brings 5.9.0. Raising that reference stops the plugin from loading the site's compiler, so Dependabot
-    # skips the project. Its one package reference is Roslyn. The tests and the demo reference a current compiler
-    # directly and still get its updates.
-    exclude-paths:
-      - "plugins/Code/src/**"
     ignore:
       # Patch and minor updates only. A new major version is rarely compatible (a package's next major usually needs the
       # next .NET), so it waits for a deliberate upgrade.
@@ -35,6 +29,11 @@ updates:
       - dependency-name: "Microsoft.Data.Sqlite"
         update-types:
           - "version-update:semver-major"
+      # The Code plugin compiles against the oldest Roslyn it supports, 5.0.0, and runs on the compiler the site
+      # supplies: Umbraco 18.4 brings 5.9.0. A newer reference stops the plugin from loading the site's compiler.
+      # Dependabot raises a package in every project at once, the plugin included, so it leaves Roslyn alone. Raise
+      # the tests' and the demo's compiler by hand.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
     groups:
       # Interactive Reports and the Pressroom client back the two companion packages. They get a pull request of their
       # own, so each of their releases is tested and merged on its own.
