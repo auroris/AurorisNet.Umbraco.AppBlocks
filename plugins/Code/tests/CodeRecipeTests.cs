@@ -92,6 +92,7 @@ public sealed class CodeRecipeTests
     [InlineData("backing")]
     [InlineData("policy")]
     [InlineData("variables")]
+    [InlineData("procedurePolicy")]
     public void Each_new_file_starter_compiles(string kind)
         => Assert.Empty(Compile(CodeRecipes.Starter(kind, "OrderExtension")));
 

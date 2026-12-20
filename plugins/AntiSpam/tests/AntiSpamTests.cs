@@ -132,6 +132,10 @@ public sealed class AntiSpamTests
     [Theory]
     [InlineData("""{"success":true,"hostname":"www.example.org"}""", "www.example.org", AntiSpamOutcome.Passed)]
     [InlineData("""{"success":true,"hostname":"WWW.Example.org"}""", "www.example.org", AntiSpamOutcome.Passed)]
+    [InlineData("""{"success":true,"hostname":"www.example.org."}""", "www.example.org", AntiSpamOutcome.Passed)]
+    [InlineData("""{"success":true,"hostname":"www.example.org.evil.example"}""", "www.example.org", AntiSpamOutcome.Failed)]
+    [InlineData("""{"success":true,"hostname":""}""", "www.example.org", AntiSpamOutcome.Failed)]
+    [InlineData("""{"success":true,"hostname":["www.example.org"]}""", "www.example.org", AntiSpamOutcome.Failed)]
     [InlineData("""{"success":true,"hostname":"elsewhere.example"}""", "www.example.org", AntiSpamOutcome.Failed)]
     // A missing hostname cannot satisfy verification. A site may explicitly disable the check.
     [InlineData("""{"success":true}""", "www.example.org", AntiSpamOutcome.Failed)]
@@ -184,6 +188,69 @@ public sealed class AntiSpamTests
     private static AntiSpamSettings Settings(string root, IDataProtectionProvider? protection = null, params (string Key, string Value)[] configuration)
         => new(new ConfigurationBuilder().AddInMemoryCollection(configuration.Select(item => KeyValuePair.Create(item.Key, (string?)item.Value))).Build(),
             new Environment(root), protection ?? new EphemeralDataProtectionProvider());
+
+    [Theory]
+    [InlineData("example.org", "example.org")]
+    [InlineData("EXAMPLE.org.", "example.org")]
+    [InlineData("https://Example.org/path", "example.org")]
+    [InlineData("http://example.org:8080", "example.org")]
+    [InlineData("example.org:8443", "example.org")]
+    [InlineData("example.org/en", "example.org")]
+    // A wildcard, a path alone and an address of another kind name no host, so none of them admits one.
+    [InlineData("*", null)]
+    [InlineData("*.example.org", null)]
+    [InlineData("/en", null)]
+    [InlineData("ftp://example.org", null)]
+    [InlineData("", null)]
+    [InlineData(" ", null)]
+    [InlineData(null, null)]
+    public void Only_a_plain_host_name_counts_as_one_of_the_sites_hosts(string? entry, string? host)
+        => Assert.Equal(host, AntiSpamSettings.HostOf(entry));
+
+    [Fact]
+    public async Task A_token_is_verified_only_under_a_host_the_site_names_and_against_that_host()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-antispam-").FullName;
+        (string Key, string Value)[] keys = [("AppBlocks:AntiSpam:turnstile:SecretKey", "the-secret"), ("AppBlocks:AntiSpam:turnstile:SiteKey", "the-site-key")];
+        // ASP.NET's own default for AllowedHosts is "*", which names no host: the site has to say which hosts are its own.
+        var settings = Settings(root, null, [.. keys, ("AllowedHosts", "example.org; *"), ("Umbraco:CMS:WebRouting:UmbracoApplicationUrl", "https://www.example.org/")]);
+        var (turnstile, verifier, _) = With(f => new TurnstileService(f), """{"success":true,"hostname":"example.org"}""");
+        var domain = TestStubs.Stub<Umbraco.Cms.Core.Models.IDomain>((method, _) =>
+            method.Name == "get_DomainName" ? "https://Shop.Example.net/en" : throw new NotImplementedException(method.Name));
+        var domains = TestStubs.Stub<Umbraco.Cms.Core.Services.IDomainService>((method, _) => method.Name == "GetAllAsync"
+            ? Task.FromResult<IEnumerable<Umbraco.Cms.Core.Models.IDomain>>([domain]) : throw new NotImplementedException(method.Name));
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton(domains).BuildServiceProvider() };
+        var requests = new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = http };
+        var health = new AntiSpamHealth(new Logged());
+        var services = new AntiSpamServices([turnstile], settings, health, requests);
+        var form = new Dictionary<string, string> { ["cf-turnstile-response"] = "the-token" };
+        Task<AntiSpamOutcome> Under(string host, AntiSpamServices asked)
+        {
+            http.Request.Host = new Microsoft.AspNetCore.Http.HostString(host);
+            return asked.VerifyAsync("turnstile", null, 0.5m, form, default);
+        }
+
+        foreach (var host in new[] { "evil.example", "example.org.evil.example", "" })
+            Assert.Equal(AntiSpamOutcome.Unavailable, await Under(host, services));
+        Assert.Contains("hostname", health.Current("turnstile")!.Message);
+        Assert.Equal(AntiSpamOutcome.Unavailable, await Under("evil.example", services));
+        Assert.Contains("AllowedHosts", health.Current("turnstile")!.Message);
+        Assert.Empty(verifier.Requests);
+
+        // A host AllowedHosts names is asked about, in any spelling of it.
+        Assert.Equal(AntiSpamOutcome.Passed, await Under("example.org", services));
+        Assert.Null(health.Current("turnstile"));
+        Assert.Equal(AntiSpamOutcome.Passed, await Under("EXAMPLE.org.:8443", services));
+        // The application URL and an Umbraco domain name hosts of the site too, and the answer has to be for the one the form
+        // was sent to: this token was solved on example.org.
+        Assert.Equal(AntiSpamOutcome.Failed, await Under("www.example.org", services));
+        Assert.Equal(AntiSpamOutcome.Failed, await Under("Shop.Example.net", services));
+        Assert.Equal(4, verifier.Requests.Count);
+
+        // A site that turns the check off, as one behind a proxy that does not forward the host does, is asked under any host.
+        var unverified = new AntiSpamServices([turnstile], Settings(root, null, [.. keys, ("AppBlocks:AntiSpam:VerifyHostname", "false")]), health, requests);
+        Assert.Equal(AntiSpamOutcome.Passed, await Under("evil.example", unverified));
+    }
 
     [Fact]
     public async Task A_saved_secret_is_encrypted_at_rest_and_only_ever_read_for_a_verification()

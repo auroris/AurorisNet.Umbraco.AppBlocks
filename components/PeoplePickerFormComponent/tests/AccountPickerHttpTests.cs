@@ -74,8 +74,28 @@ public sealed class AccountPickerHttpTests
         scope.ServiceProvider.GetRequiredService<IMemberService>().Save(retiring);
 #pragma warning restore CS0618
         Assert.Empty(await Keys(members.Picker, "picker.retiring"));
+        // A locked-out account is offered no more than one that is not approved.
+        var locked = site.CreateMember("picker.locked", "locked@example.invalid", "Locked member");
+        Assert.Single(await Keys(members.Picker, "picker.locked"));
+        locked.IsLockedOut = true;
+#pragma warning disable CS0618
+        scope.ServiceProvider.GetRequiredService<IMemberService>().Save(locked);
+#pragma warning restore CS0618
+        Assert.Empty(await Keys(members.Picker, "picker.locked"));
+        foreach (var gone in new[] { retiring, locked })
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.GetAsync(Url(members.Picker) + "?key=" + gone.Key.ToString("D"))).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.GetAsync(Url(members.Picker) + "?key=" + userKey)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url(both.Picker) + "?s=Picker&key=" + memberKey)).StatusCode);
+        // A search takes 2 to 256 characters, and an account answers to one spelling of its key, so a stored value has one form.
+        foreach (var query in new[] { "?s=a", "?s=%20p%20", "?s=" + new string('p', 257), "?key=" + memberKey.ToUpperInvariant(), "?key=" + member.Key.ToString("N"),
+            "?key=" + Uri.EscapeDataString("{" + memberKey + "}"), "?key=" + Uri.EscapeDataString(" " + memberKey), "?key=" + Uri.EscapeDataString(userKey.ToUpperInvariant()),
+            "?key=" + Uri.EscapeDataString("backoffice:" + user.Key.ToString("N")) })
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.GetAsync(Url(both.Picker) + query)).StatusCode);
+        foreach (var key in new[] { memberKey, userKey })
+        {
+            var found = await client.GetFromJsonAsync<JsonElement>(Url(both.Picker) + "?key=" + Uri.EscapeDataString(key));
+            Assert.Equal(key, found.GetProperty("person").GetProperty("key").GetString());
+        }
 
         var form = new FormsClient(client, "", page.Key, members.Form);
         var row = await form.LoadAsync("1");
@@ -84,6 +104,10 @@ public sealed class AccountPickerHttpTests
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongType.Response.StatusCode);
         var retired = await form.UpdateAsync("1", row.RecordChecksum, new { notes = retiring.Key.ToString("D"), item = "Posted name" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, retired.Response.StatusCode);
+        var lockedOut = await form.UpdateAsync("1", row.RecordChecksum, new { notes = locked.Key.ToString("D"), item = "Posted name" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, lockedOut.Response.StatusCode);
+        var respelled = await form.UpdateAsync("1", row.RecordChecksum, new { notes = memberKey.ToUpperInvariant(), item = "Posted name" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, respelled.Response.StatusCode);
         var linked = await form.UpdateAsync("1", row.RecordChecksum, new { notes = memberKey, item = "Posted name" });
         Assert.True(linked.IsSuccess, linked.Body.ToString());
         var reopened = await form.LoadAsync("1");

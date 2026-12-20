@@ -101,6 +101,55 @@ public sealed class AttachmentsHttpTests
             Assert.False((await client.SendAsync(put)).IsSuccessStatusCode);
         Assert.Equal("first", await (await files.DownloadAsync(id, "id=4")).Content.ReadAsStringAsync());
 
+        // What an uploader declares about a file decides neither how a browser treats the download nor the name it is kept
+        // under. These go to another record, so the list above stays as it is.
+        var other = await files.ListAsync("id=5");
+        Assert.True(other.IsSuccess, other.Problem);
+        var token = other.Body.GetProperty("antiforgeryToken").GetString()!;
+        async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpContent content)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{site.PathBase}/api/attachments/{BlockSite.FormPageKey}/{OrdersAttachments}?id=5") { Content = content };
+            request.Headers.Add("RequestVerificationToken", token);
+            using var response = await client.SendAsync(request);
+            var text = await response.Content.ReadAsStringAsync();
+            return (response.StatusCode, text.StartsWith('{') ? JsonDocument.Parse(text).RootElement.Clone() : default);
+        }
+        static MultipartFormDataContent FilePart(string fileName, string? declaredType)
+        {
+            var bytes = new ByteArrayContent(Encoding.UTF8.GetBytes("<script>alert(1)</script>"));
+            if (declaredType is not null) bytes.Headers.TryAddWithoutValidation("Content-Type", declaredType);
+            return new MultipartFormDataContent { { bytes, "file", fileName } };
+        }
+        foreach (var (declared, served) in new (string?, string)[] {
+            ("text/html", "application/octet-stream"), ("TEXT/HTML; charset=utf-8", "application/octet-stream"), ("image/svg+xml", "application/octet-stream"),
+            ("application/xhtml+xml", "application/octet-stream"), ("application/javascript", "application/octet-stream"),
+            ("text/javascript; charset=utf-8", "application/octet-stream"), ("text/xml", "application/octet-stream"),
+            ("not a type", "application/octet-stream"), ("text/" + new string('x', 200), "application/octet-stream"), (null, "application/octet-stream"),
+            ("text/plain", "text/plain") })
+        {
+            var (status, stored) = await Send(FilePart("notes.txt", declared));
+            Assert.True(status == HttpStatusCode.Created, $"{declared}: {status} {stored}");
+            using var active = await files.DownloadAsync(stored.GetProperty("id").GetInt64(), "id=5");
+            Assert.Equal(served, active.Content.Headers.ContentType?.ToString());
+            Assert.Equal("attachment", active.Content.Headers.ContentDisposition?.DispositionType);
+            Assert.Equal("nosniff", active.Headers.GetValues("X-Content-Type-Options").Single());
+            Assert.Equal("<script>alert(1)</script>", await active.Content.ReadAsStringAsync());
+        }
+        // A browser may send the path the file had on the visitor's machine. Only its last name is kept.
+        foreach (var (sent, kept) in new[] { (@"C:\fakepath\..\report.pdf", "report.pdf"), ("../../etc/passwd.txt", "passwd.txt"), (new string('a', 256) + ".pdf", new string('a', 256) + ".pdf") })
+        {
+            var (status, stored) = await Send(FilePart(sent, "application/pdf"));
+            Assert.True(status == HttpStatusCode.Created, $"{sent}: {status} {stored}");
+            Assert.Equal(kept, stored.GetProperty("fileName").GetString());
+        }
+        foreach (var invalid in new[] { "a:b.pdf", "report.pdf.", "a\tb.pdf", "a<b>.pdf", "what?.pdf", new string('a', 257) + ".pdf", "folder/" })
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Send(FilePart(invalid, "application/pdf"))).Status);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Send(new MultipartFormDataContent { { new StringContent("Invoice"), "purpose" } })).Status);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await Send(JsonContent.Create(new { fileName = "report.pdf" }))).Status);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await files.UploadAsync(Pdf("long.pdf", "x"), label: new string('l', 201), query: "id=5")).Response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await files.UploadAsync(Pdf("long.pdf", "x"), purpose: "Invoice", notes: new string('n', 1001), query: "id=5")).Response.StatusCode);
+        Assert.Equal(14, (await files.ListAsync("id=5")).Items.Count);
+
         // Removal takes the item out of the list; the administrator's purge deletes its rows for good.
         Assert.Equal(HttpStatusCode.NoContent, (await files.RemoveAsync(id, "id=4")).StatusCode);
         Assert.Empty((await files.ListAsync("id=4")).Items);

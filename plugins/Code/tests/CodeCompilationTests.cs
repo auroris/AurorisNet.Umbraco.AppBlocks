@@ -59,6 +59,11 @@ public sealed class CodeCompilationTests : IDisposable
             public sealed record TotalRow(int Id, int? Count, System.DateOnly? DueDate);
             public sealed class Totals { public TotalRow Execute(int customerId) => new(customerId, null, null); }
             """);
+        await Write("Procedures/Twins.cs", """
+            namespace One { public sealed class Twin { public int Execute() => 1; } }
+            namespace Two { public sealed class Twin { public int Execute() => 2; } }
+            public sealed class Both { public int Execute() => 1; public Task<int> ExecuteAsync() => Task.FromResult(2); }
+            """);
         var compilation = site.GetRequiredService<CodeCompilation>();
         Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
         var definition = new ProcedureDefinition { Name = "Totals", Location = ProcedureLocation.CSharp,
@@ -71,6 +76,76 @@ public sealed class CodeCompilationTests : IDisposable
             CSharpProcedureExecutor.Describe(definition with { Route = "customers/:missing" }, compilation.Serving)).Message);
         Assert.Contains("AB0201", Assert.Throws<InvalidOperationException>(() =>
             CSharpProcedureExecutor.Describe(definition with { CodePath = "Other.cs" }, compilation.Serving)).Message);
+        // A name two classes share, or a class with two entry methods, has no single method to run.
+        var twins = new ProcedureDefinition { Name = "Twin", Location = ProcedureLocation.CSharp, CodePath = "Procedures/Twins.cs" };
+        Assert.Contains("AB0202", Assert.Throws<InvalidOperationException>(() => CSharpProcedureExecutor.Describe(twins, compilation.Serving)).Message);
+        Assert.Contains("AB0203", Assert.Throws<InvalidOperationException>(() =>
+            CSharpProcedureExecutor.Describe(twins with { Name = "Both" }, compilation.Serving)).Message);
+    }
+
+    [Fact]
+    public async Task A_procedure_result_is_bounded_and_shaped_by_what_it_returns()
+    {
+        using var site = Site();
+        await Write("Procedures/Shapes.cs", """
+            public sealed record Line(int Id, string Name);
+            public sealed class Listed { public IEnumerable<Line> Execute(int count) => Enumerable.Range(1, count).Select(i => new Line(i, "line " + i)); }
+            public sealed class Streamed
+            {
+                public async IAsyncEnumerable<Line> ExecuteAsync(int count)
+                {
+                    for (var i = 1; i <= count; i++) { await Task.Yield(); yield return new Line(i, "line " + i); }
+                }
+            }
+            public sealed class Counted { public ValueTask<int> ExecuteAsync(int count) => ValueTask.FromResult(count * 2); }
+            public sealed class Quiet { public void Execute() { } }
+            public sealed class Absent { public Line? Execute() => null; }
+            """);
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        var compiled = await compilation.CompileAsync("test", default);
+        Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics));
+        var executor = new CSharpProcedureExecutor(site);
+        ProcedureDefinition Entry(string name) => new() { Name = name, Location = ProcedureLocation.CSharp, CodePath = "Procedures/Shapes.cs" };
+        async Task<AurorisNet.AppBlocks.Procedures.ProcedureResult> Run(string name, int limit, int? count = null)
+        {
+            await using var context = new ProcedureContext(name, new ClaimsPrincipal(), DataSourceUser.Anonymous, "GET",
+                new Dictionary<string, string>(), null, null, (_, _) => throw new NotSupportedException());
+            var arguments = new Dictionary<string, object?>();
+            if (count is { } value) arguments["count"] = value;
+            return await executor.ExecuteAsync(Entry(name), compilation.Serving, context, arguments, limit, default);
+        }
+        static JsonElement Items(object? shaped) => JsonSerializer.SerializeToElement(shaped).GetProperty("items");
+
+        // A sequence, lazy or asynchronous, is a collection up to the row limit and a refusal one row past it.
+        foreach (var name in new[] { "Listed", "Streamed" })
+        {
+            var three = await Run(name, limit: 3, count: 3);
+            Assert.True(three.IsSequence);
+            Assert.Equal(new object?[] { 1L, 2L, 3L }, three.Rows.Select(row => row["id"]));
+            var (status, body) = ProcedureRunner.ShapePreview(Entry(name), three);
+            Assert.Equal(200, status);
+            Assert.Equal("line 3", Items(body)[2].GetProperty("name").GetString());
+            await Assert.ThrowsAsync<ProcedureLimitException>(() => Run(name, limit: 2, count: 3));
+
+            // An empty sequence is an empty collection, and a missing record only where the route answers with a single one.
+            var none = await Run(name, limit: 2, count: 0);
+            (status, body) = ProcedureRunner.ShapePreview(Entry(name), none);
+            Assert.Equal(200, status);
+            Assert.Equal(0, Items(body).GetArrayLength());
+            Assert.Equal(404, ProcedureRunner.ShapePreview(Entry(name) with { Response = ProcedureResponse.Single }, none).Status);
+            Assert.Equal(204, ProcedureRunner.ShapePreview(Entry(name) with { Response = ProcedureResponse.None }, three).Status);
+        }
+
+        // A single value is the body itself, a method that returns nothing has no body, and a null result is a missing record.
+        var counted = await Run("Counted", limit: 1, count: 3);
+        var scalar = ProcedureRunner.ShapePreview(Entry("Counted"), counted);
+        Assert.Equal(200, scalar.Status);
+        Assert.Equal(6, Assert.IsType<int>(scalar.Body));
+        Assert.Equal(6, Items(ProcedureRunner.ShapePreview(Entry("Counted") with { Response = ProcedureResponse.Collection }, counted).Body)[0].GetInt32());
+        var quiet = ProcedureRunner.ShapePreview(Entry("Quiet"), await Run("Quiet", limit: 1));
+        Assert.Equal(204, quiet.Status);
+        Assert.Null(quiet.Body);
+        Assert.Equal(404, ProcedureRunner.ShapePreview(Entry("Absent"), await Run("Absent", limit: 1)).Status);
     }
 
     [Fact]
@@ -379,6 +454,81 @@ public sealed class CodeCompilationTests : IDisposable
         var handlers = scope.ServiceProvider.GetRequiredService<DataSourceHandlers>();
         Assert.IsType<SiteRules>(handlers.Find("site.rules"));
         Assert.Equal(["site.rules"], handlers.All.Keys);
+    }
+
+    [Fact]
+    public async Task A_class_that_cannot_be_made_or_repeats_an_alias_is_reported_and_left_out()
+    {
+        await Write("Rules.cs", """
+            using AurorisNet.AppBlocks.DataSources;
+            namespace Site.Code;
+
+            public sealed class Broken : IDataSourceHandler
+            {
+                public Broken() => throw new System.InvalidOperationException("The rules table is missing.");
+                public string Alias => "orders.broken";
+            }
+
+            public sealed class First : IDataSourceHandler
+            {
+                public string Alias => "orders.rules";
+            }
+
+            public sealed class Second : IDataSourceHandler
+            {
+                public string Alias => "orders.rules";
+            }
+            """);
+        var site = Site();
+        var status = await site.GetRequiredService<CodeCompilation>().CompileAsync("test", default);
+        Assert.True(status.Succeeded);
+        var broken = Assert.Single(status.Diagnostics, d => d.Id == "AB0002");
+        Assert.Equal(("Rules.cs", 4, CodeDiagnostic.Error), (broken.File, broken.Line, broken.Severity));
+        Assert.Contains("The rules table is missing.", broken.Message);
+        Assert.Contains(status.Diagnostics, d => d is { Id: "AB0005", File: "Rules.cs", Line: 15 } && d.Message.Contains("Second"));
+        Assert.Equal("Site.Code.First", Assert.Single(status.Classes).Type);
+
+        using var scope = site.CreateScope();
+        var handlers = scope.ServiceProvider.GetRequiredService<DataSourceHandlers>();
+        Assert.Equal(["orders.rules", "site.rules"], handlers.All.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal("Site.Code.First", handlers.Find("orders.rules")!.GetType().FullName);
+    }
+
+    [Fact]
+    public async Task Files_past_the_folders_limit_are_left_out_with_a_warning_and_the_rest_compile()
+    {
+        await Write("A.cs", "namespace Site.Code;\npublic sealed class A : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.a\"; }\n");
+        await Write("B.cs", "namespace Site.Code;\npublic sealed class B : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.b\"; }\n");
+        var site = Site();
+        using var compilation = new CodeCompilation(new CodeFolder(root, CodeFolder.MaxFileBytes, maxFiles: 1), new RoslynCompiler(),
+            site.GetRequiredService<IServiceScopeFactory>(), site.GetRequiredService<ILogger<CodeCompilation>>());
+        var status = await compilation.CompileAsync("test", default);
+        Assert.True(status.Succeeded);
+        var skipped = Assert.Single(status.Diagnostics, d => d.Id == "AB0102");
+        Assert.Equal(("B.cs", CodeDiagnostic.Warning), (skipped.File, skipped.Severity));
+        Assert.Equal("Site.Code.A", Assert.Single(status.Classes).Type);
+    }
+
+    [Fact]
+    public async Task The_health_check_reports_a_folder_that_cannot_run_or_does_not_compile()
+    {
+        const string rules = "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n";
+        var withoutCompiler = new CodeHealthContributor(Site(compiler: false).GetRequiredService<CodeCompilation>());
+        Assert.Empty(await withoutCompiler.ProblemsAsync(default));
+        await Write("Rules.cs", rules);
+        Assert.Equal(["C# compiler unavailable."], await withoutCompiler.ProblemsAsync(default));
+
+        var compilation = Site().GetRequiredService<CodeCompilation>();
+        var health = new CodeHealthContributor(compilation);
+        Assert.Empty(await health.ProblemsAsync(default));
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.Empty(await health.ProblemsAsync(default));
+        await Write("Rules.cs", rules + "class Broken { int Value => 1 }\n");
+        Assert.False((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.StartsWith("Compilation failed.", Assert.Single(await health.ProblemsAsync(default)));
+        await Write("Rules.cs", rules);
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.Empty(await health.ProblemsAsync(default));
     }
 
     [Fact]
