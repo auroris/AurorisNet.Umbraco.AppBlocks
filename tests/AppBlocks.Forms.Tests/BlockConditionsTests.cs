@@ -130,15 +130,103 @@ public sealed class BlockConditionsTests
     [InlineData("time", "Is", "09:00", "09:00:00", true)]
     [InlineData("time", "Is less than", "09:00", "10:00", true)]
     [InlineData("text", "Is", "Open", "open", false)]
-    // A value that cannot be read as its kind is in no order and equal to nothing, and a comparison nobody offers never holds.
+    // A value that cannot be read as its kind is in no order and neither equal nor unequal to anything, so nothing holds
+    // for it, Is not included. A comparison nobody offers never holds.
     [InlineData("number", "Is", "five", "5", false)]
+    [InlineData("number", "Is not", "five", "5", false)]
+    [InlineData("number", "Is not", "5", "five", false)]
     [InlineData("number", "Is greater than", "ten", "9", false)]
     [InlineData("number", "Is less than", "ten", "9", false)]
     [InlineData("datetime", "Is at least", "tomorrow", "2026-05-01T10:00:00Z", false)]
+    [InlineData("datetime", "Is not", "tomorrow", "2026-05-01T10:00:00Z", false)]
     [InlineData("time", "Is at most", "noon", "12:00", false)]
+    [InlineData("time", "Is not", "noon", "12:00", false)]
     [InlineData("text", "Contains", "abc", "b", false)]
     public void A_comparison_reads_each_kind_as_itself_and_does_not_hold_for_a_value_it_cannot_read(string kind, string comparison, string left, string right, bool holds)
         => Assert.Equal(holds, BlockConditions.Compare(kind, comparison, left, right));
+
+    /// <summary>What a block condition is given. No answer is not the answer no: Read Only locks on it, where a no would leave the block editable.</summary>
+    [Theory]
+    [InlineData("number", "Is", "five", "5", null)]
+    [InlineData("number", "Is not", "five", "5", null)]
+    [InlineData("number", "Is not", "5", "five", null)]
+    [InlineData("number", "Is greater than", "ten", "9", null)]
+    [InlineData("number", "Is at most", "9", "ten", null)]
+    [InlineData("datetime", "Is", "tomorrow", "2026-05-01T10:00:00Z", null)]
+    [InlineData("datetime", "Is not", "2026-05-01T10:00:00Z", "tomorrow", null)]
+    [InlineData("datetime", "Is at least", "tomorrow", "2026-05-01T10:00:00Z", null)]
+    [InlineData("time", "Is not", "noon", "12:00", null)]
+    [InlineData("time", "Is less than", "09:00", "noon", null)]
+    // A blank side is a value that was read, and so is any text: these have an answer.
+    [InlineData("number", "Is not", "", "five", true)]
+    [InlineData("number", "Is less than", "", "five", false)]
+    [InlineData("number", "Is empty", "five", "", false)]
+    [InlineData("number", "Has a value", "five", "", true)]
+    [InlineData("text", "Is not", "five", "5", true)]
+    [InlineData("date", "Is less than", "soon", "2026-05-01", false)]
+    [InlineData("number", "Is not", "5", "5.0", false)]
+    public void A_comparison_has_no_answer_for_a_number_date_time_or_time_it_cannot_read(string kind, string comparison, string left, string right, bool? answer)
+        => Assert.Equal(answer, BlockConditions.Resolve(kind, comparison, left, right));
+
+    [Theory]
+    [InlineData("number", "Is not", "n/a", "5")]
+    [InlineData("number", "Is", "n/a", "5")]
+    [InlineData("number", "Is greater than", "n/a", "5")]
+    [InlineData("number", "Is not", "7", "five")]
+    [InlineData("datetime", "Is less than", "tomorrow", "2026-05-01T10:00:00Z")]
+    [InlineData("time", "Is not", "noon", "12:00")]
+    public async Task A_stored_value_the_comparison_cannot_read_locks_under_Read_Only_and_hides_under_Visibility_and_Security(string kind, string comparison, string stored, string literal)
+    {
+        var page = Page();
+        var resource = StubResource(new FormField("amount", "Amount", kind), new FormField("notes", "Notes", "text"));
+        BlockGridItem Notes(string property) => GridItem(Guid.NewGuid(), Element("appText", ("field", "notes"),
+            (property, ConditionList(BlockConditions.ConditionAlias(property), [("comparison", comparison), ("item", "amount"), ("literal", literal)]))));
+        var conditions = CreateConditions(MemberUser());
+        var record = new FormRecord("1", null, new Dictionary<string, object?> { ["amount"] = stored, ["notes"] = "hi" }, new(Update: true));
+        async Task<bool> Matches(string property)
+        {
+            var notes = Notes(property);
+            var form = new FormDefinition(page, GridItem(Guid.NewGuid(), Element("appForm"), notes), Element("appFormInterface"), resource, [notes]);
+            return await conditions.MatchesAsync(notes, property, page, MemberPrincipal(), form: form, load: () => Task.FromResult<FormRecord?>(record));
+        }
+
+        Assert.True(await Matches(BlockConditions.ReadOnly));
+        Assert.False(await Matches(BlockConditions.Visibility));
+        Assert.False(await Matches(BlockConditions.Security));
+
+        // The whole form sees the same: the field is locked for this record, not left open.
+        var locked = Notes(BlockConditions.ReadOnly);
+        var whole = new FormDefinition(page, GridItem(Guid.NewGuid(), Element("appForm"), locked), Element("appFormInterface"), resource, [locked]);
+        var scoped = await conditions.ForFormAsync(whole, MemberPrincipal(), () => Task.FromResult<FormRecord?>(record), rendering: false, default);
+        Assert.True(scoped.IsReadOnly(locked));
+        Assert.True(scoped.IsFieldReadOnly("notes"));
+    }
+
+    [Fact]
+    public async Task A_value_the_comparison_can_read_still_answers_each_condition_list()
+    {
+        var page = Page();
+        var resource = StubResource(new FormField("amount", "Amount", "number"), new FormField("notes", "Notes", "text"));
+        var conditions = CreateConditions(MemberUser());
+        async Task<bool> Matches(string property, string comparison, object? stored)
+        {
+            var notes = GridItem(Guid.NewGuid(), Element("appText", ("field", "notes"),
+                (property, ConditionList(BlockConditions.ConditionAlias(property), [("comparison", comparison), ("item", "amount"), ("literal", "5")]))));
+            var form = new FormDefinition(page, GridItem(Guid.NewGuid(), Element("appForm"), notes), Element("appFormInterface"), resource, [notes]);
+            var record = new FormRecord("1", null, new Dictionary<string, object?> { ["amount"] = stored, ["notes"] = "hi" }, new(Update: true));
+            return await conditions.MatchesAsync(notes, property, page, MemberPrincipal(), form: form, load: () => Task.FromResult<FormRecord?>(record));
+        }
+
+        // Read: "Is not 5" holds for 7 and not for 5.0, in every list.
+        Assert.True(await Matches(BlockConditions.ReadOnly, "Is not", "7"));
+        Assert.False(await Matches(BlockConditions.ReadOnly, "Is not", "5.0"));
+        Assert.True(await Matches(BlockConditions.Visibility, "Is not", "7"));
+        Assert.False(await Matches(BlockConditions.Security, "Is not", "5.0"));
+        // Blank: a value that was read. It is not 5, and it is in no order with 5, so an ordering leaves the block editable.
+        Assert.True(await Matches(BlockConditions.ReadOnly, "Is not", ""));
+        Assert.False(await Matches(BlockConditions.ReadOnly, "Is greater than", null));
+        Assert.False(await Matches(BlockConditions.Visibility, "Is greater than", ""));
+    }
 
     [Fact]
     public async Task Read_only_uses_OR_semantics_and_fails_closed_when_any_condition_is_indeterminate()

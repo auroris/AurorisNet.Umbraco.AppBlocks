@@ -81,7 +81,7 @@ public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupS
         if (string.IsNullOrEmpty(name)) return null;
         var value = resource is null || Guid.TryParse(name, out _)
             ? PageValue(page, name, culture) : await FieldValueAsync(resource, name, load);
-        return value is { } left ? Compare(left.Kind, comparison!, left.Text, condition.Value<string>("literal") ?? "") : null;
+        return value is { } left ? Resolve(left.Kind, comparison!, left.Text, condition.Value<string>("literal") ?? "") : null;
     }
 
     private async Task<bool?> VisitorMatchesAsync(IPublishedElement condition, string? comparison, ClaimsPrincipal visitor, CancellationToken ct)
@@ -164,7 +164,14 @@ public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupS
         or "Is greater than" or "Is at least" or "Is less than" or "Is at most";
 
     /// <summary>Compares two field values using their published kind and configured comparison.</summary>
-    public static bool Compare(string kind, string comparison, string left, string right)
+    public static bool Compare(string kind, string comparison, string left, string right) => Resolve(kind, comparison, left, right) ?? false;
+
+    /// <summary>
+    /// The comparison's answer, or null when it has none: a number, date-time or time that cannot be read is in no order and is
+    /// neither equal nor unequal to anything. A block condition treats null as it does a visitor or record it cannot resolve;
+    /// <see cref="Compare"/> and field rules count it as not holding.
+    /// </summary>
+    internal static bool? Resolve(string kind, string comparison, string left, string right)
     {
         if (comparison == "Is empty") return string.IsNullOrWhiteSpace(left);
         if (comparison == "Has a value") return !string.IsNullOrWhiteSpace(left);
@@ -177,18 +184,18 @@ public sealed class BlockConditions(IDataSourceUserResolver users, IMemberGroupS
         else if (kind == "number")
         {
             if (!decimal.TryParse(left, NumberStyles.Float, CultureInfo.InvariantCulture, out var a)
-                || !decimal.TryParse(right, NumberStyles.Float, CultureInfo.InvariantCulture, out var b)) return false;
+                || !decimal.TryParse(right, NumberStyles.Float, CultureInfo.InvariantCulture, out var b)) return null;
             order = a.CompareTo(b);
         }
         else if (kind == "datetime")
         {
             if (!DateTimeOffset.TryParse(left, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var a)
-                || !DateTimeOffset.TryParse(right, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var b)) return false;
+                || !DateTimeOffset.TryParse(right, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var b)) return null;
             order = a.CompareTo(b);
         }
         else if (kind == "time")
         {
-            if (!TimeOnly.TryParse(left, CultureInfo.InvariantCulture, out var a) || !TimeOnly.TryParse(right, CultureInfo.InvariantCulture, out var b)) return false;
+            if (!TimeOnly.TryParse(left, CultureInfo.InvariantCulture, out var a) || !TimeOnly.TryParse(right, CultureInfo.InvariantCulture, out var b)) return null;
             order = a.CompareTo(b);
         }
         else order = string.CompareOrdinal(left, right);
