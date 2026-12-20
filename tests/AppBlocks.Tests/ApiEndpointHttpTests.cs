@@ -138,6 +138,9 @@ public sealed class ApiEndpointHttpTests
         })
             Assert.Contains(problem, Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Misread", ("alias", "misread"), ("route", "misread"), ("dataSource", "orders.lines"), (setting, value))));
 
+        // A shape that is not on the list is not published either: Umbraco refuses the property's value before the endpoint is asked.
+        Assert.DoesNotContain("Select a shape", Refused(contents, Node(contents, api, ApiEndpointCatalog.Alias, "Misshapen", ("alias", "misshapen"), ("route", "misshapen"), ("dataSource", "orders.lines"), ("shape", "Triangle"))));
+
         // The Test button answers as the signed-in backoffice User, from unsaved values.
         using var administrator = await site.SignInAsAdministratorAsync();
         using (var test = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new {
@@ -158,6 +161,13 @@ public sealed class ApiEndpointHttpTests
             Assert.Equal("/api/data", (await settings.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("basePath").GetString());
         using (var untested = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key, values = new { alias = "order", route = "orders/:id", access = "Public", sql = "ORDERS" } }))
             Assert.Contains("Enter a sample value for :id.", (await untested.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").EnumerateArray().Select(e => e.GetString()));
+        // Unsaved values have not passed Umbraco's check of the list, so here the endpoint itself refuses a shape it does not know, and reads no rows.
+        using (var misshapen = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = lines.Key, values = new { alias = "lines", route = "misshapen", dataSource = "orders.lines", shape = "Triangle" } }))
+        {
+            var result = await misshapen.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(["Select a shape: Collection or Single."], result.GetProperty("errors").EnumerateArray().Select(e => e.GetString()));
+            Assert.False(result.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.Object, result.ToString());
+        }
         // A body without values is refused before the controller reads them: the values are required, so it is not a server error.
         using (var valueless = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/api-endpoints/test", new { key = order.Key }))
             Assert.Equal(HttpStatusCode.BadRequest, valueless.StatusCode);

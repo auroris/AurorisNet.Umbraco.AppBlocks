@@ -121,6 +121,33 @@ public sealed partial class DataSourceTests
         Assert.NotNull(Definition(Tasks(("insertDefaults", string.Join('\n', Enumerable.Range(0, 200).Select(i => $"C{i} = 1"))))));
     }
 
+    [Fact]
+    public async Task A_column_whose_name_makes_no_field_alias_is_refused_until_the_mapping_names_it()
+    {
+        Execute("""
+            CREATE TABLE RESULTS (ID INTEGER PRIMARY KEY, "2ND PLACE" TEXT NULL, "Prénom" TEXT NULL, "%" TEXT NULL, WINNER TEXT NULL);
+            INSERT INTO RESULTS VALUES (1, 'Silver', 'Zoé', 'half', 'Gold');
+            """);
+        Dictionary<string, object?> Results(string mapping) => new() {
+            ["alias"] = "results", ["access"] = "Public", ["connection"] = "TasksDb", ["source"] = "RESULTS", ["keyColumns"] = "ID", ["mapping"] = mapping,
+        };
+
+        // A name that starts with a digit, holds an accent or has no letter gives no alias a form or JSON can use: each is named with what it would have been.
+        var problem = Source(Results("")).Problem;
+        Assert.Contains("Column 2ND PLACE needs a field alias in the mapping: '2ndPlace' is not one.", problem);
+        Assert.Contains("Column Prénom needs a field alias in the mapping: 'prénom' is not one.", problem);
+        Assert.Contains("Column % needs a field alias in the mapping: '%' is not one.", problem);
+        Assert.DoesNotContain("WINNER", problem);
+        // Naming one leaves the others refused.
+        var partly = Source(Results("""{ "secondPlace": "2ND PLACE" }""")).Problem;
+        Assert.DoesNotContain("2ND PLACE", partly);
+        Assert.Contains("Column Prénom needs a field alias", partly);
+
+        var named = Working(Results("""{ "secondPlace": "2ND PLACE", "firstName": "Prénom", "share": "%" }"""));
+        var row = (await named.LoadAsync("1", Context(Owner), default)).Record!;
+        Assert.Equal(("Silver", "Zoé", "half", "Gold"), (row.Values["secondPlace"], row.Values["firstName"], row.Values["share"], row.Values["winner"]));
+    }
+
     /// <summary>The problems of a tasks definition that cannot be read, with the given settings in place of its own.</summary>
     private static List<string> Unreadable(params (string Alias, object? Value)[] settings)
     {
