@@ -18,7 +18,7 @@ When upgrading a site that compiles this folder, update its `using` directives a
 
 ## Runtime compilation
 
-The site supplies Roslyn. At startup the plugin checks both compiler assemblies for version 5.0.0 or later and compiles a small class in memory. To provide the compiler directly, reference `Microsoft.CodeAnalysis.CSharp` in the site project. The demo uses 5.12.0. Verify the published site as well as the development build.
+The site supplies Roslyn. At startup the plugin checks both compiler assemblies for version 5.0.0 or later and compiles a small class in memory. To provide the compiler directly, reference `Microsoft.CodeAnalysis.CSharp` in the site project. The demo uses 5.13.0. Verify the published site as well as the development build.
 
 Compilation defaults to enabled in every environment. Set `AppBlocks:Code:CSharp=false` to disable it. Without compilation the workspace explains why C# is unavailable. Database procedures still work. Set `AppBlocks:Code:ReadOnly=true` to block changes and procedure tests while continuing to run existing implementations.
 
