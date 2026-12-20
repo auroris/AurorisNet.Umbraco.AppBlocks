@@ -253,7 +253,7 @@ internal static partial class ScheduleColumns
 
     public static string? Color(object? value) => Text(value) is { Length: > 0 } text && SafeColor().IsMatch(text) ? text.ToLowerInvariant() : null;
 
-    [GeneratedRegex("^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]{3,30})$")]
+    [GeneratedRegex(@"^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]{3,30})\z")]
     private static partial Regex SafeColor();
 
     /// <summary>

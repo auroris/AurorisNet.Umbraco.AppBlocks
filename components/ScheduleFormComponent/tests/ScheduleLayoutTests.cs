@@ -291,6 +291,16 @@ public sealed class ScheduleLayoutTests
     public void A_bar_link_passes_only_root_paths_and_web_mail_and_phone_addresses(string? value, string? expected)
         => Assert.Equal(expected, ScheduleColumns.Link(value));
 
+    // A value from a row is trimmed before it is checked, so a line end after a colour is dropped and one inside it refuses the value.
+    [Theory]
+    [InlineData("Navy\n", "navy")]
+    [InlineData(" #ABC\r\n", "#abc")]
+    [InlineData("na\nvy", null)]
+    [InlineData("navy\n;", null)]
+    [InlineData("#abc\n#def", null)]
+    public void A_row_colour_carries_no_line_end_into_the_page(string value, string? expected)
+        => Assert.Equal(expected, ScheduleColumns.Color(value));
+
     [Fact]
     public void A_refused_link_falls_back_to_the_template_or_to_no_link()
     {
