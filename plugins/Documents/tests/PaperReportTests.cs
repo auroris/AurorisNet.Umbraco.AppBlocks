@@ -69,6 +69,72 @@ public sealed class PaperReportTests
     }
 
     [Fact]
+    public async Task An_encoded_path_in_a_site_asset_address_reads_nothing_outside_the_web_root()
+    {
+        var site = SiteDiagnostics.CreateTempSubdirectory("paper-traversal-");
+        var media = Directory.CreateDirectory(Path.Combine(site.FullName, "wwwroot", "media"));
+        await File.WriteAllBytesAsync(Path.Combine(media.FullName, "logo.png"), [1, 2, 3]);
+        const string secret = "kept-beside-the-web-root";
+        await File.WriteAllTextAsync(Path.Combine(site.FullName, "secret.txt"), secret);
+        using var provider = new PhysicalFileProvider(Path.Combine(site.FullName, "wwwroot"));
+        var requests = new HttpFactory(_ => throw new InvalidOperationException("No asset may be requested."));
+        var renderer = new SelfContainedHtml(new EnvironmentStub { WebRootFileProvider = provider }, requests, NullLogger<SelfContainedHtml>.Instance, Configuration());
+        // The address is unescaped after it has been normalized as a URL, so an encoded separator arrives at the file lookup as a real one.
+        string[] sources = ["/media/..%2f..%2fsecret.txt", "/..%2fsecret.txt", "/media/..%5c..%5csecret.txt", "/media/%2e%2e%2f%2e%2e%2fsecret.txt",
+            "/%2e%2e/secret.txt", "/media/../../secret.txt"];
+        var html = await renderer.EmbedAsync(string.Concat(sources.Select(source => $"<img src=\"{source}\">")) + "<img src=\"/media/logo.png\">",
+            new Uri("https://example.invalid/"), "", null, default);
+        Assert.All(sources, source => Assert.Contains($"src=\"{source}\"", html));
+        Assert.Equal("data:image/png;base64,AQID", Assert.Single(Regex.Matches(html, "data:[^\"]*")).Value);
+        Assert.DoesNotContain(Convert.ToBase64String(Encoding.UTF8.GetBytes(secret)), html);
+        Assert.Equal(0, requests.Calls);
+    }
+
+    [Fact]
+    public async Task A_stylesheet_cannot_end_the_style_element_it_is_embedded_in_and_an_import_cycle_ends()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("paper-style-");
+        Directory.CreateDirectory(Path.Combine(root.FullName, "css"));
+        await File.WriteAllTextAsync(Path.Combine(root.FullName, "css", "print.css"), "@import url(loop.css); body { color: black }</STYLE><script>alert(1)</script>");
+        await File.WriteAllTextAsync(Path.Combine(root.FullName, "css", "loop.css"), "@import url(print.css); p { margin: 0 }</style><script>alert(2)</script>");
+        using var provider = new PhysicalFileProvider(root.FullName);
+        var requests = new HttpFactory(_ => throw new InvalidOperationException("Local assets must not need HTTP."));
+        var renderer = new SelfContainedHtml(new EnvironmentStub { WebRootFileProvider = provider }, requests, NullLogger<SelfContainedHtml>.Instance, Configuration());
+        var html = await renderer.EmbedAsync("<html><head><link rel='stylesheet' href='/css/print.css'></head><body><p>Report</p></body></html>",
+            new Uri("https://example.invalid/"), "", null, default);
+
+        // A browser reads a style element as text up to the first end tag, so everything the files hold stays CSS text.
+        var end = Assert.Single(Regex.Matches(html, "</style", RegexOptions.IgnoreCase)).Index;
+        Assert.Equal(2, Regex.Matches(html, Regex.Escape(@"\3c /style")).Count);
+        Assert.InRange(html.IndexOf("alert(1)", StringComparison.Ordinal), 0, end);
+        Assert.InRange(html.IndexOf("alert(2)", StringComparison.Ordinal), 0, end);
+        // Each file contributes its rules once, and the import that leads back is dropped.
+        Assert.DoesNotContain("@import", html);
+        Assert.Single(Regex.Matches(html, Regex.Escape("margin: 0")));
+        Assert.Single(Regex.Matches(html, Regex.Escape("color: black")));
+        Assert.Equal(0, requests.Calls);
+    }
+
+    [Fact]
+    public void A_file_name_fills_its_tokens_from_the_request_and_keeps_no_path()
+    {
+        static PaperReportDefinition Named(string? fileName) => PaperReportDefinition.Read(alias => alias switch {
+            "dataSource" => Guid.NewGuid().ToString(), "fileName" => fileName, _ => null,
+        });
+        // Late evening in Edmonton is already the next day in UTC; the name carries the date as the caller gave it.
+        var now = new DateTimeOffset(2026, 10, 23, 23, 30, 0, TimeSpan.FromHours(-6));
+        var parameters = new Dictionary<string, string> { ["customer"] = "Acme" };
+        Assert.Equal("report-2026-10-23.pdf", Named(null).ResolveFileName(parameters, now));
+        Assert.Equal("orders-Acme-202610.pdf", Named("orders-{customer}-{DATE:yyyyMM}.pdf").ResolveFileName(parameters, now));
+        Assert.Equal("orders-.pdf", Named("orders-{missing}.pdf").ResolveFileName(parameters, now));
+
+        // A request parameter is the caller's text. Whatever it holds, the name stays one file name.
+        var hostile = Named("orders-{customer}.pdf").ResolveFileName(new Dictionary<string, string> { ["customer"] = "..\\..\\x/../y\"\r\nSet-Cookie: a=b" }, now);
+        Assert.DoesNotContain(hostile, character => character is '/' or '\\' or '"' || char.IsControl(character));
+        Assert.EndsWith(".pdf", hostile);
+    }
+
+    [Fact]
     public async Task The_asset_client_never_connects_to_a_loopback_address()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -371,6 +437,12 @@ public sealed class PaperReportTests
         Assert.StartsWith("inline;", http.Response.Headers.ContentDisposition.ToString());
         Assert.Contains("<h1>Orders</h1>", Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray()));
         Assert.Equal(0, factory.Calls);
+        // The page holds database values on the site's own origin, so it is served where no script in it can run.
+        var policy = http.Response.Headers.ContentSecurityPolicy.ToString().Split(';').Select(directive => directive.Trim()).ToArray();
+        Assert.Contains("sandbox", policy);
+        Assert.Contains("default-src 'none'", policy);
+        Assert.DoesNotContain(policy, directive => directive.StartsWith("script-src", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("nosniff", http.Response.Headers.XContentTypeOptions.ToString());
     }
 
     [Theory]
@@ -408,6 +480,7 @@ public sealed class PaperReportTests
         await result.ExecuteAsync(http);
         Assert.Equal("application/pdf", http.Response.ContentType);
         Assert.StartsWith("inline;", http.Response.Headers.ContentDisposition.ToString());
+        Assert.Equal("nosniff", http.Response.Headers.XContentTypeOptions.ToString());
         Assert.Equal(bytes, ((MemoryStream)http.Response.Body).ToArray());
         Assert.Equal(1, factory.Calls);
     }

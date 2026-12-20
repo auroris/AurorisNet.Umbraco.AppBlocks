@@ -134,6 +134,23 @@ public sealed partial class DataSourceAuthoringHttpTests
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath)).StatusCode);
             var codeFile = new { path = "PreviewAccessProbe.cs", content = "public sealed class PreviewAccessProbe { }" };
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(codePath + "/file/new", codeFile)).StatusCode);
+            // Saving a procedure compiles and runs C# on the server, so the same editor is refused on every procedure route.
+            const string proceduresPath = "/umbraco/management/api/v1/appblocks/procedures";
+            var procedure = new {
+                revision = Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), definition = new { name = "AccessProbe", location = "CSharp" },
+                code = "public sealed class AccessProbe { public int Execute() => 1; }", name = "AccessProbe",
+            };
+            async Task ExpectProceduresRefused(HttpClient caller)
+            {
+                foreach (var read in new[] { "", "/source?name=AccessProbe", "/usages?name=AccessProbe", "/import?connection=" + ConnectionCatalog.UmbracoConnection,
+                    "/limit?connection=" + ConnectionCatalog.UmbracoConnection })
+                    Assert.Equal(HttpStatusCode.Forbidden, (await caller.GetAsync(proceduresPath + read)).StatusCode);
+                foreach (var operation in new[] { "save", "register", "overwrite", "import", "test", "rename", "delete", "deploy-all", "rebuild" })
+                    Assert.Equal(HttpStatusCode.Forbidden, (await caller.PostAsJsonAsync(proceduresPath + "/" + operation, procedure)).StatusCode);
+                Assert.False(File.Exists(Path.Combine(app.Environment.ContentRootPath, "App_Data", "AppBlocks", "procedures.json")));
+                Assert.False(File.Exists(Path.Combine(app.Services.GetRequiredService<AurorisNet.AppBlocks.Code.CodeCompilation>().Folder.Root, "Procedures", "AccessProbe.cs")));
+            }
+            await ExpectProceduresRefused(client);
 
             // A configured group grants AppBlocks access without adding the User to Umbraco's Administrators.
             editor = users.GetByUsername(email)!;
@@ -146,6 +163,7 @@ public sealed partial class DataSourceAuthoringHttpTests
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(codePath)).StatusCode);
             using var createCode = await client.PostAsJsonAsync(codePath + "/file/new", codeFile);
             Assert.Equal(HttpStatusCode.OK, createCode.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(proceduresPath)).StatusCode);
 
             // Umbraco's own Administrators continue to pass the same rule without additional configuration.
             using var administrator = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
@@ -186,6 +204,7 @@ public sealed partial class DataSourceAuthoringHttpTests
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath + "/access")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(codePath)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(codePath + "/file/new", codeFile)).StatusCode);
+            await ExpectProceduresRefused(client);
 
             // Settings access is required for the menu, while the management API checks AppBlocks administration.
             editor.AddGroup(administrators.ToReadOnlyGroup());

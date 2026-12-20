@@ -38,6 +38,10 @@ public sealed class CodeFolderTests : IDisposable
     [InlineData("Ord\u0001er.cs")]
     [InlineData("CON.cs")]
     [InlineData("nul.cs")]
+    [InlineData("Orders/aux/Order.cs")]
+    [InlineData("LPT9.backup.cs")]
+    [InlineData("Order.cs:stream")]
+    [InlineData("Orders\\..\\..\\Escape.cs")]
     [InlineData("Order.txt")]
     [InlineData("Order.CS")]
     [InlineData("")]
@@ -98,11 +102,63 @@ public sealed class CodeFolderTests : IDisposable
         Assert.Throws<CodePathException>(() => folder.Rename("Archive/Orders/Form.cs", "Archive/Orders/Form.txt"));
         Assert.Equal(["Archive", "Archive/Orders", "Archive/Orders/Form.cs"], folder.List().Select(e => e.Path));
 
+        // A move never replaces a file that is there, and a missing source is reported as missing.
+        await folder.WriteAsync("Archive/Other.cs", "class Other {}", create: true, default);
+        Assert.Throws<CodePathException>(() => folder.Rename("Archive/Orders/Form.cs", "Archive/Other.cs"));
+        Assert.Throws<CodePathException>(() => folder.Rename("Archive/Orders", "Archive/Other.cs"));
+        Assert.Equal("class Other {}", await folder.ReadAsync("Archive/Other.cs", default));
+        Assert.Throws<FileNotFoundException>(() => folder.Rename("Archive/Missing.cs", "Archive/Found.cs"));
+        Assert.Throws<FileNotFoundException>(() => folder.Rename("Missing", "Found"));
+        Assert.Throws<FileNotFoundException>(() => folder.Delete("Archive/Missing.cs"));
+        Assert.Throws<FileNotFoundException>(() => folder.Delete("Missing"));
+
         Assert.Throws<CodePathException>(() => folder.Delete(".."));
         folder.Delete("Archive/Orders/Form.cs");
         folder.Delete("Archive");
         Assert.Empty(folder.List());
         Assert.True(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task The_folder_takes_no_more_files_than_its_limit_and_none_over_its_size()
+    {
+        var folder = new CodeFolder(root, maxFileBytes: 16, maxFiles: 2);
+        await folder.WriteAsync("One.cs", "class One {}", create: true, default);
+        await folder.WriteAsync("Two.cs", "class Two {}", create: true, default);
+        await Assert.ThrowsAsync<CodePathException>(() => folder.WriteAsync("Three.cs", "class Three {}", create: true, default));
+        Assert.False(File.Exists(Path.Combine(root, "Three.cs")));
+
+        // A full folder still saves the files it has.
+        await folder.WriteAsync("Two.cs", "class Two { }", create: false, default);
+        // The size limit counts bytes, not characters, and holds for a file that grew on disk.
+        await Assert.ThrowsAsync<CodePathException>(() => folder.WriteAsync("Two.cs", "// \u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", create: false, default));
+        Assert.Equal("class Two { }", await folder.ReadAsync("Two.cs", default));
+        File.WriteAllText(Path.Combine(root, "One.cs"), "class One { int grown; }");
+        await Assert.ThrowsAsync<CodePathException>(() => folder.ReadAsync("One.cs", default));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_a_link_is_neither_read_changed_nor_listed()
+    {
+        var outside = SiteDiagnostics.CreateTempSubdirectory("code-outside-").FullName;
+        var secret = Path.Combine(outside, "Secret.cs");
+        await File.WriteAllTextAsync(secret, "class Secret {}");
+        Directory.CreateDirectory(root);
+        var link = Path.Combine(root, "Leak.cs");
+        try { File.CreateSymbolicLink(link, secret); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("This account cannot create symbolic links: " + error.Message);
+        }
+        var folder = Folder;
+        Assert.Throws<CodePathException>(() => folder.Resolve("Leak.cs", file: true));
+        await Assert.ThrowsAsync<CodePathException>(() => folder.ReadAsync("Leak.cs", default));
+        await Assert.ThrowsAsync<CodePathException>(() => folder.WriteAsync("Leak.cs", "class Replaced {}", create: false, default));
+        await Assert.ThrowsAsync<CodePathException>(() => folder.WriteAsync("Leak.cs", "class Replaced {}", create: true, default));
+        Assert.Throws<CodePathException>(() => folder.Rename("Leak.cs", "Moved.cs"));
+        Assert.Throws<CodePathException>(() => folder.Delete("Leak.cs"));
+        Assert.Empty(folder.List());
+        Assert.Equal("class Secret {}", await File.ReadAllTextAsync(secret));
     }
 
     [Fact]

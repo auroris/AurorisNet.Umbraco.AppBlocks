@@ -60,6 +60,18 @@ public sealed class SavedViewAccessSiteTests
             Assert.Equal(HttpStatusCode.OK, (await writing.GetAsync($"/api/reports/{Report}/{id}")).StatusCode);
         // Someone outside the report's groups reads none of its views, the shared one included.
         Assert.False((await reviewing.GetAsync($"/api/reports/{Report}/{shared}")).IsSuccessStatusCode);
+        // Another reader of the report opens the shared view, and neither opens nor removes a view that is someone else's.
+        var colleague = await Member(site, "colleague", PublicSite.WritersGroup);
+        using (var browsing = await site.SignedIn("member", colleague.Id.ToString(), colleague.Username))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await browsing.GetAsync($"/api/reports/{Report}/schema")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await browsing.GetAsync($"/api/reports/{Report}/{shared}")).StatusCode);
+            Assert.False((await browsing.GetAsync($"/api/reports/{Report}/{own}")).IsSuccessStatusCode);
+            Assert.False((await browsing.DeleteAsync($"/api/reports/{own}")).IsSuccessStatusCode);
+            Assert.False((await browsing.DeleteAsync($"/api/reports/{shared}")).IsSuccessStatusCode);
+        }
+        foreach (var id in new[] { own, shared })
+            Assert.Equal(HttpStatusCode.OK, (await writing.GetAsync($"/api/reports/{Report}/{id}")).StatusCode);
 
         // A writer removed from the group keeps no way back in through the views they saved.
         await site.WithServices(services => {

@@ -157,6 +157,56 @@ public sealed class ReportAccessPolicyTests
                 }, default), $"{action} on {view}");
     }
 
+    [Theory]
+    // The owner reads, changes and deletes a private view.
+    [InlineData("owner", "private", InteractiveReportAction.ReadSavedReport, true)]
+    [InlineData("owner", "private", InteractiveReportAction.UpdateSavedReport, true)]
+    [InlineData("owner", "private", InteractiveReportAction.DeleteSavedReport, true)]
+    // Another reader of the same report sees a private view not at all, and a shared one without changing it.
+    [InlineData("other", "private", InteractiveReportAction.ReadSavedReport, false)]
+    [InlineData("other", "private", InteractiveReportAction.UpdateSavedReport, false)]
+    [InlineData("other", "private", InteractiveReportAction.DeleteSavedReport, false)]
+    [InlineData("other", "global", InteractiveReportAction.ReadSavedReport, true)]
+    [InlineData("other", "global", InteractiveReportAction.UpdateSavedReport, false)]
+    [InlineData("other", "global", InteractiveReportAction.DeleteSavedReport, false)]
+    [InlineData("other", "default", InteractiveReportAction.ReadSavedReport, true)]
+    [InlineData("other", "default", InteractiveReportAction.UpdateSavedReport, false)]
+    [InlineData("other", "default", InteractiveReportAction.DeleteSavedReport, false)]
+    // Any reader lists and saves views. Sharing one with everyone and the rest of administration are not a reader's, owner or not.
+    [InlineData("other", "none", InteractiveReportAction.ListSavedReports, true)]
+    [InlineData("other", "none", InteractiveReportAction.CreateSavedReport, true)]
+    [InlineData("owner", "private", InteractiveReportAction.PublishGlobalReport, false)]
+    [InlineData("owner", "private", InteractiveReportAction.SelectDefaultReport, false)]
+    [InlineData("owner", "none", InteractiveReportAction.ListAllSavedReports, false)]
+    [InlineData("owner", "none", InteractiveReportAction.ManageAdministrators, false)]
+    public async Task A_reader_opens_shared_views_and_changes_only_their_own(string reader, string view, InteractiveReportAction action, bool allowed)
+    {
+        static ClaimsPrincipal Member(string id, string key) => new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id),
+            new(ApplicationAccessPolicy.AccountKeyClaim, key)], IdentityConstants.ApplicationScheme));
+        var saved = view == "none" ? null : new InteractiveReport.Core.SavedReports.SavedReportMetadata(7, "orders", null, "Late orders", MemberKey,
+            IsGlobal: view == "global", IsDefault: view == "default", DateTime.UtcNow, InteractiveReport.Core.SavedReports.SavedReportOrigin.User);
+        var request = new InteractiveReportAuthorizationRequest {
+            User = reader == "owner" ? Member(MemberId, MemberKey) : Member("43", Guid.NewGuid().ToString("D")), Action = action, RequestServices = null!,
+            Resource = saved is null ? new InteractiveReportAuthorizationResource { ReportName = "orders" }
+                : new InteractiveReportAuthorizationResource { ReportName = "orders", SavedReport = saved },
+        };
+        static IReportAccessPolicy Policy(bool administrator) => Stub<IReportAccessPolicy>((method, _) =>
+            method.Name == nameof(IReportAccessPolicy.IsAdministratorAsync) ? Task.FromResult(administrator) : throw new NotImplementedException(method.Name));
+        var asked = new List<string>();
+        Task<bool> MayRead(string report, ClaimsPrincipal user, CancellationToken ct) { asked.Add(report); return Task.FromResult(true); }
+
+        Assert.Equal(allowed, await ReportAccessRules.AuthorizeAsync(request, Policy(administrator: false), null, MayRead, default));
+        // What the rule allows still needs the report itself, asked by its name; what it refuses never gets that far.
+        Assert.Equal(allowed ? new[] { "orders" } : Array.Empty<string>(), asked);
+        Assert.False(await ReportAccessRules.AuthorizeAsync(request, Policy(administrator: false), null, (_, _, _) => Task.FromResult(false), default));
+        // An administrator is not held to ownership.
+        Assert.True(await ReportAccessRules.AuthorizeAsync(request, Policy(administrator: true), null, (_, _, _) => Task.FromResult(false), default));
+        // Signed out, there is nobody to own or administer anything.
+        Assert.False(await ReportAccessRules.AuthorizeAsync(new InteractiveReportAuthorizationRequest {
+            User = new ClaimsPrincipal(new ClaimsIdentity()), Action = action, RequestServices = null!, Resource = request.Resource,
+        }, Policy(administrator: true), null, MayRead, default));
+    }
+
     [Fact]
     public async Task A_saved_view_belongs_to_the_value_of_the_configured_identity_claim()
     {

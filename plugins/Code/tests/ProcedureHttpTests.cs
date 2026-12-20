@@ -65,6 +65,13 @@ public sealed partial class DataSourceAuthoringHttpTests
                 Assert.True(test.IsSuccessStatusCode, testAs + " " + await test.Content.ReadAsStringAsync());
             }
             Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(api + "/save", new { revision = first, definition, code })).StatusCode);
+            // One route and method has one answer, so a second procedure cannot take it.
+            using var twin = await admin.PostAsJsonAsync(api + "/save", new { revision = Revision(),
+                definition = definition with { name = "ReadOrderTwin" }, code = code.Replace("ReadOrder", "ReadOrderTwin", StringComparison.Ordinal) });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, twin.StatusCode);
+            Assert.Contains("already answers this route and method", await twin.Content.ReadAsStringAsync());
+            Assert.Equal(["ReadOrder"], (await admin.GetFromJsonAsync<JsonElement>(api)).GetProperty("entries").EnumerateArray()
+                .Select(entry => entry.GetProperty("definition").GetProperty("name").GetString()!));
 
             using var get = await site.GetAsync("order/42", "label=hello&id=7&abMemberGroups=Managers");
             var text = await get.Content.ReadAsStringAsync();
@@ -104,6 +111,21 @@ public sealed partial class DataSourceAuthoringHttpTests
             Assert.True(problems.TryGetProperty("id", out _));
             Assert.True(problems.TryGetProperty("label", out _));
             Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await site.PostJsonAsync("order/42", new { label = new string('x', 1048576) })).StatusCode);
+            // The limit counts the body's bytes, whether the request declares its length or sends the body in chunks.
+            async Task<HttpStatusCode> Sized(int bytes, bool chunked)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, "/api/data/order/42") {
+                    Content = new StringContent("{\"label\":\"" + new string('x', bytes - 12) + "\"}", Encoding.UTF8, "application/json"),
+                };
+                if (chunked) request.Headers.TransferEncodingChunked = true;
+                using var answer = await anonymous.SendAsync(request);
+                return answer.StatusCode;
+            }
+            foreach (var chunked in new[] { false, true })
+            {
+                Assert.Equal(HttpStatusCode.OK, await Sized(1048576, chunked));
+                Assert.Equal(HttpStatusCode.RequestEntityTooLarge, await Sized(1048577, chunked));
+            }
 
             using var policyEdit = await admin.PostAsJsonAsync("/umbraco/management/api/v1/appblocks/code/file/new", new
             {
@@ -161,6 +183,36 @@ public sealed partial class DataSourceAuthoringHttpTests
                     using var accepted = await signedIn.PostJsonAsync("order/12", new { }, identity);
                     Assert.True(accepted.IsSuccessStatusCode, scheme + " " + await accepted.Content.ReadAsStringAsync());
                 }
+                // A Member-groups route admits a Member in one of its groups and nobody else, and it closes for everyone
+                // once a group it names is deleted.
+                var memberGroups = scope.ServiceProvider.GetRequiredService<IMemberGroupService>();
+                foreach (var group in new[] { "Managers", "Auditors" })
+                    Assert.True((await memberGroups.CreateAsync(new Umbraco.Cms.Core.Models.MemberGroup { Name = group })).Success);
+                var manager = members.CreateMemberWithIdentity("manager", "manager@example.test", "Procedure manager", "Member", isApproved: true);
+                members.Save(manager);
+                members.AssignRole(manager.Id, "Managers");
+                await Change("save", new { revision = Revision(), code = code.Replace("ReadOrder", "ManagersOnly", StringComparison.Ordinal),
+                    definition = new { name = "ManagersOnly", location = "CSharp", method = "GET", route = "managers/:id", callers = "MemberGroups",
+                        memberGroups = new[] { "Managers", "Auditors" } } });
+                async Task<HttpResponseMessage> ManagersOnly(string? scheme = null, string? id = null)
+                {
+                    using var caller = SiteDiagnostics.CreateClient(address);
+                    if (scheme != null) (await caller.GetAsync($"/__tests/session/{scheme}/{id}")).EnsureSuccessStatusCode();
+                    return await new ProceduresClient(caller).GetAsync("managers/5");
+                }
+                Assert.Equal(HttpStatusCode.Unauthorized, (await ManagersOnly()).StatusCode);
+                Assert.Equal(HttpStatusCode.Forbidden, (await ManagersOnly("member", member.Id.ToString())).StatusCode);
+                Assert.Equal(HttpStatusCode.Forbidden, (await ManagersOnly("backoffice", Constants.Security.SuperUserKey.ToString())).StatusCode);
+                using (var admitted = await ManagersOnly("member", manager.Id.ToString()))
+                {
+                    Assert.True(admitted.IsSuccessStatusCode, $"{admitted.StatusCode} {await admitted.Content.ReadAsStringAsync()}");
+                    Assert.Equal("Managers", (await admitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("groups").GetString());
+                }
+                var auditors = (await memberGroups.GetAllAsync()).Single(group => group.Name == "Auditors");
+                Assert.True((await memberGroups.DeleteAsync(auditors.Key)).Success);
+                Assert.Equal(HttpStatusCode.Forbidden, (await ManagersOnly("member", manager.Id.ToString())).StatusCode);
+                await Change("delete", new { revision = Revision(), name = "ManagersOnly" });
+
                 var invoker = scope.ServiceProvider.GetRequiredService<IProcedureInvoker>();
                 var result = await invoker.InvokeAsync(new("ReadOrder", "Read", ConnectionCatalog.UmbracoConnection,
                     new Dictionary<string, object?>(), new Dictionary<string, object?> { ["id"] = 11 },
@@ -275,6 +327,113 @@ public sealed partial class DataSourceAuthoringHttpTests
                 Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(root + path, new { name = "Offline" })).StatusCode);
             using var edit = await admin.PostAsJsonAsync(root + "code/file/new", new { path = "Probe.cs", content = "class Probe {}" });
             Assert.Equal(HttpStatusCode.Conflict, edit.StatusCode);
+        }
+        finally { await app.StopAsync(); }
+    }
+
+    /// <summary>
+    /// The C# editor's own routes on a real server. A file a procedure owns changes only through Procedures, where its registration
+    /// changes with it, and no request reads or writes outside the folder.
+    /// </summary>
+    [Fact]
+    public async Task Code_endpoints_leave_a_procedures_file_alone_and_stay_inside_the_folder()
+    {
+        const string root = "/umbraco/management/api/v1/appblocks/";
+        await using var app = BuildSite("Production");
+        try
+        {
+            var address = await StartAsync(app);
+            using var admin = await SignInAsync(address, "authoring@example.test", "Authoring!Test5278");
+            var state = await admin.GetFromJsonAsync<JsonElement>(root + "procedures");
+            const string code = "public sealed class Lookup { public void Execute(string title) {} }";
+            using var saved = await admin.PostAsJsonAsync(root + "procedures/save", new {
+                revision = state.GetProperty("revision").GetString(), definition = new { name = "Lookup", location = "CSharp" }, code });
+            Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync());
+            var folder = app.Services.GetRequiredService<AurorisNet.AppBlocks.Code.CodeCompilation>().Folder.Root;
+            var owned = Path.Combine(folder, "Procedures", "Lookup.cs");
+            Assert.Equal(code, await File.ReadAllTextAsync(owned));
+
+            const string secret = "// kept-beside-the-code-folder";
+            async Task Expect(HttpStatusCode status, string operation, object body, string? reason = null)
+            {
+                using var response = await admin.PostAsJsonAsync(root + "code/" + operation, body);
+                var text = await response.Content.ReadAsStringAsync();
+                Assert.True(status == response.StatusCode, $"{operation} {JsonSerializer.Serialize(body)}: {response.StatusCode} {text}");
+                if (reason != null) Assert.Contains(reason, text);
+            }
+            async Task ExpectRead(HttpStatusCode status, string path)
+            {
+                using var response = await admin.GetAsync(root + "code/file?path=" + Uri.EscapeDataString(path));
+                var text = await response.Content.ReadAsStringAsync();
+                Assert.True(status == response.StatusCode, $"read {path}: {response.StatusCode} {text}");
+                Assert.DoesNotContain(secret, text);
+            }
+            await Expect(HttpStatusCode.OK, "file/new", new { path = "Helpers/Probe.cs", content = "public static class Probe { }" });
+
+            // The registration decides, in any spelling of the path: Windows opens the same file under either case.
+            const string owns = "belongs to a registered procedure";
+            foreach (var path in new[] { "Procedures/Lookup.cs", "procedures/LOOKUP.cs", "Procedures\\Lookup.cs" })
+            {
+                await Expect(HttpStatusCode.UnprocessableEntity, "file", new { path, content = "// replaced" }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "file/new", new { path, content = "// replaced" }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "delete", new { path }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = path, to = "Procedures/Moved.cs" }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = "Helpers/Probe.cs", to = path }, owns);
+            }
+            foreach (var path in new[] { "Procedures", "procedures" })
+            {
+                await Expect(HttpStatusCode.UnprocessableEntity, "delete", new { path }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = path, to = "Elsewhere" }, owns);
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = "Helpers", to = path }, owns);
+            }
+
+            // No spelling of a path reaches a file beside the folder, to read it, replace it, move it or move something onto it.
+            var outside = Path.Combine(Path.GetDirectoryName(folder)!, "Outside.cs");
+            await File.WriteAllTextAsync(outside, secret);
+            foreach (var path in new[] { "../Outside.cs", "..\\Outside.cs", "Helpers/../../Outside.cs", "/Outside.cs", outside, "C:/Outside.cs", ".hidden.cs", "Helpers/CON.cs" })
+            {
+                await Expect(HttpStatusCode.UnprocessableEntity, "file/new", new { path, content = "// escaped" });
+                await Expect(HttpStatusCode.UnprocessableEntity, "file", new { path, content = "// escaped" });
+                await Expect(HttpStatusCode.UnprocessableEntity, "delete", new { path });
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = "Helpers/Probe.cs", to = path });
+                await Expect(HttpStatusCode.UnprocessableEntity, "rename", new { from = path, to = "Helpers/Taken.cs" });
+                await ExpectRead(HttpStatusCode.UnprocessableEntity, path);
+            }
+            await Expect(HttpStatusCode.UnprocessableEntity, "folder", new { path = "../Beside" });
+            await Expect(HttpStatusCode.UnprocessableEntity, "file/new", new { path = "Helpers/Probe.txt", content = "not C#" });
+            await ExpectRead(HttpStatusCode.UnprocessableEntity, "Helpers/Probe.txt");
+            Assert.Equal(secret, await File.ReadAllTextAsync(outside));
+            Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(folder)!, "Beside")));
+            Assert.Equal(["Probe.cs"], Directory.GetFiles(Path.Combine(folder, "Helpers")).Select(file => Path.GetFileName(file)));
+
+            // A name that is taken or missing is refused as such.
+            await Expect(HttpStatusCode.UnprocessableEntity, "file/new", new { path = "Helpers/Probe.cs", content = "// again" });
+            await Expect(HttpStatusCode.UnprocessableEntity, "folder", new { path = "Helpers" });
+            await Expect(HttpStatusCode.NotFound, "file", new { path = "Missing.cs", content = "// missing" });
+            await Expect(HttpStatusCode.NotFound, "delete", new { path = "Missing.cs" });
+            await Expect(HttpStatusCode.NotFound, "rename", new { from = "Missing.cs", to = "Found.cs" });
+            await ExpectRead(HttpStatusCode.NotFound, "Missing.cs");
+
+            // An ordinary file is saved, moved and deleted, and the procedure beside it keeps working.
+            const string edited = "public static class Probe { public const int Value = 2; }";
+            await Expect(HttpStatusCode.OK, "file", new { path = "Helpers/Probe.cs", content = edited });
+            await Expect(HttpStatusCode.OK, "folder", new { path = "Moved" });
+            await Expect(HttpStatusCode.OK, "rename", new { from = "Helpers/Probe.cs", to = "Moved/Probe.cs" });
+            Assert.Equal(edited, await File.ReadAllTextAsync(Path.Combine(folder, "Moved", "Probe.cs")));
+            await Expect(HttpStatusCode.OK, "rename", new { from = "Moved", to = "Kept" });
+            await Expect(HttpStatusCode.OK, "delete", new { path = "Kept/Probe.cs" });
+            await Expect(HttpStatusCode.OK, "delete", new { path = "Kept" });
+            Assert.False(Directory.Exists(Path.Combine(folder, "Kept")));
+            Assert.Equal(code, await File.ReadAllTextAsync(owned));
+            state = await admin.GetFromJsonAsync<JsonElement>(root + "procedures");
+            Assert.Equal("Ready", Assert.Single(state.GetProperty("entries").EnumerateArray()).GetProperty("state").GetString());
+
+            // With a registry it cannot read, the editor cannot tell which files procedures own, so it changes none.
+            await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath, "App_Data", "AppBlocks", "procedures.json"), "{");
+            await Expect(HttpStatusCode.Conflict, "file/new", new { path = "Late.cs", content = "public static class Late { }" }, "Repair procedures.json");
+            await Expect(HttpStatusCode.Conflict, "delete", new { path = "Procedures/Lookup.cs" }, "Repair procedures.json");
+            Assert.False(File.Exists(Path.Combine(folder, "Late.cs")));
+            Assert.Equal(code, await File.ReadAllTextAsync(owned));
         }
         finally { await app.StopAsync(); }
     }

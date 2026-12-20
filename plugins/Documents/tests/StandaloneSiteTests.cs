@@ -189,6 +189,11 @@ public sealed class StandaloneSiteTests
             Assert.Contains("@page", html);
             Assert.DoesNotContain("<link", html);
             Assert.True(documentResponse.Headers.CacheControl?.NoStore);
+            // The page holds database values on the site's own origin, so it is served where no script in it can run.
+            var policy = Assert.Single(documentResponse.Headers.GetValues("Content-Security-Policy")).Split(';').Select(directive => directive.Trim()).ToArray();
+            Assert.Contains("sandbox", policy);
+            Assert.Contains("default-src 'none'", policy);
+            Assert.Equal("nosniff", Assert.Single(documentResponse.Headers.GetValues("X-Content-Type-Options")));
             Assert.Equal(1, printSubmissions); // Loading the template document still did not print.
 
             // A real non-administrator backoffice User reaches application code.
@@ -230,6 +235,7 @@ public sealed class StandaloneSiteTests
                 Alias = "documentViewers", Name = "Document viewers", Permissions = new HashSet<string> { ActionBrowse.ActionLetter },
             };
             viewers.AddAllowedSection(Constants.Applications.Content);
+            viewers.AddAllowedSection(Constants.Applications.Settings);
             var viewersCreated = await groups.CreateAsync(viewers, Constants.Security.SuperUserKey, []);
             Assert.True(viewersCreated.Success, viewersCreated.Status.ToString());
             const string viewerEmail = "document.viewer@example.test";
@@ -241,6 +247,21 @@ public sealed class StandaloneSiteTests
             var viewerIdentity = (await manager.FindByIdAsync(viewerCreated.Result.CreatedUser!.Key.ToString()))!;
             Assert.True((await manager.ChangePasswordWithResetAsync(viewerIdentity.Id, await manager.GeneratePasswordResetTokenAsync(viewerIdentity), password)).Succeeded);
             using var viewer = await Administrator(address, password, viewerEmail);
+
+            // The service settings hold the Pressroom address and its key. An Editor has no Settings section, and a User who
+            // has it but is no AppBlocks administrator is refused all the same; neither reads nor changes them.
+            const string documentsApi = "/umbraco/management/api/v1/appblocks/documents/";
+            var configured = Assert.Single((await admin.GetFromJsonAsync<PressroomConfigurationList>(settingsUrl))!.Configurations);
+            foreach (var user in new[] { editor, viewer })
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync(settingsUrl)).StatusCode);
+                Assert.Equal(HttpStatusCode.Forbidden, (await user.PostAsJsonAsync(documentsApi + "configurations",
+                    new SavePressroomConfiguration(null, "Someone else's", "https://elsewhere.example/"))).StatusCode);
+                Assert.Equal(HttpStatusCode.Forbidden, (await user.PostAsJsonAsync(documentsApi + "printers",
+                    new DiscoverPressroomPrinters(null, pressroom, "test-printer-key"))).StatusCode);
+                Assert.Equal(HttpStatusCode.Forbidden, (await user.DeleteAsync(documentsApi + "configurations/" + configured.Id)).StatusCode);
+            }
+            Assert.Equal(configured.Id, Assert.Single((await admin.GetFromJsonAsync<PressroomConfigurationList>(settingsUrl))!.Configurations).Id);
             Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync("/api/paper-reports/" + key)).StatusCode);
             Assert.False(applicationRule.LastAccount!.CanEditPage);
             Assert.False(applicationRule.LastAccount.CanPublishPage);

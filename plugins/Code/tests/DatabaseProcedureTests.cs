@@ -22,6 +22,76 @@ public sealed class DatabaseProcedureTests
         Assert.Equal(true, DatabaseProcedureExecutor.ConvertValue(1m, "bool"));
     }
 
+    [Fact]
+    public void Convert_value_reads_request_text_the_same_under_any_culture_and_refuses_what_does_not_fit()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            // French writes 3,5 and 23/10/2026. A request carries 3.5 and 2026-10-23 whatever the server's culture.
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            Assert.Equal(3.5m, Assert.IsType<decimal>(DatabaseProcedureExecutor.ConvertValue("3.5", "decimal(9,2)")));
+            Assert.Equal(3.5d, Assert.IsType<double>(DatabaseProcedureExecutor.ConvertValue("3.5", "float")));
+            Assert.Equal(new DateTime(2026, 10, 23), DatabaseProcedureExecutor.ConvertValue("2026-10-23", "date"));
+            Assert.Equal(new DateTime(2026, 10, 23), DatabaseProcedureExecutor.ConvertValue(new DateOnly(2026, 10, 23), "date"));
+            Assert.Equal(new TimeSpan(14, 30, 0), DatabaseProcedureExecutor.ConvertValue("14:30:00", "time"));
+            Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue("23/10/2026", "date"));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
+
+        Assert.Equal(42, Assert.IsType<int>(DatabaseProcedureExecutor.ConvertValue(42m, "int")));
+        Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue(3.5m, "int"));
+        Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue("3.5", "bigint"));
+        Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue(2m, "bit"));
+        Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue("yes", "bit"));
+        Assert.Throws<OverflowException>(() => DatabaseProcedureExecutor.ConvertValue("99999999999", "int"));
+        Assert.Throws<OverflowException>(() => DatabaseProcedureExecutor.ConvertValue(99999999999m, "int"));
+        Assert.Throws<OverflowException>(() => DatabaseProcedureExecutor.ConvertValue(300m, "tinyint"));
+        Assert.Null(DatabaseProcedureExecutor.ConvertValue(null, "int"));
+        Assert.Null(DatabaseProcedureExecutor.ConvertValue(DBNull.Value, "int"));
+    }
+
+    /// <summary>
+    /// A database error as a provider reports it. SqlClient gives the first error's number with every error in a list, Npgsql a
+    /// SQLSTATE with the message text apart, and Oracle a number with the ORA- lines as the message.
+    /// </summary>
+    private sealed class ProviderError(string message, int number = 0, string? state = null, string? text = null,
+        (int Number, string Message)[]? errors = null) : DbException(message)
+    {
+        public int Number => number;
+        public override string? SqlState => state;
+        public string? MessageText => text;
+        public IEnumerable<Item> Errors => (errors ?? []).Select(error => new Item(error.Number, error.Message));
+        public sealed record Item(int Number, string Message);
+    }
+
+    [Fact]
+    public void Only_an_error_the_routine_raised_itself_reaches_the_caller_and_in_its_own_words()
+    {
+        // SQL Server: THROW and RAISERROR numbers start at 50000. A later error in the same batch stays out of the answer.
+        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError(
+            "Order closed.\nViolation of PRIMARY KEY constraint 'PK_Orders'.", 50001,
+            errors: [(50001, "Order closed."), (2627, "Violation of PRIMARY KEY constraint 'PK_Orders'.")])));
+        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("Order closed.", 50000)));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("The INSERT statement conflicted with the FOREIGN KEY constraint \"FK_Lines_Orders\".", 547,
+            errors: [(547, "The INSERT statement conflicted with the FOREIGN KEY constraint \"FK_Lines_Orders\".")])));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("Invalid object name 'dbo.Orders'.", 208)));
+
+        // PostgreSQL: RAISE EXCEPTION without its own code is P0001; a constraint or a missing table has another state.
+        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("P0001: Order closed.", state: "P0001", text: "Order closed.")));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("23505: duplicate key value violates unique constraint \"orders_pkey\"",
+            state: "23505", text: "duplicate key value violates unique constraint \"orders_pkey\"")));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("42P01: relation \"orders\" does not exist", state: "42P01", text: "relation \"orders\" does not exist")));
+
+        // Oracle: raise_application_error takes -20000 to -20999, and the caller sees the message without its code or call stack.
+        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError(
+            "ORA-20001: Order closed.\nORA-06512: at \"APP.CLOSE_ORDER\", line 4\nORA-06512: at line 1", 20001)));
+        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20999: Order closed.", 20999)));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00942: table or view does not exist", 942)));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00001: unique constraint (APP.ORDERS_PK) violated", 1)));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-21000: error number argument to raise_application_error of -21000 is out of range", 21000)));
+    }
+
     [Theory]
     [InlineData(DatabaseDialect.SqlServer, "CREATE OR ALTER PROCEDURE [dbo].[OrderTotals] @id int AS SELECT 'GO'", "dbo", "OrderTotals")]
     [InlineData(DatabaseDialect.Postgres, "CREATE OR REPLACE FUNCTION public.OrderTotals(id int) RETURNS SETOF integer AS $$ SELECT 1; $$ LANGUAGE sql;", "public", "ordertotals")]
@@ -43,6 +113,30 @@ public sealed class DatabaseProcedureTests
     public void Rejects_batches_and_malformed_headers(string sql)
         => Assert.Throws<ArgumentException>(() => RoutineSql.Parse(sql, DatabaseDialect.SqlServer));
 
+    [Theory]
+    [InlineData("CREATE PROCEDURE p AS BEGIN SELECT 1; END", "p")]
+    [InlineData("CREATE PROCEDURE p AS BEGIN SELECT 1; END;", "p")]
+    [InlineData("CREATE PROCEDURE p AS BEGIN TRY SELECT 1; END TRY BEGIN CATCH SELECT 2; END CATCH", "p")]
+    [InlineData("CREATE PROCEDURE p AS BEGIN TRY SELECT 1; END TRY BEGIN CATCH THROW; END CATCH;", "p")]
+    [InlineData("CREATE PROCEDURE p @a int AS BEGIN SELECT CASE WHEN @a = 1 THEN 'one' ELSE 'other' END AS label; END", "p")]
+    [InlineData("CREATE PROCEDURE p @a int AS BEGIN IF @a = 1 BEGIN SELECT 1; END; SELECT 2; END", "p")]
+    [InlineData("CREATE PROCEDURE p AS BEGIN SELECT 'END; DROP TABLE t;' AS note; END", "p")]
+    [InlineData("CREATE PROCEDURE p AS BEGIN SELECT 1; /* END; DROP TABLE t; */ END", "p")]
+    [InlineData("/* a /* nested */ header */ CREATE PROC p AS SELECT 1", "p")]
+    [InlineData("CREATE PROCEDURE [Odd]]Name] AS SELECT 1", "Odd]Name")]
+    public void Accepts_one_sql_server_routine_however_its_body_is_delimited(string sql, string name)
+        => Assert.Equal(name, RoutineSql.Parse(sql, DatabaseDialect.SqlServer).Name);
+
+    [Theory]
+    [InlineData("CREATE PROCEDURE p AS BEGIN TRY SELECT 1; END TRY BEGIN CATCH SELECT 2; END CATCH; DROP TABLE t;")]
+    [InlineData("CREATE PROCEDURE p @a int AS BEGIN SELECT CASE WHEN @a = 1 THEN 1 ELSE 2 END AS n; END DROP TABLE t")]
+    [InlineData("CREATE PROCEDURE p AS SELECT 1 /* never closed")]
+    [InlineData("CREATE PROCEDURE [p AS SELECT 1")]
+    [InlineData("ALTER PROCEDURE p AS SELECT 1")]
+    [InlineData("CREATE TABLE t (id int)")]
+    public void Rejects_a_statement_after_a_delimited_body_and_text_that_is_not_one_routine(string sql)
+        => Assert.Throws<ArgumentException>(() => RoutineSql.Parse(sql, DatabaseDialect.SqlServer));
+
     [Fact]
     public void Postgres_rejects_a_second_statement_but_accepts_dollar_quoted_bodies()
     {
@@ -50,6 +144,9 @@ public sealed class DatabaseProcedureTests
             "CREATE PROCEDURE p() LANGUAGE sql AS $$ SELECT 1; $$; DROP TABLE t;", DatabaseDialect.Postgres));
         var h = RoutineSql.Parse("CREATE FUNCTION f() RETURNS SETOF int AS $body$ SELECT 1; $body$ LANGUAGE sql;", DatabaseDialect.Postgres);
         Assert.Equal("FUNCTION", h.Kind);
+        Assert.Throws<ArgumentException>(() => RoutineSql.Parse("CREATE FUNCTION f() RETURNS int AS $body$ SELECT 1;", DatabaseDialect.Postgres));
+        Assert.Throws<ArgumentException>(() => RoutineSql.Parse(
+            "CREATE FUNCTION f() RETURNS int AS $a$ SELECT 1; $a$ LANGUAGE sql; CREATE FUNCTION g() RETURNS int AS $b$ SELECT 2; $b$ LANGUAGE sql;", DatabaseDialect.Postgres));
     }
 
     [Fact]
@@ -123,6 +220,17 @@ public sealed class DatabaseProcedureTests
             Assert.Equal(42, Assert.Single(result.Rows)["Id"]);
             Assert.IsType<string>(result.Rows[0]["Payload"]);
             await Assert.ThrowsAsync<InvalidOperationException>(() => executor.DeployAsync(entry, source, null, false, default));
+
+            // An error the routine raises itself reaches the caller in its words, any other database error stays one, and
+            // the rows stop at the limit.
+            await Run(cs, "ALTER PROCEDURE dbo.OrderList @id int, @status nvarchar(20) = NULL AS BEGIN SET NOCOUNT ON; "
+                + "IF @id = 13 THROW 50001, 'Order closed.', 1; SELECT 100 / @id AS Id UNION ALL SELECT @id; END");
+            Task<AurorisNet.AppBlocks.Procedures.ProcedureResult> Call(int id, int limit)
+                => executor.ExecuteAsync(deployed, new Dictionary<string, object?> { ["id"] = id }, null, null, limit, default);
+            Assert.Equal("Order closed.", (await Assert.ThrowsAsync<ProcedureRefusal>(() => Call(13, 10))).Message);
+            await Assert.ThrowsAsync<SqlException>(() => Call(0, 10));
+            await Assert.ThrowsAsync<ProcedureLimitException>(() => Call(5, 1));
+            Assert.Equal(new object?[] { 20, 5 }, (await Call(5, 2)).Rows.Select(row => row["Id"]));
             await Run(cs, "ALTER PROCEDURE dbo.OrderList @id int, @status nvarchar(20) = NULL AS SELECT @id + 1 AS Id");
             var drifted = Assert.IsType<ProcedureDefinition>(await executor.InspectAsync(deployed, default));
             Assert.NotEqual(deployed.CatalogSha256, drifted.CatalogSha256);
