@@ -615,6 +615,12 @@ internal sealed class DatabaseProcedureExecutor
         return value;
     }
 
+    /// <summary>
+    /// How a decimal is written in a request: a sign, digits and a decimal point, with white space around it. No thousands
+    /// separator, so 3,5 and 1,000 are refused instead of read as 35 and 1000.
+    /// </summary>
+    private const NumberStyles DecimalText = NumberStyles.Number & ~NumberStyles.AllowThousands;
+
     internal static object? ConvertValue(object? value, string type)
     {
         if (value is null or DBNull) return null;
@@ -646,7 +652,7 @@ internal sealed class DatabaseProcedureExecutor
             "bigint" or "int8" => long.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
             "tinyint" => byte.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture),
             "numeric" or "decimal" or "number" or "money" or "smallmoney"
-                => decimal.Parse(s, NumberStyles.Number, CultureInfo.InvariantCulture),
+                => decimal.Parse(s, DecimalText, CultureInfo.InvariantCulture),
             "real" or "float4" or "binary_float"
                 => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
             "float" or "float8" or "double precision" or "binary_double"

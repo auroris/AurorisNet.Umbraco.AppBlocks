@@ -39,6 +39,17 @@ public sealed class DatabaseProcedureTests
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
 
+        // A decimal takes a point and no thousands separator, so a decimal comma is refused instead of read as 35.
+        foreach (var type in new[] { "decimal", "numeric(9,2)", "number", "money", "smallmoney" })
+        {
+            Assert.Equal(3.5m, Assert.IsType<decimal>(DatabaseProcedureExecutor.ConvertValue("3.5", type)));
+            Assert.Equal(-3.5m, DatabaseProcedureExecutor.ConvertValue(" -3.5 ", type));
+            Assert.Equal(1000m, DatabaseProcedureExecutor.ConvertValue("1000", type));
+            foreach (var text in new[] { "3,5", "1,000", "1,000.50", "1 000", "3.5.1", "1e3", "" })
+                Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue(text, type));
+        }
+        foreach (var type in new[] { "real", "float", "double precision" })
+            Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue("3,5", type));
         Assert.Equal(42, Assert.IsType<int>(DatabaseProcedureExecutor.ConvertValue(42m, "int")));
         Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue(3.5m, "int"));
         Assert.Throws<FormatException>(() => DatabaseProcedureExecutor.ConvertValue("3.5", "bigint"));
