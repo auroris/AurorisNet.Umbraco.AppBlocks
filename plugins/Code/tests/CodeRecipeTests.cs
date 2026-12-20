@@ -95,6 +95,18 @@ public sealed class CodeRecipeTests
     public void Each_new_file_starter_compiles(string kind)
         => Assert.Empty(Compile(CodeRecipes.Starter(kind, "OrderExtension")));
 
+    // The class name is written into source as it is, so only a C# name is taken.
+    [Theory]
+    [InlineData("blank", "Order { } public class Injected")]
+    [InlineData("blank", "Order\n")]
+    [InlineData("blank", "Order Form")]
+    [InlineData("blank", "1Order")]
+    [InlineData("blank", "class")]
+    [InlineData("blank", "")]
+    [InlineData("nothing", "Order")]
+    public void A_starter_refuses_a_name_that_is_not_a_class_name_and_a_kind_it_does_not_have(string kind, string className)
+        => Assert.Throws<CodeRecipeException>(() => CodeRecipes.Starter(kind, className));
+
     [Theory]
     [MemberData(nameof(Recipes))]
     public void Every_recipe_compiles_without_errors_or_warnings(DatabaseDialect dialect, CodeRecipeKind kind, string access)
