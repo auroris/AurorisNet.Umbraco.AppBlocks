@@ -103,6 +103,43 @@ public sealed class BlockConditionsTests
     private static DataSourceUser MemberUser(params string[] memberGroups)
         => new("10", null, "member", "member@example.invalid", memberGroups, IsBackOfficeUser: false);
 
+    /// <summary>The comparison conditions and field rules share, on the rows a typed happy path does not reach.</summary>
+    [Theory]
+    // Nothing on either side answers only Is and Is not, as text; an ordering against nothing never holds.
+    [InlineData("number", "Is", "", "", true)]
+    [InlineData("number", "Is", " ", "", true)]
+    [InlineData("number", "Is", "", "5", false)]
+    [InlineData("number", "Is not", "", "5", true)]
+    [InlineData("number", "Is not", "5", " ", true)]
+    [InlineData("number", "Is less than", "", "5", false)]
+    [InlineData("number", "Is at most", "", "", false)]
+    [InlineData("number", "Is at least", "5", "", false)]
+    [InlineData("date", "Is greater than", "2026-05-01", "", false)]
+    // Emptiness reads the left side alone.
+    [InlineData("text", "Is empty", " \t", "ignored", true)]
+    [InlineData("text", "Is empty", "x", "", false)]
+    [InlineData("text", "Has a value", "x", "", true)]
+    [InlineData("text", "Has a value", "  ", "x", false)]
+    // Each kind compares as what it is, not as its text.
+    [InlineData("number", "Is", "1.0", "1", true)]
+    [InlineData("text", "Is", "1.0", "1", false)]
+    [InlineData("number", "Is greater than", "10", "9", true)]
+    [InlineData("text", "Is greater than", "10", "9", false)]
+    [InlineData("datetime", "Is", "2026-05-01T12:00:00+02:00", "2026-05-01T10:00:00Z", true)]
+    [InlineData("datetime", "Is", "2026-05-01T10:00:00", "2026-05-01T10:00:00Z", true)]
+    [InlineData("time", "Is", "09:00", "09:00:00", true)]
+    [InlineData("time", "Is less than", "09:00", "10:00", true)]
+    [InlineData("text", "Is", "Open", "open", false)]
+    // A value that cannot be read as its kind is in no order and equal to nothing, and a comparison nobody offers never holds.
+    [InlineData("number", "Is", "five", "5", false)]
+    [InlineData("number", "Is greater than", "ten", "9", false)]
+    [InlineData("number", "Is less than", "ten", "9", false)]
+    [InlineData("datetime", "Is at least", "tomorrow", "2026-05-01T10:00:00Z", false)]
+    [InlineData("time", "Is at most", "noon", "12:00", false)]
+    [InlineData("text", "Contains", "abc", "b", false)]
+    public void A_comparison_reads_each_kind_as_itself_and_does_not_hold_for_a_value_it_cannot_read(string kind, string comparison, string left, string right, bool holds)
+        => Assert.Equal(holds, BlockConditions.Compare(kind, comparison, left, right));
+
     [Fact]
     public async Task Read_only_uses_OR_semantics_and_fails_closed_when_any_condition_is_indeterminate()
     {

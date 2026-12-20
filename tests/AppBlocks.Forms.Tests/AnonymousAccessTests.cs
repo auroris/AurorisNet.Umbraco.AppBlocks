@@ -63,6 +63,28 @@ public sealed class AnonymousAccessTests
     }
 
     [Fact]
+    public void Query_parameters_are_bounded_named_like_identifiers_and_never_repeated()
+    {
+        static Microsoft.AspNetCore.Http.QueryCollection Query(IEnumerable<KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> values)
+            => new(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(values));
+        var longest = new string('v', 4000);
+        var parameters = FormRequestValues.Parameters(Query([
+            new("region", "north"), new("_id", longest), new(new string('n', 64), "kept"), new("blank", ""),
+            new(new string('n', 65), "no"), new("1st", "no"), new("order-id", "no"), new("r\u00e9gion", "no"), new("", "no"),
+            new("tooLong", longest + "v"), new("twice", new Microsoft.Extensions.Primitives.StringValues(new[] { "1", "2" })), new("none", Microsoft.Extensions.Primitives.StringValues.Empty),
+            new("appCulture", "fr"), new("APPCULTURE", "fr"), new("Page", "2"),
+        ]), "page");
+        Assert.Equal(["_id", "blank", new string('n', 64), "region"], parameters.Keys.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(longest, parameters["_ID"]);
+        Assert.Equal("north", parameters["Region"]);
+        Assert.Equal("", parameters["blank"]);
+
+        // Fifty names and no more, however many the request carries.
+        Assert.Equal(50, FormRequestValues.Parameters(Query(Enumerable.Range(0, 60).Select(i => new KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>($"n{i}", "v")))).Count);
+        Assert.Empty(FormRequestValues.Parameters(Query([])));
+    }
+
+    [Fact]
     public void Someone_anonymous_is_nobody()
     {
         var anonymous = AppPageAccess.Anonymous;

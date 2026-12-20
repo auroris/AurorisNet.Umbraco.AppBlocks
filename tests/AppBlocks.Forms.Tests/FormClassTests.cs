@@ -1,4 +1,7 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
 
@@ -161,6 +164,73 @@ public sealed class FormClassTests
             contentData = new[] { new { key, contentTypeKey = BlockDefinitionKeys.Key("appForm"), values = new[] { new { alias = "formInterface", value = formInterface } } } },
             layout = new Dictionary<string, object> { ["Umbraco.BlockGrid"] = new[] { new { contentKey = key } } },
         });
+    }
+
+    [Fact]
+    public async Task A_typed_class_reports_a_blank_required_value_once_and_judges_the_record_whole_only_when_each_value_passes()
+    {
+        var tickets = new Tickets();
+        var context = new FormExecutionContext(new ClaimsPrincipal(), Guid.NewGuid(), Guid.NewGuid(), "1");
+        async Task<IReadOnlyDictionary<string, string[]>> Refused(string json)
+        {
+            var result = await tickets.CreateAsync(JsonDocument.Parse(json).RootElement, context, default);
+            Assert.Equal(422, result.Status);
+            Assert.Null(tickets.Created);
+            return result.Errors!;
+        }
+        var none = Assert.Single(await Refused("null"));
+        Assert.Equal("", none.Key);
+        Assert.Equal(["Enter a form record."], none.Value);
+
+        // A blank required value fails once, as required and not again for its length, under its JSON name; the rule over the whole record waits.
+        var blank = await Refused("""{ "code": "", "note": "far too long" }""");
+        Assert.Equal(["code", "note"], blank.Keys.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["Enter a code."], blank["code"]);
+        Assert.Equal(["Keep the note to five characters."], blank["note"]);
+
+        // With each value in order the record is judged whole: a problem that names no member belongs to the form, one that names a member to its JSON name.
+        var whole = Assert.Single(await Refused("""{ "code": "AB", "note": "CD" }"""));
+        Assert.Equal("", whole.Key);
+        Assert.Equal(["The note must repeat the code."], whole.Value);
+        var retired = Assert.Single(await Refused("""{ "code": "XX", "note": "XX" }"""));
+        Assert.Equal("code", retired.Key);
+        Assert.Equal(["Code XX is retired."], retired.Value);
+
+        var created = await tickets.CreateAsync(JsonDocument.Parse("""{ "code": "AB", "note": "AB" }""").RootElement, context, default);
+        Assert.Equal(200, created.Status);
+        Assert.Equal(new TicketInput { TicketCode = "AB", Note = "AB" }, tickets.Created);
+    }
+
+    private sealed record TicketInput : IValidatableObject
+    {
+        [Required(ErrorMessage = "Enter a code."), StringLength(4, MinimumLength = 2, ErrorMessage = "Use two to four characters.")]
+        [JsonPropertyName("code")]
+        public string? TicketCode { get; init; }
+
+        [StringLength(5, ErrorMessage = "Keep the note to five characters.")]
+        public string? Note { get; init; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Note is not null && Note != TicketCode) yield return new ValidationResult("The note must repeat the code.");
+            if (TicketCode == "XX") yield return new ValidationResult("Code XX is retired.", [nameof(TicketCode)]);
+        }
+    }
+
+    private sealed class Tickets : FormResource<TicketInput, TicketInput>
+    {
+        public TicketInput? Created { get; private set; }
+        public override string Alias => "tickets";
+        public override IReadOnlyList<FormField> Fields => [];
+        public override Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Denied());
+        public override Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Denied());
+        public override Task<FormResult> DeleteAsync(string key, string? checksum, FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Denied());
+        protected override Task<FormResult> CreateAsync(TicketInput input, FormExecutionContext context, CancellationToken ct)
+        {
+            Created = input;
+            return Task.FromResult(FormResult.Ok(new FormRecord("1", null, new Dictionary<string, object?>(), new())));
+        }
+        protected override Task<FormResult> UpdateAsync(string key, TicketInput input, string? checksum, FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Denied());
     }
 
     /// <summary>Resources defined outside code, as published data sources arrive.</summary>
