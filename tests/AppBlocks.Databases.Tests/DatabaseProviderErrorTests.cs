@@ -38,4 +38,20 @@ public sealed class DatabaseProviderErrorTests
         const string message = "Connection to https://db.example.test:5432/app timed out after 30 seconds. See user documentation at http://example.test/help.";
         Assert.Equal(message, DatabaseProviderError.Describe(new InvalidOperationException(message)));
     }
+
+    [Fact]
+    public void Database_diagnostics_preserve_provider_context_and_remove_connection_credentials()
+    {
+        var unknown = Assert.Throws<InvalidOperationException>(() => Connections.DatabaseKinds.FromProvider("old-provider"));
+        Assert.Contains("old-provider", unknown.Message);
+        const string connection = "Server=example;User ID=editor;Password=\"part;two\"";
+        var error = new InvalidOperationException($"Login failed for editor using {connection} (part;two).");
+        var detail = DatabaseProviderError.Describe(error, connection);
+        Assert.Contains("Login failed", detail);
+        Assert.DoesNotContain("editor", detail);
+        Assert.DoesNotContain("part;two", detail);
+        Assert.DoesNotContain("Server=", detail);
+        Assert.DoesNotContain("secret", DatabaseProviderError.Describe(new InvalidOperationException("Invalid Pwd=secret")));
+    }
+
 }

@@ -2,5 +2,6 @@
   <Import Project="../LayerTestProject.props" />
   <ItemGroup>
     <ProjectReference Include="../../src/AppBlocks/AppBlocks.csproj" />
+    <ProjectReference Include="../AppBlocks.TestFixtures/AppBlocks.TestFixtures.csproj" />
   </ItemGroup>
 </Project>

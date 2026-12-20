@@ -55,21 +55,6 @@ public sealed class ContractRegressionTests
         Assert.Contains("'first' and 'second'", error.Message);
     }
 
-    [Fact]
-    public void Database_diagnostics_preserve_provider_context_and_remove_connection_credentials()
-    {
-        var unknown = Assert.Throws<InvalidOperationException>(() => Connections.DatabaseKinds.FromProvider("old-provider"));
-        Assert.Contains("old-provider", unknown.Message);
-        const string connection = "Server=example;User ID=editor;Password=\"part;two\"";
-        var error = new InvalidOperationException($"Login failed for editor using {connection} (part;two).");
-        var detail = DatabaseProviderError.Describe(error, connection);
-        Assert.Contains("Login failed", detail);
-        Assert.DoesNotContain("editor", detail);
-        Assert.DoesNotContain("part;two", detail);
-        Assert.DoesNotContain("Server=", detail);
-        Assert.DoesNotContain("secret", DatabaseProviderError.Describe(new InvalidOperationException("Invalid Pwd=secret")));
-    }
-
     [Theory]
     [InlineData(199)]
     [InlineData(302)]
@@ -79,26 +64,5 @@ public sealed class ContractRegressionTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new FormResult(invalid));
         var original = new FormResult(422);
         Assert.Throws<ArgumentOutOfRangeException>(() => original with { Status = invalid });
-    }
-
-    [Fact]
-    public async Task Sql_for_another_dialect_refuses_before_creating_the_tracking_table()
-    {
-        var folder = Directory.CreateTempSubdirectory("appblocks-dialect-");
-        try
-        {
-            var sql = folder.CreateSubdirectory("sqlserver");
-            await File.WriteAllTextAsync(Path.Combine(sql.FullName, "001.sql"), "SELECT 1", TestContext.Current.CancellationToken);
-            var schema = ApplicationSchema.FromDirectory(folder.FullName);
-            using var connection = new SqliteConnection("Data Source=:memory:");
-            connection.Open();
-            Assert.Throws<ApplicationSchemaException>(() => ApplicationDatabase.Ensure(connection, schema));
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
-            Assert.Equal(0L, cmd.ExecuteScalar());
-            File.Delete(Path.Combine(sql.FullName, "001.sql"));
-            ApplicationDatabase.Ensure(connection, ApplicationSchema.FromDirectory(folder.FullName));
-        }
-        finally { folder.Delete(true); }
     }
 }

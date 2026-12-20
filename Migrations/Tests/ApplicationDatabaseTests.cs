@@ -526,6 +526,27 @@ public sealed class ApplicationDatabaseTests
         return collection.BuildServiceProvider();
     }
 
+    [Fact]
+    public async Task Sql_for_another_dialect_refuses_before_creating_the_tracking_table()
+    {
+        var folder = Directory.CreateTempSubdirectory("appblocks-dialect-");
+        try
+        {
+            var sql = folder.CreateSubdirectory("sqlserver");
+            await File.WriteAllTextAsync(Path.Combine(sql.FullName, "001.sql"), "SELECT 1", TestContext.Current.CancellationToken);
+            var schema = ApplicationSchema.FromDirectory(folder.FullName);
+            using var connection = new SqliteConnection("Data Source=:memory:");
+            connection.Open();
+            Assert.Throws<ApplicationSchemaException>(() => ApplicationDatabase.Ensure(connection, schema));
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
+            Assert.Equal(0L, cmd.ExecuteScalar());
+            File.Delete(Path.Combine(sql.FullName, "001.sql"));
+            ApplicationDatabase.Ensure(connection, ApplicationSchema.FromDirectory(folder.FullName));
+        }
+        finally { folder.Delete(true); }
+    }
+
     /// <summary>A new temporary folder holding the given files, by path relative to it.</summary>
     private static string Folder(params (string Path, string Content)[] files)
     {
