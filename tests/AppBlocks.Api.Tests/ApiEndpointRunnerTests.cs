@@ -93,6 +93,51 @@ public sealed class ApiEndpointRunnerTests
         Assert.Equal("Code only", JsonSerializer.SerializeToElement(single.Body).GetProperty("customer").GetString());
     }
 
+    [Fact]
+    public async Task A_failed_read_tells_the_caller_only_that_it_failed_and_the_editors_Test_why()
+    {
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("api-endpoint-").FullName, "orders.db");
+        void Execute(string sql)
+        {
+            using var connection = new SqliteConnection($"Data Source={file};Pooling=False");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+        Execute("CREATE TABLE ORDERS (ORDER_ID INTEGER PRIMARY KEY, CUSTOMER TEXT NOT NULL); INSERT INTO ORDERS (CUSTOMER) VALUES ('Hangar Co'), ('Runway Ltd');");
+        var collection = new ServiceCollection();
+        collection.AddLogging();
+        collection.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        collection.AddTestConnections(connections => connections.AddConnection("OrdersDb", _ => new SqliteConnection($"Data Source={file};Pooling=False")));
+        collection.AddSingleton<DataSourceRuntime>();
+        using var services = collection.BuildServiceProvider();
+        var source = new DataSourceDefinition { Key = Guid.NewGuid(), Name = "Orders", Alias = "orders", Connection = "OrdersDb", Source = "ORDERS", Access = DataSourceAccess.Public };
+        var queries = new DataSourceQueries(services.GetRequiredService<DataSourceRuntime>(), new AnonymousUsers(), []);
+        var endpoint = new ApiEndpointDefinition(Guid.NewGuid(), "orders", "Orders", ApiRouteTemplate.Parse("orders", new List<string>())!, source, true,
+            ApiEndpointShape.Collection, 10, [], []);
+        var runner = new ApiEndpointRunner(queries, NullLogger<ApiEndpointRunner>.Instance);
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+        var none = new Dictionary<string, string>();
+        Assert.Equal(200, (await runner.RunAsync(endpoint, visitor, none, none, default)).Status);
+
+        // More rows than the endpoint allows: the caller hears that much, and only the editor's Test hears the limit.
+        var over = await runner.RunAsync(endpoint with { MaximumRows = 1 }, visitor, none, none, default);
+        Assert.Equal(422, over.Status);
+        Assert.Equal("""{"status":422,"title":"The result exceeds the row limit.","detail":null}""", JsonSerializer.Serialize(over.Body));
+        var overTested = await runner.RunAsync(endpoint with { MaximumRows = 1 }, visitor, none, none, default, diagnostics: true);
+        Assert.Contains("more than 1 rows", JsonSerializer.SerializeToElement(overTested.Body).GetProperty("detail").GetString());
+
+        // The table goes after the source was planned, so the database refuses the statement: its words name the table, and stay in the log.
+        Execute("DROP TABLE ORDERS");
+        var failed = await runner.RunAsync(endpoint, visitor, none, none, default);
+        Assert.Equal(500, failed.Status);
+        Assert.Equal("""{"status":500,"title":"Internal Server Error"}""", JsonSerializer.Serialize(failed.Body));
+        var tested = await runner.RunAsync(endpoint, visitor, none, none, default, diagnostics: true);
+        Assert.Equal(500, tested.Status);
+        Assert.Contains("ORDERS", JsonSerializer.SerializeToElement(tested.Body).GetProperty("detail").GetString());
+    }
+
     /// <summary>Answers reads with rows of its own: what its C# rule decides, here the orders of the caller, read through its own SQL.</summary>
     private sealed class CodeRows : IDataSourceHandler
     {
