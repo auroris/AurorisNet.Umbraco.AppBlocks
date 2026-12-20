@@ -12,6 +12,12 @@ updates:
     schedule:
       interval: weekly
       day: wednesday
+    # The Code plugin compiles against the oldest Roslyn it supports, 5.0.0, and runs on the compiler the site supplies:
+    # Umbraco 18.4 brings 5.9.0. Raising that reference stops the plugin from loading the site's compiler, so Dependabot
+    # skips the project. Its one package reference is Roslyn. The tests and the demo reference a current compiler
+    # directly and still get its updates.
+    exclude-paths:
+      - "plugins/Code/src/**"
     ignore:
       # Patch and minor updates only. A new major version is rarely compatible (a package's next major usually needs the
       # next .NET), so it waits for a deliberate upgrade.
