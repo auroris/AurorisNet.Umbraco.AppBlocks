@@ -143,7 +143,7 @@ public sealed class AttachmentsHttpTests
         {
             var refused = await small.UploadAsync(new(name, "application/octet-stream", Encoding.UTF8.GetBytes("x")), query: "id=4");
             Assert.Equal(HttpStatusCode.UnsupportedMediaType, refused.Response.StatusCode);
-            Assert.Contains("No file types are accepted here", refused.Problem);
+            Assert.Contains("no files can be uploaded here", refused.Problem);
         }
         Assert.Single((await files.ListAsync("id=4")).Items);
     }

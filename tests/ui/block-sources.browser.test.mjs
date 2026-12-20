@@ -62,7 +62,7 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
 test("table choices show DataSourceName.TableName and preserve quoted identifiers when saved and reopened", async () => {
     const { page, errors, requests } = await mount();
     const choice = page.getByLabel("Table or view");
-    assert.deepEqual(await choice.locator("option").allTextContents(), ["Choose DataSourceName.TableName", "AppBlocksDb.Tasks", "Business.sales.Order.Items"]);
+    assert.deepEqual(await choice.locator("option").allTextContents(), ["Select connection and table", "AppBlocksDb.Tasks", "Business.sales.Order.Items"]);
     await choice.selectOption({ label: "Business.sales.Order.Items" });
     const saved = await page.evaluate(() => window.changes.at(-1));
     assert.deepEqual(JSON.parse(saved), { kind: "table", connection: "Business", source: '"sales"."Order.Items"' });
@@ -78,7 +78,7 @@ test("table choices show DataSourceName.TableName and preserve quoted identifier
 test("SQL mode saves its chosen data source and query; changing mode clears the other source", async () => {
     const { page, errors } = await mount();
     await page.getByLabel("Source type").selectOption("sql");
-    await page.getByLabel("Data source", { exact: true }).selectOption("Business");
+    await page.getByLabel("Database connection", { exact: true }).selectOption("Business");
     await page.getByLabel("SQL query", { exact: true }).fill("SELECT id FROM Orders WHERE owner = :USER_KEY");
     assert.deepEqual(JSON.parse(await page.evaluate(() => window.changes.at(-1))), { kind: "sql", connection: "Business", source: "SELECT id FROM Orders WHERE owner = :USER_KEY" });
     await page.getByLabel("Source type").selectOption("table");
@@ -91,7 +91,7 @@ test("a report selects a published reportable document, omits non-reportable pro
     await page.getByLabel("Source type").selectOption("dataSource");
     const picker = page.getByLabel("SQL data source");
     await picker.getByRole("option", { name: "Old source (content-node)" }).waitFor({ state: "attached" });
-    assert.deepEqual(await picker.locator("option").allTextContents(), ["Select sql data source", "Old source (content-node)"]);
+    assert.deepEqual(await picker.locator("option").allTextContents(), ["Select SQL data source", "Old source (content-node)"]);
     await picker.selectOption({ label: "Old source (content-node)" });
     const saved = await page.evaluate(() => window.changes.at(-1));
     assert.deepEqual(JSON.parse(saved), { kind: "dataSource", source: "umb://document/8289c03196e6834ec0df40d38196eb8a" });
@@ -118,7 +118,7 @@ test("readonly SQL configuration cannot be changed", async () => {
     const saved = JSON.stringify({ kind: "sql", connection: "Business", source: "SELECT 1" });
     const { page, errors } = await mount({ value: saved, readonly: true });
     assert.equal(await page.getByLabel("Source type").isDisabled(), true);
-    assert.equal(await page.getByLabel("Data source", { exact: true }).isDisabled(), true);
+    assert.equal(await page.getByLabel("Database connection", { exact: true }).isDisabled(), true);
     assert.equal(await page.getByLabel("SQL query", { exact: true }).getAttribute("readonly"), "");
     await page.evaluate(() => document.querySelector("appblocks-report-source").change({ kind: "table", connection: "AppBlocksDb", source: "Tasks" }));
     assert.equal(await page.evaluate(() => document.querySelector("appblocks-report-source").value), saved);

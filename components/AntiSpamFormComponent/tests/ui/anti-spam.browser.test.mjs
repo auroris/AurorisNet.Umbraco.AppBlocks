@@ -159,7 +159,7 @@ test('with no token yet the visitor is asked to finish the check and nothing is 
         return { status: response.status, body: await response.json() };
     });
     assert.equal(status.status, 422);
-    assert.match(status.body.errors[''][0], /could not confirm/);
+    assert.match(status.body.errors[''][0], /Verification failed/);
     await page.close();
 });
 

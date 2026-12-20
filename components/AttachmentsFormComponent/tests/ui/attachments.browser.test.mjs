@@ -153,7 +153,7 @@ test('files upload immediately, drain the queue in the background, and the progr
         assert.equal(await button.locator('.app-attachments-progress').evaluate(circle => circle.style.getPropertyValue('--upload-progress')), '50%');
         const warning = page.waitForEvent('dialog');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        assert.match((await warning).message(), /Wait for that to finish/);
+        assert.match((await warning).message(), /Wait for file changes to finish/);
         assert.equal(requests.filter(r => r.path.includes('/forms/') && r.method !== 'GET').length, 0);
         await button.click();
         await page.locator('.uppy-DashboardContent-addMore').click();
@@ -217,7 +217,7 @@ test('immediate uploads snapshot metadata and antiforgery, new files do not retr
         assert.equal(await button.locator('.app-attachments-progress').getAttribute('data-state'), 'failed');
         const warning = page.waitForEvent('dialog');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        assert.match((await warning).message(), /Finish uploading or remove them/);
+        assert.match((await warning).message(), /Finish uploading or remove any pending or failed files/);
         await button.click();
         await page.locator('.app-attachments-upload-errors').getByText('The document was refused.').waitFor();
         assert.equal(await page.locator('.uppy-Dashboard-Item').count(), 1);
@@ -409,7 +409,7 @@ test('pending files can be renamed and a refused rename preserves the file and b
         assert.equal(await page.locator('[data-attachment-add]').isDisabled(), true);
         const warning = page.waitForEvent('dialog');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        assert.match((await warning).message(), /Wait for that to finish/);
+        assert.match((await warning).message(), /Wait for file changes to finish/);
         assert.equal(requests.filter(request => request.path.includes('/forms/') && request.method !== 'GET').length, 0);
         const rename = requests.find(request => request.method === 'PATCH');
         assert.match(rename.path, /\/new\/[^/]+\/pending$/);
@@ -600,7 +600,7 @@ test('a record can be deleted once its background upload finishes, but not while
         const working = page.waitForEvent('dialog');
         await closeUploader(page);
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
-        assert.match((await working).message(), /Wait for that to finish/);
+        assert.match((await working).message(), /Wait for file changes to finish/);
         assert.equal(deletes().length, 0);
         finishUpload();
         await page.locator('.app-attachment', { hasText: 'sent.pdf' }).waitFor();
