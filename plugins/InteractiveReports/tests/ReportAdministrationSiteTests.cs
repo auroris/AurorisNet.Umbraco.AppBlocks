@@ -126,8 +126,8 @@ public sealed class ReportAdministrationSiteTests
         Assert.False((await reportAdmin.GetAsync(Reports + "/__saved-reports/schema")).IsSuccessStatusCode);
     }
 
-    // Refused at the second request until the core fix in AppPageAuthorizationHandler (AppBlocks/Blocks/AppPageAccess.cs) merges: it
-    // compared only the primary identity, so the backoffice-only principal of /umbraco/reports failed once a Member cookie was there too.
+    // AppPageAuthorizationHandler (AppBlocks/Blocks/AppPageAccess.cs) once compared only the primary identity, so the backoffice-only
+    // principal of /umbraco/reports was refused at the second request, once a Member cookie was there too.
     [Fact]
     public async Task An_administrator_signed_in_as_a_member_too_opens_a_report_block_through_the_backoffice_route()
     {

@@ -222,10 +222,6 @@ public sealed partial class DataSourceAuthoringHttpTests
         finally { await app.StopAsync(); }
     }
 
-    /// <summary>
-    /// A fresh install keeps Access mandatory, with Public one of its stored choices, and the backoffice registers the value
-    /// preset that starts a new SQL data source at Public. The server never fills the value in: a source created in code starts empty.
-    /// </summary>
     [Fact]
     public async Task Code_editing_is_available_in_Production_when_the_site_has_a_compiler()
     {
@@ -291,6 +287,10 @@ public sealed partial class DataSourceAuthoringHttpTests
         return new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
     }
 
+    /// <summary>
+    /// A fresh install keeps Access mandatory, with Public one of its stored choices, and the backoffice registers the value
+    /// preset that starts a new SQL data source at Public. The server never fills the value in: a source created in code starts empty.
+    /// </summary>
     private static async Task AssertNewSourcesStartPublic(IServiceProvider services, HttpClient client, IContent sources)
     {
         var type = services.GetRequiredService<IContentTypeService>().Get(DataSourceSchema.SqlAlias)!;
