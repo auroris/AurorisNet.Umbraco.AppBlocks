@@ -98,14 +98,27 @@ public sealed class CodeFolder
     public string Relative(string full) => Path.GetRelativePath(Root, full).Replace(Path.DirectorySeparatorChar, '/');
 
     /// <summary>Every folder and .cs file, folders before files and each in name order, without following links.</summary>
-    public IReadOnlyList<CodeEntry> List()
+    public IReadOnlyList<CodeEntry> List() => Scan().Entries;
+
+    /// <summary>
+    /// The list, and beside it the folders whose contents it left out. A folder <see cref="MaxDepth"/> names deep is listed, but a
+    /// file in it would be one name deeper than any path the folder takes, so nothing it holds is listed or compiled. Such a folder
+    /// is named here when it holds a folder or a .cs file, which only a copy made on disk can put there.
+    /// </summary>
+    internal (IReadOnlyList<CodeEntry> Entries, IReadOnlyList<string> Unread) Scan()
     {
         var entries = new List<CodeEntry>();
-        if (!Exists) return entries;
+        var unread = new List<string>();
+        if (!Exists) return (entries, unread);
         void Walk(DirectoryInfo directory, int depth)
         {
-            if (depth > MaxDepth) return;
             var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System, IgnoreInaccessible = true };
+            if (depth > MaxDepth)
+            {
+                if (directory.EnumerateDirectories("*", options).Any() || directory.EnumerateFiles("*.cs", options).Any(f => f.Name.EndsWith(".cs", StringComparison.Ordinal)))
+                    unread.Add(Relative(directory.FullName));
+                return;
+            }
             foreach (var folder in directory.EnumerateDirectories("*", options).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
             {
                 entries.Add(new(Relative(folder.FullName), true, 0, folder.LastWriteTimeUtc));
@@ -115,7 +128,7 @@ public sealed class CodeFolder
                 if (file.Name.EndsWith(".cs", StringComparison.Ordinal)) entries.Add(new(Relative(file.FullName), false, file.Length, file.LastWriteTimeUtc));
         }
         Walk(new DirectoryInfo(Root), 1);
-        return entries;
+        return (entries, unread);
     }
 
     public IReadOnlyList<CodeEntry> Files() => List().Where(entry => !entry.IsFolder).ToArray();

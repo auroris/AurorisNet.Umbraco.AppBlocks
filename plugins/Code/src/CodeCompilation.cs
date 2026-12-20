@@ -140,6 +140,8 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private Task<CodeStatus>? registration;
     private FileSystemWatcher? watcher;
     private Timer? debounce;
+    /// <summary>The folders below the depth limit that the log has already named.</summary>
+    private readonly HashSet<string> unreadReported = new(StringComparer.OrdinalIgnoreCase);
 
     public CodeCompilation(IHostEnvironment environment, IOptions<CodeOptions> options, IOptions<CodeSettings> settings,
         RoslynAvailability availability, IServiceScopeFactory scopes, ILogger<CodeCompilation> logger)
@@ -359,7 +361,9 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         var sources = new List<(string Path, string Text)>();
         // A file left out is reported and the rest compile, so one file the folder cannot take does not hold back every other change.
         var skipped = new List<CodeDiagnostic>();
-        foreach (var entry in Folder.Files())
+        var scan = Folder.Scan();
+        ReportUnread(scan.Unread);
+        foreach (var entry in scan.Entries.Where(entry => !entry.IsFolder))
         {
             if (sources.Count >= Folder.FilesLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0102", $"The file is left out: the folder exceeds {Folder.FilesLimit} files.", entry.Path, 1, 1)); continue; }
             if (entry.Size > Folder.FileByteLimit) { skipped.Add(new(CodeDiagnostic.Warning, "AB0100", $"The file is left out: it is larger than {Folder.FileByteLimit / 1024} KB.", entry.Path, 1, 1)); continue; }
@@ -371,6 +375,20 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         // What is left out counts too, so a file growing past the limit is reported although nothing compiled has changed.
         var hash = Hash([.. sources.Select(s => (Folder.Relative(s.Path), s.Text)), .. skipped.Select(d => ("\0" + d.File, d.Message))]);
         return (sources, skipped, hash);
+    }
+
+    // A folder below the depth the C# folder reads is said once, when it is first seen, and again only if it goes and comes back:
+    // the sources are read on every compile and before a compiled class is used.
+    private void ReportUnread(IReadOnlyList<string> folders)
+    {
+        lock (unreadReported)
+        {
+            unreadReported.IntersectWith(folders);
+            foreach (var folder in folders)
+                if (unreadReported.Add(folder))
+                    logger.LogWarning("The C# folder does not read {Folder}: folders nest at most {Depth} deep, so what it holds is neither listed nor compiled. Move its files up.",
+                        Path.Combine(Folder.Root, folder), CodeFolder.MaxDepth);
+        }
     }
 
     // User constructors may resolve other services or initiate compilation. This task owns no compile lock while running them.

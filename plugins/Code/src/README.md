@@ -41,7 +41,7 @@ The first file or folder saved in the section creates the folder. The section ac
 - A name is any the file system takes, in any language and with spaces inside it, such as `Réservations.cs` or `Order rules.cs`, up to 100 characters. It holds no control characters and none of `\ / : * ? " < > |`, does not start with a dot, does not start or end with a space or end with a dot, and is not a device name such as `CON`. The same rules hold on every server, so a folder copied between Windows and Linux keeps every file.
 - Files end in `.cs`. Other files in the folder are neither listed nor compiled.
 - `..`, rooted and drive paths are refused, and so is any path through a symbolic link or junction below the folder. Links are not listed.
-- Folders nest at most 8 deep. The defaults are 1 MiB per file and 2,000 files. Set `AppBlocks:Code:MaxFileBytes` and `AppBlocks:Code:MaxFiles` to change them. The compiler skips oversized files with warning `AB0100` and invalid paths with `AB0101`.
+- Folders nest at most 8 deep. The defaults are 1 MiB per file and 2,000 files. Set `AppBlocks:Code:MaxFileBytes` and `AppBlocks:Code:MaxFiles` to change them. The compiler skips oversized files with warning `AB0100` and invalid paths with `AB0101`. Anything copied onto the disk deeper than that is not read, and the log names its folder once.
 
 Keep the folder in source control with the rest of the site.
 

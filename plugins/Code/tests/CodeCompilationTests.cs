@@ -509,6 +509,45 @@ public sealed class CodeCompilationTests : IDisposable
         Assert.Equal("Site.Code.A", Assert.Single(status.Classes).Type);
     }
 
+    // The editor saves no path of more than eight names, so a deeper file is one somebody copied onto the disk. It is not compiled,
+    // and without a word in the log nothing would say why its class never appears.
+    [Fact]
+    public async Task A_folder_below_the_depth_the_folder_reads_is_left_out_and_the_log_names_it_once()
+    {
+        const string source = "namespace Site.Code;\npublic sealed class {0} : AurorisNet.AppBlocks.DataSources.IDataSourceHandler {{ public string Alias => \"orders.{1}\"; }}\n";
+        await Write("Rules.cs", string.Format(source, "Rules", "rules"));
+        var levels = Enumerable.Range(1, CodeFolder.MaxDepth).Select(level => "L" + level).ToArray();
+        Directory.CreateDirectory(Path.Combine([root, .. levels]));
+        var compilation = Site().GetRequiredService<CodeCompilation>();
+        (LogLevel Level, string Category, string Message)[] Unread() => log.Entries.Where(entry => entry.Message.Contains("does not read", StringComparison.Ordinal)).ToArray();
+
+        // An empty folder at the limit holds nothing to miss.
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.Empty(Unread());
+
+        await Write(string.Join('/', levels) + "/TooDeep.cs", string.Format(source, "TooDeep", "deep"));
+        var status = await compilation.CompileAsync("test", default);
+        Assert.True(status.Succeeded);
+        Assert.Equal("Site.Code.Rules", Assert.Single(status.Classes).Type);
+        var warning = Assert.Single(Unread());
+        Assert.Equal(LogLevel.Warning, warning.Level);
+        Assert.Contains(Path.Combine(root, string.Join('/', levels)), warning.Message);
+        Assert.Contains($"at most {CodeFolder.MaxDepth} deep", warning.Message);
+
+        // The folder is read again on every compile; the warning is not repeated while the folder stays.
+        await Write("Rules.cs", string.Format(source, "Rules", "rules.changed"));
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.True((await compilation.CompileAsync("test", default, force: true)).Succeeded);
+        Assert.Single(Unread());
+
+        // Gone and copied in again, it is said again.
+        File.Delete(Path.Combine([root, .. levels, "TooDeep.cs"]));
+        Assert.True((await compilation.CompileAsync("test", default, force: true)).Succeeded);
+        await Write(string.Join('/', levels) + "/TooDeep.cs", string.Format(source, "TooDeep", "deep"));
+        Assert.True((await compilation.CompileAsync("test", default, force: true)).Succeeded);
+        Assert.Equal(2, Unread().Length);
+    }
+
     [Fact]
     public async Task The_health_check_reports_a_folder_that_cannot_run_or_does_not_compile()
     {

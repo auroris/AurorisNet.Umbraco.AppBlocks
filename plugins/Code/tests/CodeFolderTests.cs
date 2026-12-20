@@ -137,6 +137,36 @@ public sealed class CodeFolderTests : IDisposable
         await Assert.ThrowsAsync<CodePathException>(() => folder.ReadAsync("One.cs", default));
     }
 
+    // A path has at most MaxDepth names, so the deepest file sits in a folder one name short of that. A copy made on disk can go
+    // deeper; the list stops there and says which folder it left unread, and says nothing of a folder that is merely empty.
+    [Fact]
+    public async Task A_file_deeper_than_the_folder_takes_is_not_listed_and_its_folder_is_named_as_unread()
+    {
+        var deepest = string.Join('/', Enumerable.Range(1, CodeFolder.MaxDepth - 1).Select(level => "L" + level));
+        await Folder.WriteAsync(deepest + "/Deepest.cs", "// as deep as a file goes", create: true, default);
+        var below = Directory.CreateDirectory(Path.Combine(root, deepest.Replace('/', Path.DirectorySeparatorChar), "L" + CodeFolder.MaxDepth));
+        var scan = Folder.Scan();
+        Assert.Contains(scan.Entries, entry => entry.Path == deepest + "/Deepest.cs" && !entry.IsFolder);
+        Assert.Contains(scan.Entries, entry => entry.Path == deepest + "/L" + CodeFolder.MaxDepth && entry.IsFolder);
+        Assert.Empty(scan.Unread);
+
+        await File.WriteAllTextAsync(Path.Combine(below.FullName, "notes.txt"), "not C#");
+        Assert.Empty(Folder.Scan().Unread);
+        await File.WriteAllTextAsync(Path.Combine(below.FullName, "TooDeep.cs"), "// copied in on disk");
+        Directory.CreateDirectory(Path.Combine(below.FullName, "Deeper", "Still"));
+        await File.WriteAllTextAsync(Path.Combine(below.FullName, "Deeper", "Still", "Lost.cs"), "// copied in on disk");
+        scan = Folder.Scan();
+        Assert.Equal([deepest + "/L" + CodeFolder.MaxDepth], scan.Unread);
+        Assert.DoesNotContain(scan.Entries, entry => entry.Path.EndsWith("TooDeep.cs", StringComparison.Ordinal) || entry.Path.Contains("Deeper", StringComparison.Ordinal));
+        Assert.Equal(Folder.List(), scan.Entries);
+        Assert.Throws<CodePathException>(() => Folder.Resolve(deepest + "/L" + CodeFolder.MaxDepth + "/TooDeep.cs", file: true));
+
+        File.Delete(Path.Combine(below.FullName, "TooDeep.cs"));
+        Assert.Equal([deepest + "/L" + CodeFolder.MaxDepth], Folder.Scan().Unread);
+        Directory.Delete(Path.Combine(below.FullName, "Deeper"), recursive: true);
+        Assert.Empty(Folder.Scan().Unread);
+    }
+
     [Fact]
     public async Task A_file_that_is_a_link_is_neither_read_changed_nor_listed()
     {
