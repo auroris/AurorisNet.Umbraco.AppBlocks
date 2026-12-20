@@ -147,8 +147,8 @@ public sealed partial class DataSourceAuthoringHttpTests
                     Assert.Equal(HttpStatusCode.Forbidden, (await caller.GetAsync(proceduresPath + read)).StatusCode);
                 foreach (var operation in new[] { "save", "register", "overwrite", "import", "test", "rename", "delete", "deploy-all", "rebuild" })
                     Assert.Equal(HttpStatusCode.Forbidden, (await caller.PostAsJsonAsync(proceduresPath + "/" + operation, procedure)).StatusCode);
-                Assert.False(File.Exists(Path.Combine(app.Environment.ContentRootPath, "App_Data", "AppBlocks", "procedures.json")));
-                Assert.False(File.Exists(Path.Combine(app.Services.GetRequiredService<AurorisNet.AppBlocks.Code.CodeCompilation>().Folder.Root, "Procedures", "AccessProbe.cs")));
+                Assert.False(System.IO.File.Exists(Path.Combine(app.Environment.ContentRootPath, "App_Data", "AppBlocks", "procedures.json")));
+                Assert.False(System.IO.File.Exists(Path.Combine(app.Services.GetRequiredService<AurorisNet.AppBlocks.Code.CodeCompilation>().Folder.Root, "Procedures", "AccessProbe.cs")));
             }
             await ExpectProceduresRefused(client);
 
