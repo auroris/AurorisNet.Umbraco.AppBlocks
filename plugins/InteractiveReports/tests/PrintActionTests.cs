@@ -3,7 +3,7 @@ using AurorisNet.AppBlocks.InteractiveReports;
 
 namespace AurorisNet.AppBlocks.InteractiveReports.Tests;
 
-public sealed class PaperReportTests
+public sealed class PrintActionTests
 {
     [Fact]
     public void Print_action_uses_an_unused_synthetic_id_and_retains_existing_columns()

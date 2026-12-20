@@ -184,6 +184,23 @@ public sealed class DatabaseProcedureTests
     public void Rejects_a_statement_after_a_delimited_body_and_text_that_is_not_one_routine(string sql)
         => Assert.Throws<ArgumentException>(() => RoutineSql.Parse(sql, DatabaseDialect.SqlServer));
 
+    // PostgreSQL 14 added a body written as statements between BEGIN ATOMIC and END, outside any quote. There the parser cannot
+    // tell the body's semicolons from the start of a second statement, so it refuses the form. The same routine with a
+    // dollar-quoted body, or a function that is one RETURN, is taken.
+    [Fact]
+    public void Postgres_refuses_a_begin_atomic_body_and_takes_the_same_routine_dollar_quoted()
+    {
+        foreach (var sql in new[] {
+            "CREATE PROCEDURE close_order(id int) LANGUAGE sql BEGIN ATOMIC UPDATE orders SET closed = true WHERE order_id = id; DELETE FROM holds WHERE order_id = id; END;",
+            "CREATE PROCEDURE close_order(id int) LANGUAGE sql BEGIN ATOMIC UPDATE orders SET closed = true WHERE order_id = id; END;",
+            "CREATE FUNCTION totals() RETURNS SETOF int LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT 2; END" })
+            Assert.Equal("Only one routine definition is allowed.", Assert.Throws<ArgumentException>(() => RoutineSql.Parse(sql, DatabaseDialect.Postgres)).Message);
+        Assert.Equal("close_order", RoutineSql.Parse(
+            "CREATE PROCEDURE close_order(id int) LANGUAGE sql AS $$ UPDATE orders SET closed = true WHERE order_id = id; DELETE FROM holds WHERE order_id = id; $$;",
+            DatabaseDialect.Postgres).Name);
+        Assert.Equal("total", RoutineSql.Parse("CREATE FUNCTION total() RETURNS int LANGUAGE sql RETURN 1;", DatabaseDialect.Postgres).Name);
+    }
+
     [Fact]
     public void Postgres_rejects_a_second_statement_but_accepts_dollar_quoted_bodies()
     {
