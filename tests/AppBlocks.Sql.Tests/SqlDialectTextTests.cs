@@ -101,6 +101,71 @@ public sealed class SqlDialectTextTests
         Assert.Empty(Assert.IsType<SqlTemplate>(nested).Variables);
     }
 
+    /// <summary>What the database reads as text is text here too: a variable written inside it is not bound, and a semicolon or quote inside it ends nothing.</summary>
+    [Theory]
+    [InlineData("SELECT ID FROM T WHERE NOTE = q'[:USER_SID; it's]' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = Q'{:USER_SID}' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = nq'<:USER_SID>' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = q'!:USER_SID!' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = $$:USER_SID; '$$ AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = $note$:USER_SID $$ $note$ AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = E'it\\'s :USER_SID' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE NOTE = 'it''s :USER_SID' AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE \"a:USER_SID\" = `:USER_SID` AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID FROM T WHERE [:USER_SID] = 1 AND OWNER = :USER_KEY")]
+    [InlineData("SELECT ID::text FROM T WHERE OWNER = :USER_KEY")]
+    public void A_variable_written_inside_a_literal_or_a_quoted_name_is_text(string sql)
+    {
+        var errors = new List<string>();
+        var template = SqlTemplate.Parse(sql, SqlUse.RowSource, "The SQL", errors);
+        Assert.Empty(errors);
+        Assert.Equal(new BindVariable(BindVariableKind.UserKey), Assert.Single(Assert.IsType<SqlTemplate>(template).Variables));
+    }
+
+    [Theory]
+    [InlineData("SELECT ID FROM T WHERE (A = 1", SqlUse.RowSource, "The SQL leaves a parenthesis open.")]
+    [InlineData("SELECT ID FROM T WHERE A = 1)", SqlUse.RowSource, "The SQL closes a parenthesis it never opened.")]
+    [InlineData("SELECT ID FROM T WHERE A = 'open", SqlUse.RowSource, "The SQL has an unterminated string or quoted name.")]
+    [InlineData("SELECT ID FROM T WHERE A = q'[open", SqlUse.RowSource, "The SQL has an unterminated quoted string.")]
+    [InlineData("SELECT ID FROM T WHERE A = $tag$ open $other$", SqlUse.RowSource, "The SQL has an unterminated quoted string.")]
+    [InlineData("SELECT ID FROM T WHERE A = :ARG.limit", SqlUse.RowSource, "The SQL cannot use :ARG.limit: :ARG. values are what a backing class passes with its own statements.")]
+    [InlineData("SELECT ID FROM T WHERE A = :FIELD.title", SqlUse.RowSource, "The SQL cannot use :FIELD.title: the row source is read before any field has a value.")]
+    [InlineData("DELETE FROM T", SqlUse.RowSource, "The SQL must start with SELECT or WITH.")]
+    [InlineData("UPDATE T SET A = 1 WHERE G IN (:USER_GROUPS, 'x')", SqlUse.Statement, "The SQL uses :USER_GROUPS outside IN (:USER_GROUPS); it stands for a list of groups.")]
+    [InlineData("SET FMTONLY ON; UPDATE T SET A = 1", SqlUse.Statement, "The SQL cannot use SET FMTONLY: publishing sets it to check the statement without running it.")]
+    public void Sql_the_scanner_cannot_take_is_refused_with_the_reason(string sql, SqlUse use, string problem)
+    {
+        var errors = new List<string>();
+        Assert.Null(SqlTemplate.Parse(sql, use, "The SQL", errors));
+        Assert.Equal(problem, Assert.Single(errors));
+    }
+
+    [Fact]
+    public void A_variable_name_is_an_identifier_of_at_most_64_characters()
+    {
+        Assert.True(SqlTemplate.IsIdentifier(new string('a', 64)));
+        Assert.False(SqlTemplate.IsIdentifier(new string('a', 65)));
+        Assert.True(SqlTemplate.IsIdentifier("_x9"));
+        foreach (var name in new[] { "", "9x", "a-b", "a.b", "a b", "\u00e9" }) Assert.False(SqlTemplate.IsIdentifier(name));
+        // A variable written in SQL is held to the same rule.
+        Assert.NotNull(SqlTemplate.Parse("SELECT :PARAM." + new string('a', 64) + " AS A", SqlUse.RowSource, "The SQL", new List<string>()));
+        var errors = new List<string>();
+        Assert.Null(SqlTemplate.Parse("SELECT :PARAM." + new string('a', 65) + " AS A", SqlUse.RowSource, "The SQL", errors));
+        Assert.Contains("is not a bind variable", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void A_statement_binds_no_more_values_than_every_database_takes()
+    {
+        var parameters = new SqlParameters(SqliteDialect.Instance);
+        for (var i = 0; i < SqlParameters.Max; i++) parameters.Add(i);
+        Assert.Equal(SqlParameters.Max, parameters.Bindings.Count);
+        Assert.Equal("ds1999", parameters.Bindings[SqlParameters.Max - 1].Name);
+        var error = Assert.Throws<DataSourceException>(() => parameters.Add(0));
+        Assert.Equal("A data source statement may bind at most 2000 values.", error.Message);
+        Assert.Equal(SqlParameters.Max, parameters.Bindings.Count);
+    }
+
     [Theory]
     [InlineData("INTEGER")]
     [InlineData("integer")]

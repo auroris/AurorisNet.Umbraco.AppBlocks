@@ -170,6 +170,38 @@ public sealed class OtherDialectTests
     }
 
     [Fact]
+    public void A_table_name_is_one_or_two_parts_each_plain_or_quoted()
+    {
+        Assert.Equal(new TableName(null, "ORDERS"), TableName.Parse("  ORDERS  "));
+        Assert.Equal(new TableName("dbo", "ORDER$LINES#1"), TableName.Parse("dbo.ORDER$LINES#1"));
+        Assert.Equal(new TableName("dbo", "Order lines") { SchemaIsQuoted = true, NameIsQuoted = true }, TableName.Parse("[dbo].[Order lines]"));
+        Assert.Equal(new TableName(null, "a]b") { NameIsQuoted = true }, TableName.Parse("[a]]b]"));
+        Assert.Equal(new TableName("main", "a.b") { NameIsQuoted = true }, TableName.Parse("main.`a.b`"));
+        var longest = new string('n', 128);
+        Assert.Equal(longest, TableName.Parse(longest)!.Name);
+        Assert.Null(TableName.Parse(longest + "n"));
+        Assert.Null(TableName.Parse("\"" + longest + "n\""));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\"open")]
+    [InlineData("[open")]
+    [InlineData("`open")]
+    [InlineData("\"\"")]
+    [InlineData("\"a\tb\"")]
+    [InlineData("\"a\"b")]
+    [InlineData("a.")]
+    [InlineData(".a")]
+    [InlineData("a..b")]
+    [InlineData("a.b.c")]
+    [InlineData("a b")]
+    [InlineData("a;b")]
+    [InlineData("ORDERS WHERE 1=1")]
+    public void Text_that_is_not_one_name_with_at_most_a_schema_is_not_a_table(string text) => Assert.Null(TableName.Parse(text));
+
+    [Fact]
     public void Sequence_configuration_is_validated_and_changes_the_contract_fingerprint()
     {
         var values = new Dictionary<string, object?> { ["alias"] = "orders", ["access"] = "Public", ["connection"] = "db", ["source"] = "ORDERS", ["keyColumns"] = "ID", ["keySequences"] = """{"ID":"APP.ORDER_IDS"}""" };
