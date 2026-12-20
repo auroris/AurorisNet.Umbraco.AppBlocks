@@ -17,7 +17,9 @@ import { chromium } from "@playwright/test";
 const assets = resolve(umbracoAssets, 'umbraco/backoffice');
 const host = resolve(root, "components/AntiSpamFormComponent/tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net10.0", process.platform === 'win32' ? 'AppBlocks.AntiSpamFormComponent.Tests.exe' : 'AppBlocks.AntiSpamFormComponent.Tests');
 const real = process.env.APPBLOCKS_ANTISPAM_REAL === '1';
-const skipSite = existsSync(host) ? false : `build components/AntiSpamFormComponent/tests first (${host} is missing)`;
+// A missing host is skipped on a developer's machine. CI builds it first, so there the tests run and fail when it is not there.
+const missingHost = existsSync(host) ? false : `build components/AntiSpamFormComponent/tests first (${host} is missing)`;
+const skipSite = process.env.CI ? false : missingHost;
 
 let browser, site, address, control;
 before(async () => { browser = await chromium.launch({ headless: true, ...(existsSync(chromium.executablePath()) ? {} : { executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }) }); });
@@ -34,6 +36,7 @@ after(async () => {
 
 async function startSite() {
     if (address) return address;
+    if (missingHost) throw new Error(missingHost);
     control = resolve(process.env.ANTISPAM_TEMP || tmpdir(), `appblocks-antispam-${process.pid}.address`);
     await rm(control, { force: true });
     site = spawn(host, ['--filter-class', 'AurorisNet.AppBlocks.Tests.AntiSpamBrowserHost', '--explicit', 'only'], { cwd: resolve(host, '..'), stdio: 'ignore', env: { ...process.env, APPBLOCKS_ANTISPAM_HOST: control } });
