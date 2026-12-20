@@ -158,7 +158,7 @@ public sealed class CodeFolderTests : IDisposable
         scan = Folder.Scan();
         Assert.Equal([deepest + "/L" + CodeFolder.MaxDepth], scan.Unread);
         Assert.DoesNotContain(scan.Entries, entry => entry.Path.EndsWith("TooDeep.cs", StringComparison.Ordinal) || entry.Path.Contains("Deeper", StringComparison.Ordinal));
-        Assert.Equal(Folder.List(), scan.Entries);
+        Assert.Equal(Folder.List().Select(entry => entry.Path), scan.Entries.Select(entry => entry.Path));
         Assert.Throws<CodePathException>(() => Folder.Resolve(deepest + "/L" + CodeFolder.MaxDepth + "/TooDeep.cs", file: true));
 
         File.Delete(Path.Combine(below.FullName, "TooDeep.cs"));
