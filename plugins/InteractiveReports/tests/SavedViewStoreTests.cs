@@ -430,7 +430,7 @@ public sealed partial class SavedViewStoreTests
             ["InteractiveReport:SavedReports:Provider"] = dataSource is null ? null : "sqlite",
             ["InteractiveReport:SavedReports:AutoCreate"] = autoCreate.ToString(),
         }).Build();
-        var logs = new RecordingLoggerProvider();
+        var logs = new CapturedLog();
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(logs));
         services.AddSingleton<IConfiguration>(configuration);
@@ -448,7 +448,7 @@ public sealed partial class SavedViewStoreTests
         return new(provider, logs, catalog, factory, store, setup);
     }
 
-    private sealed record Fixture(ServiceProvider Provider, RecordingLoggerProvider Logs, ConnectionCatalog Catalog, IReportConnectionFactory Connections, SavedViewStore Store, SavedViewsDatabaseSetup Setup) : IAsyncDisposable
+    private sealed record Fixture(ServiceProvider Provider, CapturedLog Logs, ConnectionCatalog Catalog, IReportConnectionFactory Connections, SavedViewStore Store, SavedViewsDatabaseSetup Setup) : IAsyncDisposable
     {
         public IEnumerable<string> Warnings => Logs.Entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message);
         public IReadOnlyList<string> StoreErrors => Logs.Entries.Where(entry => entry.Level == LogLevel.Error && entry.Message.Contains("Saved reports store")).Select(entry => entry.Message).ToArray();

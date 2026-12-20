@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using AurorisNet.AppBlocks.Authentication;
 using AurorisNet.AppBlocks.Databases;
-using AurorisNet.AppBlocks.InteractiveReports.Tests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,7 +49,7 @@ public sealed class AppBlocksHealthCheckTests
     public async Task The_startup_log_warns_once_for_a_load_balanced_server_after_its_role_is_decided_and_never_for_a_single_one()
     {
         var role = new Role(ServerRole.Unknown);
-        var logs = new RecordingLoggerProvider();
+        var logs = new CapturedLog();
         var services = new ServiceCollection().AddLogging(logging => logging.AddProvider(logs)).AddSingleton<IServerRoleAccessor>(role).BuildServiceProvider();
         var warning = new ServerRoleStartupWarning(services, services.GetRequiredService<ILogger<ServerRoleStartupWarning>>())
             { Interval = TimeSpan.FromMilliseconds(20), Attempts = 500 };
@@ -64,7 +63,7 @@ public sealed class AppBlocksHealthCheckTests
         var entry = Assert.Single(logs.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains("does not support load-balanced sites", entry.Message);
 
-        var quiet = new RecordingLoggerProvider();
+        var quiet = new CapturedLog();
         var single = new ServiceCollection().AddLogging(logging => logging.AddProvider(quiet)).AddSingleton<IServerRoleAccessor>(new Role(ServerRole.Single)).BuildServiceProvider();
         var none = new ServerRoleStartupWarning(single, single.GetRequiredService<ILogger<ServerRoleStartupWarning>>());
         await none.StartAsync(TestContext.Current.CancellationToken);

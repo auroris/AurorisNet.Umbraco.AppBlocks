@@ -11,7 +11,6 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Connections;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
-using AurorisNet.AppBlocks.InteractiveReports.Tests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -57,7 +56,7 @@ internal sealed class SetupSite : IAsyncDisposable
     private readonly WebApplication app;
     private readonly string password;
 
-    private SetupSite(WebApplication app, Uri address, RecordingLoggerProvider logs, string password)
+    private SetupSite(WebApplication app, Uri address, CapturedLog logs, string password)
     {
         this.app = app;
         Address = address;
@@ -66,7 +65,7 @@ internal sealed class SetupSite : IAsyncDisposable
     }
 
     public Uri Address { get; }
-    public RecordingLoggerProvider Logs { get; }
+    public CapturedLog Logs { get; }
     public IServiceProvider Services => app.Services;
 
     public static async Task<SetupSite> StartAsync(RestrictedSqlServer database)
@@ -83,7 +82,7 @@ internal sealed class SetupSite : IAsyncDisposable
             ApplicationName = typeof(SetupSite).Assembly.GetName().Name, ContentRootPath = root, EnvironmentName = "Development",
         });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        var logs = new RecordingLoggerProvider();
+        var logs = new CapturedLog();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
