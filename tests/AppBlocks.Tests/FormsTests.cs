@@ -23,12 +23,33 @@ public sealed class FormsTests
         var combined = await wrapper.GetPolicyAsync(AppPagePolicyProvider.Name(page, "existing-dynamic-policy"));
         Assert.Contains(combined!.Requirements, r => r is AppPageRequirement p && p.PageKey == page);
         Assert.All(original.Policy.Requirements, r => Assert.Contains(r, combined.Requirements));
+        // A source policy's name may hold the separator and other reserved characters.
+        var reserved = await wrapper.GetPolicyAsync(AppPagePolicyProvider.Name(page, "host:orders/read all"));
+        Assert.All(original.Policy.Requirements, r => Assert.Contains(r, reserved!.Requirements));
+    }
+
+    [Fact]
+    public async Task A_page_policy_stands_alone_without_a_source_policy_and_is_none_when_its_name_or_its_source_policy_is_unknown()
+    {
+        var original = new TestPolicyProvider();
+        var wrapper = new AppPagePolicyProvider(original);
+        var page = Guid.NewGuid();
+        var alone = await wrapper.GetPolicyAsync(AppPagePolicyProvider.Name(page, null));
+        Assert.Contains(alone!.Requirements, r => r is AppPageRequirement p && p.PageKey == page);
+        Assert.All(original.Policy.Requirements, r => Assert.DoesNotContain(r, alone.Requirements));
+        // A source policy the host no longer has must not leave the page boundary as the only check.
+        Assert.Null(await wrapper.GetPolicyAsync(AppPagePolicyProvider.Name(page, "removed-policy")));
+        // A name with the prefix that names no page is no policy.
+        Assert.Null(await wrapper.GetPolicyAsync("AppBlocksPage:" + page.ToString("N")));
+        Assert.Null(await wrapper.GetPolicyAsync("AppBlocksPage:" + page.ToString("D") + ":existing-dynamic-policy"));
+        Assert.Null(await wrapper.GetPolicyAsync("AppBlocksPage:existing-dynamic-policy"));
+        Assert.Null(await wrapper.GetPolicyAsync("AppBlocksPage::existing-dynamic-policy"));
     }
 
     private sealed class TestPolicyProvider : IAuthorizationPolicyProvider
     {
         public AuthorizationPolicy Policy { get; } = new AuthorizationPolicyBuilder().RequireClaim("host-permission").Build();
-        public Task<AuthorizationPolicy?> GetPolicyAsync(string name) => Task.FromResult<AuthorizationPolicy?>(name == "existing-dynamic-policy" ? Policy : null);
+        public Task<AuthorizationPolicy?> GetPolicyAsync(string name) => Task.FromResult<AuthorizationPolicy?>(name is "existing-dynamic-policy" or "host:orders/read all" ? Policy : null);
         public Task<AuthorizationPolicy> GetDefaultPolicyAsync() => Task.FromResult(Policy);
         public Task<AuthorizationPolicy?> GetFallbackPolicyAsync() => Task.FromResult<AuthorizationPolicy?>(null);
     }
