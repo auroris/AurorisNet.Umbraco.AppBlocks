@@ -45,7 +45,8 @@ public sealed class DataSourceReadQuery
         // Interactive Reports binds the :REPORT. names itself, as the dialect's own markers with the bare name.
         var from = plan.From(parameters, value, plan.Dialect.Marker, user);
         var restriction = plan.Restriction?.Render(parameters, value);
-        var where = predicate is null ? restriction : predicate + (restriction is null ? "" : " AND (" + restriction + ")");
+        // The restriction sits between brackets on lines of its own, as the dialect writes it, so a comment that ends it cannot take the closing bracket.
+        var where = predicate is null ? restriction : predicate + (restriction is null ? "" : " AND (\n" + restriction + "\n)");
         var match = new List<(string Column, string Marker)>();
         if (linkField is not null) {
             var column = plan.Field(linkField) ?? plan.Columns.FirstOrDefault(c => c.Column.Equals(linkField, StringComparison.OrdinalIgnoreCase));
