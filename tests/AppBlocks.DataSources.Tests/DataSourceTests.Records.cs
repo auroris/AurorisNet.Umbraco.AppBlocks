@@ -244,6 +244,39 @@ public sealed partial class DataSourceTests
     }
 
     [Fact]
+    public async Task A_record_answers_only_to_the_key_it_is_given_out_under()
+    {
+        var source = Working(Tasks());
+        var task = (await source.LoadAsync("1", Context(Owner), default)).Record!;
+        Assert.Equal("1", task.Key);
+        // Another spelling of the same number would be a second address for the row, and a key longer than any key is none.
+        foreach (var key in new[] { "01", " 1", "1 ", "+1", "1e0", "1.0", "1.00", "1|1", new string('1', 1001) })
+        {
+            Assert.Equal(404, (await source.LoadAsync(key, Context(Owner), default)).Status);
+            Assert.Equal(404, (await source.UpdateAsync(key, Json(new { title = "Renamed" }), task.Checksum, Context(Owner), default)).Status);
+            Assert.Equal(404, (await source.DeleteAsync(key, task.Checksum, Context(Owner), default)).Status);
+        }
+        Assert.Equal(3, Count());
+        Assert.Equal("Paint the hangar", Scalar("SELECT TITLE FROM TASKS WHERE TASK_ID = 1"));
+    }
+
+    [Fact]
+    public async Task A_field_sent_twice_under_two_spellings_is_refused_rather_than_one_value_chosen()
+    {
+        var source = Working(Tasks());
+        var twice = JsonDocument.Parse("""{ "title": "First", "TITLE": "Second" }""").RootElement;
+        var created = await source.CreateAsync(twice, Context(Owner), default);
+        Assert.Equal(422, created.Status);
+        Assert.Equal(["Duplicate field."], created.Errors!["TITLE"]);
+        Assert.Equal(3, Count());
+        var task = (await source.LoadAsync("1", Context(Owner), default)).Record!;
+        var updated = await source.UpdateAsync("1", twice, task.Checksum, Context(Owner), default);
+        Assert.Equal(422, updated.Status);
+        Assert.Equal(["Duplicate field."], updated.Errors!["TITLE"]);
+        Assert.Equal("Paint the hangar", Scalar("SELECT TITLE FROM TASKS WHERE TASK_ID = 1"));
+    }
+
+    [Fact]
     public async Task An_update_writes_only_what_changed_and_is_not_blocked_by_stored_values_it_keeps()
     {
         // Legacy data the field rules would refuse: a blank title in a NOT NULL column and a tag longer than its field allows.

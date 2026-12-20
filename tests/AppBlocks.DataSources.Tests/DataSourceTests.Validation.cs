@@ -78,6 +78,58 @@ public sealed partial class DataSourceTests
         Assert.Equal(3, Count()); // Validation compiles statements and reads schemas; it never writes.
     }
 
+    /// <summary>What an editor can write on the node and publishing refuses before it reads any database, each by the message that names it.</summary>
+    [Theory]
+    [InlineData("source", "", "An empty row source requires an insert procedure and Create only.")]
+    [InlineData("access", "Specific groups", "Select at least one read group for Specific groups access.")]
+    [InlineData("handler", "has spaces", "The backing class 'has spaces' is not an alias a class can have.")]
+    [InlineData("keyColumns", "TASK_ID, task_id", "The key columns name task_id twice.")]
+    [InlineData("keyColumns", "TASK_ID, []", "'[]' in the key columns is not a column name.")]
+    [InlineData("keySequences", """{ "TASK_ID": "TASK_IDS", "task_id": "OTHER_IDS" }""", "Key sequences name task_id twice.")]
+    [InlineData("keySequences", """{ "TASK_ID": "not a sequence" }""", "Key sequence TASK_ID must name a database sequence, optionally qualified by schema.")]
+    [InlineData("keySequences", """["TASK_IDS"]""", "Key sequences must be a JSON object from key column to sequence name.")]
+    [InlineData("mapping", """{ "title": "TITLE", "Title": "TAG" }""", "The mapping names field Title twice.")]
+    [InlineData("mapping", """{ "due date": "DUE_DATE" }""", "The field alias 'due date' must start with a letter and use letters, digits and '_'.")]
+    [InlineData("mapping", """{ "title": 5 }""", "Map field title to a column name or to an object of settings.")]
+    [InlineData("mapping", """{ "title": { "colour": "red" } }""", "Field title has an unknown setting 'colour'")]
+    [InlineData("mapping", """{ "title": { "maxLength": 0 } }""", "Field title: maxLength must be a whole number between 1 and 1000000.")]
+    [InlineData("mapping", """{ "title": { "maxLength": 1.5 } }""", "Field title: maxLength must be a whole number between 1 and 1000000.")]
+    [InlineData("mapping", """{ "title": { "choices": [] } }""", "Field title: choices must be a list of 1 to 500 values.")]
+    [InlineData("mapping", """{ "title": { "choices": ["a", { "value": "a", "label": "A" }] } }""", "Field title: choices repeat a value.")]
+    [InlineData("mapping", """{ "title": { "choices": [1] } }""", "Field title: each choice is a text value or { \"value\": ..., \"label\": ... }.")]
+    [InlineData("mapping", """{ "title": { "required": "yes" } }""", "Field title: required must be true or false.")]
+    [InlineData("mapping", """{ "priority": { "min": "low" } }""", "Field priority: min must be a number.")]
+    [InlineData("insertDefaults", "TAG = a\ntag = b", "The insert defaults set tag twice.")]
+    [InlineData("insertDefaults", "TAG", "Write each insert default as NAME = value: 'TAG'.")]
+    [InlineData("insertDefaults", "TAG = :ARG.tag", "The insert default for TAG cannot use :ARG.tag")]
+    [InlineData("insertDefaults", "TAG = :REPORT.tag", "The insert default for TAG cannot use :REPORT.tag")]
+    [InlineData("auditColumns", "createdBy = CREATED_BY\ncreatedBy = UPDATED_BY", "'createdBy' is not an audit column; use createdBy, createdAt, updatedBy or updatedAt, each once.")]
+    [InlineData("auditColumns", "createdBy = TAG\nupdatedBy = tag", "Each audit column records one thing; use four different columns.")]
+    [InlineData("customStatements", "-- update\nUPDATE TASKS SET TAG = 'a'\n-- UPDATE\nUPDATE TASKS SET TAG = 'b'", "The custom statements have two '-- update' sections.")]
+    public void A_definition_names_each_setting_it_refuses(string setting, string value, string problem)
+        => Assert.Contains(Unreadable((setting, value)), error => error.Contains(problem, StringComparison.Ordinal));
+
+    [Fact]
+    public void A_definition_refuses_text_and_lists_beyond_their_limits()
+    {
+        Assert.Contains("The row source is longer than 20000 characters.", Unreadable(("source", "SELECT " + new string('1', DataSourceDefinition.MaxSourceLength))));
+        Assert.Contains("The row restriction is longer than 4000 characters.", Unreadable(("rowRestriction", new string('1', DataSourceDefinition.MaxRestrictionLength + 1))));
+        Assert.Contains("The mapping is longer than 50000 characters.", Unreadable(("mapping", "{" + new string(' ', DataSourceDefinition.MaxMappingLength) + "}")));
+        Assert.Contains("Use at most 200 insert default lines.", Unreadable(("insertDefaults", string.Join('\n', Enumerable.Range(0, 201).Select(i => $"C{i} = 1")))));
+        // The limit itself is allowed.
+        Assert.NotNull(Definition(Tasks(("rowRestriction", new string('1', DataSourceDefinition.MaxRestrictionLength)))));
+        Assert.NotNull(Definition(Tasks(("insertDefaults", string.Join('\n', Enumerable.Range(0, 200).Select(i => $"C{i} = 1"))))));
+    }
+
+    /// <summary>The problems of a tasks definition that cannot be read, with the given settings in place of its own.</summary>
+    private static List<string> Unreadable(params (string Alias, object? Value)[] settings)
+    {
+        var values = Tasks(settings);
+        var errors = new List<string>();
+        Assert.Null(DataSourceDefinition.Read(Guid.NewGuid(), "Tasks", alias => values.GetValueOrDefault(alias), picked => picked.Split(','), errors));
+        return errors;
+    }
+
     /// <summary>A runtime on the tasks database with its own clock, options or receipt store.</summary>
     private DataSourceRuntime Runtime(TimeProvider? clock = null, DataSourceOptions? options = null, IDataSourceReceiptStore? receipts = null)
         => new(services.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),

@@ -163,6 +163,36 @@ public sealed class ApplicationDatabaseTests
         Assert.Contains("has changed", (await Assert.ThrowsAsync<ApplicationSchemaException>(() => ApplicationDatabase.EnsureAsync(changed, latest))).Message);
     }
 
+    /// <summary>Folders that do not lead from the base to the clean installer one release at a time are refused when they are read, before any database is opened.</summary>
+    [Theory]
+    [InlineData("1.0.0-Base|1.0.2-Current|1.0.1-1.0.2", null, "Migration 1.0.1-1.0.2 does not continue the chain from 1.0.0.")]
+    [InlineData("1.0.0-Base|1.0.2-Current|1.0.0-1.0.1", null, "Migrations end at 1.0.1, but the clean installer is 1.0.2.")]
+    [InlineData("1.0.0-Base|1.0.1-Current", null, "Migrations end at 1.0.0, but the clean installer is 1.0.1.")]
+    [InlineData("1.0.0-Base|1.0.1-Current|1.0.0-1.0.0", null, "Migration 1.0.0-1.0.0 does not continue the chain from 1.0.0.")]
+    [InlineData("1.0.0-Base|1.0.1-Current|1.0.0-1.0.1-rc", null, "Invalid migration folder 1.0.0-1.0.1-rc.")]
+    [InlineData("1.0.0-Base|1.0.1-Current|1.0.0-1.0.1", "1.0.5-Base", "Unknown installation snapshot 1.0.5-Base.")]
+    [InlineData("1.0-Base|1.0.1-Current", null, "Expected a major.minor.patch migration version, found 1.0.")]
+    [InlineData("1.0.0-Base|1.0.01-Current", null, "Expected a major.minor.patch migration version, found 1.0.01.")]
+    [InlineData("1.0.0-Base|1.0.1-Current|1.0.2-Current", null, "Migrations must have exactly one *-Current folder.")]
+    [InlineData("1.0.1-Current", null, "Migrations must have exactly one *-Base folder.")]
+    public void A_release_chain_that_does_not_lead_to_the_clean_installer_is_refused(string folders, string? snapshot, string problem)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new ReleasePlan(folders.Split('|'), snapshot, folder => ApplicationSchema.FromDirectory(folder, "requests")));
+        Assert.Equal(problem, error.Message);
+    }
+
+    [Fact]
+    public void A_release_chain_is_followed_in_version_order_whatever_order_its_folders_are_listed_in()
+    {
+        var plan = new ReleasePlan(["1.0.2-1.0.10", "1.0.10-Current", "notes", "1.0.0-1.0.2", "1.0.0-Base"], null, folder => ApplicationSchema.FromDirectory(folder, "requests"));
+        Assert.Equal(["1.0.0-1.0.2", "1.0.2-1.0.10"], plan.Transitions.Select(release => release.Folder).ToArray());
+        Assert.Equal(("1.0.0-Base", "1.0.10-Current", false), (plan.Base.Folder, plan.Install.Folder, plan.IsFirstRelease));
+        // The base snapshot installs the first release as it shipped, with no transitions of its own.
+        var first = new ReleasePlan(["1.0.0-Base", "1.0.10-Current", "1.0.0-1.0.2", "1.0.2-1.0.10"], "1.0.0-Base", folder => ApplicationSchema.FromDirectory(folder, "requests"));
+        Assert.Same(first.Base, first.Install);
+        Assert.Empty(first.Transitions);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

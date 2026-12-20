@@ -164,6 +164,21 @@ public sealed class UmbracoDataSourceUsersTests
     }
 
     [Fact]
+    public async Task An_accounts_groups_are_distinct_in_order_and_capped()
+    {
+        var member = new MemberIdentityUser { Key = Guid.NewGuid(), IsApproved = true, UserName = "member", Email = "member@example.test" };
+        // More groups than the cap, newest first, with one repeated in another case and one blank.
+        IList<string> roles = Enumerable.Range(0, UmbracoDataSourceUsers.MaxGroups + 100).Select(i => $"Group {i:D4}").Reverse().Append("group 0000").Append("").ToList();
+        var members = Stub<IMemberManager>((method, _) => method.Name switch {
+            "FindByIdAsync" => Task.FromResult<MemberIdentityUser?>(member), "GetRolesAsync" => Task.FromResult(roles),
+            _ => throw new NotImplementedException(method.Name),
+        });
+        var resolver = new UmbracoDataSourceUsers(members, new ApplicationAccessPolicy(Stub<IUserService>(Never)), Logins());
+        var account = (await resolver.ResolveAsync(Principal(IdentityConstants.ApplicationScheme), default))!;
+        Assert.Equal(Enumerable.Range(0, UmbracoDataSourceUsers.MaxGroups).Select(i => $"Group {i:D4}").ToArray(), account.Groups);
+    }
+
+    [Fact]
     public async Task Members_do_not_receive_page_permissions_even_with_a_matching_backoffice_id()
     {
         var member = new MemberIdentityUser { Key = Guid.NewGuid(), IsApproved = true, UserName = "member", Email = "member@example.test" };
