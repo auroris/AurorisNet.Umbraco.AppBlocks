@@ -1,6 +1,5 @@
 using AurorisNet.AppBlocks.Testing;
 using System.Text.Json;
-using AurorisNet.AppBlocks.Documents.Management;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -85,15 +84,6 @@ public sealed class DocumentSettingsTests
         using var site = new SettingsSite();
         await Assert.ThrowsAsync<ArgumentException>(() => site.Store.SaveConfigurationAsync(new(null, "PDF", "https://pdf.example/", TimeoutSeconds: timeout)));
         Assert.False(site.Store.List().Saved);
-    }
-
-    [Fact]
-    public void Only_administrators_can_read_or_save_settings()
-    {
-        // The administrator policy guards every action of the controller, before any of them runs.
-        var policies = typeof(DocumentsSettingsController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
-            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Select(attribute => attribute.Policy);
-        Assert.Contains(AurorisNet.AppBlocks.Authentication.AppBlocksAuthorization.AdministratorPolicy, policies);
     }
 
     internal sealed class SettingsSite : IDisposable

@@ -609,19 +609,39 @@ public sealed class CodeCompilationTests : IDisposable
     [Fact]
     public async Task A_cancelled_compile_does_not_hide_the_folder_from_the_next_one()
     {
-        // Large enough that the compile, not the read, is running when the request goes away.
-        var methods = string.Concat(Enumerable.Range(0, 4000).Select(i => $"    public static int M{i}(int x) => x * {i} + (x > {i} ? {i} : -x);\n"));
-        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n"
-            + "public static class Many\n{\n" + methods + "}\n");
-        var compilation = Site().GetRequiredService<CodeCompilation>();
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
+        var site = Site();
+        using var request = new CancellationTokenSource();
+        var compiler = new InterruptedOnce(request);
+        using var compilation = new CodeCompilation(new CodeFolder(root), compiler,
+            site.GetRequiredService<IServiceScopeFactory>(), site.GetRequiredService<ILogger<CodeCompilation>>());
 
-        using var request = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => compilation.CompileAsync("save", request.Token));
+        Assert.Equal(1, compiler.Calls);
         Assert.Equal(0, compilation.Serving.Number);
 
+        // The folder has not changed since, and it is compiled all the same: an attempt that did not finish is no attempt.
         var next = await compilation.CompileAsync("file change", default);
         Assert.True(next.Succeeded);
         Assert.Equal(1, next.Generation);
+        Assert.Equal(2, compiler.Calls);
+    }
+
+    /// <summary>The real compiler, whose first compile is running when its request goes away.</summary>
+    private sealed class InterruptedOnce(CancellationTokenSource request) : ICodeCompiler
+    {
+        private readonly RoslynCompiler compiler = new();
+        public int Calls { get; private set; }
+
+        public RoslynOutput Compile(string assemblyName, IReadOnlyList<(string Path, string Text)> sources, Func<string, string> relative, CancellationToken ct)
+        {
+            if (++Calls == 1)
+            {
+                request.Cancel();
+                ct.ThrowIfCancellationRequested();
+            }
+            return compiler.Compile(assemblyName, sources, relative, ct);
+        }
     }
 
     [Fact]

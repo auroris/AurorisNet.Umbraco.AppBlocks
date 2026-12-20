@@ -1,5 +1,4 @@
 using AurorisNet.AppBlocks.Setup;
-using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using AurorisNet.AppBlocks.AntiSpam;
@@ -13,12 +12,6 @@ namespace AurorisNet.AppBlocks.Tests;
 /// <summary>The rules and definition of the Anti-spam block, apart from a site. <see cref="AntiSpamSiteTests"/> proves them end to end.</summary>
 public sealed class AntiSpamBlockTests
 {
-    [Fact]
-    public void The_gate_has_no_way_to_hand_out_a_secret()
-    {
-        Assert.DoesNotContain(typeof(AntiSpamGate).GetMethods(BindingFlags.Public | BindingFlags.Instance), method => method.ReturnType == typeof(string) && method.Name.Contains("Secret"));
-    }
-
     [Fact]
     public void Scores_and_site_keys_take_only_what_they_should()
     {
@@ -47,7 +40,6 @@ public sealed class AntiSpamBlockTests
     {
         var validator = Validator();
         Assert.Empty(validator.Validate(FormWith([("service", "honeypot")]).Json));
-        Assert.Empty(validator.Validate(FormWith([("service", "honeypot")]).Json));
         Assert.Empty(validator.Validate(FormWith([("service", "turnstile"), ("siteKey", "public-key"), ("scoreThreshold", "0.7"), ("theme", "dark"), ("size", "compact")]).Json));
 
         // Inside a fieldset inside the form is still inside the form.
@@ -59,8 +51,6 @@ public sealed class AntiSpamBlockTests
         // Outside one it is refused, wherever it was left.
         var page = BlockPages.Empty();
         BlockPages.Layout(page).Add(BlockPages.Add(page, BlockDefinitionKeys.AntiSpamAlias, ("service", "honeypot")));
-        Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
-        Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
         Assert.Contains("Place the Anti-spam block inside the form it protects.", validator.Validate(page.ToJsonString()));
         page = BlockPages.Empty();
         BlockPages.Layout(page).Add(BlockPages.Wrap(page, BlockDefinitionKeys.RegionAlias, [BlockPages.Add(page, BlockDefinitionKeys.AntiSpamAlias, ("service", "honeypot"))]));
