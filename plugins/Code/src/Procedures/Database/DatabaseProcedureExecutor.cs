@@ -569,7 +569,7 @@ internal sealed class DatabaseProcedureExecutor
         }
         catch (DbException ex)
         {
-            if (Refusal(ex) is { } message) throw new ProcedureRefusal(message);
+            if (Refusal(ex, d) is { } message) throw new ProcedureRefusal(message);
             throw;
         }
         finally { if (owned) await c.DisposeAsync(); }
@@ -722,25 +722,30 @@ internal sealed class DatabaseProcedureExecutor
         error is DbException db && (Property(db, "Number") is -2 || Property(db, "SqlState") as string == "57014" ||
             db.InnerException is TimeoutException);
 
-    internal static string? Refusal(DbException error)
+    /// <summary>
+    /// The message of an error the routine raised on purpose, which the caller may read; null for every other error, whose text stays
+    /// in the log. Each database's rule reads only that database's errors: SQL Server numbers its own replication errors from 20000,
+    /// where Oracle keeps its application errors, and Oracle has errors of its own from 50000, where SQL Server keeps a routine's.
+    /// </summary>
+    internal static string? Refusal(DbException error, DatabaseDialect dialect)
     {
-        if (Property(error, "SqlState") as string == "P0001")
-            return Property(error, "MessageText") as string;
         var number = Property(error, "Number") as int?;
-        if (number is >= 50000)
+        switch (dialect)
         {
-            // SqlException can contain several errors. Only the application error is public.
-            if (Property(error, "Errors") is System.Collections.IEnumerable errors)
-                foreach (var item in errors)
-                    if (item?.GetType().GetProperty("Number")?.GetValue(item) is int n && n >= 50000)
-                        return item.GetType().GetProperty("Message")?.GetValue(item) as string;
-            return error.Message;
+            case DatabaseDialect.Postgres:
+                return Property(error, "SqlState") as string == "P0001" ? Property(error, "MessageText") as string : null;
+            case DatabaseDialect.SqlServer when number is >= 50000:
+                // SqlException can contain several errors. Only the application error is public.
+                if (Property(error, "Errors") is System.Collections.IEnumerable errors)
+                    foreach (var item in errors)
+                        if (item?.GetType().GetProperty("Number")?.GetValue(item) is int n && n >= 50000)
+                            return item.GetType().GetProperty("Message")?.GetValue(item) as string;
+                return error.Message;
+            case DatabaseDialect.Oracle or DatabaseDialect.Oracle11g when number is >= 20000 and <= 20999:
+                var line = error.Message.Split('\n')[0].Trim();
+                return System.Text.RegularExpressions.Regex.Replace(line, @"^ORA-\d{5}:\s*", "");
+            default:
+                return null;
         }
-        if (number is >= 20000 and <= 20999)
-        {
-            var line = error.Message.Split('\n')[0].Trim();
-            return System.Text.RegularExpressions.Regex.Replace(line, @"^ORA-\d{5}:\s*", "");
-        }
-        return null;
     }
 }

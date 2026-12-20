@@ -69,27 +69,63 @@ public sealed class DatabaseProcedureTests
     public void Only_an_error_the_routine_raised_itself_reaches_the_caller_and_in_its_own_words()
     {
         // SQL Server: THROW and RAISERROR numbers start at 50000. A later error in the same batch stays out of the answer.
-        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError(
-            "Order closed.\nViolation of PRIMARY KEY constraint 'PK_Orders'.", 50001,
+        static string? SqlServer(ProviderError error) => DatabaseProcedureExecutor.Refusal(error, DatabaseDialect.SqlServer);
+        Assert.Equal("Order closed.", SqlServer(new("Order closed.\nViolation of PRIMARY KEY constraint 'PK_Orders'.", 50001,
             errors: [(50001, "Order closed."), (2627, "Violation of PRIMARY KEY constraint 'PK_Orders'.")])));
-        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("Order closed.", 50000)));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("The INSERT statement conflicted with the FOREIGN KEY constraint \"FK_Lines_Orders\".", 547,
+        Assert.Equal("Order closed.", SqlServer(new("Order closed.", 50000)));
+        Assert.Null(SqlServer(new("The INSERT statement conflicted with the FOREIGN KEY constraint \"FK_Lines_Orders\".", 547,
             errors: [(547, "The INSERT statement conflicted with the FOREIGN KEY constraint \"FK_Lines_Orders\".")])));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("Invalid object name 'dbo.Orders'.", 208)));
+        Assert.Null(SqlServer(new("Invalid object name 'dbo.Orders'.", 208)));
 
         // PostgreSQL: RAISE EXCEPTION without its own code is P0001; a constraint or a missing table has another state.
-        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("P0001: Order closed.", state: "P0001", text: "Order closed.")));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("23505: duplicate key value violates unique constraint \"orders_pkey\"",
+        static string? Postgres(ProviderError error) => DatabaseProcedureExecutor.Refusal(error, DatabaseDialect.Postgres);
+        Assert.Equal("Order closed.", Postgres(new("P0001: Order closed.", state: "P0001", text: "Order closed.")));
+        Assert.Null(Postgres(new("23505: duplicate key value violates unique constraint \"orders_pkey\"",
             state: "23505", text: "duplicate key value violates unique constraint \"orders_pkey\"")));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("42P01: relation \"orders\" does not exist", state: "42P01", text: "relation \"orders\" does not exist")));
+        Assert.Null(Postgres(new("42P01: relation \"orders\" does not exist", state: "42P01", text: "relation \"orders\" does not exist")));
 
         // Oracle: raise_application_error takes -20000 to -20999, and the caller sees the message without its code or call stack.
-        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError(
-            "ORA-20001: Order closed.\nORA-06512: at \"APP.CLOSE_ORDER\", line 4\nORA-06512: at line 1", 20001)));
-        Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20999: Order closed.", 20999)));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00942: table or view does not exist", 942)));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00001: unique constraint (APP.ORDERS_PK) violated", 1)));
-        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-21000: error number argument to raise_application_error of -21000 is out of range", 21000)));
+        foreach (var oracle in new[] { DatabaseDialect.Oracle, DatabaseDialect.Oracle11g })
+        {
+            Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError(
+                "ORA-20001: Order closed.\nORA-06512: at \"APP.CLOSE_ORDER\", line 4\nORA-06512: at line 1", 20001), oracle));
+            Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20000: Order closed.", 20000), oracle));
+            Assert.Equal("Order closed.", DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20999: Order closed.", 20999), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00942: table or view does not exist", 942), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-00001: unique constraint (APP.ORDERS_PK) violated", 1), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-21000: error number argument to raise_application_error of -21000 is out of range", 21000), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-19999: skip_row procedure was called", 19999), oracle));
+        }
+    }
+
+    // Each range means "raised on purpose" in one database only. SQL Server has replication errors of its own from 20000, and
+    // Oracle has errors of its own from 50000, so a number is read by the rule of the database that reported it and by no other.
+    [Fact]
+    public void A_number_one_database_keeps_for_routines_is_another_databases_own_error_and_stays_hidden()
+    {
+        var replication = new ProviderError("The row was not found at the Subscriber when applying the replicated UPDATE command for Table '[dbo].[Orders]' with Primary Key(s): [OrderId] = 4", 20598,
+            errors: [(20598, "The row was not found at the Subscriber when applying the replicated UPDATE command for Table '[dbo].[Orders]' with Primary Key(s): [OrderId] = 4")]);
+        Assert.Null(DatabaseProcedureExecutor.Refusal(replication, DatabaseDialect.SqlServer));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("The updatable Subscriber stored procedure 'sp_MSsync_upd_Orders' does not exist.", 20500), DatabaseDialect.SqlServer));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20001: Order closed.", 20001), DatabaseDialect.SqlServer));
+
+        foreach (var oracle in new[] { DatabaseDialect.Oracle, DatabaseDialect.Oracle11g })
+        {
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-50001: a message of the database's own about APP.ORDERS", 50001), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-54013: INSERT operation disallowed on virtual columns", 54013,
+                errors: [(54013, "ORA-54013: INSERT operation disallowed on virtual columns")]), oracle));
+            Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("P0001: Order closed.", state: "P0001", text: "Order closed."), oracle));
+        }
+
+        // PostgreSQL goes by its state alone, and a state means nothing to the other two.
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("Order closed.", 50001), DatabaseDialect.Postgres));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("ORA-20001: Order closed.", 20001), DatabaseDialect.Postgres));
+        Assert.Null(DatabaseProcedureExecutor.Refusal(new ProviderError("P0001: Order closed.", state: "P0001", text: "Order closed."), DatabaseDialect.SqlServer));
+
+        // SQLite runs no routines, so nothing it reports is a routine's own message.
+        foreach (var error in new[] { new ProviderError("Order closed.", 50001), new ProviderError("ORA-20001: Order closed.", 20001),
+            new ProviderError("P0001: Order closed.", state: "P0001", text: "Order closed.") })
+            Assert.Null(DatabaseProcedureExecutor.Refusal(error, DatabaseDialect.Sqlite));
     }
 
     [Theory]
