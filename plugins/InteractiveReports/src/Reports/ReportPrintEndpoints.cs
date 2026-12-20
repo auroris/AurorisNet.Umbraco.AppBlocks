@@ -198,7 +198,7 @@ internal static class ReportPrintEndpoints
 
     private static string? Owner(HttpContext http, string name) => http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id
         ? JsonSerializer.Serialize(new[] { http.User.Identity?.AuthenticationType, id, name, http.Request.QueryString.Value }) : null;
-    /// <summary>Text as HTML, with only the characters markup needs escaped, so a line's other characters, such as its dots, stay as written.</summary>
+    /// <summary>A problem answer whose title is the visitor's message, with the status the failure calls for.</summary>
     private static IResult Problem(string message, int status) => Results.Problem(title: message, statusCode: status);
     private sealed class OwnedFile(DocumentFileResult file) : IResult
     {

@@ -64,8 +64,8 @@ public sealed record AttachmentPurge(int Links, int Files, long Bytes);
 /// The two attachment tables, in whichever registered connection <see cref="AttachmentSettings.Connection"/> names.
 /// Every method takes the owner and checks it in SQL: a file id that is not the file of one of that owner's live links is
 /// simply not found, so a readable record can never be paired with another record's file. The store runs on SQLite, SQL Server, PostgreSQL and Oracle 12c or later, so the files can sit beside
-/// the application's data; the PostgreSQL and Oracle scripts and SQL are written from each database's documentation and have not
-/// been run against a live server (see <see cref="Sql"/>). Every way the database can refuse the store surfaces as an
+/// the application's data; the PostgreSQL and Oracle scripts and SQL have live tests of their own, which run only on request against
+/// a database the developer supplies (see docs/developing.md), so no CI run covers them. Every way the database can refuse the store surfaces as an
 /// <see cref="AttachmentStoreException"/>, and a problem that needs an administrator is logged once, with what to do, until it goes away.
 /// </summary>
 public sealed partial class AttachmentStore(IApplicationConnectionFactory connections, IOptions<AttachmentSettings> settings, ILogger<AttachmentStore> logger)
