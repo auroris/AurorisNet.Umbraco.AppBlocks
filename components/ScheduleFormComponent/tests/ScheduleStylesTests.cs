@@ -63,7 +63,7 @@ public sealed class ScheduleStylesTests
         Assert.Equal("#abc", ScheduleStyles.Color("#ABC"));
         Assert.Equal("#a1b2c3d4", ScheduleStyles.Color("#A1B2C3D4"));
         Assert.Equal("navy", ScheduleStyles.Color("Navy"));
-        Assert.All(new[] { null, "", "#12", "#12345", "#1234567", "#ggg", "red; x", "red}", "url(x)", "</style>", "rgb(1,2,3)", "a", "#abc ", "na vy" },
+        Assert.All(new[] { null, "", "#12", "#12345", "#1234567", "#ggg", "red; x", "red}", "url(x)", "</style>", "rgb(1,2,3)", "a", "#abc ", "na vy", "#abc\n", "navy\n" },
             value => Assert.Null(ScheduleStyles.Color(value)));
     }
 
@@ -75,6 +75,7 @@ public sealed class ScheduleStylesTests
         var unsafeStyles = ScheduleStyles.Build("x} body { color: red", layout);
         Assert.Equal("", unsafeStyles.Css);
         Assert.Null(unsafeStyles.Id(layout.Markers[0]));
+        Assert.Equal("", ScheduleStyles.Build(Id + "\n", layout).Css);
     }
 
     // The window runs from Tuesday 27 October to Monday 2 November, seven columns, as in ScheduleLayoutTests.

@@ -53,7 +53,7 @@ public static partial class CodeRecipes
     private static readonly HashSet<string> Taken = new(["EqualityContract", "PrintMembers", "Equals", "GetHashCode", "ToString", "Deconstruct", "Clone", "GetType",
         "MemberwiseClone", "Finalize"], StringComparer.Ordinal);
 
-    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,63}$")]
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]{0,63}\z")]
     private static partial Regex Identifier();
 
     /// <summary>Why a recipe cannot be made as asked; empty when it can.</summary>
