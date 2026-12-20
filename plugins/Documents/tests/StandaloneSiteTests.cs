@@ -178,9 +178,19 @@ public sealed class StandaloneSiteTests
                 }
 #pragma warning restore CS0618
             }
-            using var denied = await anonymous.GetAsync("/api/paper-reports/" + key);
+            // The Testing package's client drives the route as a site's own tests would: for the caller it is given, with the
+            // query it is given, and only for a Paper report node.
+            var paperReports = new PaperReportsClient(admin, "");
+            using var denied = await new PaperReportsClient(anonymous, "").DownloadAsync(key);
             Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-            using var documentResponse = await admin.GetAsync("/api/paper-reports/" + key);
+            Assert.Equal("/api/paper-reports/" + key, denied.RequestMessage!.RequestUri!.PathAndQuery);
+            using var asHtml = await paperReports.DownloadAsync(key, "?format=html");
+            Assert.Equal(HttpStatusCode.OK, asHtml.StatusCode);
+            Assert.Equal("/api/paper-reports/" + key + "?format=html", asHtml.RequestMessage!.RequestUri!.PathAndQuery);
+            Assert.Contains("<h1>A standalone document</h1>", await asHtml.Content.ReadAsStringAsync());
+            using var noSuchReport = await paperReports.DownloadAsync(Guid.NewGuid(), "format=html");
+            Assert.Equal(HttpStatusCode.NotFound, noSuchReport.StatusCode);
+            using var documentResponse = await paperReports.DownloadAsync(key);
             var html = await documentResponse.Content.ReadAsStringAsync();
             Assert.True(documentResponse.IsSuccessStatusCode, html);
             Assert.Equal("text/html", documentResponse.Content.Headers.ContentType?.MediaType);
