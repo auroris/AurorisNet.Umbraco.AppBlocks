@@ -134,7 +134,7 @@ public sealed class AppBlocksValidator(FormResourceRegistry resources, Published
     public static void PaperReport(IContentService? contents, string picked, List<string> errors)
     {
         if (contents is null || PaperReportLinks.PickedKey(picked) is not { } key || contents.GetById(key) is not { } node) return;
-        if (node.ContentType.Alias != PaperReportLinks.ContentTypeAlias) errors.Add($"Select a Paper report node for Paper report; {node.Name} is not one.");
+        if (node.ContentType.Alias != PaperReportLinks.ContentTypeAlias) errors.Add($"Select a Document (paper report) node for Paper report; '{node.Name}' is a different content type.");
     }
 
     private static void ValidateConditions(BlockItemData block, IFormResource? enclosingForm, List<string> errors, bool formBlock = false)

@@ -189,7 +189,7 @@ test('a refusal without its own words shows the server\'s detail, and the status
         await page.locator('.app-form-errors').getByText('The form definition is not valid.').waitFor();
         status = 429;
         await page.getByRole('button', { name: 'Save' }).click();
-        await page.locator('.app-form-errors').getByText('That was too many tries. Wait a minute and try again.').waitFor();
+        await page.locator('.app-form-errors').getByText('Too many attempts. Wait a minute and try again.').waitFor();
     } finally { await page.close(); }
 });
 

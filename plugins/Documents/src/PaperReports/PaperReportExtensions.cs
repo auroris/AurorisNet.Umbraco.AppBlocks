@@ -53,7 +53,7 @@ public static class PaperReportExtensions
             return (await http.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded
                 ? Results.Problem(VisitorText.Text["paperMemberDenied", "This member account does not have access to the paper report."], statusCode: 403, title: VisitorText.Text["paperAccessDenied", "Access denied"])
                 : Results.Problem(VisitorText.Text["paperMemberSignIn", "Sign in with an Umbraco Member or backoffice User account permitted to use this report."],
-                    statusCode: 403, title: VisitorText.Text["paperDownloadSignIn", "Sign in to download this paper report"]);
+                    statusCode: 403, title: VisitorText.Text["paperDownloadSignIn", "Sign in to download this paper report."]);
         }
         http.User = user;
         http.Response.Headers.CacheControl = "no-store";

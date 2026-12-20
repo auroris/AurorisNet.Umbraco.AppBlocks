@@ -76,8 +76,8 @@ public static class DatabaseSetupGuide
         if (states.Contains(InspectedTableState.NoAccess)) return (DatabaseFeatureState.Action, "The tables exist, but this account is not allowed to read and write them.");
         if (!autoCreate) return (DatabaseFeatureState.Action, "The tables are missing, and this site has turned off creating them automatically.");
         return inspection.CanCreateTables == false
-            ? (DatabaseFeatureState.Action, "The tables are missing and this account is not allowed to create them.")
-            : (DatabaseFeatureState.Automatic, "The tables are not there yet. They will be created the first time someone uses this feature.");
+            ? (DatabaseFeatureState.Action, "The tables are missing and this database account lacks permission to create them.")
+            : (DatabaseFeatureState.Automatic, "Tables will be created automatically on first use.");
     }
 
     public static IReadOnlyList<DatabaseFeatureTable> Tables(DatabaseInspection inspection, IEnumerable<string> required, IEnumerable<string>? optional = null)

@@ -108,7 +108,7 @@ public sealed class BlockOwnerAccess(AppBlockContent content, AppPageAccess acce
         IFormResource resource; string? key;
         if (ownedByForm)
         {
-            if (form is null) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerMissing", "This {0} block is not inside a form and names no owner.", words.BlockName));
+            if (form is null) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerMissing", "Place this {0} block inside a form or configure an owner resource.", words.BlockName));
             resource = form.Resource;
             if (FormResourceAccess.Refusal(resource, user) is { } refused) return BlockOwnerScope.Refused(refused, VisitorText.Format("ownerSignIn", "Sign in as a member to use {0}.", words.These));
             if (newRecord) return new(200, null, user, item, form, resource, null, null, parameters) { ReadOnly = readOnly, ParentScope = formContext.ParentScope };
@@ -118,12 +118,12 @@ public sealed class BlockOwnerAccess(AppBlockContent content, AppPageAccess acce
         else
         {
             if (savedOwnerKey is not null) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerOwn", "This {0} block names its own owner.", words.BlockName));
-            if (newRecord) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerBeforeSave", "This {0} block names its own owner, so it has no {1} before that record exists.", words.BlockName, words.Things));
+            if (newRecord) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerBeforeSave", "This {0} block uses its own owner resource; save that record before adding {1}.", words.BlockName, words.Things));
             if (await resources.FindAsync(ownerResource!.Trim()) is not { } named) return BlockOwnerScope.Refused(422, VisitorText.Format("ownerUnknownResource", "The owner resource {0} is not registered.", ownerResource));
             resource = named;
             if (FormResourceAccess.Refusal(resource, user) is { } refused) return BlockOwnerScope.Refused(refused, VisitorText.Format("ownerSignIn", "Sign in as a member to use {0}.", words.These));
             key = await OwnerKeyAsync(ownerKey, form, formContext, request, loadedForm, ct);
-            if (key is null) return BlockOwnerScope.Refused(404, VisitorText.Format("ownerUnknownRecord", "The record {0} belong to is not known yet.", words.These));
+            if (key is null) return BlockOwnerScope.Refused(404, VisitorText.Format("ownerUnknownRecord", "The owner record for {0} has not been saved yet.", words.These));
         }
         var loaded = ownedByForm && loadedForm is not null ? await loadedForm
             : context.ParentScope is null ? await resource.LoadAsync(key, context, ct) : await form!.LoadAsync(key, context, ct);

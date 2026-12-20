@@ -62,7 +62,7 @@
       <Type>AppBlocks.DocumentReference</Type>
       <Mandatory>true</Mandatory>
       <Validation />
-      <Description><![CDATA[Select a published report definition that selects a data source, or of a data source. Its rows need the columns key, label and group, in any letter case; one row of the schedule per row. It may also carry color and textColor (a hex value or a colour name) for the row's label and its bars, description, which a reader opens from the label, and orientation: a row with true, 1 or vertical is a band of markers across the top that shade their columns through every row.]]></Description>
+      <Description><![CDATA[Select a published report definition or data source. Rows need the columns key, label and group (any letter case), producing one schedule row each. Optional columns: color and textColor (hex value or color name) for the row label and bars, description (opened from the label), and orientation (true, 1 or vertical creates top markers that shade columns across every row).]]></Description>
       <SortOrder>2</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>

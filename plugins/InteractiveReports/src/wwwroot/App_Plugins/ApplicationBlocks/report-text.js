@@ -27,7 +27,7 @@ addStrings({
     printReceipt: "Submitted to {printer}. Job {job} · {pages} pages.",
     printCheckQueue: "Check the printer or queue before submitting again.",
     printNoDestinations: "No print destinations are available.",
-    reportSetupNote: "Saving report views is off because its database tables aren't set up.",
+    reportSetupNote: "Saved report views require database setup before they can be used.",
     reportOpenSetup: "Open database setup",
     reportSignInNotice: "Sign in to use this report.",
 });

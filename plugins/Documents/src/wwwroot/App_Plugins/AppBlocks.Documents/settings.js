@@ -70,7 +70,7 @@ export default class DocumentsSettings extends UmbLitElement {
             if (version !== this.lookupVersion) return;
             this.printers = result.printers;
             if (this.output !== "pdf" && !this.printers.includes(this.output.slice(8))) this.output = "pdf";
-            this.printerNotice = this.printers.length ? "Printers loaded. Choose an output below." : "This Pressroom server exposes no printers. PDF is available.";
+            this.printerNotice = this.printers.length ? "Printers loaded. Choose an output below." : "PDF output is available. This Pressroom server lists no printers.";
         } catch (error) { if (version === this.lookupVersion) this.printerNotice = error.message; }
         finally { if (version === this.lookupVersion) this.finding = false; }
     }
@@ -115,7 +115,7 @@ export default class DocumentsSettings extends UmbLitElement {
                 ${this.printers.map(printer => html`<option value=${`printer:${printer}`} .selected=${this.output === `printer:${printer}`}>${printer}</option>`)}
             </select>
             <label for="pressroom-timeout">Timeout in seconds</label><input id="pressroom-timeout" name="timeout" type="number" min="0.001" max="2147483" step="any" required .value=${String(this.editing.timeoutSeconds)}>
-            <p class="hint">API keys are stored encrypted and are never included in content exports.</p>
+            <p class="hint">API keys are stored encrypted and excluded from content exports.</p>
             <div class="actions"><button class="primary" type="submit">${this.busy ? "Saving…" : "Save configuration"}</button><button type="button" @click=${() => { this.editing = undefined; }}>Cancel</button></div>
         </fieldset></form>`;
     }
@@ -130,7 +130,7 @@ export default class DocumentsSettings extends UmbLitElement {
                 <div class="actions"><button class="primary" ?disabled=${this.busy || this.finding} @click=${() => this.edit()}>Add configuration</button></div>
                 ${this.removing ? html`<div class="confirm"><p>Remove “${this.removing.name}”? It will no longer be offered as a document output.</p><div class="actions"><button class="danger" ?disabled=${this.busy} @click=${this.remove}>Remove configuration</button><button ?disabled=${this.busy} @click=${() => { this.removing = undefined; }}>Keep configuration</button></div></div>` : ""}
                 ${this.renderEditor()}
-                <p class="hint">Template document links use the first PDF configuration, or open as HTML if none is configured. PDF failures fall back to HTML and are logged in Umbraco. Printer submissions are never retried automatically.</p>
+                <p class="hint">Template document links use the first PDF configuration, or open as HTML when none is configured. PDF failures fall back to HTML and are logged in Umbraco. Printer jobs are submitted once without automatic retries.</p>
             ` : this.error ? "" : html`<p role="status">Loading document settings…</p>`}
         </section>`;
     }

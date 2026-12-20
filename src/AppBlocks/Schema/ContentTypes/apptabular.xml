@@ -136,13 +136,13 @@
     </GenericProperty>
     <GenericProperty>
       <Key>f980bc6e-5bbc-499c-8fef-f0b2626f7386</Key>
-      <Name>Without adding</Name>
+      <Name>Disable adding rows</Name>
       <Alias>hideAdd</Alias>
       <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
       <Type>Umbraco.TrueFalse</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Offer no new rows, whatever the data source allows.]]></Description>
+      <Description><![CDATA[Hide the add-row action even when the data source allows inserts.]]></Description>
       <SortOrder>7</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -152,13 +152,13 @@
     </GenericProperty>
     <GenericProperty>
       <Key>1d8be5fe-403d-4e58-94da-cc8a31a3e42f</Key>
-      <Name>Without editing</Name>
+      <Name>Disable editing rows</Name>
       <Alias>hideEdit</Alias>
       <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
       <Type>Umbraco.TrueFalse</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Change no row once it is saved, whatever the data source allows. With adding, the rows are a log: new ones can be written and the rest only read.]]></Description>
+      <Description><![CDATA[Keep saved rows read-only even when the data source allows updates. Combined with adding, this creates an append-only log.]]></Description>
       <SortOrder>8</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -168,13 +168,13 @@
     </GenericProperty>
     <GenericProperty>
       <Key>a0a51571-144d-4b1c-ad9c-c4b3ed438489</Key>
-      <Name>Without deleting</Name>
+      <Name>Disable deleting rows</Name>
       <Alias>hideDelete</Alias>
       <Definition>6ca658dd-336e-13b9-ba6c-3316c6d6a010</Definition>
       <Type>Umbraco.TrueFalse</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Offer no deletions.]]></Description>
+      <Description><![CDATA[Hide row delete actions even when the data source allows deletes.]]></Description>
       <SortOrder>9</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -295,7 +295,7 @@
       <Definition>d109555d-4f7c-3088-7b9a-4f5238f8f12f</Definition>
       <Type>Umbraco.BlockList</Type>
       <Mandatory>false</Mandatory>
-      <Description>Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block.</Description>
+      <Description>Editable by default. When any condition matches, visitors can view values but cannot change them through this block.</Description>
       <SortOrder>2</SortOrder>
       <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
       <Variations>Nothing</Variations>

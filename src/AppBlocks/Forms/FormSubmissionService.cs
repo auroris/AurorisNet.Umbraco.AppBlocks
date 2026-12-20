@@ -162,7 +162,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         foreach (var detail in sent)
         {
             if (detail is null) return (null, new FormSubmissionResult(400));
-            if (details.Any(d => d.Batch.Block == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "The rows of a block are sent once."]));
+            if (details.Any(d => d.Batch.Block == detail.Block)) return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsOnce", "Submit changes for each tabular block only once per request."]));
             if (blocks.FirstOrDefault(b => b.ContentKey == detail.Block) is not { } item ||
                 detailHandlers.FirstOrDefault(handler => handler.Alias == item.Content.ContentType.Alias) is not { } handler)
                 return (null, DetailRefusal(detail.Block, 422, VisitorText.Text["rowsUnknownBlock", "This form has no detail block for these rows."]));
@@ -229,7 +229,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         if (result.Status != 200) return Result(result with { Record = form.Project(result.Record) });
         var record = form.Project(result.Record);
         if (result.Record.Key is not { } owner)
-            return DetailRefusal(details[0].Batch.Block, 422, null, new Dictionary<string, string[]> { [""] = [VisitorText.Text["rowsNoKey", "This record keeps no key, so its rows cannot be saved with it."]] }, record);
+            return DetailRefusal(details[0].Batch.Block, 422, null, new Dictionary<string, string[]> { [""] = [VisitorText.Text["rowsNoKey", "This record has no key, so its rows cannot be saved with it."]] }, record);
         foreach (var detail in details)
         {
             var batch = detail.Batch;

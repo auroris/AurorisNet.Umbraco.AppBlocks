@@ -46,10 +46,10 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
     IHttpContextAccessor? requests = null) : IFormSubmissionGate
 {
     /// <summary>What a visitor sees when a check fails: the same for a token that fails, no token and a filled-in honeypot, so a bot learns nothing about which.</summary>
-    public const string RefusedMessage = "We could not confirm this came from a person, so it was not sent. Please try again.";
+    public const string RefusedMessage = "Verification failed, so the form was not submitted. Try again.";
 
     /// <summary>What a visitor sees when the check itself cannot be made, which is not their doing.</summary>
-    public const string UnavailableMessage = "We cannot check submissions just now, so this was not sent. Please try again in a few minutes.";
+    public const string UnavailableMessage = "Submission verification is temporarily unavailable, so the form was not submitted. Try again in a few minutes.";
 
     /// <summary>How long a visitor waits for a service.</summary>
     public static readonly TimeSpan Timeout = AntiSpamServices.Timeout;
@@ -82,8 +82,8 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
     {
         if (block.IsHoneypot) return "Anti-spam: a honeypot protects this form. Visitors see nothing here.";
         if (Find(block.Service) is not { } service) return $"Anti-spam: '{block.Service}' is not a service this site offers, so visitors' submissions are refused.";
-        if (SiteKey(block) is null) return $"Anti-spam: {service.Name} has no site key, so visitors' submissions are refused. Set one on this block or in Settings, AppBlocks, Anti-spam.";
-        if (settings.SecretState(service.Alias) is not (AntiSpamSecretState.Configuration or AntiSpamSecretState.Saved)) return $"Anti-spam: {service.Name} has no secret key yet, so visitors' submissions are refused. An administrator adds it in Settings, AppBlocks, Anti-spam.";
+        if (SiteKey(block) is null) return $"Anti-spam: {service.Name} has no site key, so visitors' submissions are refused. Set one on this block or in Settings → AppBlocks → Anti-spam.";
+        if (settings.SecretState(service.Alias) is not (AntiSpamSecretState.Configuration or AntiSpamSecretState.Saved)) return $"Anti-spam: {service.Name} has no secret key yet, so visitors' submissions are refused. An administrator adds it in Settings → AppBlocks → Anti-spam.";
         return $"Anti-spam: visitors complete {service.Name} here. It is not loaded in preview, and a submission from preview skips it.";
     }
 
@@ -116,7 +116,7 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
         return new(result.Refusal, result.FormData);
     }
 
-    private static FormResult Refused() => FormResult.Invalid("", VisitorText.Text["spamRefused", "We could not confirm this came from a person, so it was not sent. Please try again."]);
+    private static FormResult Refused() => FormResult.Invalid("", VisitorText.Text["spamRefused", "Verification failed, so the form was not submitted. Try again."]);
 
     /// <summary>A person's browser sends the control empty, so one that is filled in or missing is not a person's browser.</summary>
     private static FormResult? Honeypot(AntiSpamBlock block, IReadOnlyDictionary<string, string> formData)
@@ -126,7 +126,7 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
         => await Checks.VerifyAsync(block.Service, block.SiteKey, block.ScoreThreshold, formData, ct) switch
         {
             AntiSpamOutcome.Passed => null,
-            AntiSpamOutcome.Unavailable => FormResult.Invalid("", VisitorText.Text["spamUnavailable", "We cannot check submissions just now, so this was not sent. Please try again in a few minutes."]),
+            AntiSpamOutcome.Unavailable => FormResult.Invalid("", VisitorText.Text["spamUnavailable", "Submission verification is temporarily unavailable, so the form was not submitted. Try again in a few minutes."]),
             _ => Refused(),
         };
 }

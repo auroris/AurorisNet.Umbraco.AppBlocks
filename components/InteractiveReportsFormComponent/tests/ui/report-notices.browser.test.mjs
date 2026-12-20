@@ -106,7 +106,7 @@ test("the note about saving views comes from the server's answer, for whoever it
     const told = await mount({ anonymous: false, setupNote: { contentType: "application/json", body: JSON.stringify({ setupUrl }) } });
     const note = told.page.locator("section.app-block-report > .app-report-setup-note[role=status]");
     await note.waitFor();
-    assert.match(await note.textContent(), /Saving report views is off because its database tables aren't set up\./);
+    assert.match(await note.textContent(), /Saved report views require database setup before they can be used\./);
     assert.equal(await note.getByRole("link", { name: "Open database setup" }).getAttribute("href"), setupUrl);
     await told.page.locator("interactive-report").waitFor();
     assert.deepEqual(told.errors, []);

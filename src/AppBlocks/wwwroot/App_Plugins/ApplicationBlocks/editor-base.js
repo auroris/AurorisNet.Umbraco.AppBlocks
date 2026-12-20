@@ -29,7 +29,7 @@ export class AppEditor extends UmbLitElement {
         const option = o => html`<option value=${o.value} ?selected=${o.value === selected}>${o.label}</option>`;
         const groups = [...new Set(options.map(o => o.group))];
         return html`<select aria-label=${label} .value=${selected ?? ""} ?disabled=${this.readonly} @change=${e => this.change(e.target.value)}>
-            <option value="">Select ${label.toLowerCase()}</option>
+            <option value="">Select ${label.replace(/^([A-Z])(?=[a-z])/, (_, c) => c.toLowerCase())}</option>
             ${selected && !options.some(o => o.value === selected) ? html`<option value=${selected} selected>${selected} (unavailable)</option>` : ""}
             ${groups.map(group => group
                 ? html`<optgroup label=${group}>${options.filter(o => o.group === group).map(option)}</optgroup>`

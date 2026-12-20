@@ -129,13 +129,13 @@ test('a refused token shows the visitor a message, keeps what they typed and ask
     await page.waitForFunction(() => window.widgetCalls?.length);
     await form.getByLabel('Your name').fill('Pat');
     await form.getByRole('button', { name: 'Save' }).click();
-    await form.getByRole('alert').getByText('We could not confirm this came from a person').waitFor();
+    await form.getByRole('alert').getByText('Verification failed, so the form was not submitted.').waitFor();
     assert.equal(await form.getByLabel('Your name').inputValue(), 'Pat');
     assert.equal(await page.evaluate(() => window.widgetCalls.filter(call => call.call === 'reset').length), 1);
     // An outage reads differently: it is not the visitor's doing.
     await page.evaluate(() => { window.nextToken = 'outage'; window.standin.reset(0); });
     await form.getByRole('button', { name: 'Save' }).click();
-    await form.getByRole('alert').getByText('We cannot check submissions just now').waitFor();
+    await form.getByRole('alert').getByText('Submission verification is temporarily unavailable').waitFor();
     assert.equal(writes.length, 2);
     assert.deepEqual(errors, []);
     await page.close();
@@ -205,7 +205,7 @@ test('the honeypot is out of sight and out of reach, a person passes without not
     await trap.evaluate(input => { input.value = 'https://spam.example'; });
     await form.getByLabel('Your name').fill('Bot');
     await form.getByRole('button', { name: 'Save' }).click();
-    await form.getByRole('alert').getByText('We could not confirm this came from a person').waitFor();
+    await form.getByRole('alert').getByText('Verification failed, so the form was not submitted.').waitFor();
     assert.deepEqual(errors, []);
     await page.close();
 });

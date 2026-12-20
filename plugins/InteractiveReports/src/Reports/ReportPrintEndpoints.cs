@@ -178,7 +178,7 @@ internal static class ReportPrintEndpoints
             }
             if (result is DocumentFileResult file) return new OwnedFile(file);
             result.Dispose();
-            return Problem(VisitorText.Text["printResultUnsupported", "Documents returned an unsupported result."], 502);
+            return Problem(VisitorText.Text["printResultUnsupported", "The print service returned an unsupported result."], 502);
         }
         catch (DocumentPrintException ex)
         {

@@ -190,7 +190,7 @@ else
             }
             @if (layout.HiddenRowCount > 0)
             {
-                <p class="app-schedule-empty">@(layout.HiddenRowCount == 1 ? Text["scheduleOneRowHidden", "One row without bars in this window is not shown."] : Model.Format("scheduleRowsHidden", "{0} rows without bars in this window are not shown.", layout.HiddenRowCount))</p>
+                <p class="app-schedule-empty">@(layout.HiddenRowCount == 1 ? Text["scheduleOneRowHidden", "1 row with no items in this window is hidden."] : Model.Format("scheduleRowsHidden", "{0} rows with no items in this window are hidden.", layout.HiddenRowCount))</p>
             }
             @if (layout.Legend.Count > 0)
             {

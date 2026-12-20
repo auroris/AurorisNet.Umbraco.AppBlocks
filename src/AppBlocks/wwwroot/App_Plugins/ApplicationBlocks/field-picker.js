@@ -37,7 +37,7 @@ export default class FieldPicker extends AppEditor {
         return html`${this.renderChoices(fields.map(field => ({
                 value: field.key, label: `${field.label} (${field.kind}) — ${field.key}`,
             })), this.localResource ? "Link field" : "Field binding")}
-            ${!resource ? html`<p>Select the form class in its Form interface first.</p>` : ""}`;
+            ${!resource ? html`<p>Select a form resource in the Form interface first.</p>` : ""}`;
     }
 }
 customElements.define("app-field-picker", FieldPicker);

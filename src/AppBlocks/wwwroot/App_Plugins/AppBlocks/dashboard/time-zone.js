@@ -35,8 +35,8 @@ export default class TimeZoneWorkspace extends UmbLitElement {
 
     renderSetting() {
         const setting = this.setting ?? { timeZone: null, configured: false };
-        const intro = html`<h2>Time zone</h2><p>The clock that date-and-time fields, date-time text, the Today button and documents use. Without one, each visitor's browser uses its own, and documents use the web server's.</p>`;
-        if (setting.configured) return html`<uui-box class="panel">${intro}<p data-time-zone-configured>The time zone is <strong>${setting.timeZone}</strong>, set in the site's configuration (<code>AppBlocks:TimeZone</code>), so it cannot be changed here.</p></uui-box>`;
+        const intro = html`<h2>Time zone</h2><p>Sets the clock used by date-and-time fields, formatted timestamps, the Today button and documents. When left unset, visitor pages use each browser’s time zone and documents use the web server’s time zone.</p>`;
+        if (setting.configured) return html`<uui-box class="panel">${intro}<p data-time-zone-configured>The time zone is <strong>${setting.timeZone}</strong>, managed in site configuration (<code>AppBlocks:TimeZone</code>).</p></uui-box>`;
         return html`<uui-box class="panel">${intro}<form class="form" data-time-zone @submit=${event => { event.preventDefault(); this.save(new FormData(event.target).get("timeZone")); }}>
             <label for="time-zone">IANA time zone</label>
             <input id="time-zone" name="timeZone" list="time-zones" autocomplete="off" placeholder="America/Edmonton" .value=${setting.timeZone ?? ""}>

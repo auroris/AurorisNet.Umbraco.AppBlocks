@@ -18,7 +18,7 @@ internal sealed class SavedViewsDatabaseSetup(ISavedReportStore saved, IAdminist
     IConfiguration configuration, IOptionsMonitor<InteractiveReportOptions> options) : IDatabaseSetupFeature
 {
     private const string Title = "Saved report views";
-    private const string Lost = "Without them, people can't save report views or open saved ones. Reports still load, query and export, each on its own starting view.";
+    private const string Lost = "Saved report views require these tables. Reports still load, query and export using their default view.";
 
     public string Alias => "saved-views";
 

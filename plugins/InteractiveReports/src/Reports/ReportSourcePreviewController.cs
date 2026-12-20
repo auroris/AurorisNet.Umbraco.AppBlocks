@@ -36,10 +36,10 @@ public sealed class ReportSourcePreviewController(PublishedReportCatalog definit
         IReadOnlyList<ReportParameterDeclaration> declared;
         try { declared = ReportParameterDeclarations.Read(request.Parameters); }
         catch (Exception error) when (error is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
-        { return Problem("The report's parameters do not read: " + error.Message, statusCode: 422); }
+        { return Problem("Could not read the report parameters: " + error.Message, statusCode: 422); }
         var parameters = ReportParameterDeclarations.Specs(declared, errors);
         if (parameters is not null && lists is not null && await ReportParameterDeclarations.AddChoicesAsync(declared, parameters, lists,
-            new(User, Guid.Empty, key, ""), _ => { }, HttpContext.RequestAborted) is { } problem) errors.Add("The report has no choices: " + problem + ".");
+            new(User, Guid.Empty, key, ""), _ => { }, HttpContext.RequestAborted) is { } problem) errors.Add("Could not load parameter choices: " + problem + ".");
         var report = errors.Count == 0 ? definitions.ReadSourceReport(key, source, selection, errors, parameters: parameters) : null;
         if (report is null) return Problem(string.Join(" ", errors), statusCode: 422);
         if (report.Definition.Parameters is { Count: > 0 }) report.Definition.TimeZone = zones?.SiteTimeZone?.Id;

@@ -142,7 +142,7 @@
       <Type>Umbraco.TextBox</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Shown in the empty field. A select shows it as its empty choice.]]></Description>
+      <Description><![CDATA[Shown in the empty field.]]></Description>
       <SortOrder>3</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>

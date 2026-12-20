@@ -175,7 +175,7 @@ public static class AttachmentEndpoints
         if (!IsValidFileName(fileName)) return Results.Problem(VisitorText.Text["fileNameInvalid", "Use a filename of at most 260 characters, without path separators or special characters."], statusCode: 422);
         if (!limits.Accepts(fileName)) return Results.Problem(limits.Accept is { } accepted
             ? VisitorText.Format("fileTypeRestricted", "Files of this type are not accepted here. Accepted: {0}.", accepted)
-            : VisitorText.Text["fileTypesDisjoint", "The site's and this block's allowed file types do not overlap. No file types are accepted here."], statusCode: 415);
+            : VisitorText.Text["fileTypesDisjoint", "The allowed file types for the site and this block do not overlap, so no files can be uploaded here."], statusCode: 415);
         var contentType = SafeStoredContentType(part.ContentType);
         string? Field(string name) => form.TryGetValue(name, out var values) && values.Count == 1 ? values[0] : null;
         var purpose = Field("purpose"); var label = Field("label"); var notes = Field("notes");
@@ -253,7 +253,7 @@ public static class AttachmentEndpoints
         AttachmentAdoption? adoption;
         try { adoption = await http.Request.ReadFromJsonAsync<AttachmentAdoption>(ct); }
         catch (Exception error) when (error is JsonException or BadHttpRequestException) { return UnreadableBody(error); }
-        if (adoption?.Key?.Trim() is not { Length: > 0 and <= 200 } key) return Results.Problem(VisitorText.Text["fileAdoptKey", "Name the record the files now belong to."], statusCode: 422);
+        if (adoption?.Key?.Trim() is not { Length: > 0 and <= 200 } key) return Results.Problem(VisitorText.Text["fileAdoptKey", "Provide the record key for these files."], statusCode: 422);
         var scope = await Pending(access.ResolveSavedAsync(pageKey, blockKey, key, ct), store, ct);
         if (scope.Status != 200) return Refusal(scope);
         // A resource that adopted the files in its own create transaction only confirms the submission here; nothing moves.

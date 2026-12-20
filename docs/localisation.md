@@ -169,7 +169,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `removeChoice` | Remove selection |
 | `chooseAvailable` | Select an available choice. |
 | `requestFailed` | The request could not be completed. |
-| `requestFailedRetained` | The request could not be completed. Your entered values have been retained. |
+| `requestFailedRetained` | The request could not be completed. Your entries are still here. |
 | `signInForm` | Sign in to use this form. |
 | `signInFiles` | Sign in to see the files. |
 | `signInRows` | Sign in to see the rows. |
@@ -190,8 +190,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsRefusedRecordSaved` | The record was saved, but its rows were not. Correct the rows marked below and save again. |
 | `rowsRefusedNothingSaved` | Nothing was saved. Correct the rows marked below and save again. |
 | `operationForbidden` | This operation is not permitted. |
-| `tooLarge` | This is too much to send at once. Shorten what you entered and try again. |
-| `tooManyRequests` | That was too many tries. Wait a minute and try again. |
+| `tooLarge` | Your submission is too large. Shorten your entries and try again. |
+| `tooManyRequests` | Too many attempts. Wait a minute and try again. |
 | `operationFailed` | The operation failed. Reload the page if the record has changed. |
 | `saveRecordBeforeFiles` | Save the record before adding files. |
 | `openDatabaseSetup` | Open database setup |
@@ -207,8 +207,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `filesNotAttached` | The record was saved, but its files could not be attached to it. Save again to retry. |
 | `fileTooLarge` | The file is larger than the {size} MB this block accepts. |
 | `fileOperationFailed` | The operation failed. |
-| `filesBeforeSave` | Files are still waiting to upload, uploading, or could not be uploaded. Finish uploading or remove them, then save again. |
-| `filesWorking` | Files are still being uploaded, renamed, removed or listed. Wait for that to finish, then try again. |
+| `filesBeforeSave` | Finish uploading or remove any pending or failed files, then save again. |
+| `filesWorking` | Wait for file changes to finish, then try again. |
 | `fileTypeNotAccepted` | Files of this type are not accepted here. Accepted: {types}. |
 | `uploaderLoadFailed` | The file uploader could not load. Reload the page to try again. |
 | `uploaderTitle` | File uploader |
@@ -259,7 +259,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `reloadRows` | Reload rows |
 | `rowsLoadFailed` | The rows could not be loaded. |
 | `rowNumber` | Row {number} |
-| `rowConflict` | This row was changed elsewhere. Reload the rows to see it; the changes entered here would then be lost. |
+| `rowConflict` | This row was changed elsewhere. Reload the rows to see the latest version; unsaved edits here will be lost. |
 | `rowsSaveFailed` | The rows could not be saved. |
 | `rowsSaveFailedReload` | The rows could not be saved. Reload the page and try again. |
 | `nothingToSave` | Nothing to save. |
@@ -304,7 +304,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `shuttleDown` | Down |
 | `shuttleBottom` | Bottom |
 | `attachmentsSignIn` | Sign in to see the files. |
-| `attachmentsNoOwner` | This Attachments block is not inside a form and names no owner. |
+| `attachmentsNoOwner` | Place this Attachments block inside a form or configure an owner resource. |
 | `attachmentsLabel` | Label |
 | `attachmentsNotes` | Notes |
 | `attachmentsPurpose` | Purpose |
@@ -315,7 +315,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `attachmentsRetry` | Retry failed uploads |
 | `attachmentsUploadHelp` | Files upload as soon as you add them. These details apply to files added next. |
 | `tabularSignIn` | Sign in to see the rows. |
-| `tabularNoOwner` | This Tabular form block is not inside a form and names no owner. |
+| `tabularNoOwner` | Place this Tabular form block inside a form or configure an owner resource. |
 | `tabularEmpty` | No rows yet. |
 | `tabularActions` | Actions |
 | `tabularAddRow` | Add row |
@@ -339,8 +339,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `scheduleNoRows` | The schedule has no rows to show. |
 | `scheduleNoRowsWithBars` | No rows have bars between {0} and {1}. |
 | `scheduleNoBars` | No bars between {0} and {1}. |
-| `scheduleOneRowHidden` | One row without bars in this window is not shown. |
-| `scheduleRowsHidden` | {0} rows without bars in this window are not shown. |
+| `scheduleOneRowHidden` | 1 row with no items in this window is hidden. |
+| `scheduleRowsHidden` | {0} rows with no items in this window are hidden. |
 
 `tabularAddRow` and `tabularSaveRows` apply while the block's own **Add label** and **Save label** keep their defaults; a label the editor wrote is shown as written.
 
@@ -370,14 +370,14 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `formRecordType` | The value must match the form's input record. |
 | `formUnknownProperty` | The form does not accept the property '{0}' at {1}. |
 | `formInvalidProperty` | The value at {0} has an invalid type or format. |
-| `rowsOnce` | The rows of a block are sent once. |
+| `rowsOnce` | Submit changes for each tabular block only once per request. |
 | `rowsUnknownBlock` | This form has no detail block for these rows. |
 | `rowsOwnOwner` | This Tabular form block names its own owner, so its rows save on their own. |
 | `rowsSourceUnpublished` | The data source {0} is not a published data source. |
 | `rowsSourceUnavailable` | The data source {0} is not available: {1} |
 | `rowsReadOnly` | This tabular form is read only. |
 | `rowsChanged` | These rows have changed. Reload the page before saving. |
-| `rowsNoKey` | This record keeps no key, so its rows cannot be saved with it. |
+| `rowsNoKey` | This record has no key, so its rows cannot be saved with it. |
 | `fileWrongRecord` | This file does not belong to the record. |
 | `fileMultipart` | Send the file as multipart form data. |
 | `fileChoose` | Choose a file to upload. |
@@ -390,7 +390,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `fileNameJson` | Send the filename as JSON. |
 | `fileNameType` | The filename must use a file type this block accepts. |
 | `fileKeyJson` | Send the record's key as JSON. |
-| `fileAdoptKey` | Name the record the files now belong to. |
+| `fileAdoptKey` | Provide the record key for these files. |
 | `fileWrongSubmission` | This submission does not belong to the record. |
 | `fileCountExceeded` | Adding these files would take this record past the maximum of {0} files. |
 | `fileTotalExceeded` | Adding these files would exceed the total file size allowed for this record. |
@@ -413,18 +413,18 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `formSourceUnavailable` | This form's data source is not available. Try again later or ask an administrator. |
 | `reportSignInNotice` | Sign in to use this report. |
 | `reportOpenSetup` | Open database setup |
-| `reportSetupNote` | Saving report views is off because its database tables aren't set up. |
+| `reportSetupNote` | Saved report views require database setup before they can be used. |
 | `ownerNoContext` | This request has no context. |
 | `ownerDenied` | You do not have access to {0}. |
 | `ownerMissingBlock` | This page has no such {0} block. |
 | `ownerParentUnavailable` | The parent record is unavailable. |
-| `ownerMissing` | This {0} block is not inside a form and names no owner. |
+| `ownerMissing` | Place this {0} block inside a form or configure an owner resource. |
 | `ownerSignIn` | Sign in as a member to use {0}. |
 | `ownerSave` | Save the record before adding {0}. |
 | `ownerOwn` | This {0} block names its own owner. |
-| `ownerBeforeSave` | This {0} block names its own owner, so it has no {1} before that record exists. |
+| `ownerBeforeSave` | This {0} block uses its own owner resource; save that record before adding {1}. |
 | `ownerUnknownResource` | The owner resource {0} is not registered. |
-| `ownerUnknownRecord` | The record {0} belong to is not known yet. |
+| `ownerUnknownRecord` | The owner record for {0} has not been saved yet. |
 | `rowsDenied` | You do not have access to these rows. |
 | `rowsNewFailed` | The form could not start a new record. |
 | `rowsSaveFirst` | Save the record before adding rows. |
@@ -436,8 +436,8 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsCannotDelete` | This tabular form does not delete rows. |
 | `rowsUnknownColumn` | '{0}' is not a column of this tabular form. |
 | `fieldChoicesUnavailable` | The choices for this field are not available. Reload the page and try again. |
-| `spamRefused` | We could not confirm this came from a person, so it was not sent. Please try again. |
-| `spamUnavailable` | We cannot check submissions just now, so this was not sent. Please try again in a few minutes. |
+| `spamRefused` | Verification failed, so the form was not submitted. Try again. |
+| `spamUnavailable` | Submission verification is temporarily unavailable, so the form was not submitted. Try again in a few minutes. |
 | `ownerFilesBlock` | Attachments |
 | `ownerTheseFiles` | these files |
 | `ownerFiles` | files |
@@ -448,10 +448,10 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `paperAccessDenied` | Access denied |
 | `paperMemberDenied` | This member account does not have access to the paper report. |
 | `paperMemberSignIn` | Sign in with an Umbraco Member or backoffice User account permitted to use this report. |
-| `paperDownloadSignIn` | Sign in to download this paper report |
+| `paperDownloadSignIn` | Sign in to download this paper report. |
 | `paperDataDenied` | This account cannot read the paper report's data. |
 | `fileTypeRestricted` | Files of this type are not accepted here. Accepted: {0}. |
-| `fileTypesDisjoint` | The site's and this block's allowed file types do not overlap. No file types are accepted here. |
+| `fileTypesDisjoint` | The allowed file types for the site and this block do not overlap, so no files can be uploaded here. |
 | `fileExceedsBlockLimit` | The file is larger than the {0} this block accepts. |
 | `fieldInvalidValue` | Invalid value. |
 | `fileMegabytes` | {0} MB |
@@ -483,7 +483,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `printDataChanged` | The report data changed. Generate a new preview before printing. |
 | `printDestinationChanged` | The print destination changed. Generate a new preview. |
 | `printAlreadySubmitted` | This preview has already been submitted. Check the printer before creating another print job. |
-| `printResultUnsupported` | Documents returned an unsupported result. |
+| `printResultUnsupported` | The print service returned an unsupported result. |
 | `printMayHavePrinted` | The printer may have received this job. Check the printer or queue before submitting again. |
 | `printSubmissionFailed` | The print job could not be submitted. Check the destination before trying again. |
 | `printOutcomeUnknown` | The printer outcome is unknown. Check the printer or queue before submitting again. |

@@ -18,6 +18,6 @@
   "scheduleNoRows": "L’horaire n’a aucune rangée à afficher.",
   "scheduleNoRowsWithBars": "Aucune rangée n’a de barre entre le {0} et le {1}.",
   "scheduleNoBars": "Aucune barre entre le {0} et le {1}.",
-  "scheduleOneRowHidden": "Une rangée sans barre dans cette période n’est pas affichée.",
-  "scheduleRowsHidden": "{0} rangées sans barre dans cette période ne sont pas affichées."
+  "scheduleOneRowHidden": "1 rangée sans élément dans cette période est masquée.",
+  "scheduleRowsHidden": "{0} rangées sans élément dans cette période sont masquées."
 }

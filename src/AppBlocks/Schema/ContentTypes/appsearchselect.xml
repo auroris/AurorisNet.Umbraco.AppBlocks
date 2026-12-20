@@ -110,7 +110,7 @@
       <Type>Umbraco.TextBox</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Shown in the empty field. A select shows it as its empty choice.]]></Description>
+      <Description><![CDATA[Shown in the empty field.]]></Description>
       <SortOrder>3</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -263,7 +263,7 @@
       <Definition>d109555d-4f7c-3088-7b9a-4f5238f8f12f</Definition>
       <Type>Umbraco.BlockList</Type>
       <Mandatory>false</Mandatory>
-      <Description>Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block.</Description>
+      <Description>Editable by default. When any condition matches, visitors can view values but cannot change them through this block.</Description>
       <SortOrder>2</SortOrder>
       <Tab Alias="blockConditions">Visibility, Security and Read Only</Tab>
       <Variations>Nothing</Variations>

@@ -61,7 +61,7 @@ export default class ReportSource extends UmbLitElement {
                     @change=${event => this.change({ kind: "dataSource", source: event.target.value })}></app-data-source-picker>
                 <p>Uses a published SQL data source's connection, query, row restriction and read access rules.</p>
             ` : selected.kind === "sql" ? html`
-                <label for="connection">Data source</label>
+                <label for="connection">Database connection</label>
                 <select id="connection" .value=${selected.connection} ?disabled=${this.readonly} @change=${event => this.change({ ...selected, connection: event.target.value })}>
                     ${!this.connections.some(connection => connection.name === selected.connection) ? html`<option value=${selected.connection}>${selected.connection} (unavailable)</option>` : ""}
                     ${this.connections.map(connection => html`<option value=${connection.name} ?selected=${connection.name === selected.connection}>${connection.name}</option>`)}
@@ -75,14 +75,14 @@ export default class ReportSource extends UmbLitElement {
                     const table = this.tables.find(table => tableValue(table) === event.target.value);
                     this.change({ kind: "table", connection: table?.connection ?? "AppBlocksDb", source: table?.source ?? "" });
                 }}>
-                    <option value="">${this.loading ? "Loading tables…" : "Choose DataSourceName.TableName"}</option>
+                    <option value="">${this.loading ? "Loading tables…" : "Select connection and table"}</option>
                     ${savedTable ? html`<option value=${tableValue(selected)} selected>${selected.connection}.${selected.source} (unavailable)</option>` : ""}
                     ${this.tables.map(table => html`<option value=${tableValue(table)} ?selected=${tableValue(table) === tableValue(selected)}>${table.label}</option>`)}
                 </select>
-                ${!this.loading && !this.tables.length ? html`<p>Create your application tables in a configured data source, then refresh.</p>` : ""}
+                ${!this.loading && !this.tables.length ? html`<p>Create your application tables in a configured database connection, then refresh.</p>` : ""}
             `}
-            <button type="button" ?disabled=${this.loading} @click=${this.load}>Refresh data sources</button>
-            <p>Manage data sources in Settings → AppBlocks → Connections.</p>
+            <button type="button" ?disabled=${this.loading} @click=${this.load}>Refresh connections</button>
+            <p>Manage database connections in Settings → AppBlocks → Connections.</p>
             ${this.error ? html`<p role="alert">${this.error}</p>` : ""}`;
     }
 }

@@ -192,8 +192,8 @@ abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.VerifyUrl.get -> System
 abstract AurorisNet.AppBlocks.AntiSpam.SiteVerifyService.Widget(AurorisNet.AppBlocks.AntiSpam.AntiSpamOptions! options) -> AurorisNet.AppBlocks.AntiSpam.AntiSpamWidget!
 const AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.DefaultScoreThreshold = 0.5 -> decimal
 const AurorisNet.AppBlocks.AntiSpam.AntiSpamBlock.Honeypot = "honeypot" -> string!
-const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.RefusedMessage = "We could not confirm this came from a person, so it was not sent. Please try again." -> string!
-const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.UnavailableMessage = "We cannot check submissions just now, so this was not sent. Please try again in a few minutes." -> string!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.RefusedMessage = "Verification failed, so the form was not submitted. Try again." -> string!
+const AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.UnavailableMessage = "Submission verification is temporarily unavailable, so the form was not submitted. Try again in a few minutes." -> string!
 const AurorisNet.AppBlocks.AntiSpam.AntiSpamServices.Honeypot = "honeypot" -> string!
 const AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings.Section = "AppBlocks:AntiSpam" -> string!
 const AurorisNet.AppBlocks.AntiSpam.RecaptchaV3Service.Action = "appblocks_form" -> string!

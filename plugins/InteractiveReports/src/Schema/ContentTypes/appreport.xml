@@ -424,7 +424,7 @@
       <Type>Umbraco.TextBox</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Another report on this page whose parameters and cutoff this report follows. It then shows no parameter bar and declares none of its own.]]></Description>
+      <Description><![CDATA[Reuse another report’s parameters and cutoff on this page instead of showing a separate parameter bar.]]></Description>
       <SortOrder>7</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -440,7 +440,7 @@
       <Type>Umbraco.TrueFalse</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[Show a button, labelled by the Heading, that saves the report as a CSV file, instead of the report. It saves every row.]]></Description>
+      <Description><![CDATA[Render a CSV download button (labeled with the Heading) that exports all matching rows instead of displaying the table.]]></Description>
       <SortOrder>8</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>

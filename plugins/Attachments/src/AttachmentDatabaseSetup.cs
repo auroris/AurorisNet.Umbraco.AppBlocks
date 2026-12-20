@@ -9,7 +9,7 @@ namespace AurorisNet.AppBlocks.Attachments;
 internal sealed class AttachmentDatabaseSetup(ConnectionCatalog connections, IApplicationConnectionFactory factory, IOptions<AttachmentSettings> settings) : IDatabaseSetupFeature
 {
     private const string Title = "File uploads";
-    private const string Lost = "Without them, Attachments blocks show a notice instead of files, and nothing can be uploaded. Forms keep working.";
+    private const string Lost = "File uploads require these tables; forms continue working while setup is pending.";
     private const string OtherDatabases = "File uploads need identity columns, which Oracle has from 12c. Set Attachments:Connection in the site's configuration to AttachmentsDb, or to a SQLite, SQL Server, PostgreSQL or Oracle 12c connection. See the separate upload store in the AppBlocks README.";
 
     public string Alias => "uploads";

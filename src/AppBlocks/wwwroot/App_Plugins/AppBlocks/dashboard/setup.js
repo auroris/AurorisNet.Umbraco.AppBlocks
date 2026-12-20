@@ -5,7 +5,7 @@ const tableStates = { ready: "In place", missing: "Not found", noAccess: "No rea
 const featureStates = { ready: "Ready", automatic: "Created on first use", action: "Needs setup", unsupported: "Not supported here", unreachable: "Cannot connect", siteManaged: "Managed by the site" };
 
 export function renderSetup(dashboard) {
-        return html`<div class="setup"><p>AppBlocks keeps a few tables of its own. It creates them on first use when the database account may. If it may not, grant the permission or run the script: either works without a restart, and everything else keeps working in the meantime.</p>
+        return html`<div class="setup"><p>AppBlocks stores feature data in its own tables and creates them on first use when the database account has permission. Otherwise, grant the permission or run the setup script below; both take effect immediately without a restart.</p>
             ${dashboard.setupLoading && !dashboard.setup.length ? html`<p role="status">Checking the databases…</p>` : dashboard.setup.map(feature => renderFeature(dashboard, feature))}</div>`;
     }
 
@@ -13,7 +13,7 @@ function renderFeature(dashboard, feature) {
         const needed = feature.state !== "ready" && feature.state !== "automatic";
         const remedies = feature.grantText || feature.hasScript ? html`<details ?open=${needed}><summary>${needed ? "How to set this up" : "Setting this up by hand"}</summary>
             ${feature.grantText ? html`<h3>Option 1: let AppBlocks create the tables</h3><p>${feature.grantText}</p>${feature.grantSql ? html`<pre tabindex="0"><code>${feature.grantSql}</code></pre>` : ""}` : ""}
-            ${feature.hasScript ? html`<h3>Option 2: create the tables yourself</h3><p>Run this script, made from what AppBlocks itself would run. The account then needs no right to create anything.</p>
+            ${feature.hasScript ? html`<h3>Option 2: create the tables yourself</h3><p>Run this SQL script as a database owner. The site’s database account then needs only read and write access to these tables.</p>
                 <div class="actions"><button ?disabled=${dashboard.busy} @click=${() => dashboard.showScript(feature)}>View script</button><button ?disabled=${dashboard.busy} @click=${() => dashboard.downloadScript(feature)}>Download script</button></div>
                 ${dashboard.script?.alias === feature.alias ? html`<pre tabindex="0" aria-label="Script"><code>${dashboard.script.text}</code></pre>` : ""}` : ""}
             </details>` : "";

@@ -47,7 +47,7 @@ public sealed class ProceduresController : ManagementApiControllerBase
     [HttpPost("{operation}")]
     public Task<IActionResult> Change(string operation, [FromBody] JsonElement body, CancellationToken ct) => Run(async () =>
     {
-        var request = body.Deserialize<ProcedureChange>(ProcedureStore.Json) ?? throw new ArgumentException("Supply a change.");
+        var request = body.Deserialize<ProcedureChange>(ProcedureStore.Json) ?? throw new ArgumentException("Provide procedure details.");
         if (Service<CodeCompilation>().ReadOnly) throw new ProcedureConflictException("The editor is read-only.");
         if (operation != "test") return await Editor.ChangeAsync(operation, request, ct);
         var success = false;

@@ -30,7 +30,7 @@
       <Type>Umbraco.TextBox</Type>
       <Mandatory>true</Mandatory>
       <Validation />
-      <Description><![CDATA[Which check protects this form. The honeypot needs no account; the others need a site key and a secret key from the service. An administrator adds the secret key in Settings, AppBlocks, Anti-spam. A secret key never goes in a block.]]></Description>
+      <Description><![CDATA[Which check protects this form. The honeypot needs no account; the others need a site key and a secret key from the service. An administrator adds the secret key in Settings → AppBlocks → Anti-spam. A secret key never goes in a block.]]></Description>
       <SortOrder>0</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
@@ -46,7 +46,7 @@
       <Type>Umbraco.TextBox</Type>
       <Mandatory>false</Mandatory>
       <Validation><![CDATA[^[A-Za-z0-9_.:-]*$]]></Validation>
-      <Description><![CDATA[The service's public site key. Leave empty to use the one set in Settings, AppBlocks, Anti-spam. The honeypot has none.]]></Description>
+      <Description><![CDATA[The service's public site key. Leave empty to use the one set in Settings → AppBlocks → Anti-spam. The honeypot has none.]]></Description>
       <SortOrder>1</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
