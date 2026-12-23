@@ -32,6 +32,6 @@
     <ProjectReference Include="$(PressroomRoot)/src/Pressroom.Client/Pressroom.Client.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(UsePressroomSource)' != 'true'">
-    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.6.0" />
+    <PackageReference Include="AurorisNet.Pressroom.Client" Version="1.6.1" />
   </ItemGroup>
 </Project>
