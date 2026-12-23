@@ -17,7 +17,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../../src/AppBlocks/AppBlocks.csproj" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.13.2" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(EmbeddedFileProviderVersion)" />
     <InternalsVisibleTo Include="AppBlocks.Documents.Tests" />
     <None Include="README.md" Pack="true" PackagePath="/" />
