@@ -60,6 +60,20 @@ const strings = {
     rowsSaveFailed: "The rows could not be saved.",
     rowsSaveFailedReload: "The rows could not be saved. Reload the page and try again.",
     nothingToSave: "Nothing to save.",
+    fieldRequired: "A value is required.",
+    fieldInvalid: "Enter a valid value.",
+    fieldLength: "Use at most {0} characters.",
+    fieldMinLength: "Use at least {count} characters.",
+    fieldRangeBetween: "Enter a number from {minimum} to {maximum}.",
+    fieldMinimum: "Enter {minimum} or more.",
+    fieldMaximum: "Enter {maximum} or less.",
+    fieldNumber: "Enter a number.",
+    fieldDate: "Enter a complete date.",
+    fieldTime: "Enter a complete time.",
+    fieldDateTime: "Enter a complete date and time.",
+    fieldWholeMinutes: "Enter a time in whole minutes, without seconds.",
+    fieldEmail: "Enter an email address, such as name@example.com.",
+    fieldUrl: "Enter a web address, such as https://example.com.",
 };
 export function addStrings(defaults) { Object.assign(strings, defaults); }
 
@@ -117,6 +131,8 @@ export function todayText(now = Date.now()) {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 export const numberText = (value, digits = 0) => value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+// A limit as its author wrote it, 0.25 or 5, with the page language's own separators.
+export const limitText = limit => Number.isFinite(Number(limit)) ? Number(limit).toLocaleString(locale, { maximumFractionDigits: 20 }) : String(limit);
 export const sizeText = bytes => bytes < 1024 ? t("sizeBytes", { size: numberText(bytes) })
     : bytes < 1048576 ? t("sizeKilobytes", { size: numberText(Math.round(bytes / 1024)) }) : t("sizeMegabytes", { size: numberText(bytes / 1048576, 1) });
 

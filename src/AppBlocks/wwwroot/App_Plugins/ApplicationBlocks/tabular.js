@@ -1,6 +1,6 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t, dateTimeText, siteTimeZone } from "./runtime-text.js";
-import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption, revealSummary, otherControls } from "./runtime-controls.js";
+import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, problemLines, endpointUrl, actionButton, toLocalInput, fromLocalInput, retiredOption, revealSummary, otherControls, validityText } from "./runtime-controls.js";
 import { registerDetails, registerBlock, formPartsOf } from "./form-coordination.js";
 
 // The rows of a record, served by the block's tabular endpoint: one table row per row, one input per cell, saved as one batch that
@@ -228,7 +228,7 @@ export function mountTabular(root) {
                 if (control.checkValidity()) continue;
                 control.setAttribute("aria-invalid", "true");
                 row.element.classList.add("app-tabular-row--invalid");
-                lines.push(`${t("rowNumber", { number: row.element.sectionRowIndex + 1 })}, ${fieldOf(key)?.label ?? key}: ${control.validationMessage}`);
+                lines.push(`${t("rowNumber", { number: row.element.sectionRowIndex + 1 })}, ${fieldOf(key)?.label ?? key}: ${validityText(control)}`);
             }
         }
         if (lines.length) fail(lines);
