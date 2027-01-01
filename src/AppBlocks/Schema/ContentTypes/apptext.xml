@@ -221,6 +221,22 @@
       <ValidationRegExpMessage />
       <LabelOnTop>false</LabelOnTop>
     </GenericProperty>
+    <GenericProperty>
+      <Key>cfa319e6-ef79-1371-4053-9054032fd1d6</Key>
+      <Name>Browser autofill</Name>
+      <Alias>autofill</Alias>
+      <Definition>555549cb-09d6-495a-74dd-9683bad2ddaf</Definition>
+      <Type>Umbraco.DropDown.Flexible</Type>
+      <Mandatory>false</Mandatory>
+      <Validation />
+      <Description><![CDATA[For a field where people enter their own details: what it asks for, so the browser can offer to fill it. Leave it empty for a field about anyone or anything else.]]></Description>
+      <SortOrder>12</SortOrder>
+      <Tab Alias="configuration">Configuration</Tab>
+      <Variations>Nothing</Variations>
+      <MandatoryMessage />
+      <ValidationRegExpMessage />
+      <LabelOnTop>false</LabelOnTop>
+    </GenericProperty>
   </GenericProperties>
   <Tabs>
     <Tab>

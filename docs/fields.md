@@ -16,6 +16,7 @@ Place a field inside a form and bind it to a field exposed by its form class or 
 | Required on this form | `required` | Require a value when the visitor saves. |
 | Width | `width` | Columns of the twelve-column grid the field spans, from 1 to 12. Empty keeps the size the block has in the grid. |
 | Show a Copy button | `copyButton` | Shows a Copy button beside the field, which copies its value. See [Copy and Today buttons](#copy-and-today-buttons). |
+| Browser autofill | `autofill` | For a field where people enter their own details: what it asks for, such as **Email address** or **Telephone**. See [Browser autofill](#browser-autofill). Empty by default. |
 | Visibility | `blockVisibility` | Always visible by default. Add a condition to hide the block with display: none when the condition fails. |
 | Security | `blockSecurity` | Always rendered by default. Add a condition to omit the block and its children when the condition fails. |
 | Read Only | `blockReadOnly` | Never read only by default. When any condition matches, visitors can see the values but cannot change them through this block. |
@@ -118,6 +119,12 @@ The placeholder appears as the select's empty choice.
 **Show a Copy button** puts a Copy button beside a field. It copies the value as the field shows it: a list field's chosen labels joined by commas, a Display value's text. A date, time or date-and-time field copies its value in the stored form, such as `2026-12-10` or `2026-12-10T14:30`, which reads the same wherever it is pasted. An empty field copies nothing and leaves the clipboard as it was. It works on fields a visitor can edit and on read-only ones, and it never changes the value. Text boxes, text areas, numbers, dates, times, date-and-time fields, color pickers, Display values, selects, searchable selects and shuttles offer it. Browsers offer the clipboard only on HTTPS pages and on localhost, so elsewhere the button is not shown.
 
 An editable date field has a **Today** button beside it that fills in today's date, on the site's clock when **Settings → AppBlocks → Time zone** sets one and the browser's otherwise. Field rules run as if the visitor had typed the date. A field that is read only, or that a Read Only condition or a field rule locks, has no Today button. **Hide Today button** leaves it out.
+
+## Browser autofill
+
+A Text box can say which of the visitor's own details it asks for. The browser can then offer to fill it, and assistive technology can show what it is for, which [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) asks of such fields. The choices are full, given and family name, email address, telephone, organization, job title, street address, city, province or state, postal code and country. The page writes the choice as the field's `autocomplete` attribute.
+
+Leave the setting empty on a field about someone or something else, such as the telephone number of a position in a directory: the browser would offer the editor's own. **Do not offer** asks the browser to keep quiet about a field that it fills by its own guess. The setting has no effect on a field that is read only.
 
 ## Saving with the keyboard
 

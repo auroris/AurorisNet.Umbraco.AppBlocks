@@ -71,6 +71,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - Rendered blocks carry no style attributes, so they work under a nonce-based Content Security Policy. Schedule bars with nothing to open are no longer tab stops. See [Content Security Policy](docs/site-integration.md#content-security-policy).
 - Forms show client-side check failures in the accessible error summary with inline messages, never take focus on page load, and ignore stale responses. Tabular rows name their cells and buttons by row, with four new texts (`deleteRowNumber`, `undoDeleteRowNumber`, `rowMarkedDeleted`, `cellInRow`). `runtime.js` exports `mount(root)` for markup added after the page loads.
 - A form and a tabular form word their own checks (required, too long, out of range, incomplete) in the page's language. Before, they showed the browser's wording, which is in the language of its interface, so a French page in an English browser said "Please fill out this field." There are 11 new texts. See [Localisation](docs/localisation.md#browser-runtime-texts).
+- A Text box has a **Browser autofill** setting for the visitor's own name, email address, telephone and address. See [Browser autofill](docs/fields.md#browser-autofill).
 - An Interactive Report block may span 12, 8, 6 or 4 columns of the Forms container, as Rich text does; 12 stays the default.
 - Schedules bind `:PARAM.before`, the day after the last day shown. Use `START < :PARAM.before` where the start column holds a time of day.
 
