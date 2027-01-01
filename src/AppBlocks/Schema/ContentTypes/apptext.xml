@@ -225,7 +225,7 @@
       <Key>cfa319e6-ef79-1371-4053-9054032fd1d6</Key>
       <Name>Browser autofill</Name>
       <Alias>autofill</Alias>
-      <Definition>555549cb-09d6-495a-74dd-9683bad2ddaf</Definition>
+      <Definition>f81a0783-0af6-bf48-eef5-dfbba98ba8c9</Definition>
       <Type>Umbraco.DropDown.Flexible</Type>
       <Mandatory>false</Mandatory>
       <Validation />
