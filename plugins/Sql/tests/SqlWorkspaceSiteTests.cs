@@ -22,6 +22,7 @@ public sealed class SqlWorkspaceSiteTests
         object Body(string sql, string connection = "AppBlocksDb", bool confirmed = false) => new { id = Guid.NewGuid(), connection, sql, from = 0, to = sql.Length, confirmed };
         using (var anonymous = site.CreateClient())
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(Api + "run", Body("SELECT 1"))).StatusCode);
+        string[] reads = ["catalog?connection=AppBlocksDb", "columns?connection=AppBlocksDb&table=parts"];
         const string password = "Editor!Test5278";
         var user = await site.CreateUserAsync("sqleditor", "sqleditor@example.test", "SQL editor");
         await site.SetPasswordAsync(user, password);
@@ -29,6 +30,7 @@ public sealed class SqlWorkspaceSiteTests
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await editor.PostAsJsonAsync(Api + "run", Body("SELECT 1"))).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await editor.PostAsync(Api + "cancel/" + Guid.NewGuid(), null)).StatusCode);
+            foreach (var path in reads) Assert.Equal(HttpStatusCode.Forbidden, (await editor.GetAsync(Api + path)).StatusCode);
         }
 
         using var administrator = await site.SignInAsAdministratorAsync();
@@ -41,6 +43,13 @@ public sealed class SqlWorkspaceSiteTests
         }
         var made = await Run(Body("CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO parts VALUES (1, 'Bolt'), (2, :USER_EMAIL);"));
         Assert.Equal(2, made.GetProperty("outcomes")[1].GetProperty("affected").GetInt32());
+        // What the builder draws from, as the browser reads it.
+        var catalog = await administrator.GetFromJsonAsync<JsonElement>(Api + reads[0]);
+        Assert.Equal("sqlite", catalog.GetProperty("dialect").GetString());
+        Assert.Contains("""{"schema":null,"name":"parts","bare":true,"key":["id"]}""", catalog.GetProperty("tables").EnumerateArray().Select(table => table.GetRawText()));
+        Assert.Equal("""[{"schema":null,"name":"parts","columns":[{"name":"id","type":"INTEGER"},{"name":"name","type":"TEXT"}]},null]""",
+            await administrator.GetStringAsync(Api + reads[1] + "&table=missing"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await administrator.GetAsync(Api + "catalog?connection=Missing")).StatusCode);
         var asked = await Run(Body("DELETE FROM parts"));
         Assert.Equal("DELETE FROM parts", asked.GetProperty("unfiltered")[0].GetString());
         var read = (await Run(Body("SELECT id, name, NULL AS none FROM parts ORDER BY id"))).GetProperty("outcomes")[0].GetProperty("results")[0];

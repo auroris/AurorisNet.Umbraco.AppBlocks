@@ -1,14 +1,35 @@
 # SQL
 
-**Settings → AppBlocks → SQL** runs SQL on any of the site's [connections](../../../docs/connections.md): SQLite, SQL Server, PostgreSQL, Oracle 11.2 and Oracle 12 or later. Reference `AurorisNet.Umbraco.AppBlocks.Sql` to add it. There is nothing to configure.
+**Settings → AppBlocks → SQL** builds and runs SQL on any of the site's [connections](../../../docs/connections.md): SQLite, SQL Server, PostgreSQL, Oracle 11.2 and Oracle 12 or later. Reference `AurorisNet.Umbraco.AppBlocks.Sql` to add it. There is nothing to configure.
 
 AppBlocks administrators can use it: Umbraco's Administrators, `appBlocksAdministrator` and the groups in `AppBlocks:AdministratorGroups`. They can run any statement the connection's database account may run, on Umbraco's own database too.
 
 Umbraco's audit log records who ran something other than a query, and on which connection, but not the SQL.
 
+## The builder
+
+**Builder** and **SQL** are two views of one text. The builder draws the query at the cursor, and a change to the diagram changes only the part of the SQL it concerns. Comments and layout stay. **Undo** gives back the exact text.
+
+| To | Do this |
+| --- | --- |
+| Add a table or view | Click it in the list, or drag it to the diagram. One foreign key between it and a table already there joins them. With several, or with none but matching column names, the builder asks. |
+| Join two tables | Drag from the circle beside a column to a column of the other table |
+| Change a join | Right-click its line: **Inner**, **Left**, **Right**, **Full**, **Remove** or **Properties** |
+| Choose columns | Tick them. Until one is ticked the query is `SELECT *`. |
+| Name, sort or total a column | Use the grid. With a function in it, the query groups by the other columns. |
+| Set an alias, edit a join's condition, see types and keys | **Properties** on the right-click menu of a table, join or column. The one on the empty diagram has **Distinct**. |
+
+An arrow points at the table that may have no match, so a left or right join has one and a full join has two. A table with a red `!` is joined to nothing.
+
+The Menu key, Shift+F10 and a long press open the same menus. Delete removes the join or table that has the focus, and the arrow keys move a table.
+
+Each query in `WITH`, each branch of a `UNION` and each subquery in `FROM` has its own diagram. Other subqueries, `CASE`, window functions, `CROSS APPLY` and `CONNECT BY` stay as text. `PIVOT`, `MODEL`, joins in brackets and statements other than queries have no diagram. When the SQL has a mistake, the builder shows it with its line and keeps the last diagram until it is corrected. **Run** works all the same.
+
+Oracle lists the tables of the connection's own schema. A table of another schema can be typed in the SQL.
+
 ## What Run runs
 
-**Run**, or Ctrl+Enter, runs the selected text. With nothing selected it runs the statement at the cursor.
+**Run**, or Ctrl+Enter, runs the selected text. With nothing selected it runs the statement at the cursor. In the builder it runs the query on the diagram.
 
 | Database | What ends a statement |
 | --- | --- |

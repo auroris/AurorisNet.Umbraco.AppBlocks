@@ -23,6 +23,7 @@ public static class SqlWorkspaceExtensions
         services.AddControllersWithViews().AddApplicationPart(typeof(SqlWorkspaceComposer).Assembly);
         services.AddSingleton<SqlRuns>();
         services.AddScoped<SqlRunner>();
+        services.AddScoped<SqlCatalog>();
         return builder;
     }
 }

@@ -384,7 +384,8 @@ internal sealed partial class SqlRunner(IApplicationConnectionFactory connection
         catch (DbException) { return default; }
     }
 
-    private string Describe(Exception error, string connection)
+    /// <summary>A database's message, without what its connection string holds.</summary>
+    public string Describe(Exception error, string connection)
     {
         error = error is AggregateException { InnerException: { } inner } ? inner : error;
         // Npgsql's message carries the position as text and a note about hidden detail; its parts do not.

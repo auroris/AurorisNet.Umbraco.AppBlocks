@@ -29,6 +29,8 @@ AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceComposer.Compose(Umbraco.Cms.Core.
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceComposer.SqlWorkspaceComposer() -> void
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Cancel(System.Guid id) -> Microsoft.AspNetCore.Mvc.IActionResult!
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Catalog(string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Columns(string! connection, string![]! table, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Run(AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.SqlWorkspaceController(Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor! security) -> void
 AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceExtensions

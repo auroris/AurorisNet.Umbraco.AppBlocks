@@ -6,10 +6,16 @@ import "@umbraco-cms/backoffice/components";
 // Defines umb-code-editor, the backoffice's Monaco, which the backoffice otherwise loads only for its own editors.
 import "@umbraco-cms/backoffice/code-editor";
 import { appBlocksRequest } from "./api.js";
+import "./sql-builder.js";
 
 // What was typed survives leaving the workspace and reloading the page, until the browser tab closes.
 const storageKey = "appblocks-sql";
 const stored = () => { try { return JSON.parse(sessionStorage.getItem(storageKey)) ?? {}; } catch { return {}; } };
+
+// The editor may end its lines in two characters, which the builder's places in the text do not count.
+const plain = text => text.replaceAll("\r\n", "\n");
+/** A place in the text as the editor's line and column. */
+const position = (text, at) => { const lines = text.slice(0, at).split("\n"); return { lineNumber: lines.length, column: lines.at(-1).length + 1 }; };
 
 const count = (number, noun) => `${number.toLocaleString()} ${noun}${number === 1 ? "" : "s"}`;
 
@@ -27,7 +33,7 @@ export function summary(outcome) {
  */
 export default class SqlWorkspace extends UmbLitElement {
     static properties = {
-        tab: { state: true }, connections: { state: true }, connection: { state: true }, rows: { state: true }, seconds: { state: true }, trial: { state: true },
+        tab: { state: true }, wrong: { state: true }, connections: { state: true }, connection: { state: true }, rows: { state: true }, seconds: { state: true }, trial: { state: true },
         running: { state: true }, variables: { state: true }, samples: { state: true }, result: { state: true }, error: { state: true },
     };
     static styles = css`
@@ -42,7 +48,9 @@ export default class SqlWorkspace extends UmbLitElement {
         .samples { padding-top:0; }
         .samples code { font-size:13px; }
         .writing { flex:none; height:42%; min-height:120px; max-height:80%; resize:vertical; overflow:hidden; border-block:1px solid var(--uui-color-border); background:var(--uui-color-surface); }
-        .writing > * { height:100%; }
+        .writing.diagram { height:68%; min-height:320px; max-height:90%; }
+        [hidden] { display:none; }
+        .wrong { display:inline-block; width:8px; height:8px; margin-inline-start:8px; vertical-align:middle; border-radius:50%; background:var(--uui-color-danger); }
         umb-code-editor { display:block; height:100%; }
         .results { flex:1; min-height:0; overflow:auto; padding:0 var(--uui-size-layout-1) var(--uui-size-layout-1); }
         /* Space above the results rather than padding, which would leave rows showing above the header that stays in view. */
@@ -64,7 +72,7 @@ export default class SqlWorkspace extends UmbLitElement {
     constructor() {
         super();
         const kept = stored();
-        this.tab = "sql";
+        this.tab = kept.tab ?? "builder";
         this.sql = kept.sql ?? "";
         this.connection = kept.connection;
         this.rows = kept.rows ?? 500;
@@ -79,16 +87,64 @@ export default class SqlWorkspace extends UmbLitElement {
         try {
             this.connections = await appBlocksRequest("connections");
             if (!this.connections.some(c => c.name === this.connection)) this.connection = (this.connections.find(c => c.isDefault) ?? this.connections[0])?.name;
+            if (this.tab === "builder") await this.show("builder");
         } catch (error) { this.error = error.message; }
     }
     keep() {
-        try { sessionStorage.setItem(storageKey, JSON.stringify({ sql: this.sql, connection: this.connection, rows: this.rows, seconds: this.seconds })); }
+        try { sessionStorage.setItem(storageKey, JSON.stringify({ tab: this.tab, sql: this.sql, connection: this.connection, rows: this.rows, seconds: this.seconds })); }
         catch { /* A browser that refuses storage still runs the SQL. */ }
     }
+    get builder() { return this.renderRoot.querySelector("appblocks-sql-builder"); }
     get monaco() { return this.renderRoot.querySelector("umb-code-editor")?.editor?.monacoEditor; }
 
-    /** The text, and the selection or the cursor in it as offsets. */
+    /** Moves to a tab. The other one follows: the builder draws the statement at the cursor, and the cursor goes to the statement drawn. */
+    async show(tab) {
+        const { builder } = this, drawn = this.tab === "builder" && builder.span, { sql, from } = this.source(), at = plain(sql.slice(0, from)).length;
+        this.tab = tab;
+        this.keep();
+        await this.updateComplete;
+        if (tab === "builder") {
+            await builder.open(plain(this.sql), at);
+            this.wrong = builder.wrong;
+        } else if (drawn) {
+            const model = this.monaco?.getModel(), cursor = model ? plain(model.getValue().slice(0, model.getOffsetAt(this.monaco.getPosition()))).length : at;
+            if (cursor < drawn.s || cursor > drawn.e) this.place(at);
+        }
+    }
+    /** Puts the cursor at a place in the builder's text. */
+    place(at) {
+        const cursor = position(this.builder.text, at);
+        this.monaco?.setPosition(cursor);
+        this.monaco?.revealLineInCenterIfOutsideViewport(cursor.lineNumber);
+    }
+    /** What the builder made of the text, written into the editor as an edit of its own, so that the editor's Undo knows it too. */
+    drawn(text) {
+        const model = this.monaco?.getModel(), was = plain(model?.getValue() ?? "");
+        this.sql = text;
+        this.keep();
+        if (!model) return;
+        let start = 0, end = 0;
+        const shorter = Math.min(was.length, text.length);
+        while (start < shorter && was[start] === text[start]) start++;
+        while (end < shorter - start && was.at(-1 - end) === text.at(-1 - end)) end++;
+        const from = position(was, start), to = position(was, was.length - end);
+        this.monaco.pushUndoStop();
+        this.monaco.executeEdits("appblocks-sql-builder", [{
+            range: { startLineNumber: from.lineNumber, startColumn: from.column, endLineNumber: to.lineNumber, endColumn: to.column }, text: text.slice(start, text.length - end),
+        }]);
+        this.monaco.pushUndoStop();
+    }
+    /** What was typed. Once the builder has said the SQL is wrong, the mark on the tab goes when it no longer is. */
+    typed(text) {
+        this.sql = text;
+        this.keep();
+        if (this.wrong && this.tab === "sql" && this.builder.catalog) this.wrong = !!this.builder.reading(text, this.source().from).stale?.drawn;
+    }
+
+    /** The text, and the selection or the cursor in it as offsets. In the builder that is the statement it draws. */
     source() {
+        const { builder } = this;
+        if (this.tab === "builder" && builder?.span) return { sql: builder.text, from: builder.at, to: builder.at };
         const model = this.monaco?.getModel();
         if (!model) return { sql: this.sql, from: 0, to: this.sql.length };
         const selection = this.monaco.getSelection();
@@ -125,6 +181,8 @@ export default class SqlWorkspace extends UmbLitElement {
         }
         this.result = result;
         void this.mark(result.outcomes.find(outcome => outcome.error));
+        // It may have made or changed a table, which the builder then reads again.
+        this.builder.forget();
     }
     cancel() { void appBlocksRequest(`sql/cancel/${this.running}`, {}).catch(() => { /* It had just ended. */ }); }
 
@@ -139,7 +197,8 @@ export default class SqlWorkspace extends UmbLitElement {
             startColumn: model.getLineFirstNonWhitespaceColumn(line) || 1, endColumn: model.getLineMaxColumn(line),
         }]);
     }
-    reveal(line) {
+    async reveal(line) {
+        if (this.tab !== "sql") await this.show("sql");
         this.monaco?.revealLineInCenterIfOutsideViewport(line);
         this.monaco?.setPosition({ lineNumber: line, column: 1 });
         this.monaco?.focus();
@@ -148,7 +207,8 @@ export default class SqlWorkspace extends UmbLitElement {
     render() {
         return html`<umb-body-layout main-no-padding>
             <uui-tab-group slot="header">
-                <uui-tab label="SQL" ?active=${this.tab === "sql"} @click=${() => { this.tab = "sql"; }}>SQL</uui-tab>
+                <uui-tab label="Builder" ?active=${this.tab === "builder"} @click=${() => this.show("builder")}>Builder</uui-tab>
+                <uui-tab label="SQL" ?active=${this.tab === "sql"} @click=${() => this.show("sql")}><span>SQL${this.wrong ? html`<span class="wrong" role="img" aria-label="Error"></span>` : nothing}</span></uui-tab>
             </uui-tab-group>
             <div class="screen" @keydown=${{ capture: true, handleEvent: event => this.shortcut(event) }}>
                 <div class="bar">
@@ -165,11 +225,13 @@ export default class SqlWorkspace extends UmbLitElement {
                 ${this.variables.length ? html`<div class="samples">${this.variables.map(v => html`<label><code>${v.name}</code>
                     <uui-input label=${v.name} .value=${this.samples[v.name] ?? ""} placeholder=${v.automatic ? v.value ?? "NULL" : "NULL"}
                         @input=${event => { this.samples = { ...this.samples, [v.name]: event.target.value }; }}></uui-input></label>`)}</div>` : nothing}
-                <div class="writing">
-                    <div ?hidden=${this.tab !== "sql"}>
-                        <umb-code-editor language="sql" label="SQL" .disableMinimap=${true} .code=${this.sql}
-                            @input=${event => { this.sql = event.target.code; this.keep(); }}></umb-code-editor>
-                    </div>
+                <div class="writing diagram" ?hidden=${this.tab !== "builder"}>
+                    <appblocks-sql-builder .connection=${this.connection} @sql-change=${event => this.drawn(event.detail.text)}
+                        @sql-place=${async event => { await this.show("sql"); this.place(event.detail.at); this.monaco?.focus(); }}></appblocks-sql-builder>
+                </div>
+                <div class="writing" ?hidden=${this.tab !== "sql"}>
+                    <umb-code-editor language="sql" label="SQL" .disableMinimap=${true} .code=${this.sql}
+                        @input=${event => this.typed(event.target.code)}></umb-code-editor>
                 </div>
                 <div class="results" aria-live="polite">${this.renderResults()}</div>
             </div>

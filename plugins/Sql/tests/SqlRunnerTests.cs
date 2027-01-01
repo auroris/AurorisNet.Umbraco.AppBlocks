@@ -1,27 +1,21 @@
 using System.Data.Common;
 using System.Globalization;
 using AurorisNet.AppBlocks.Connections;
-using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.SqlWorkspace;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.FileProviders;
 using Npgsql;
 using Oracle.ManagedDataAccess.Client;
 
 namespace AurorisNet.AppBlocks.Tests;
 
 /// <summary>
-/// One set of checks on each database: what a run reads, writes, rolls back and refuses. SQLite always runs, SQL Server where LocalDB is
-/// installed, and PostgreSQL and Oracle with <c>--explicit only</c> and a connection to a disposable schema.
+/// One set of checks on each database: what a run reads, writes, rolls back and refuses, and what the builder reads and writes. SQLite
+/// always runs, SQL Server where LocalDB is installed, and PostgreSQL and Oracle with <c>--explicit only</c> and a connection to a
+/// disposable schema.
 /// </summary>
 public sealed class SqlRunnerTests
 {
-    private static readonly DataSourceUser Editor = new("backoffice:1", null, "jsmith", "jsmith@example.invalid", ["Editors", "Planners"], IsBackOfficeUser: true);
-
     [Fact]
     public Task Sqlite() => WithSqliteAsync(CheckAsync);
 
@@ -104,7 +98,7 @@ public sealed class SqlRunnerTests
         Assert.Equal("There is no statement here.", (await bench.RunAsync("-- nothing")).Error);
     });
 
-    private static async Task CheckAsync(Bench bench)
+    private static async Task CheckAsync(SqlBench bench)
     {
         var kind = bench.Kind;
         var (number, dual) = kind == DatabaseDialect.Oracle ? ("NUMBER(10)", " FROM dual") : ("int", "");
@@ -197,6 +191,7 @@ public sealed class SqlRunnerTests
                 Assert.DoesNotContain("POSITION", wrong.Error);
                 Assert.InRange(wrong.ErrorLine!.Value, kind == DatabaseDialect.Postgres ? 4 : 3, 4);
             }
+            await SqlBuilderChecks.CheckAsync(bench);
             if (kind == DatabaseDialect.Postgres) await PostgresAsync(bench);
             if (kind == DatabaseDialect.SqlServer) await SqlServerAsync(bench);
             if (kind == DatabaseDialect.Oracle) await OracleAsync(bench, table);
@@ -204,7 +199,7 @@ public sealed class SqlRunnerTests
         finally { if (kind == DatabaseDialect.Oracle) await bench.RunAsync($"DROP TABLE {table} PURGE"); }
     }
 
-    private static async Task PostgresAsync(Bench bench)
+    private static async Task PostgresAsync(SqlBench bench)
     {
         // What a query's functions wrote for the rows shown is kept, and the query goes no further than them.
         await bench.RunAsync("""
@@ -240,7 +235,7 @@ public sealed class SqlRunnerTests
         await StopsAsync(bench, "SELECT pg_sleep(60)");
     }
 
-    private static async Task SqlServerAsync(Bench bench)
+    private static async Task SqlServerAsync(SqlBench bench)
     {
         var batch = await bench.RunAsync("DECLARE @a int = 4;\nSELECT @a AS a;\nSELECT @a + 1 AS b, 'x' AS c;\nGO\nSELECT 6 AS d;");
         Assert.Equal(2, batch.Outcomes.Count);
@@ -259,7 +254,7 @@ public sealed class SqlRunnerTests
         await StopsAsync(bench, "WAITFOR DELAY '00:01:00'");
     }
 
-    private static async Task OracleAsync(Bench bench, string table)
+    private static async Task OracleAsync(SqlBench bench, string table)
     {
         // :NEW is the trigger's own, not a bind variable.
         var trigger = await bench.RunAsync($"CREATE OR REPLACE TRIGGER {table}_T BEFORE INSERT ON {table} FOR EACH ROW\nBEGIN\n  :NEW.qty := 7;\nEND;\n/\nINSERT INTO {table} (id, name) VALUES (99, 'Trigger');");
@@ -275,7 +270,7 @@ public sealed class SqlRunnerTests
         await StopsAsync(bench, "SELECT count(*) FROM all_objects a, all_objects b, all_objects c, all_objects d");
     }
 
-    private static async Task StopsAsync(Bench bench, string endless)
+    private static async Task StopsAsync(SqlBench bench, string endless)
     {
         var late = await bench.RunAsync(new(Guid.NewGuid(), "Test", endless, 0, 0, Seconds: 1));
         Assert.Equal("Stopped after 1 second.", Assert.Single(late.Outcomes).Error);
@@ -294,7 +289,7 @@ public sealed class SqlRunnerTests
         Assert.False(bench.Runs.Cancel(id));
     }
 
-    private static async Task WithSqliteAsync(Func<Bench, Task> body)
+    private static async Task WithSqliteAsync(Func<SqlBench, Task> body)
     {
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("sql-").FullName, "test.db");
         try { await body(new(DatabaseDialect.Sqlite, () => new SqliteConnection($"Data Source={file}"))); }
@@ -310,39 +305,5 @@ public sealed class SqlRunnerTests
             command.CommandText = sql;
             await command.ExecuteNonQueryAsync();
         }
-    }
-
-    private sealed class Bench(DatabaseDialect kind, Func<DbConnection> create) : IApplicationConnectionFactory
-    {
-        public DatabaseDialect Kind => kind;
-        public SqlRuns Runs { get; } = new();
-        public DbConnection CreateConnection(string name) => create();
-        public DatabaseDialect Dialect(string name) => kind;
-        public void SetDetectedDialect(string name, DatabaseDialect detected) { }
-
-        public Task<SqlRunResult> RunAsync(SqlRunRequest request)
-            => new SqlRunner(this, new ConnectionCatalog(new ConfigurationBuilder().Build(), new Host(), new EphemeralDataProtectionProvider()), Runs)
-                .RunAsync(request, Editor, TestContext.Current.CancellationToken);
-
-        public Task<SqlRunResult> RunAsync(string sql, int rows = 500, Dictionary<string, string?>? samples = null, bool trial = false, bool confirmed = false)
-            => RunAsync(new(Guid.NewGuid(), "Test", sql, 0, sql.Length, samples, rows, Trial: trial, Confirmed: confirmed));
-
-        public async Task<string?> ValueAsync(string sql)
-        {
-            var result = await RunAsync(sql);
-            Assert.Null(result.Error);
-            Assert.Null(result.Outcomes[0].Error);
-            return result.Outcomes[0].Results[0].Rows[0][0];
-        }
-    }
-
-    private sealed class Host : IWebHostEnvironment
-    {
-        public string WebRootPath { get; set; } = "";
-        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
-        public string ApplicationName { get; set; } = "Tests";
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-        public string ContentRootPath { get; set; } = Path.GetTempPath();
-        public string EnvironmentName { get; set; } = "Development";
     }
 }

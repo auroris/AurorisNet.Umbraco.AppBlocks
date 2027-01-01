@@ -4,5 +4,6 @@
     <ProjectReference Include="../src/AppBlocks.Sql.csproj" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
+    <Content Update="builder-statements.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
