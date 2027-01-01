@@ -222,7 +222,8 @@ public sealed partial class CodeCompilation : IHostedService, IDisposable
     /// <summary>Looks for policies in a folder that this site has no compiler for. Nothing watches such a folder, so startup and the health check ask.</summary>
     internal async Task CheckUncompiledPoliciesAsync(CancellationToken ct)
     {
-        if (CanCompile || !Folder.Exists) return;
+        if (CanCompile) return;
+        if (!Folder.Exists) { uncompiledPolicies = new Dictionary<Type, string>(); return; }
         var (sources, skipped, _) = await ReadSourcesAsync(ct);
         uncompiledPolicies = PoliciesIn(sources.Select(s => (Folder.Relative(s.Path), s.Text)).Concat(LeftOut(skipped)));
     }
