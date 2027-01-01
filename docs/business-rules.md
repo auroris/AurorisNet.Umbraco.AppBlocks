@@ -1115,7 +1115,15 @@ The default store keeps receipts in the web server's memory, up to `AppBlocks:Da
 
 A load-balanced site registers a store that its servers share, with `AddSingleton<IDataSourceReceiptStore, YourStore>()`. `EnterAsync` holds the submission keys across servers, and `FindAsync` and `AddAsync` read and write receipts. Keep each receipt at least the configured lifetime.
 
-A C# resource should make its create safe to repeat when a retry could create a duplicate. `FormExecutionContext.SubmissionKey` identifies the submission. Store the receipt and the new record together.
+A form class can ask for the same protection by setting `RemembersCreates`:
+
+```csharp
+public override bool RemembersCreates => true;
+```
+
+AppBlocks then calls its `CreateAsync` once for each submission and keeps the receipt in the same store, for the same time. A retry with the same values gets the record as `LoadAsync` returns it, and a class whose `LoadAsync` refuses the author gets the sent values acknowledged. A retry with other values is refused. A create that was refused or failed leaves no receipt, so the visitor can correct the form and save again. The setting is off by default. Leave it off in a class that wraps a SQL data source, which keeps its own receipts.
+
+A receipt is written after the record. When a retry must never create a duplicate, even across a restart between the two, make the create safe to repeat in the class instead: `FormExecutionContext.SubmissionKey` identifies the submission. Store the receipt and the new record together.
 
 ## Wiring a custom resource
 

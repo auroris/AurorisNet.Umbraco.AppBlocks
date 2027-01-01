@@ -88,6 +88,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - A tabular form and a schedule tell a visitor only that their data is not available, in the page's language, and the log has the reason. Before, they showed the data source's own problem, which can quote the database driver. The text `rowsUnavailable` replaces `rowsSourceUnavailable`.
 - The Schedule block's messages about missing, refused or unreadable data are translated, with seven new texts. See [Localisation](docs/localisation.md#server-rendered-texts).
 - SQLite connections have functions and a collation for languages with accents: `appblocks_fold` for matching, `appblocks_lower` and `appblocks_upper` for showing, and `APPBLOCKS_TEXT` for sorting. An API endpoint's **Order by** now puts `École` between `abri` and `Etat-major` on SQLite instead of after `Zoo`. The order is French (Canada) unless `AppBlocks:SqliteSortCulture` names another culture. SQLite's own `lower` and `upper` are unchanged. See [Text on SQLite](docs/connections.md#text-on-sqlite).
+- A form class can set `RemembersCreates`, and a create sent again after a lost answer then returns the first record instead of making a second, as it does for a SQL data source. Off by default. See [Create receipts](docs/business-rules.md#create-receipts).
 - A form can save and delete a record whose key holds a `/`, such as `1000-1/2`. Before, the form looked for `1000-1%2F2` and answered 404.
 
 **Health Check.**

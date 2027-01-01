@@ -71,7 +71,7 @@ public sealed class FormRecordEventsTests
     private static FormExecutionContext Context() => new(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "10")], "Identity.Application")),
         Guid.NewGuid(), Guid.NewGuid(), "1");
 
-    private static BlockConditions Conditions()
+    internal static BlockConditions Conditions()
     {
         var users = TestStubs.Stub<IDataSourceUserResolver>((m, _) => m.Name == nameof(IDataSourceUserResolver.ResolveAsync)
             ? Task.FromResult<DataSourceUser?>(new("10", null, "member", "member@example.invalid", [], IsBackOfficeUser: false)) : null);
@@ -95,7 +95,7 @@ public sealed class FormRecordEventsTests
         });
     }
 
-    private static FormDefinition Form(IFormResource resource)
+    internal static FormDefinition Form(IFormResource resource)
     {
         var notes = new BlockGridItem(Guid.NewGuid(), Element("appText", ("field", "notes")), null, null);
         var form = new BlockGridItem(Guid.NewGuid(), Element("appForm"), null, null) { Areas = [new BlockGridArea(new List<BlockGridItem> { notes }, "fields", 1, 12)] };
