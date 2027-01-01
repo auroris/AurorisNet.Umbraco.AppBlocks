@@ -10,6 +10,8 @@ using InteractiveReport.Client.Json;
 using InteractiveReport.Core.Definitions;
 using InteractiveReport.Core.Execution;
 using InteractiveReport.Core.SavedReports;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Notifications;
@@ -129,10 +131,16 @@ public static class InteractiveReportsExtensions
         var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
         var reportsRoute = InteractiveReportsSite.ReportsRouteFor(configuration);
         var downloadRoute = InteractiveReportsSite.DownloadRouteFor(configuration);
-        endpoints.MapInteractiveReportJson(reportsRoute);
-        endpoints.MapReportPrinting(reportsRoute);
-        endpoints.MapSavedViewsSetupNote();
-        endpoints.MapInteractiveReportFileDownload(downloadRoute);
+        var visitor = endpoints.MapGroup("");
+        // A page asks for the viewer's script and help anonymously, and a limit on those would leave it without its report.
+        if (configuration?["AppBlocks:RateLimitPolicy"] is { Length: > 0 } policy)
+            ((IEndpointConventionBuilder)visitor).Finally(endpoint => {
+                if (!endpoint.Metadata.OfType<IAllowAnonymous>().Any()) endpoint.Metadata.Add(new EnableRateLimitingAttribute(policy));
+            });
+        visitor.MapInteractiveReportJson(reportsRoute);
+        visitor.MapReportPrinting(reportsRoute);
+        visitor.MapSavedViewsSetupNote();
+        visitor.MapInteractiveReportFileDownload(downloadRoute);
         endpoints.MapInteractiveReportJson(InteractiveReportsSite.BackOfficeReportsRoute);
         endpoints.MapInteractiveReportFileDownload(InteractiveReportsSite.BackOfficeDownloadRoute);
     }

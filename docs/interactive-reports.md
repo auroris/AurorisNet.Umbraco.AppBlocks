@@ -28,7 +28,7 @@ An AppBlocks administrator (`AppBlocks.Administrator`, see [Site integration](si
 
 A report block follows AppBlocks' page access and the registered data source policies.
 
-**A report on a page without Public Access is public, export included.** An anonymous visitor can view, query and download it. Protect the page when its rows are not for everyone.
+**A report on a page without Public Access is public, export included.** An anonymous visitor can view, query and download it. Protect the page when its rows are not for everyone. [`AppBlocks:RateLimitPolicy`](site-integration.md) limits how often one visitor may do so.
 
 - Saved views are hidden from an anonymous visitor, and printing through Documents is not offered.
 - A report whose SQL uses a `:USER_` bind variable never runs for an anonymous visitor. The page shows a sign-in notice and the endpoints answer 401.
