@@ -177,6 +177,8 @@ AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxFileSize.get -> long
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxFileSize.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxFilesPerOwner.get -> int
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxFilesPerOwner.set -> void
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxStoredBytesPerOwner.get -> long?
+AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxStoredBytesPerOwner.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxTotalBytesPerOwner.get -> long
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.MaxTotalBytesPerOwner.set -> void
 AurorisNet.AppBlocks.Attachments.AttachmentSettings.PendingLifetimeHours.get -> int

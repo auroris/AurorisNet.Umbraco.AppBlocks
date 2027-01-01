@@ -240,13 +240,48 @@ public sealed class AttachmentStoreTests
     }
 
     [Fact]
+    public async Task Removed_files_count_against_what_a_record_may_store_until_they_are_purged()
+    {
+        var root = SiteDiagnostics.CreateTempSubdirectory("attachments-stored-").FullName;
+        AttachmentStore Limited(string file, long total, long? stored) => Store($"Data Source={Path.Combine(root, file)};Pooling=False", text => new SqliteConnection(text),
+            limits: new AttachmentSettings { Connection = "FilesDb", MaxTotalBytesPerOwner = total, MaxStoredBytesPerOwner = stored });
+        var ten = Upload("ten.pdf", "application/pdf", "0123456789");
+        async Task AddAndRemove(AttachmentStore store, AttachmentOwner owner, int times)
+        {
+            for (var i = 0; i < times; i++)
+                Assert.True(await store.RemoveAsync(owner, (await store.AddAsync(owner, ten, null, null, null, "member:1", default)).Id, "member:1", default));
+        }
+
+        // Unset, a record may store twice what its active files may total.
+        var store = Limited("default.db", 15, null);
+        await AddAndRemove(store, Order, 3);
+        var refused = await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AddAsync(Order, ten, null, null, null, "member:1", default));
+        Assert.True(refused.SizeExceeded);
+        Assert.Contains("purge removed files", refused.Message);
+        // Another record has room of its own, and a purge gives this one its room back.
+        await AddAndRemove(store, Other, 1);
+        // Adopting files moves them under the same limit.
+        var pending = AttachmentOwner.Pending(Order.Alias, Guid.NewGuid(), new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.NameIdentifier, "7")], "Test")));
+        await store.AddAsync(pending, ten, null, null, null, "member:7", default);
+        await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AdoptAsync(pending, Order, "member:7", default));
+        await store.PurgeAsync(DateTime.UtcNow.AddMinutes(1), default);
+        Assert.Equal(1, await store.AdoptAsync(pending, Order, "member:7", default));
+
+        await AddAndRemove(Limited("off.db", 15, 0), Order, 5);
+        await Assert.ThrowsAsync<AttachmentQuotaException>(() => AddAndRemove(Limited("set.db", 0, 10), Order, 2));
+        // With no limit on active files there is none on stored ones, unless one is named.
+        await AddAndRemove(Limited("none.db", 0, null), Order, 5);
+    }
+
+    [Fact]
     public async Task What_the_block_tells_a_visitor_is_in_the_pages_language()
     {
         using var services = new ServiceCollection().AddSingleton(new AurorisNet.AppBlocks.Blocks.AppBlocksText([new AurorisNet.AppBlocks.Blocks.ShippedTextSource(new([new(typeof(AttachmentStore).Assembly)]))])).BuildServiceProvider();
         var http = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = services };
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-french-").FullName, "attachments.db");
         var store = Store($"Data Source={file};Pooling=False", text => new SqliteConnection(text),
-            limits: new AttachmentSettings { Connection = "FilesDb", MaxAnonymousPendingFiles = 0 });
+            limits: new AttachmentSettings { Connection = "FilesDb", MaxAnonymousPendingFiles = 0, MaxStoredBytesPerOwner = 3 });
         var draft = Upload("draft.pdf", "application/pdf", "draft");
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
         try
@@ -263,6 +298,8 @@ public sealed class AttachmentStoreTests
                 var visitor = AttachmentOwner.Pending("sample.orders", Guid.NewGuid(), new());
                 Assert.Equal("La limite de téléversements anonymes est atteinte.",
                     (await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AddAsync(visitor, draft, null, null, null, "anonymous", default))).Message);
+                Assert.StartsWith("Les fichiers retirés de cet enregistrement occupent encore de l’espace",
+                    (await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AddAsync(Order, draft, null, null, null, "member:1", default))).Message);
                 return null;
             });
         }

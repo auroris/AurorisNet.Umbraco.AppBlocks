@@ -96,6 +96,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Attachments.**
 
+- Removed files keep their space until an administrator purges them, and now count against a second limit, `Attachments:MaxStoredBytesPerOwner`, which is twice `Attachments:MaxTotalBytesPerOwner` unless set. Before, uploading and removing in turn could fill the database. The [settings guide](docs/site-integration.md#file-types) recommends an `Attachments:AllowedExtensions` list.
 - Every message an Attachments block or an account picker shows a visitor is translated, and a site can reword it. These were English on every page: a refused change, missing or unavailable file storage, the anonymous upload limit, the words shown in place of an account name, and what a picker's search refuses.
 - Deleting a record through a form deletes its attachment links.
 

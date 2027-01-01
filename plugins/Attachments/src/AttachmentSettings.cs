@@ -56,6 +56,16 @@ public sealed class AttachmentSettings
     public long MaxTotalBytesPerOwner { get; set; } = 100L * 1024 * 1024;
 
     /// <summary>
+    /// Maximum combined bytes stored per record or signed-in pending uploader, with the removed files an administrator has not
+    /// purged yet. Unset, twice <see cref="MaxTotalBytesPerOwner"/>, so a file can be replaced many times before the limit is met.
+    /// Zero disables it.
+    /// </summary>
+    public long? MaxStoredBytesPerOwner { get; set; }
+
+    internal long StoredBytesLimit => MaxStoredBytesPerOwner
+        ?? (MaxTotalBytesPerOwner <= 0 ? 0 : MaxTotalBytesPerOwner > long.MaxValue / 2 ? long.MaxValue : MaxTotalBytesPerOwner * 2);
+
+    /// <summary>
     /// Whether anonymous visitors may upload pending files before submitting a form that has an Anti-spam block.
     /// Off by default so anonymous uploads cannot bypass Anti-spam checks.
     /// </summary>
