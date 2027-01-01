@@ -64,6 +64,8 @@ public sealed class ApiEndpointAuthoringController(IContentService content, IAut
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase) ?? [];
         // The User as the site sees a backoffice ticket; the resolver reads their current standing and groups from the store.
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Key.ToString())], Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType));
+        await Management.BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Custom, "AppBlocks API endpoint",
+            $"Ran the test of the API endpoint \"{endpoint.Name}\" ({endpoint.Alias}) on the connection {endpoint.Source.Connection}");
         var result = await runner.RunAsync(endpoint, principal, route, query, ct, diagnostics: true);
         var path = Request.PathBase.Value + ApiEndpointRoutes.BasePath(configuration) + "/" + string.Join('/', endpoint.Route.Segments.Select(s => Uri.EscapeDataString(s.IsParameter ? route[s.Value] : s.Value)))
             + (query.Count == 0 ? "" : "?" + string.Join('&', query.Select(pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value))));

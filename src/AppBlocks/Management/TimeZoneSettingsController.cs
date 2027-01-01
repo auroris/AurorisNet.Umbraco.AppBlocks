@@ -37,6 +37,8 @@ public sealed class TimeZoneSettingsController(SiteTimeZoneStore store) : Manage
         Response.Headers.CacheControl = "no-store";
         try { await store.SaveAsync(request.TimeZone, ct); }
         catch (ArgumentException error) { return Problem(error.Message, statusCode: 422); }
+        await BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Save, "AppBlocks settings",
+            Current().TimeZone is { } zone ? $"Set the site's time zone to {zone}" : "Cleared the site's time zone");
         return Ok(Current());
     }
 }
