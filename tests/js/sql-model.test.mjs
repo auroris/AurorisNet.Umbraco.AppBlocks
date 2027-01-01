@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
-import { NoDiagram, parse, Query, SqlError, statementAt, tokenize, waysToJoin } from "../../plugins/Sql/src/wwwroot/App_Plugins/AppBlocks/sql-model.js";
-import { statements } from "../../plugins/Sql/tests/ui/builder-statements.mjs";
+import { bindsOf, functionSql, NoDiagram, parse, Query, SqlError, statementAt, tokenize, viewSql, waysToJoin } from "../../plugins/Sql/src/wwwroot/App_Plugins/AppBlocks/sql-model.js";
+import { all } from "../../plugins/Sql/tests/ui/builder-statements.mjs";
 
 const orders = `SELECT c.NAME, o.ORDER_ID,
        l.QUANTITY * l.PRICE AS LINE_TOTAL -- before tax
@@ -203,8 +203,28 @@ test("a foreign key joins, and without one the names only suggest it", () => {
     assert.deepEqual(guess(table("A", ["ID"], ["NAME"]), table("B", ["ID"], ["NAME"])), []);
 });
 
+test("a query is kept as a view under the name it is given", () => {
+    const made = (name, dialect, replace = false) => viewSql("SELECT a FROM t -- all of it\n;\n", dialect, name, replace).sql;
+    assert.equal(made("v_open", "sqlite"), "CREATE VIEW v_open AS\nSELECT a FROM t -- all of it");
+    assert.equal(made("v_open", "sqlite", true), "BEGIN;\nDROP VIEW IF EXISTS v_open;\nCREATE VIEW v_open AS\nSELECT a FROM t -- all of it\n;\nCOMMIT;");
+    assert.match(made("sales.Open orders", "sqlserver", true), /^CREATE OR ALTER VIEW sales\.\[Open orders\] AS\n/);
+    assert.match(made("OpenOrders", "postgres", true), /^CREATE OR REPLACE VIEW OpenOrders AS\n/);
+    assert.match(made("order", "oracle"), /^CREATE VIEW "order" AS\n/);
+});
+
+test("a query is a function, with its bind variables as parameters of the types they are compared with", () => {
+    const sql = "SELECT o.ID, ':PARAM.x' AS S\nFROM ORDERS o\nWHERE o.PLACED BETWEEN :PARAM.from AND :PARAM.to AND :param.FROM IS NOT NULL AND o.STATUS IN (:PARAM.status, 'NEW') AND :APP.min < o.TOTAL AND o.NOTE LIKE :PARAM.note AND o.CHANGED < :NOW";
+    const types = { ID: "int", PLACED: "date", STATUS: "varchar(20)", TOTAL: "decimal(10,2)" }, read = name => name === "ORDERS" ? Object.entries(types).map(([column, type]) => ({ name: column, type })) : null;
+    assert.deepEqual(bindsOf(sql, "sqlserver"), [":PARAM.from", ":PARAM.to", ":PARAM.status", ":APP.min", ":PARAM.note", ":NOW"]);
+    assert.equal(functionSql(sql, "sqlserver", "OpenOrders", [], read), "CREATE OR ALTER FUNCTION OpenOrders(@from date, @to date, @status varchar(20), @min decimal(10,2), @note nvarchar(4000), @NOW datetime2) RETURNS TABLE AS RETURN\n"
+        + "SELECT o.ID, ':PARAM.x' AS S\nFROM ORDERS o\nWHERE o.PLACED BETWEEN @from AND @to AND @from IS NOT NULL AND o.STATUS IN (@status, 'NEW') AND @min < o.TOTAL AND o.NOTE LIKE @note AND o.CHANGED < @NOW;");
+    assert.equal(functionSql("SELECT id, name AS \"Name\" FROM staff WHERE name = :PARAM.Name", "postgres", "ByName", [{ name: "id", type: "integer" }, { name: "Name", type: "text" }]),
+        'CREATE OR REPLACE FUNCTION byname(name text) RETURNS TABLE (id integer, "Name" text)\nLANGUAGE sql STABLE AS $$\nSELECT id, name AS "Name" FROM staff WHERE name = byname.name\n$$;');
+    assert.match(functionSql("SELECT '$$' AS a, :PARAM.x, :APP.x", "postgres", "f", []), /^CREATE OR REPLACE FUNCTION f\(x text, app_x text\) .* AS \$query\$\n.*f\.x, f\.app_x\n\$query\$;$/s);
+});
+
 // The plugin's database tests run the statements in this file, so it has to hold what the builder writes today.
 test("the statements the databases are tested with are the builder's own", async () => {
     const file = new URL("../../plugins/Sql/tests/builder-statements.json", import.meta.url);
-    assert.deepEqual(JSON.parse(await readFile(file, "utf8")), statements(), "Run node plugins/Sql/tests/ui/builder-statements.mjs");
+    assert.deepEqual(JSON.parse(await readFile(file, "utf8")), all(), "Run node plugins/Sql/tests/ui/builder-statements.mjs");
 });

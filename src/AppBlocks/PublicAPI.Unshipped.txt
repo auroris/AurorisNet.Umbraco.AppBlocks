@@ -2231,6 +2231,7 @@ override AurorisNet.AppBlocks.DataSources.PostgreSqlDialect.WriteIsolation.get -
 override AurorisNet.AppBlocks.DataSources.SourceColumn.Equals(object? obj) -> bool
 override AurorisNet.AppBlocks.DataSources.SourceColumn.GetHashCode() -> int
 override AurorisNet.AppBlocks.DataSources.SourceColumn.ToString() -> string!
+override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CheckRowSource(AurorisNet.AppBlocks.DataSources.SqlTemplate! query, System.Collections.Generic.ICollection<string!>! errors) -> void
 override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CompileOnly(string! statement) -> string!
 override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CountRows(string! statement) -> string!
 override AurorisNet.AppBlocks.DataSources.SqlServerDialect.CountsRowsBySelect.get -> bool
@@ -2727,6 +2728,7 @@ static readonly AurorisNet.AppBlocks.DataSources.SqlServerDialect.Instance -> Au
 static readonly AurorisNet.AppBlocks.DataSources.SqliteDialect.Instance -> AurorisNet.AppBlocks.DataSources.SqliteDialect!
 static readonly AurorisNet.AppBlocks.Databases.DatabaseSetupGuide.ScreenPath -> string!
 static readonly AurorisNet.AppBlocks.Setup.OwnedNodeInstaller.DataSourcesRootKey -> System.Guid
+virtual AurorisNet.AppBlocks.DataSources.SqlDialect.CheckRowSource(AurorisNet.AppBlocks.DataSources.SqlTemplate! query, System.Collections.Generic.ICollection<string!>! errors) -> void
 virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ConfigureCommand(System.Data.Common.DbCommand! command) -> void
 virtual AurorisNet.AppBlocks.DataSources.SqlDialect.ConfigureCompilation(System.Data.Common.DbCommand! command) -> void
 virtual AurorisNet.AppBlocks.DataSources.SqlDialect.CountRows(string! statement) -> string!

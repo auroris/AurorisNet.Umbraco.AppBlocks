@@ -2,7 +2,7 @@
 // to builder-statements.json after a change to what the builder writes.
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { Query, waysToJoin } from "../../src/wwwroot/App_Plugins/AppBlocks/sql-model.js";
+import { functionSql, Query, readAll, viewSql, waysToJoin } from "../../src/wwwroot/App_Plugins/AppBlocks/sql-model.js";
 
 const columns = {
     AB_STAFF: ["STAFF_ID", "NAME", "MANAGER_ID"], AB_CUSTOMERS: ["CUSTOMER_ID", "NAME", "REGION", "REP_ID"],
@@ -60,5 +60,24 @@ export function statements(walks = 24) {
         [...new Set(Array.from({ length: walks }, (_, seed) => walk(dialect, seed * 7919 + 11).slice(-2)).flat())].filter(sql => sql)]));
 }
 
+const kept = `-- kept
+WITH o AS (SELECT CUSTOMER_ID, STATUS, TAKEN_BY FROM AB_ORDERS)
+SELECT c.NAME, o.TAKEN_BY
+FROM AB_CUSTOMERS c
+JOIN o ON o.CUSTOMER_ID = c.CUSTOMER_ID`;
+/** By dialect: a query kept as a view and replaced, and as a function where there are such, each then read and dropped. */
+export const saved = Object.fromEntries(["sqlite", "sqlserver", "postgres", "oracle"].map(dialect => {
+    const view = viewSql(kept + " -- last\n;", dialect, "AB_KEPT", false), list = [view.sql, viewSql(kept + " -- last", dialect, "AB_KEPT", true).sql, readAll(view.written), `DROP VIEW ${view.written}`];
+    const int = dialect === "postgres" ? "integer" : "int", text = dialect === "postgres" ? "character varying(50)" : "varchar(50)";
+    const types = { ORDER_ID: int, CUSTOMER_ID: int, STATUS: text, TAKEN_BY: int, NAME: text, REGION: text, REP_ID: int };
+    const read = name => columns[name.toUpperCase()]?.map(column => ({ name: column, type: types[column] })) ?? null;
+    if (["sqlserver", "postgres"].includes(dialect)) list.push(
+        functionSql(`${kept}\nWHERE c.REGION = :PARAM.region AND (:PARAM.taken IS NULL OR o.TAKEN_BY IN (:PARAM.taken, 3)) AND c.NAME <> :USER_NAME AND :NOW > '2020-01-01' -- last`, dialect, "AbKept",
+            [{ name: "name", type: text }, { name: "taken_by", type: int }], read),
+        `SELECT * FROM ${dialect === "sqlserver" ? "dbo." : ""}AbKept('N', 1, 'x', '2026-01-01')`, "DROP FUNCTION AbKept");
+    return [dialect, list];
+}));
+export const all = walks => ({ ...statements(walks), saved });
+
 if (process.argv[1] === fileURLToPath(import.meta.url))
-    await writeFile(new URL("../builder-statements.json", import.meta.url), JSON.stringify(statements(Number(process.argv[2]) || undefined), null, 1) + "\n");
+    await writeFile(new URL("../builder-statements.json", import.meta.url), JSON.stringify(all(Number(process.argv[2]) || undefined), null, 1) + "\n");

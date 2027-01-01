@@ -28,7 +28,8 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
         const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
         if (path === "/sub/editor") return route.fulfill({ contentType: "text/html", body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
             "@umbraco-cms/backoffice/lit-element":"/umb.js", "@umbraco-cms/backoffice/external/lit":"/lit.js",
-            "@umbraco-cms/backoffice/event":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js"
+            "@umbraco-cms/backoffice/event":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js", "@umbraco-cms/backoffice/document":"/umb.js", "@umbraco-cms/backoffice/modal":"/umb.js",
+            "@umbraco-cms/backoffice/extension-registry":"/extension-registry.js"
         }}</script><script type="module">
             import "/sub/App_Plugins/ApplicationBlocks/${form ? "form-class-picker" : "report-source"}.js";
             const editor = document.createElement("${form ? "appblocks-form-class-picker" : "appblocks-report-source"}");
@@ -40,7 +41,7 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
         if (path === "/umb.js") return js(`import {LitElement} from "/lit.js";
             const auth = { isAuthorized: { subscribe(callback) { window.authorizationChanged = callback; callback(true); } } };
             export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback(auth)); } }
-            export const UMB_AUTH_CONTEXT = "auth";
+            export const UMB_AUTH_CONTEXT = "auth", UMB_DOCUMENT_WORKSPACE_CONTEXT = "document", umbOpenModal = null;
             export class UmbChangeEvent extends Event { constructor() { super("change", { bubbles: true }); } }`);
         requests.push({ path, headers: route.request().headers() });
         if (path.endsWith("/catalogue")) return json({ formClasses, resources: [

@@ -1,6 +1,6 @@
 # SQL
 
-**Settings → AppBlocks → SQL** builds and runs SQL on any of the site's [connections](../../../docs/connections.md): SQLite, SQL Server, PostgreSQL, Oracle 11.2 and Oracle 12 or later. Reference `AurorisNet.Umbraco.AppBlocks.Sql` to add it. There is nothing to configure.
+**Settings → AppBlocks → SQL** builds, runs and saves SQL on any of the site's [connections](../../../docs/connections.md): SQLite, SQL Server, PostgreSQL, Oracle 11.2 and Oracle 12 or later. Reference `AurorisNet.Umbraco.AppBlocks.Sql` to add it. There is nothing to configure.
 
 AppBlocks administrators can use it: Umbraco's Administrators, `appBlocksAdministrator` and the groups in `AppBlocks:AdministratorGroups`. They can run any statement the connection's database account may run, on Umbraco's own database too.
 
@@ -26,6 +26,24 @@ The Menu key, Shift+F10 and a long press open the same menus. Delete removes the
 Each query in `WITH`, each branch of a `UNION` and each subquery in `FROM` has its own diagram. Other subqueries, `CASE`, window functions, `CROSS APPLY` and `CONNECT BY` stay as text. `PIVOT`, `MODEL`, joins in brackets and statements other than queries have no diagram. When the SQL has a mistake, the builder shows it with its line and keeps the last diagram until it is corrected. **Run** works all the same.
 
 Oracle lists the tables of the connection's own schema. A table of another schema can be typed in the SQL.
+
+## Saving a query
+
+**Save as** keeps the selected query, or the one at the cursor.
+
+| Save as | What happens |
+| --- | --- |
+| Data source | Creates an unpublished SQL data source under a **Data sources** item in Content and opens it. It starts with public access, as every new one does. The same rules apply as when it is published, so what is wrong with the query is said first. |
+| View | Shows the `CREATE VIEW` statement and runs it. **Replace** replaces a view of that name. A view cannot hold bind variables. |
+| Function | On SQL Server and PostgreSQL with the [Code plugin](../../Code/src/README.md): opens **Procedures** with a table-valued function of the query, which **Save** there deploys. Each bind variable becomes a parameter with the type of the column it is compared with, or text. |
+
+A data source calls the function as `PROCEDURE OpenOrders(region => :PARAM.region)`.
+
+## On a field
+
+**Build** opens the builder on the query of a SQL data source, an API endpoint, a list of values, a report definition or a report block, on the field's own connection. A table's name opens as a query of that table. **Use** puts the query in the field. The button shows for AppBlocks administrators only.
+
+SQL Server takes no data source that starts with `WITH` or sorts without `TOP` or `OFFSET`. **Save as view** keeps such a query as a view and puts a query of the view in its place. A view has the same rule about sorting.
 
 ## What Run runs
 

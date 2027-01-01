@@ -20,7 +20,9 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 ### SQL builder and editor
 
-- Added `AurorisNet.Umbraco.AppBlocks.Sql`, an optional package. [Settings → AppBlocks → SQL](plugins/Sql/src/README.md) builds queries on a diagram and runs typed SQL, on any of the site's connections. Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can use it, and it can run any statement the connection's account may run.
+- Added `AurorisNet.Umbraco.AppBlocks.Sql`, an optional package. [Settings → AppBlocks → SQL](plugins/Sql/src/README.md) builds queries on a diagram and runs typed SQL, on any of the site's connections. Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can use it, and it can run any statement the connection's account may run. A query can be saved as a SQL data source, a view or, with the Code plugin, a table-valued function.
+- With that package installed, the fields that take a query have a **Build** button that opens it in the builder. The inline SQL of lists of values and report definitions uses a new property editor, `AppBlocks.SqlText`, and data type, *AppBlocks: SQL*. Stored values stay as they are.
+- `SqlDialect.CheckRowSource` is public.
 
 ### Procedures and C#
 

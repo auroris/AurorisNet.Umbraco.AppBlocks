@@ -4,13 +4,14 @@ import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import "./data-source-picker.js";
 import { appBlocksRequest } from "../AppBlocks/api.js";
+import "../AppBlocks/sql-build.js";
 
 export default class ReportSource extends UmbLitElement {
     static properties = { value: {}, readonly: { type: Boolean }, connections: { state: true }, tables: { state: true }, loading: { state: true }, error: { state: true } };
     static styles = css`
         :host { display:block; } label { display:block; margin:12px 0 5px; }
         select, textarea { width:100%; box-sizing:border-box; padding:10px; color:inherit; background:var(--uui-color-surface); border:1px solid var(--uui-color-border); border-radius:4px; }
-        textarea { min-height:160px; font:13px monospace; } button { margin-top:8px; padding:6px 10px; }
+        textarea { min-height:160px; font:13px monospace; } button { margin-top:8px; padding:6px 10px; } appblocks-sql-build { display:block; margin-top:8px; }
         p { color:var(--uui-color-text-alt); } [role=alert] { color:var(--uui-color-danger); }
     `;
     constructor() {
@@ -68,6 +69,8 @@ export default class ReportSource extends UmbLitElement {
                 </select>
                 <label for="sql">SQL query</label>
                 <textarea id="sql" spellcheck="false" .value=${selected.source} ?readonly=${this.readonly} @input=${event => this.change({ ...this.selection, source: event.target.value })}></textarea>
+                <appblocks-sql-build source .value=${selected.source} .connection=${selected.connection} ?disabled=${this.readonly}
+                    @built=${event => this.change({ ...this.selection, source: event.detail.sql })}></appblocks-sql-build>
                 <p>Enter a SELECT query. Page parameters use :PARAM.name; signed-in user values include :USER_KEY and :USER_EMAIL.</p>
             ` : html`
                 <label for="table">Table or view</label>

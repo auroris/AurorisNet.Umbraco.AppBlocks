@@ -67,6 +67,7 @@ public sealed class SqlRunnerTests
         Assert.True(open.RolledBack);
         Assert.NotNull(open.Error);
         var ended = await bench.RunAsync("BEGIN; INSERT INTO t VALUES (2); COMMIT;");
+        Assert.Equal([null, 1, null], ended.Outcomes.Select(outcome => outcome.Affected));
         Assert.False(ended.RolledBack);
         Assert.Null(ended.Error);
         Assert.Equal("2", await bench.ValueAsync("SELECT group_concat(a) FROM t"));

@@ -74,7 +74,7 @@
       <Key>1db3ba24-c11f-1001-21ff-c765b008b50e</Key>
       <Name>Inline SQL</Name>
       <Alias>sql</Alias>
-      <Definition>306b51cd-102b-ad7d-459c-be97ee8778e7</Definition>
+      <Definition>3efa35e7-0daf-3355-892c-d9eff0f3c627</Definition>
       <Type>Umbraco.TextArea</Type>
       <Mandatory>false</Mandatory>
       <Validation />

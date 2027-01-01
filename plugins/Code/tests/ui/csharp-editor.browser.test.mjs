@@ -279,6 +279,22 @@ test("new routes default to signed in and internal callers can defer or retain g
     await page.close();
 });
 
+test("a query from the SQL plugin arrives as a new function without a route", async () => {
+    const { page, requests, errors } = await mount();
+    const code = "CREATE OR ALTER FUNCTION OpenOrders(@id int) RETURNS TABLE AS RETURN\nSELECT @id AS Id;";
+    await page.evaluate(kept => sessionStorage.setItem("appblocks-new-procedure", kept), JSON.stringify({ name: "OpenOrders", connection: "Business", code }));
+    await page.reload();
+    const source = page.locator("appblocks-procedures umb-code-editor textarea");
+    await source.waitFor();
+    assert.equal(await source.inputValue(), code);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("appblocks-new-procedure")), null);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved.", { exact: true }).waitFor();
+    const { definition, code: sent } = requests.find(request => request.path.endsWith("/procedures/save")).body;
+    assert.deepEqual([definition.name, definition.location, definition.connection, definition.route, definition.method, definition.callers, sent], ["OpenOrders", "Database", "Business", null, null, null, code]);
+    assert.deepEqual(errors, []);
+});
+
 test("registration hands off from C# classes to Procedures with the original file hash", async () => {
     const { page, requests } = await mount({ view: "classes", files: [["Orders.cs", "public sealed class Orders {}"]] });
     await page.getByRole("button", { name: "Orders.cs", exact: true }).click();

@@ -28,6 +28,12 @@ internal static class SqlBuilderChecks
                 var result = await bench.RunAsync(statement, rows: 1);
                 Assert.True(result.Error is null && Assert.Single(result.Outcomes).Error is null, statement + "\n" + (result.Error ?? result.Outcomes[0].Error));
             }
+            foreach (var script in file.RootElement.GetProperty("saved").GetProperty(await DialectAsync(bench)).EnumerateArray().Select(item => item.GetString()!))
+            {
+                var result = await bench.RunAsync(script);
+                var error = result.Error ?? result.Outcomes.FirstOrDefault(outcome => outcome.Error is not null)?.Error;
+                Assert.True(error is null, script + "\n" + error);
+            }
         }
         finally { foreach (var table in tables) await bench.RunAsync("DROP TABLE " + table.Split(' ')[0]); }
     }

@@ -28,6 +28,13 @@ public sealed record SqlRunRequest(Guid Id, string Connection, string Sql, int F
     public override string ToString() => $"{nameof(SqlRunRequest)} {{ {nameof(Connection)} = {Connection} }}";
 }
 
+/// <summary>A query that is to become a data source.</summary>
+public sealed record SqlCheckRequest(string Connection, string Sql)
+{
+    /// <summary>Without the SQL, as <see cref="SqlRunRequest.ToString"/>.</summary>
+    public override string ToString() => $"{nameof(SqlCheckRequest)} {{ {nameof(Connection)} = {Connection} }}";
+}
+
 /// <summary>A bind variable the statements use.</summary>
 /// <param name="Value">What it binds when no sample is given: a fact about the signed-in User, or the time. Null for one that needs a sample.</param>
 /// <param name="Automatic">Whether it has such a value, so the run need not ask.</param>
@@ -169,6 +176,16 @@ internal sealed partial class SqlRunner(IApplicationConnectionFactory connection
         catch (OperationCanceledException) when (cancel.IsCancellationRequested && !ct.IsCancellationRequested)
         { return new(shown, outcomes, Cancelled: true, RolledBack: request.Trial); }
         finally { runs.End(request.Id); }
+    }
+
+    /// <summary>The rules publishing holds a row source to, as far as the text alone can break them.</summary>
+    public static List<string> RowSourceErrors(string sql, DatabaseDialect kind)
+    {
+        var errors = new List<string>();
+        var dialect = SqlDialect.For(kind)!;
+        if (sql.Length > DataSourceDefinition.MaxSourceLength) errors.Add($"A data source takes at most {DataSourceDefinition.MaxSourceLength:N0} characters.");
+        else if (SqlTemplate.ParseFor(sql, SqlUse.RowSource, "The query", errors, dialect) is { } query) dialect.CheckRowSource(query, errors);
+        return errors;
     }
 
     private static SqlRunResult Refuse(string error) => new([], [], Error: error);

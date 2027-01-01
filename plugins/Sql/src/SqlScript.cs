@@ -41,7 +41,7 @@ internal sealed record SqlStatement(string Text, int Start, int End, IReadOnlyLi
     public bool ChangesSession => Verb is "PRAGMA" or "ATTACH" or "SET" || Defines && Tokens.Take(5).Any(token => token.IsAny("SESSION", "TEMP", "TEMPORARY"));
 
     /// <summary>Whether the number of rows a provider reports is one it wrote. SQLite repeats the last one after a statement that writes none.</summary>
-    public bool Writes => !Defines && Tokens.Any(token => token.IsAny("INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE", "EXEC", "EXECUTE", "CALL", "BEGIN"));
+    public bool Writes => !Defines && Tokens.Any(token => token.IsAny("INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE", "EXEC", "EXECUTE", "CALL") || token.Is("BEGIN") && Tokens.Any(other => other.Is("END")));
 
     /// <summary>Whether it is one query that writes nothing, so its rows need not be read to the end.</summary>
     public bool OnlyReads => Verb is "SELECT" or "WITH" or "VALUES" or "TABLE"

@@ -38,6 +38,18 @@
         "entityType": "appblocks-sql",
         "headline": "SQL"
       }
+    },
+    {
+      "type": "modal",
+      "alias": "AppBlocks.Sql.Modal",
+      "name": "AppBlocks SQL builder for a field",
+      "element": "/App_Plugins/AppBlocks/sql.js"
+    },
+    {
+      "type": "modal",
+      "alias": "AppBlocks.Sql.Save",
+      "name": "AppBlocks SQL save",
+      "element": "/App_Plugins/AppBlocks/sql-save.js"
     }
   ]
 }

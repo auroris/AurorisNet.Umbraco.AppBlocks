@@ -845,7 +845,11 @@ export class Query {
         const shown = query => {
             const select = query?.parts[0].select;
             if (!select || depth > 8) return null;
-            return select.items.flatMap(item => !item.star ? item.name ? [{ name: item.name }] : []
+            const typed = ({ name, ref }) => {
+                const type = ref && select.from.filter(entry => !ref.table || same(entry.source.name, ref.table)).flatMap(entry => this.columns(entry.source, depth + 1)).find(column => same(column.name, ref.column))?.type;
+                return type ? { name, type } : { name };
+            };
+            return select.items.flatMap(item => !item.star ? item.name ? [typed(item)] : []
                 : select.from.filter(entry => !item.ref?.table || same(entry.source.name, item.ref.table)).flatMap(entry => this.columns(entry.source, depth + 1)).map(({ name, type }) => ({ name, type })));
         };
         const named = names => names.map(name => ({ name })), cte = this.cte(source);
@@ -895,4 +899,81 @@ export function waysToJoin(added, present, links) {
                 guessed.push([{ own: name, table: table.as, column: table.columns.find(column => same(column.name, name)).name }]);
     }
     return { declared: false, ways: guessed };
+}
+
+// ---- saving ----
+
+/** A query as it stands inside another statement. */
+const body = sql => sql.replace(/[\s;]+$/, "").trimStart();
+/** Ends a statement, on a line of its own where a comment would swallow the semicolon. */
+const ended = (sql, dialect) => sql + (tokenize(sql, dialect).at(-1).e < sql.length ? "\n;" : ";");
+/** A name someone typed for a view or a function, which may have its schema in front. Without quotes the database settles its case. */
+const typedName = (name, dialect) => name.split(".").map(part => simple(part.trim()) ? part.trim() : quote(part.trim(), dialect)).join(".");
+const bound = token => token.t === "bind" && token.v[0] === ":";
+/** The bind variables of a query, each once, as it writes them first. */
+export const bindsOf = (sql, dialect) => tokenize(sql, dialect).filter(bound).map(token => token.v).filter((name, i, all) => all.findIndex(other => same(other, name)) === i);
+
+/** Reads everything from a view or a table. */
+export const readAll = written => `SELECT *\nFROM ${written}`;
+/** The statements that keep a query as a view, and the view's name as they write it. */
+export function viewSql(sql, dialect, name, replace) {
+    const written = typedName(name, dialect), made = word => `CREATE ${word}VIEW ${written} AS\n${body(sql)}`;
+    if (!replace) return { written, sql: made("") };
+    // Only SQLite has no word for it, and there a view that cannot be made must leave the old one as it was.
+    return { written, sql: dialect === "sqlite" ? `BEGIN;\nDROP VIEW IF EXISTS ${written};\n${ended(made(""), dialect)}\nCOMMIT;` : made(dialect === "sqlserver" ? "OR ALTER " : "OR REPLACE ") };
+}
+
+/** The bind variables as a function's parameters: what each is called, and its type where the query compares it with a column. */
+function parametersOf(sql, dialect, read) {
+    const tokens = tokenize(sql, dialect), time = dialect === "sqlserver" ? "datetime2" : "timestamp", text = dialect === "sqlserver" ? "nvarchar(4000)" : "text";
+    let query = null;
+    // Without a diagram there is nothing to say what table a column is of.
+    try { query = new Query(sql, dialect); query.read = read; } catch { /* as above */ }
+    const typeOf = names => {
+        const [column, table] = names, sources = query?.tabs.flatMap(({ select }) => select.from.map(entry => entry.source)) ?? [];
+        for (const source of sources) if (!table || same(source.name, table)) {
+            const type = query.columns(source).find(({ name }) => same(name, column))?.type;
+            if (type) return type;
+        }
+        return null;
+    };
+    const compares = token => comparisons.has(token?.v) || ["LIKE", "ILIKE", "IN", "BETWEEN"].includes(token?.u);
+    const column = (i, by) => {
+        const names = [];
+        while (isName(tokens[i]) && !(tokens[i].t === "word" && keywords.has(tokens[i].u))) { names.push(bare(tokens[i])); if (tokens[i + by]?.v !== ".") break; i += 2 * by; }
+        return names.length ? typeOf(by < 0 ? names : names.reverse()) : null;
+    };
+    const found = new Map();
+    tokens.forEach((token, i) => {
+        if (!bound(token)) return;
+        let before = i - 1;
+        if (tokens[before]?.v === "(") before--;
+        // The second value of BETWEEN x AND y.
+        if (tokens[before]?.u === "AND" && tokens[before - 2]?.u === "BETWEEN") before -= 2;
+        const type = (compares(tokens[before]) ? column(before - 1 - (tokens[before - 1]?.u === "NOT"), -1) : null) ?? (comparisons.has(tokens[i + 1]?.v) ? column(i + 2, 1) : null);
+        const entry = found.get(token.u);
+        if (entry) { entry.type ??= type; return; }
+        const last = token.v.slice(1).split(".").at(-1), taken = [...found.values()].some(other => same(other.name, last));
+        found.set(token.u, { name: taken ? token.v.slice(1).replace(".", "_") : last, type, time: /^:NOW/.test(token.u) });
+    });
+    return new Map([...found].map(([key, { name, type, time: when }]) => [key, { name: dialect === "postgres" ? name.toLowerCase() : name, type: type ?? (when ? time : text) }]));
+}
+
+/**
+ * A query as a table-valued function, with its bind variables as parameters.
+ * @param columns what the query shows, [{ name, type }]. PostgreSQL has them in the statement.
+ * @param read gives the columns of a table, as Query.read does.
+ */
+export function functionSql(sql, dialect, name, columns, read = () => null) {
+    const parameters = parametersOf(body(sql), dialect, read), postgres = dialect === "postgres", made = postgres ? name.toLowerCase() : name;
+    let text = body(sql);
+    for (const token of tokenize(text, dialect).filter(bound).reverse()) {
+        const parameter = parameters.get(token.u).name;
+        // By the function's name too, because a column of the same name would come first.
+        text = text.slice(0, token.s) + (postgres ? `${made}.${quote(parameter, dialect)}` : `@${parameter}`) + text.slice(token.e);
+    }
+    const list = [...parameters.values()].map(parameter => `${postgres ? quote(parameter.name, dialect) : "@" + parameter.name} ${parameter.type}`).join(", ");
+    if (!postgres) return `CREATE OR ALTER FUNCTION ${made}(${list}) RETURNS TABLE AS RETURN\n${ended(text, dialect)}`;
+    const tag = text.includes("$$") ? "$query$" : "$$";
+    return `CREATE OR REPLACE FUNCTION ${made}(${list}) RETURNS TABLE (${columns.map(column => `${quote(column.name, dialect)} ${column.type}`).join(", ")})\nLANGUAGE sql STABLE AS ${tag}\n${text}\n${tag};`;
 }

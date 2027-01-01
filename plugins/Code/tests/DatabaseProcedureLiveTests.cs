@@ -63,6 +63,19 @@ public sealed class DatabaseProcedureLiveTests
             var jsonRow = Assert.Single(jsonRows.Rows);
             Assert.Equal(1, Assert.IsType<System.Text.Json.JsonElement>(jsonRow["doc"]).GetProperty("x").GetInt32());
             Assert.Equal("{\"x\":1}", Assert.IsType<string>(jsonRow["plain"]));
+            // As the SQL plugin hands a query over.
+            var query = await executor.DeployAsync(new ProcedureDefinition { Name = "OpenOrders", Location = ProcedureLocation.Database }, """
+                CREATE OR REPLACE FUNCTION openorders(region character varying(5), "from" integer) RETURNS TABLE (id integer, "Name" text)
+                LANGUAGE sql STABLE AS $$
+                -- open; only
+                WITH o AS (SELECT 1 AS id, 'N'::text AS region)
+                SELECT o.id, 'x'::text AS "Name" FROM o WHERE o.region = openorders.region AND o.id >= openorders."from" -- last
+                $$;
+                """, null, false, ct);
+            Assert.Equal(["region", "from"], query.Parameters.Select(parameter => parameter.Name));
+            var found = await executor.ExecuteAsync(query, new Dictionary<string, object?> { ["region"] = "N", ["from"] = 1 }, null, null, 10, ct);
+            Assert.Equal("x", Assert.Single(found.Rows)["Name"]);
+            await executor.DeleteAsync(query, ct);
             await executor.DeleteAsync(json, ct);
             await executor.DeleteAsync(proc, ct);
             await executor.DeleteAsync(deployed, ct);

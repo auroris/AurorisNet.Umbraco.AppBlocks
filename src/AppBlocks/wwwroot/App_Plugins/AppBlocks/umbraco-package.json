@@ -76,6 +76,18 @@
       }
     },
     {
+      "type": "propertyEditorUi",
+      "alias": "AppBlocks.SqlText",
+      "name": "AppBlocks SQL",
+      "element": "/App_Plugins/AppBlocks/sql-text.js",
+      "meta": {
+        "label": "SQL",
+        "icon": "icon-server",
+        "group": "AppBlocks",
+        "propertyEditorSchemaAlias": "Umbraco.TextArea"
+      }
+    },
+    {
       "type": "workspaceView",
       "alias": "AppBlocks.WorkspaceView.help",
       "name": "AppBlocks Getting started",

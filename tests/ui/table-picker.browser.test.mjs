@@ -24,7 +24,8 @@ async function mount({ value = '', readonly = false, fail = false } = {}) {
         const js = body => route.fulfill({ contentType: 'text/javascript', body });
         if (path === '/sub/editor') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
             "@umbraco-cms/backoffice/lit-element":"/umb.js", "@umbraco-cms/backoffice/external/lit":"/lit.js",
-            "@umbraco-cms/backoffice/event":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js", "@umbraco-cms/backoffice/document":"/umb.js"
+            "@umbraco-cms/backoffice/event":"/umb.js", "@umbraco-cms/backoffice/auth":"/umb.js", "@umbraco-cms/backoffice/document":"/umb.js",
+            "@umbraco-cms/backoffice/extension-registry":"/extension-registry.js", "@umbraco-cms/backoffice/modal":"/umb.js"
         }}</script><script type="module">
             import '/sub/App_Plugins/AppBlocks/table-picker.js';
             const editor = document.createElement('appblocks-table-picker');
@@ -38,7 +39,7 @@ async function mount({ value = '', readonly = false, fail = false } = {}) {
                 consumeContext(token, callback) { queueMicrotask(() => callback(token === 'auth' ? {getLatestToken: async () => 'test-token'} : {data: {}, getData: () => ({values:[{alias:'connection', value:window.connection || 'Business'}]})})); }
                 observe(data, callback) { window.changeConnection = value => { window.connection=value; callback(); }; callback(); }
             }
-            export const UMB_AUTH_CONTEXT='auth', UMB_DOCUMENT_WORKSPACE_CONTEXT='document';
+            export const UMB_AUTH_CONTEXT='auth', UMB_DOCUMENT_WORKSPACE_CONTEXT='document', umbOpenModal=null;
             export class UmbChangeEvent extends Event { constructor() { super('change', {bubbles:true}); } }`);
         if (path.includes('/App_Plugins/')) return js(await readFile(resolve(root, 'src/AppBlocks/wwwroot', path.slice('/sub/'.length)), 'utf8'));
         requests.push({url: route.request().url(), headers: route.request().headers()});

@@ -76,7 +76,7 @@ public abstract class SqlDialect
     /// <summary>The message for a statement the database refused while publishing checked it, naming the bind variable it concerns where it can.</summary>
     internal virtual string Describe(DbException error, SqlParameters parameters) => error.Message;
     /// <summary>Reports a row source query this database cannot run as the derived table the engine wraps it in.</summary>
-    internal virtual void CheckRowSource(SqlTemplate query, ICollection<string> errors) { }
+    public virtual void CheckRowSource(SqlTemplate query, ICollection<string> errors) { }
     /// <summary>The isolation of a write transaction; a dialect without a row lock relies on its own.</summary>
     public virtual IsolationLevel WriteIsolation => IsolationLevel.Unspecified;
 
@@ -384,7 +384,7 @@ public sealed class SqlServerDialect : SqlDialect
     /// source in, and refuses an ORDER BY there unless TOP, OFFSET or FOR XML comes with it. Both are said plainly here rather than
     /// through the provider's syntax error.
     /// </summary>
-    internal override void CheckRowSource(SqlTemplate query, ICollection<string> errors)
+    public override void CheckRowSource(SqlTemplate query, ICollection<string> errors)
     {
         if ("WITH".Equals(SqlTemplate.FirstWord(query.Text, NestedComments), StringComparison.OrdinalIgnoreCase))
         {

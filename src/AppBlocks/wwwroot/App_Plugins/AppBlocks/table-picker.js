@@ -4,10 +4,11 @@ import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { appBlocksRequest } from "./api.js";
+import "./sql-build.js";
 
 export default class TablePicker extends UmbLitElement {
     static properties = { value:{}, readonly:{type:Boolean}, tables:{state:true}, error:{state:true}, loading:{state:true} };
-    static styles = css`select, textarea { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--uui-color-border); border-radius:4px; background:var(--uui-color-surface); color:inherit; } textarea { display:block; resize:vertical; font:inherit; } label { display:block; margin:12px 0 6px; } button { margin-top:8px; padding:6px 10px; } p { color:var(--uui-color-text-alt); }`;
+    static styles = css`select, textarea { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--uui-color-border); border-radius:4px; background:var(--uui-color-surface); color:inherit; } textarea { display:block; resize:vertical; font:inherit; } label { display:block; margin:12px 0 6px; } button { margin-top:8px; padding:6px 10px; } appblocks-sql-build { display:block; margin-top:8px; } p { color:var(--uui-color-text-alt); }`;
     constructor() {
         super(); this.tables=[];
         this.consumeContext(UMB_AUTH_CONTEXT, auth => { this.auth=auth; if (auth) this.load(); });
@@ -39,6 +40,7 @@ export default class TablePicker extends UmbLitElement {
             <button type="button" ?disabled=${this.loading} @click=${this.load}>Refresh tables</button>
             <label for="source">Table name or SELECT</label>
             <textarea id="source" rows="5" maxlength="20000" .value=${this.value??""} ?disabled=${this.readonly} @input=${event => this.change(event.target.value)}></textarea>
+            <appblocks-sql-build source .value=${this.value} ?disabled=${this.readonly} @built=${event => this.change(event.detail.sql)}></appblocks-sql-build>
             <p>Choose a table above, or enter a table name or SELECT without ORDER BY. Up to 20,000 characters.</p>
             ${this.error?html`<p role="alert">${this.error}</p>`:!this.loading&&!this.tables.length?html`<p>Create your application tables in the selected database, then refresh this list.</p>`:""}`;
     }

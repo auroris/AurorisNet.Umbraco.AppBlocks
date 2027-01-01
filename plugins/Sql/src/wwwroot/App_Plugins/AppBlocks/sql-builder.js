@@ -178,18 +178,23 @@ export default class SqlBuilder extends UmbLitElement {
 
     // ---- the text ----
 
+    /** Reads the connection's tables, unless they are read already. */
+    async load() {
+        const { connection } = this;
+        if (this.loaded === connection) return;
+        const catalog = await appBlocksRequest(`sql/catalog?connection=${encodeURIComponent(connection)}`);
+        if (connection !== this.connection) return;
+        this.loaded = connection;
+        this.catalog = catalog;
+        this.known = new Map();
+    }
     /** Draws the statement at a place in the text. */
     async open(text, at) {
         const turn = this.turn = (this.turn ?? 0) + 1, { connection } = this;
         if (!connection) return;
         try {
-            if (this.loaded !== connection) {
-                const catalog = await appBlocksRequest(`sql/catalog?connection=${encodeURIComponent(connection)}`);
-                if (turn !== this.turn) return;
-                this.loaded = connection;
-                this.catalog = catalog;
-                this.known = new Map();
-            }
+            await this.load();
+            if (turn !== this.turn) return;
             const reading = this.reading(text, at);
             if (reading.query) await this.learn(reading.query.tables());
             if (turn !== this.turn) return;
@@ -287,6 +292,11 @@ export default class SqlBuilder extends UmbLitElement {
     }
     titleOf(table) { return table.bare || !table.schema ? table.name : `${table.schema}.${table.name}`; }
     pathOf(table) { return table.bare || !table.schema ? [table.name] : [table.schema, table.name]; }
+    /** The table a field names, as it may be typed there: with the case of its letters wrong, or with no quotes where SQL needs them. */
+    tableNamed(text) {
+        const names = text.split(".").map(name => name.trim().replace(/^["[`](.*)["\]`]$/, "$1")), found = this.catalog.tables.filter(table => same(table.name, names.at(-1)) && (names.length > 1 ? same(table.schema, names.at(-2)) : table.bare));
+        return found.find(table => table.name === names.at(-1)) ?? found[0];
+    }
     writtenOf(table) { return this.pathOf(table).map(part => quote(part, this.catalog.dialect)).join("."); }
 
     /** Adds a table: joined by the one foreign key there is, or else by what the person chooses. */

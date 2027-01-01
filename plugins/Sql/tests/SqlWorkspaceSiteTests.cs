@@ -22,7 +22,7 @@ public sealed class SqlWorkspaceSiteTests
         object Body(string sql, string connection = "AppBlocksDb", bool confirmed = false) => new { id = Guid.NewGuid(), connection, sql, from = 0, to = sql.Length, confirmed };
         using (var anonymous = site.CreateClient())
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(Api + "run", Body("SELECT 1"))).StatusCode);
-        string[] reads = ["catalog?connection=AppBlocksDb", "columns?connection=AppBlocksDb&table=parts"];
+        string[] reads = ["catalog?connection=AppBlocksDb", "columns?connection=AppBlocksDb&table=parts", "folders"];
         const string password = "Editor!Test5278";
         var user = await site.CreateUserAsync("sqleditor", "sqleditor@example.test", "SQL editor");
         await site.SetPasswordAsync(user, password);
@@ -66,5 +66,43 @@ public sealed class SqlWorkspaceSiteTests
         Assert.Equal(2, entries.Length);
         Assert.All(entries, entry => Assert.Equal("Ran SQL on the connection \"AppBlocksDb\"", entry.Comment));
         Assert.Equal(HttpStatusCode.NotFound, (await administrator.PostAsync(Api + "cancel/" + Guid.NewGuid(), null)).StatusCode);
+    }
+
+    /// <summary>What the Save dialog asks: whether a data source may hold the query, where it can go, and Umbraco's own API to create it.</summary>
+    [Fact]
+    public async Task A_query_is_kept_as_an_unpublished_data_source()
+    {
+        await using var site = await BlockSite.BootAsync();
+        using var administrator = await site.SignInAsAdministratorAsync();
+        async Task<string> Check(string sql, string connection = "AppBlocksDb")
+        {
+            using var response = await administrator.PostAsJsonAsync(Api + "check", new { connection, sql });
+            return await response.Content.ReadAsStringAsync();
+        }
+        Assert.Equal("[]", await Check("WITH t AS (SELECT 1 AS a) SELECT a FROM t WHERE a = :PARAM.a ORDER BY a"));
+        Assert.Contains(":FIELD.a", await Check("SELECT :FIELD.a"));
+        Assert.Contains("SELECT", await Check("DELETE FROM t"));
+        Assert.Contains("\"status\":422", await Check("SELECT 1", "Missing"));
+
+        Assert.Equal("[]", await administrator.GetStringAsync(Api + "folders"));
+        using var scope = site.CreateScope();
+        var content = scope.ServiceProvider.GetRequiredService<IContentService>();
+        var root = content.Create("Data sources", -1, "dataSources");
+        Assert.True(content.Save(root).Success);
+        var folder = Assert.Single(await administrator.GetFromJsonAsync<JsonElement[]>(Api + "folders") ?? []);
+        Assert.Equal((root.Key, "Data sources"), (folder.GetProperty("id").GetGuid(), folder.GetProperty("name").GetString()));
+
+        // As sql-save.js sends it.
+        var id = Guid.NewGuid();
+        var values = new Dictionary<string, string> { ["alias"] = "openOrders", ["connection"] = "AppBlocksDb", ["source"] = "SELECT 1 AS id", ["access"] = "Public" };
+        using var created = await administrator.PostAsJsonAsync("/umbraco/management/api/v1/document", new {
+            id, parent = new { id = root.Key }, documentType = new { id = "6a79805a-4170-811d-64a8-83ee1422bade" }, template = (object?)null,
+            variants = new[] { new { name = "Open orders", culture = (string?)null, segment = (string?)null } },
+            values = values.Select(value => new { alias = value.Key, value = value.Value, culture = (string?)null, segment = (string?)null }),
+        });
+        Assert.True(created.StatusCode == HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var saved = content.GetById(id)!;
+        Assert.Equal(("sqlDataSource", "Open orders", root.Id, false), (saved.ContentType.Alias, saved.Name, saved.ParentId, saved.Published));
+        Assert.All(values, value => Assert.Equal(value.Value, saved.GetValue<string>(value.Key)));
     }
 }

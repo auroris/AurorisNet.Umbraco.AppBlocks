@@ -186,6 +186,7 @@ export class ProceduresWorkspace extends UmbLitElement {
                 return;
             }
             if (this.registerPath) await this.startRegistration(this.registerPath);
+            else this.receive();
         } finally {
             this.#initializing = false;
         }
@@ -310,6 +311,20 @@ export class ProceduresWorkspace extends UmbLitElement {
         this.result = this.testResult = this.usages = undefined;
         this.testing = this.importing = false;
         this.notifySelection(undefined);
+        void this.loadLimit();
+    }
+
+    /** Starts on the function that the SQL plugin made of a query. A data source is to call it, so it has no route. */
+    receive() {
+        const kept = sessionStorage.getItem("appblocks-new-procedure");
+        if (!kept) return;
+        sessionStorage.removeItem("appblocks-new-procedure");
+        const { name, connection, code } = JSON.parse(kept);
+        this.create();
+        this.draft = { ...this.draft, name, connection, location: "Database", route: null, method: null, callers: null };
+        this.routeEnabled = false;
+        this.code = code;
+        this.generated = undefined;
         void this.loadLimit();
     }
 
