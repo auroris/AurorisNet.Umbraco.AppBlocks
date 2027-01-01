@@ -66,6 +66,25 @@ public sealed class DataSourceQueryTests : IDisposable
         Assert.Equal(0, await Count("One' OR 1=1 --"));
     }
 
+    [Fact]
+    public async Task A_sort_on_SQLite_follows_the_language_for_text_and_the_value_for_numbers()
+    {
+        using (var connection = new SqliteConnection($"Data Source={file};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM CHOICES; INSERT INTO CHOICES VALUES (1, 'Zoo', 'owner-sid'), (2, 'École', 'owner-sid'), (10, 'abri', 'owner-sid'), (4, 'Etat-major', 'owner-sid')";
+            command.ExecuteNonQuery();
+        }
+        var queries = new DataSourceQueries(runtime, new Users(User), []);
+        async Task<string> Sorted(string column, bool descending)
+            => string.Join(", ", (await queries.QueryOrderedAsync(Definition, Context, 3, [(column, descending)], firstRows: true, default)).Rows.Select(row => row[column]));
+
+        Assert.Equal("abri, École, Etat-major", await Sorted("LABEL", false));
+        Assert.Equal("Zoo, Etat-major, École", await Sorted("LABEL", true));
+        Assert.Equal("10, 4, 2", await Sorted("ID", true));
+    }
+
     /// <summary>An external engine's predicate goes in front of the restriction, which is bracketed a second time; a comment that ends it must not take that bracket.</summary>
     [Fact]
     public async Task A_restriction_that_ends_in_a_line_comment_still_closes_inside_an_external_query()
