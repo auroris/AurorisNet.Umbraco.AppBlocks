@@ -36,7 +36,9 @@ public static class PaperReportExtensions
     internal static void MapPaperReports(this IEndpointRouteBuilder endpoints)
     {
         if (endpoints.DataSources.SelectMany(source => source.Endpoints).Any(endpoint => endpoint.Metadata.GetMetadata<DocumentEndpoint>() is not null)) return;
-        endpoints.MapGet(DocumentLinks.RouteFor(endpoints.ServiceProvider.GetService<IConfiguration>()), Download).AddEndpointFilter(VisitorText.ForRequest).WithMetadata(new DocumentEndpoint());
+        var configuration = endpoints.ServiceProvider.GetService<IConfiguration>();
+        var download = endpoints.MapGet(DocumentLinks.RouteFor(configuration), Download).AddEndpointFilter(VisitorText.ForRequest).WithMetadata(new DocumentEndpoint());
+        if (configuration?["AppBlocks:RateLimitPolicy"] is { Length: > 0 } policy) download.RequireRateLimiting(policy);
     }
 
     private sealed record DocumentEndpoint;

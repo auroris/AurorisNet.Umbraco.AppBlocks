@@ -102,7 +102,8 @@ internal sealed class PublicSite : IAsyncDisposable
     public static string PublishedRowsReport => ReportName(Key("baseline-report-source-page"), Key("baseline-report-source"));
 
     /// <param name="outputCache">Gives the site what a site's own performance work might: ASP.NET Core's output cache on its pages, by a base policy.</param>
-    public static async Task<PublicSite> StartAsync(bool outputCache = false, string? noStorePages = null, string? apiRoot = null, bool includePluginPage = false)
+    public static async Task<PublicSite> StartAsync(bool outputCache = false, string? noStorePages = null, string? apiRoot = null, bool includePluginPage = false,
+        string? rateLimitPolicy = null)
     {
         var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-public-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
@@ -113,6 +114,7 @@ internal sealed class PublicSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         if (apiRoot is not null) builder.Configuration["AppBlocks:ApiRoot"] = apiRoot;
         if (noStorePages is not null) builder.Configuration["AppBlocks:NoStorePages"] = noStorePages;
+        if (rateLimitPolicy is not null) builder.Configuration["AppBlocks:RateLimitPolicy"] = rateLimitPolicy;
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Net.Http.Json;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Connections;
+using AurorisNet.AppBlocks.Documents;
 using AurorisNet.AppBlocks.Setup;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +20,8 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
     public sealed class SiteFixture : IAsyncLifetime
     {
         internal PublicSite Site { get; private set; } = null!;
-        public async ValueTask InitializeAsync() => Site = await PublicSite.StartAsync(includePluginPage: true);
+        // The site runs no limiter: the routes only have to name the policy for one to apply.
+        public async ValueTask InitializeAsync() => Site = await PublicSite.StartAsync(includePluginPage: true, rateLimitPolicy: "visitors");
         public ValueTask DisposeAsync() => Site.DisposeAsync();
     }
 
@@ -59,6 +61,26 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
         {
             using var asset = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             Assert.True(asset.IsSuccessStatusCode, $"{url} returned {asset.StatusCode}.");
+        }
+    }
+
+    [Fact]
+    public void The_rate_limit_policy_covers_reports_exports_printing_and_paper_reports_but_not_the_viewers_files()
+    {
+        var policies = fixture.Site.Service<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .ToLookup(route => "/" + route.RoutePattern.RawText!.TrimStart('/'), route => route.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName);
+        foreach (var route in new[] { "/api/reports/{name}/schema", "/api/reports/{name}/query", "/api/reports/{name}/lov", "/api/reports/{name}/default", "/api/reports/{name}/saved",
+            "/api/download/{name}/{format}", "/api/reports/{name}/print/options", "/api/reports/{name}/print/preview", "/api/reports/{name}/print/submit",
+            DocumentLinks.RouteFor(null), "/api/forms/{pageKey:guid}/{formKey:guid}/" })
+        {
+            Assert.NotEmpty(policies[route]);
+            Assert.All(policies[route], policy => Assert.Equal("visitors", policy));
+        }
+        // Without its script a page shows no report and no message, and the backoffice is not open to visitors.
+        foreach (var route in new[] { "/api/reports/ui/{file}", "/umbraco/reports/{name}/query", "/umbraco/report-download/{name}/{format}" })
+        {
+            Assert.NotEmpty(policies[route]);
+            Assert.All(policies[route], Assert.Null);
         }
     }
 
