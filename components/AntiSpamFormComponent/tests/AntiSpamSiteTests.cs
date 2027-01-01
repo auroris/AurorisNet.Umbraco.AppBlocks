@@ -7,7 +7,9 @@ using System.Text.RegularExpressions;
 using AurorisNet.AppBlocks.AntiSpam;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Forms;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Services;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -502,6 +504,13 @@ public sealed class AntiSpamSiteTests
             Assert.Equal("none", row.GetProperty("secret").GetString());
             Assert.Equal("site-wide-site-key", row.GetProperty("siteKey").GetString());
         }
+        // The audit log says which keys changed, and neither log nor answer says what they are.
+        using var scope = site.CreateScope();
+        var comments = (await scope.ServiceProvider.GetRequiredService<IAuditService>().GetItemsAsync(0, 200)).Items
+            .Where(item => item.EntityType == "AppBlocks anti-spam").Reverse().Select(item => item.Comment!).ToArray();
+        Assert.Equal(["Changed the site key and the secret key of the anti-spam service Google reCAPTCHA v2", "Changed the secret key (now removed) of the anti-spam service Google reCAPTCHA v2"],
+            comments.Where(comment => comment.Contains("v2", StringComparison.Ordinal)));
+        Assert.DoesNotContain(comments, comment => comment.Contains(AntiSpamSite.SavedSecret, StringComparison.Ordinal) || comment.Contains("recaptcha-secret", StringComparison.Ordinal));
     }
 
     private static async Task Secrets_appear_in_no_answer_log_or_file(AntiSpamSite site)

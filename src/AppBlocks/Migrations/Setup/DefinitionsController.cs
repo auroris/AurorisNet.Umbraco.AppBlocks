@@ -32,6 +32,8 @@ public sealed class DefinitionsController(SchemaInstaller installer, BlockGridAl
         {
             var change = await installer.ReinstallAsync(ct);
             await allowances.ApplyAsync(ct);
+            await Management.BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Custom, "AppBlocks definitions",
+                $"Reinstalled the AppBlocks definitions: {change.Created} created, {change.Updated} reset");
             return Ok(change);
         }
         catch (InvalidOperationException error) { return Problem(error.Message, statusCode: 422); }
@@ -42,7 +44,13 @@ public sealed class DefinitionsController(SchemaInstaller installer, BlockGridAl
     public async Task<IActionResult> Uninstall(CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        try { return Ok(await installer.UninstallAsync(ct)); }
+        try
+        {
+            var change = await installer.UninstallAsync(ct);
+            await Management.BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Delete, "AppBlocks definitions",
+                $"Uninstalled the AppBlocks definitions: {change.Deleted} deleted");
+            return Ok(change);
+        }
         catch (InvalidOperationException error) { return Problem(error.Message, statusCode: 422); }
     }
 }
