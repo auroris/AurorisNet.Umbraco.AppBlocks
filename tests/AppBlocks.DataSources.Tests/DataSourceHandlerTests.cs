@@ -738,6 +738,27 @@ public sealed class DataSourceHandlerTests : IDisposable
         Assert.Equal(0L, Scalar("SELECT COUNT(*) FROM ORDERS WHERE CUSTOMER = 'Closed detail'"));
     }
 
+    [Theory]
+    [InlineData("QUANTITY > 0")]
+    [InlineData("QUANTITY > 0 -- only real lines")]
+    public async Task Earlier_rows_of_a_history_keep_the_restriction_even_when_it_ends_in_a_comment(string restriction)
+    {
+        Execute("INSERT INTO ORDER_LINES (ORDER_ID, PRODUCT, QUANTITY) VALUES (1, 'Brush', 1), (1, 'Cancelled', 0), (1, 'Tape', 2), (1, 'Cones', 4)");
+        var history = new SqlDataSource(Definition(new() {
+            ["access"] = "Not public", ["alias"] = "orders.history", ["connection"] = "OrdersDb", ["source"] = "ORDER_LINES", ["keyColumns"] = "LINE_ID",
+            ["allowInsert"] = "1", ["handler"] = "orders.rules", ["rowRestriction"] = restriction,
+        }), runtime, new Users(), [], null, new DataSourceHandlers([new Handler { PageSize = 2 }]));
+        Assert.True(history.Problem is null, history.Problem);
+        var scope = new DataSourceScope("orderId", "1");
+
+        var recent = await history.ListRowsAsync(scope, Context(Owner), 100, default);
+        Assert.Equal(200, recent.Status);
+        Assert.Equal(["Tape", "Cones"], recent.Rows!.Select(row => row.Values["product"]));
+        var earlier = await history.ListEarlierAsync(scope, Context(Owner), 100, recent.EarlierThan!, default);
+        Assert.True(earlier.Status == 200, string.Join(" ", earlier.Errors?.Values.SelectMany(errors => errors) ?? []));
+        Assert.Equal(["Paint", "Brush"], earlier.Rows!.Select(row => row.Values["product"]));
+    }
+
     private static DataSourceChange Change(RowOperation operation, string? key = null, string? checksum = null, object? values = null)
         => new(operation, key, checksum, Json(values ?? new { }));
 
@@ -798,6 +819,8 @@ public sealed class DataSourceHandlerTests : IDisposable
     internal sealed class Handler : IDataSourceHandler
     {
         public string Alias => "orders.rules";
+        public int? PageSize { get; init; }
+        int? IDataSourceHandler.HistoryPageSize => PageSize;
         public List<DataSourceAction> Seen { get; } = [];
         public Func<DataSourceOperation, Task<DataSourceOutcome>>? Initialize, Load, Create, Update, Delete, List, Query;
 

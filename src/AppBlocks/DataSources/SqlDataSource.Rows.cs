@@ -297,7 +297,8 @@ public sealed partial class SqlDataSource
         {
             var key = plan.Keys[0];
             var earlier = $"src.{plan.Dialect.Quote(key.Column)} < {parameters.Add(ToDatabase(plan, key, upperBound))}";
-            restriction = restriction is null ? earlier : $"({restriction}) AND {earlier}";
+            // The restriction keeps lines of its own, as DataSourceReadQuery writes it, so a comment that ends it cannot take the closing bracket.
+            restriction = restriction is null ? earlier : "(\n" + restriction + "\n) AND " + earlier;
         }
         // Read the newest page in descending order, then display it oldest first like any other list.
         IReadOnlyList<(string, bool)>? order = history ? [(plan.Keys[0].Column, true)] : null;
