@@ -469,7 +469,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         {
             var totals = await TotalsAsync(owner, anonymousPool: true);
             if (totals.Count >= limits.MaxAnonymousPendingFiles || uploadBytes > limits.MaxAnonymousPendingBytes - totals.Bytes)
-                throw new AttachmentQuotaException("The anonymous upload limit has been reached.", true);
+                throw new AttachmentQuotaException(VisitorText.Text["fileAnonymousLimit", "The anonymous upload limit has been reached."], true);
         }
         var (additionalCount, additionalBytes) = pending is null ? (1L, uploadBytes) : await TotalsAsync(pending);
         if (additionalCount == 0) return;

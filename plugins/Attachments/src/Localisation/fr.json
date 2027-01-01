@@ -82,7 +82,7 @@
   "fileAdoptKey": "Indiquez la clé de l’enregistrement auquel associer ces fichiers.",
   "fileWrongSubmission": "Cet envoi n’appartient pas à cet enregistrement.",
   "fileOtherUploader": "Une autre personne a téléversé ces fichiers.",
-  "filesSaveFirst": "Enregistrez l’enregistrement avant d’ajouter des fichiers.",
+  "filesSaveFirst": "Enregistrez la fiche avant d’ajouter des fichiers.",
   "ownerFilesBlock": "Pièces jointes",
   "ownerTheseFiles": "ces fichiers",
   "ownerFiles": "fichiers",
@@ -92,5 +92,12 @@
   "fileKilobytes": "{0} Ko",
   "fileOneByte": "1 octet",
   "fileBytes": "{0} octets",
-  "fileExceedsBlockLimit": "Le fichier dépasse la limite de {0} permise par ce bloc."
+  "fileExceedsBlockLimit": "Le fichier dépasse la limite de {0} permise par ce bloc.",
+  "fileAnonymousLimit": "La limite de téléversements anonymes est atteinte.",
+  "fileAddOnly": "Vous pouvez ajouter des fichiers ici, mais pas modifier ceux qui s’y trouvent déjà.",
+  "fileReadOnly": "Vous pouvez consulter ces fichiers, mais pas les modifier.",
+  "fileStorageNotSetUp": "Le stockage de fichiers n’est pas configuré sur ce site; aucun fichier ne peut donc y être affiché ni ajouté pour l’instant.",
+  "fileStorageUnavailable": "Le stockage de fichiers n’est pas disponible pour l’instant. Réessayez plus tard.",
+  "fileHiddenAccount": "une personne ayant ouvert une session",
+  "fileAnonymousAccount": "anonyme"
 }

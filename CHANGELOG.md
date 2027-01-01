@@ -96,6 +96,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Attachments.**
 
+- Every message an Attachments block or an account picker shows a visitor is translated, and a site can reword it. These were English on every page: a refused change, missing or unavailable file storage, the anonymous upload limit, the words shown in place of an account name, and what a picker's search refuses.
 - Deleting a record through a form deletes its attachment links.
 
 - Uploads and downloads stream on SQLite and SQL Server, and make one copy instead of two on PostgreSQL and Oracle. A cancelled open no longer leaks a connection. Attachments storage works on Oracle 12c and newer again: its bind variables used names Oracle reserves.

@@ -65,14 +65,14 @@ public sealed class AccountPickerLookup(AppBlockContent content, AppPageAccess a
                 var ownKey = user is null ? null : picker.Settings.OwnKey(user);
                 var mine = ownKey is null ? null : await provider.ResolveAsync(picker.Scope, ownKey, null, ct);
                 return mine is null || mine.Person.Key != ownKey
-                    ? Results.UnprocessableEntity(new { message = "Your account is not available in this picker." })
+                    ? Results.UnprocessableEntity(new { message = VisitorText.Text["pickerOwnUnavailable", "Your account is not available in this picker."] })
                     : Results.Ok(new { person = project(mine.Person), mine.Cached });
             }
             if (query.TryGetValue(keyParameter, out var key))
             {
                 var selected = await provider.ResolveAsync(picker.Scope, key.ToString(), null, ct);
                 return selected is null || selected.Person.Key != key.ToString()
-                    ? Results.UnprocessableEntity(new { message = "This selection is unavailable in this picker." })
+                    ? Results.UnprocessableEntity(new { message = VisitorText.Text["pickerSelectionGone", "This selection is no longer available in this picker."] })
                     : Results.Ok(new { person = project(selected.Person), selected.Cached });
             }
             var found = await provider.SearchAsync(picker.Scope, query["s"], ct);
