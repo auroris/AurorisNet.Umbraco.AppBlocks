@@ -114,7 +114,11 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 - Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.
 - A printed report's "Data through" line shows the cutoff on the same clock as the parameter bar, using the offset Interactive Reports 1.2.0 sends with each result. Before, a report zone the server could not find, such as the Windows zone `Alberta Standard Time` on a server whose .NET has no mapping for it, printed the cutoff in UTC but labeled it with that zone's name. A print that still has no offset and an unknown zone now says UTC.
-- The InteractiveReports plugin requires InteractiveReports 1.2.1, which takes report periods and cutoffs from .NET's own time-zone rules.
+- The InteractiveReports plugin requires InteractiveReports 1.2.3, which takes report periods and cutoffs from .NET's own time-zone rules. On SQLite, searching for an accented name as it is written finds it: `École` used to find only `école primaire`. An expression in a filter or computed column may nest 64 levels, and each `OR`, `AND` or `+` in a chain counts as one; use `IN_LIST` for a long list of values.
+
+**Documents.**
+
+- The Documents plugin requires Pressroom.Client 1.6.2. When the printers cannot be loaded, its settings screen still says that Pressroom refused the API key for a 401 or 403, and now says when Pressroom answered with a server error.
 
 **Definitions and installation.**
 

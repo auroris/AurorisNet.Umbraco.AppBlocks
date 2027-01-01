@@ -1,6 +1,8 @@
+using System.Net;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Pressroom.Client;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
 using AurorisNet.AppBlocks.Authentication;
@@ -61,10 +63,25 @@ public sealed class DocumentsSettingsController(DocumentSettingsStore settings, 
     }
 
     private static bool DiscoveryFailure(Exception error, CancellationToken ct)
-        => error is HttpRequestException or System.Text.Json.JsonException or IOException or System.Security.Cryptography.CryptographicException
+        => error is PressroomException or HttpRequestException or System.Text.Json.JsonException or IOException
+                or System.Security.Cryptography.CryptographicException
             || error is OperationCanceledException && !ct.IsCancellationRequested;
+
+    // The client reports an error status as a PressroomException. An HttpRequestException is a failed connection or an
+    // answer that is not a printer list, and normally has no status.
     private IActionResult DiscoveryProblem(Exception error)
-        => Problem(error is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden }
-            ? "Pressroom rejected the API key. Check the key and try loading printers again."
-            : "The printer list could not be loaded from Pressroom. Check the URL, API key and service availability. PDF remains available as an output.", statusCode: 502);
+    {
+        var status = error switch {
+            PressroomException refused => refused.StatusCode,
+            HttpRequestException failed => failed.StatusCode,
+            _ => null,
+        };
+        return Problem(status switch {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                => "Pressroom rejected the API key. Check the key and try loading printers again.",
+            >= HttpStatusCode.InternalServerError
+                => $"Pressroom answered with a server error (HTTP {(int)status}). Check the Pressroom service and its log, then try again. PDF remains available as an output.",
+            _ => "The printer list could not be loaded from Pressroom. Check the URL, API key and service availability. PDF remains available as an output.",
+        }, statusCode: 502);
+    }
 }
