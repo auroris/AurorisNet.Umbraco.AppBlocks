@@ -103,7 +103,7 @@ internal sealed class PublicSite : IAsyncDisposable
 
     /// <param name="outputCache">Gives the site what a site's own performance work might: ASP.NET Core's output cache on its pages, by a base policy.</param>
     public static async Task<PublicSite> StartAsync(bool outputCache = false, string? noStorePages = null, string? apiRoot = null, bool includePluginPage = false,
-        string? rateLimitPolicy = null)
+        string? rateLimitPolicy = null, CapturedLog? log = null)
     {
         var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-public-site-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
@@ -147,7 +147,7 @@ internal sealed class PublicSite : IAsyncDisposable
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
-        SiteDiagnostics.Configure(builder);
+        SiteDiagnostics.Configure(builder, log);
         // This standalone host exposes Umbraco's management API alongside the test site's render controller.
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)

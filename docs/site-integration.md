@@ -572,6 +572,6 @@ In an Umbraco site's `appsettings.json`, set a Serilog override for `AurorisNet.
 }
 ```
 
-Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
+Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. `ReportActivity` says at the Information level who exported or printed a report and who changed a saved report's owner. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
 
 A data source that cannot be prepared keeps showing its problem while AppBlocks retries it in the background, after 5, 10, 20 and 40 seconds and then every 60 seconds, so requests do not wait on the retry. The log records the outage when it starts, again every five minutes while it lasts, and when the data source is available again.

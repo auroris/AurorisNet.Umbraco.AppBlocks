@@ -172,6 +172,7 @@ internal static class ReportPrintEndpoints
         {
             var result = await http.RequestServices.GetRequiredService<IDocumentOutputService>()
                 .SubmitAsync(preview.Destination.Id, preview.Document, ct);
+            ReportActivity.LogPrint(http, name, preview.Destination.Name);
             if (result is DocumentPrintResult print)
             {
                 using (print) return Results.Json(new { status = "submitted", print.JobId, print.Printer, print.PageCount });

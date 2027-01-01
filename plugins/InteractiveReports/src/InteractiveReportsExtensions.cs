@@ -140,9 +140,9 @@ public static class InteractiveReportsExtensions
         visitor.MapInteractiveReportJson(reportsRoute);
         visitor.MapReportPrinting(reportsRoute);
         visitor.MapSavedViewsSetupNote();
-        visitor.MapInteractiveReportFileDownload(downloadRoute);
+        visitor.MapInteractiveReportFileDownload(downloadRoute).AddEndpointFilter(ReportActivity.LogDownload);
         endpoints.MapInteractiveReportJson(InteractiveReportsSite.BackOfficeReportsRoute);
-        endpoints.MapInteractiveReportFileDownload(InteractiveReportsSite.BackOfficeDownloadRoute);
+        endpoints.MapInteractiveReportFileDownload(InteractiveReportsSite.BackOfficeDownloadRoute).AddEndpointFilter(ReportActivity.LogDownload);
     }
 
 }
