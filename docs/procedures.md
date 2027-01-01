@@ -41,7 +41,7 @@ Every authenticated POST requires an antiforgery header, including a signed-in v
 
 POST takes non-path inputs from a JSON object, a URL-encoded form or multipart fields. It ignores query parameters and rejects file parts. Repeated fields can supply a C# array. A single complex C# input can receive the entire JSON object. A reserved `ab_body` text parameter receives the original JSON object. A string parameter named `ab_member_groups` receives the resolved Member group names as a sorted CSV record. Case and underscores do not matter for these reserved names. Backoffice-only and anonymous callers receive an empty group string.
 
-Both registered and folder-compiled `IProcedurePolicy` implementations must allow an invocation. The policy sees the resolved caller, operation, arguments and any data source alias. Data sources also enforce their own access and row rules. Use `ProcedureRefusal` for a visitor-safe validation message and optional field name.
+Both registered and folder-compiled `IProcedurePolicy` implementations must allow an invocation. A policy in the C# folder that is not compiled or cannot be constructed refuses every procedure with 503. The policy sees the resolved caller, operation, arguments and any data source alias. Data sources also enforce their own access and row rules. Use `ProcedureRefusal` for a visitor-safe validation message and optional field name.
 
 ### Responses
 

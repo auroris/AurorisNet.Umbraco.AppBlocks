@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 using AurorisNet.AppBlocks.Procedures;
@@ -91,6 +92,8 @@ public sealed class CodeGeneration
     public IReadOnlyDictionary<Type, IReadOnlyList<Type>> Implementations { get; }
     /// <summary>Classes implementing an extension point that are not public, which AppBlocks therefore never uses.</summary>
     internal IReadOnlyList<Type> Hidden { get; }
+    /// <summary>What is wrong with each access policy that could not be constructed when this generation was registered.</summary>
+    internal IReadOnlyList<string> UnusablePolicies { get; set; } = [];
     public IReadOnlyList<Type> Of(Type point) => Implementations.TryGetValue(point, out var types) ? types : [];
 
     private static Type[] Loadable(Assembly assembly)
@@ -118,7 +121,7 @@ public sealed record CodeClass(string Type, string ExtensionPoint, string? Alias
 /// a static cache or a running request that still references an old class keeps its assembly in memory.
 /// With runtime compilation disabled, the folder supplies no classes to the site.
 /// </summary>
-public sealed class CodeCompilation : IHostedService, IDisposable
+public sealed partial class CodeCompilation : IHostedService, IDisposable
 {
     internal static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(400);
     /// <summary>Set while compiled classes are made to check them, when the generation they belong to is already serving.</summary>
@@ -134,6 +137,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private bool disposed;
     private volatile CodeGeneration serving = CodeGeneration.Empty;
     private volatile CodeStatus status;
+    private volatile IReadOnlyDictionary<Type, string> uncompiledPolicies = new Dictionary<Type, string>();
     private Task? initial;
     private string? attemptedHash;
     private long sourceCheck;
@@ -169,6 +173,65 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     internal long SourceCheck => Interlocked.Read(ref sourceCheck);
     internal CodeGeneration CurrentGeneration => serving;
 
+    /// <summary>
+    /// The file that appears to hold a policy of this kind and is in no compiled generation, or null. Nobody can say what such a policy
+    /// would refuse, so what it governs is refused until it compiles. The test reads the source text, because a folder that does not compile
+    /// has no types to ask.
+    /// </summary>
+    internal string? UncompiledPolicy(Type point) => uncompiledPolicies.GetValueOrDefault(point);
+
+    /// <summary>Says what an access policy that cannot run means for the site, for the log, the section and the health check.</summary>
+    internal static string PolicyConsequence(Type point) => point == typeof(IProcedurePolicy)
+        ? "Every procedure is refused until it can run." : "Every data source operation is refused until it can run.";
+
+    internal IReadOnlyList<(string File, string Message)> UncompiledPolicyProblems()
+        => uncompiledPolicies.Select(found => (found.Value, $"{found.Value} holds an access policy that is not compiled. {PolicyConsequence(found.Key)}")).ToArray();
+
+    [GeneratedRegex(@"\bI(?:Scoped)?DataSourcePolicy\b")]
+    private static partial Regex DataSourcePolicyName { get; }
+    [GeneratedRegex(@"\bIProcedurePolicy\b")]
+    private static partial Regex ProcedurePolicyName { get; }
+    // A policy may extend a base class of the site's own, whose name is the only sign of it here.
+    [GeneratedRegex(@"\b(?:class|record)\s+\w[^{;]*:[^{;]*?\b(?!IProcedurePolicy\b|I(?:Scoped)?DataSourcePolicy\b)\w*Policy\b")]
+    private static partial Regex PolicyBaseClass { get; }
+
+    private static Dictionary<Type, string> PoliciesIn(IEnumerable<(string File, string Text)> files)
+    {
+        var found = new Dictionary<Type, string>();
+        foreach (var (file, text) in files)
+        {
+            var inherited = PolicyBaseClass.IsMatch(text);
+            if (inherited || DataSourcePolicyName.IsMatch(text)) found.TryAdd(typeof(IDataSourcePolicy), file);
+            if (inherited || ProcedurePolicyName.IsMatch(text)) found.TryAdd(typeof(IProcedurePolicy), file);
+        }
+        return found;
+    }
+
+    // A file left out for its size or the folder's file limit is still read for a policy, since the site runs without it.
+    private IEnumerable<(string File, string Text)> LeftOut(IEnumerable<CodeDiagnostic> skipped)
+    {
+        foreach (var file in skipped.Select(d => d.File).OfType<string>())
+        {
+            string text;
+            try { text = File.ReadAllText(Folder.Resolve(file, file: true)); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or CodePathException) { continue; }
+            yield return (file, text);
+        }
+    }
+
+    /// <summary>Looks for policies in a folder that this site has no compiler for. Nothing watches such a folder, so startup and the health check ask.</summary>
+    internal async Task CheckUncompiledPoliciesAsync(CancellationToken ct)
+    {
+        if (CanCompile || !Folder.Exists) return;
+        var (sources, skipped, _) = await ReadSourcesAsync(ct);
+        uncompiledPolicies = PoliciesIn(sources.Select(s => (Folder.Relative(s.Path), s.Text)).Concat(LeftOut(skipped)));
+    }
+
+    private void LogUncompiledPolicies()
+    {
+        foreach (var (_, message) in UncompiledPolicyProblems()) logger.LogError("C# folder: {Problem}", message);
+    }
+
     /// <summary>The generation serving requests, waiting for the first compilation of an existing folder to finish.</summary>
     public CodeGeneration Serving
     {
@@ -187,14 +250,18 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         => registering.Value || Volatile.Read(ref initial) is not { IsCompleted: false } pending
             ? Task.CompletedTask : pending.WaitAsync(ct);
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (Availability.Available)
             logger.LogInformation("AppBlocks C# compiler available: Roslyn {Version}.", Availability.Version);
         else if (Folder.Files().Count > 0)
+        {
             logger.LogWarning("AppBlocks C# files cannot run. {Reason}", Availability.Reason);
+            try { await CheckUncompiledPoliciesAsync(cancellationToken); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Unreadable(error); }
+            LogUncompiledPolicies();
+        }
         if (CanCompile && Folder.Exists) Begin();
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -212,7 +279,11 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             if (disposed || watcher is not null) return;
             Volatile.Write(ref initial, Task.Run(async () => {
                 try { await CompileAsync("startup", CancellationToken.None); }
-                catch (Exception error) { logger.LogError(error, "The C# folder could not be compiled on startup."); }
+                catch (Exception error)
+                {
+                    logger.LogError(error, "The C# folder could not be compiled on startup.");
+                    LogUncompiledPolicies();
+                }
             }));
             try
             {
@@ -299,15 +370,24 @@ public sealed class CodeCompilation : IHostedService, IDisposable
         await compiling.WaitAsync(ct);
         try
         {
-            var (sources, skipped, hash) = await ReadSourcesAsync(ct);
+            List<(string Path, string Text)> sources;
+            List<CodeDiagnostic> skipped;
+            string hash;
+            try { (sources, skipped, hash) = await ReadSourcesAsync(ct); }
+            catch (Exception error) when (serving.Assembly is null && error is IOException or UnauthorizedAccessException) { Unreadable(error); throw; }
             Interlocked.Increment(ref sourceCheck);
             if (!force && hash == attemptedHash)
                 return registration is not null && !registering.Value ? registration : Task.FromResult(status);
             attemptedHash = hash;
             var started = DateTimeOffset.UtcNow;
+            var unread = LeftOut(skipped).ToArray();
+            var leftOut = PoliciesIn(unread);
+            // Until a first build succeeds, no policy in the folder runs, whether this attempt fails, throws or is cancelled.
+            if (serving.Assembly is null) uncompiledPolicies = PoliciesIn(sources.Select(s => (Folder.Relative(s.Path), s.Text)).Concat(unread));
             if (sources.Count == 0)
             {
                 Swap(CodeGeneration.Empty);
+                uncompiledPolicies = leftOut;
                 logger.LogInformation("The C# folder has no files to compile ({Reason}); no compiled classes are in use.", reason);
                 registration = null;
                 return Task.FromResult(status = new(true, Folder.Root, true, started, 0, null, skipped, []));
@@ -333,13 +413,16 @@ public sealed class CodeCompilation : IHostedService, IDisposable
                     else
                         logger.LogError("CSC : error {Id}: {Message}", diagnostic.Id, diagnostic.Message);
                 }
-                return Task.FromResult(status = status with { Succeeded = false, Attempted = started, Diagnostics = [.. skipped, .. output.Diagnostics] });
+                LogUncompiledPolicies();
+                return Task.FromResult(status = status with { Succeeded = false, Attempted = started, Diagnostics = [.. skipped, .. output.Diagnostics, .. PolicyDiagnostics()] });
             }
             var context = new AssemblyLoadContext($"AppBlocks.Code.{number}", isCollectible: true);
             using var image = new MemoryStream(output.Image);
             using var symbols = new MemoryStream(output.Symbols!);
             var generation = new CodeGeneration(number, context.LoadFromStream(image, symbols), context, DateTimeOffset.UtcNow, output.Locate) { Fingerprint = hash, SourceFiles = sources.ToDictionary(s => Folder.Relative(s.Path), s => (string?)s.Text, StringComparer.OrdinalIgnoreCase) };
             Swap(generation);
+            uncompiledPolicies = leftOut;
+            LogUncompiledPolicies();
             lock (watching) active++;
             registration = Task.Run(async () =>
             {
@@ -350,6 +433,15 @@ public sealed class CodeCompilation : IHostedService, IDisposable
             return registration;
         }
         finally { compiling.Release(); }
+    }
+
+    private IEnumerable<CodeDiagnostic> PolicyDiagnostics()
+        => UncompiledPolicyProblems().Select(problem => new CodeDiagnostic(CodeDiagnostic.Error, "AB0006", problem.Message, problem.File, 1, 1));
+
+    private void Unreadable(Exception error)
+    {
+        uncompiledPolicies = new Dictionary<Type, string> { [typeof(IDataSourcePolicy)] = Folder.Root, [typeof(IProcedurePolicy)] = Folder.Root };
+        logger.LogError(error, "The C# folder {Root} cannot be read, so whether it holds an access policy is unknown. Data source operations and procedures are refused until it can be.", Folder.Root);
     }
 
     // Registry metadata can change before the debounced compiler sees a source edit.
@@ -395,10 +487,12 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     private async Task<CodeStatus> DescribeAsync(CodeGeneration generation, DateTimeOffset started, RoslynOutput output, List<CodeDiagnostic> skipped, string reason, int fileCount)
     {
         var (classes, registration) = await RegisterAsync(generation, output.Locate);
-        var diagnostics = skipped.Concat(output.Diagnostics).Concat(registration).ToArray();
+        var diagnostics = skipped.Concat(output.Diagnostics).Concat(registration).Concat(PolicyDiagnostics()).ToArray();
         logger.LogInformation("Compiled the C# folder ({Reason}) into generation {Generation}: {Files} file(s), {Classes} class(es) in use, {Warnings} warning(s).",
             reason, generation.Number, fileCount, classes.Count, diagnostics.Count(d => !d.IsError));
-        foreach (var problem in registration) logger.LogWarning("C# folder: {File}({Line}): {Message}", problem.File, problem.Line, problem.Message);
+        foreach (var problem in registration)
+            logger.Log(generation.UnusablePolicies.Contains(problem.Message) ? LogLevel.Error : LogLevel.Warning,
+                "C# folder: {File}({Line}): {Message}", problem.File, problem.Line, problem.Message);
         Task<CodeStatus>? newer;
         await compiling.WaitAsync(shutdown.Token);
         try
@@ -440,6 +534,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
     {
         var classes = new List<CodeClass>();
         var problems = new List<CodeDiagnostic>();
+        var policies = new List<string>();
         CodeDiagnostic Problem(Type type, string id, string message)
         {
             var (file, line) = locate(type.FullName!) ?? (null, 0);
@@ -480,7 +575,12 @@ public sealed class CodeCompilation : IHostedService, IDisposable
                     }
                     catch (Exception error) when (error is not OperationCanceledException)
                     {
-                        problems.Add(Problem(type, "AB0002", $"{type.Name} cannot be constructed or inspected, so AppBlocks does not use it: {error.GetBaseException().Message}"));
+                        var policy = point == typeof(IDataSourcePolicy) || point == typeof(IProcedurePolicy);
+                        var message = policy
+                            ? $"The access policy {type.Name} cannot be constructed. {PolicyConsequence(point)} {error.GetBaseException().Message}"
+                            : $"{type.Name} cannot be constructed or inspected, so AppBlocks does not use it: {error.GetBaseException().Message}";
+                        if (policy) policies.Add(message);
+                        problems.Add(Problem(type, "AB0002", message));
                         continue;
                     }
                     var where = locate(type.FullName!);
@@ -495,6 +595,7 @@ public sealed class CodeCompilation : IHostedService, IDisposable
                     }
                     classes.Add(new(type.FullName!, point.Name, alias, where?.File, where?.Line ?? 0));
                 }
+            generation.UnusablePolicies = policies;
             return (classes, problems);
         }
         finally { registering.Value = false; }
