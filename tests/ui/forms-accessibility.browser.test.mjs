@@ -37,7 +37,7 @@ test('client checks go through the form\'s alert summary, mark the field, move f
 test('a failed check speaks the page\'s language, not the browser\'s, in a form and in its rows', async () => {
     const french = JSON.stringify({ fieldRequired: 'Une valeur est requise.', fieldRangeBetween: 'Entrez un nombre de {minimum} à {maximum}.', rowNumber: 'Rangée {number}', fieldNumber: 'Entrez un nombre.' });
     const markup = requiredForm.replace('</fieldset>', '<input id="size" type="number" step="any" min="1" max="2.5" data-field="size"></fieldset>') + tabular;
-    const list = { rows: [{ key: '7', checksum: '1', values: { amount: '2' } }], canAdd: true, canUpdate: true, canDelete: true, revision: 'r', antiforgeryToken: 'rows-token',
+    const list = { rows: [{ key: '7', checksum: '1', values: { amount: '2' }, capabilities: { update: true, delete: true } }], canAdd: true, canUpdate: true, canDelete: true, revision: 'r', antiforgeryToken: 'rows-token',
         fields: [{ key: 'amount', label: 'Montant', kind: 'number', required: true }], newRow: { values: {} } };
     const { page, requests } = await mount(markup + `<script type="application/json" data-appblocks-strings>${french}</script>` + runtime(''),
         ({ path }) => path.startsWith('/api/tabular') ? json(list) : formAnswer(record('1', { title: 'Report', size: '2' })), { lang: 'fr-CA' });
