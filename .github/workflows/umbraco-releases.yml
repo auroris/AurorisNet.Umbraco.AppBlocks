@@ -1,12 +1,12 @@
 name: New Umbraco releases
 
-# Looks each Wednesday for new releases of the Umbraco major versions the package supports, and runs the tests on those
+# Looks each day for new releases of the Umbraco major versions the package supports, and runs the tests on those
 # releases only. A release that passes is added to UmbracoReleases on main, and the weekly release publishes a package
 # for it. A release that fails gets an issue. The jobs come from auroris/AurorisNet.Build, whose docs/releasing.md
 # describes them.
 on:
   schedule:
-    - cron: '53 6 * * 3'
+    - cron: '53 6 * * *'
   workflow_dispatch:
     inputs:
       releases:
