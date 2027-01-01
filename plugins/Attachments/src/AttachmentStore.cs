@@ -460,7 +460,7 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
         AttachmentSettings limits, long uploadBytes, AttachmentOwner? pending, CancellationToken ct)
     {
         var anonymous = owner.IsPending && owner.Key.Length == 37 && owner.Key.EndsWith(':');
-        var quotas = anonymous || limits.MaxFilesPerOwner > 0 || limits.MaxTotalBytesPerOwner > 0;
+        var quotas = anonymous || limits.MaxFilesPerOwner > 0 || limits.MaxTotalBytesPerOwner > 0 || limits.StoredBytesLimit > 0;
         if (!quotas && !owner.IsPending && pending is null) return;
         if (transaction is not null) await LockOwnersAsync(connection, transaction, owner, pending, quotas, ct);
         var kind = DatabaseKinds.Of(connection);
@@ -471,9 +471,9 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             if (totals.Count >= limits.MaxAnonymousPendingFiles || uploadBytes > limits.MaxAnonymousPendingBytes - totals.Bytes)
                 throw new AttachmentQuotaException(VisitorText.Text["fileAnonymousLimit", "The anonymous upload limit has been reached."], true);
         }
-        var (additionalCount, additionalBytes) = pending is null ? (1L, uploadBytes) : await TotalsAsync(pending);
+        var (additionalCount, additionalBytes, _) = pending is null ? (1L, uploadBytes, 0L) : await TotalsAsync(pending);
         if (additionalCount == 0) return;
-        var (count, bytes) = await TotalsAsync(owner, Uploader(owner));
+        var (count, bytes, stored) = await TotalsAsync(owner, Uploader(owner));
         if (limits.MaxFilesPerOwner > 0 && additionalCount > limits.MaxFilesPerOwner - count)
             throw new AttachmentQuotaException(pending is null
                 ? VisitorText.Format("fileCountReached", "This record already has the maximum of {0} files.", limits.MaxFilesPerOwner)
@@ -482,8 +482,11 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
             throw new AttachmentQuotaException(pending is null
                 ? VisitorText.Text["fileUploadTotal", "Uploading this file would exceed the total file size allowed for this record."]
                 : VisitorText.Text["fileTotalExceeded", "Adding these files would exceed the total file size allowed for this record."], true);
+        // A removed file keeps its bytes until the purge, so uploading and removing in turn is stopped here.
+        if (limits.StoredBytesLimit > 0 && additionalBytes > limits.StoredBytesLimit - stored)
+            throw new AttachmentQuotaException(VisitorText.Text["fileStoredTotal", "This record's removed files still take up space, and there is no room for more. Ask an administrator to purge removed files."], true);
 
-        async Task<(long Count, long Bytes)> TotalsAsync(AttachmentOwner target, string? uploader = null, bool anonymousPool = false)
+        async Task<(long Count, long Bytes, long Stored)> TotalsAsync(AttachmentOwner target, string? uploader = null, bool anonymousPool = false)
         {
             // Locking reads also see current links when a caller uses SQL Server snapshot isolation.
             var hint = kind == DatabaseDialect.SqlServer ? " WITH (READCOMMITTEDLOCK)" : "";
@@ -501,14 +504,17 @@ public sealed partial class AttachmentStore(IApplicationConnectionFactory connec
                 ownerFilter = $"l.OWNER_ALIAS LIKE 'pending:%' AND {suffix} = @uploader";
                 parameters = [("@uploader", uploader)];
             }
+            // The anonymous pool counts removed files as active: an expiry clears them within the day.
+            var active = anonymousPool ? "1 = 1" : "l.REMOVED_AT IS NULL";
             await using var command = Command(connection, transaction, $"""
-                SELECT COUNT(*), COALESCE(SUM(a.SIZE), 0)
+                SELECT COUNT(CASE WHEN {active} THEN 1 END), COALESCE(SUM(CASE WHEN {active} THEN a.SIZE ELSE 0 END), 0), COALESCE(SUM(a.SIZE), 0)
                 FROM APP_ATTACHMENT_LINK l{hint} JOIN APP_ATTACHMENT a{hint} ON a.ATTACHMENT_ID = l.ATTACHMENT_ID
-                WHERE {ownerFilter} {(anonymousPool ? "" : "AND l.REMOVED_AT IS NULL")}
+                WHERE {ownerFilter}
                 """, parameters);
             await using var reader = await command.ExecuteReaderAsync(ct);
             await reader.ReadAsync(ct);
-            return (Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture), Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture));
+            return (Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture), Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture));
         }
     }
 

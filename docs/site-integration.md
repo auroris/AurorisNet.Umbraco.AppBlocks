@@ -261,17 +261,32 @@ AppBlocks runs with no configuration. `src/AppBlocks/SettingsSchema/appsettings-
 | `AppBlocks:AllowSystemConnectionsInReportBlocks` | `false` | Allow report blocks to query system connections. |
 | `Attachments:MaxFilesPerOwner` | `50` | Maximum active files per record or pending submission. Zero disables the count limit. |
 | `Attachments:MaxTotalBytesPerOwner` | `104857600` | Maximum combined active file size in bytes per record or pending submission. Zero disables the size limit. |
+| `Attachments:MaxStoredBytesPerOwner` | twice `MaxTotalBytesPerOwner` | Maximum combined size in bytes per record or pending submission with its removed files, which keep their space until an administrator purges them. Zero disables it. |
 | `AppBlocks:RateLimitPolicy` | none | Name of an ASP.NET Core rate limiter policy registered by the host. Enable `UseRateLimiter` after routing. Applies to forms, tabular data, APIs, antiforgery, attachments, the website's report queries, saved views, downloads and printing, and paper reports. The report viewer's script and help files and the backoffice's own report addresses are not limited. For public uploads, partition by client IP and allow for multiple files and list refreshes per form. A report sends several requests as it opens and one for each search, sort and page. |
 | `Attachments:MaxAnonymousPendingFiles` | `500` | Maximum anonymous pending files across the store, including removed files awaiting cleanup. |
 | `Attachments:MaxAnonymousPendingBytes` | `1073741824` | Maximum combined anonymous pending bytes across the store. |
 | `Attachments:AllowAnonymousPendingWithAntiSpam` | `false` | Allow anonymous pending uploads before a form with Anti-spam has been submitted. |
 | `Attachments:Connection` | `AppBlocksDb` | The database that stores uploads. See [Connections](connections.md). |
 | `Attachments:MaxFileSize` | `26214400` (25 MB) | The largest file any Attachments block accepts, in bytes. |
-| `Attachments:AllowedExtensions` | excludes executable and script types | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. |
+| `Attachments:AllowedExtensions` | excludes executable and script types | The extensions every Attachments block is limited to, such as `[".pdf", ".png"]`. Set it before the site takes its first file; see [File types](#file-types). |
 | `Attachments:RetentionDays` | `30` | How long a removed file stays before an administrator's purge deletes it. |
 | `Attachments:PendingLifetimeHours` | `24` | How long a file uploaded to an unsaved record waits for the save. An hourly Umbraco job deletes expired pending uploads, and pending-file requests run the same cleanup at most once a minute for each server process. |
 
 The companions add settings of their own: `AppBlocks:ReportAdministratorGroups`, `AppBlocks:IncludeBackOfficeReports` and `AppBlocks:InteractiveReports:PaperSizes` in the [Interactive Reports](interactive-reports.md) guide, and `AppBlocks:Documents:*` in the [Documents](documents.md) guide.
+
+### File types
+
+Without `Attachments:AllowedExtensions`, an Attachments block takes every type except Umbraco's disallowed upload extensions and a list of executable and script types. No such list is complete: it leaves out `.jar`, `.iso`, `.chm`, `.msix` and Office files with macros, such as `.docm`, among others. Name the types the site needs instead. Most sites that collect documents and pictures need no more than these:
+
+```json
+{
+  "Attachments": {
+    "AllowedExtensions": [ ".pdf", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".txt", ".csv", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic" ]
+  }
+}
+```
+
+The setting applies to new uploads and renames. Files stored earlier stay available. A block's own list can narrow the site's list and cannot add to it. The check reads the file name's extension and not its contents, so keep a malware scanner on the computers that open the files.
 
 ## Companion packages
 

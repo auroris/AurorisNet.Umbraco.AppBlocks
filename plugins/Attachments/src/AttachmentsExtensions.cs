@@ -29,6 +29,7 @@ public static class AttachmentsExtensions
             .Configure<Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.ContentSettings>>((options, content) => options.Content = content.Value)
             .Validate(options => options.MaxFilesPerOwner >= 0, "Attachments:MaxFilesPerOwner must be at least 0.")
             .Validate(options => options.MaxTotalBytesPerOwner >= 0, "Attachments:MaxTotalBytesPerOwner must be at least 0.")
+            .Validate(options => options.MaxStoredBytesPerOwner is null or >= 0, "Attachments:MaxStoredBytesPerOwner must be at least 0.")
             .Validate(options => options.RetentionDays >= 0, "Attachments:RetentionDays must be at least 0.")
             .Validate(options => options.PendingLifetimeHours >= 1, "Attachments:PendingLifetimeHours must be at least 1.")
             .Validate(options => options.MaxFileSize >= 1, "Attachments:MaxFileSize must be at least 1.")

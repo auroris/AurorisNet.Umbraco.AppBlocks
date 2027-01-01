@@ -523,6 +523,7 @@ The form and tabular runtime also shows `fieldRequired`, `fieldInvalid` and `fie
 | `fileTypesDisjoint` | The allowed file types for the site and this block do not overlap, so no files can be uploaded here. |
 | `fileExceedsBlockLimit` | The file is larger than the {0} this block accepts. |
 | `fileAnonymousLimit` | The anonymous upload limit has been reached. |
+| `fileStoredTotal` | This record's removed files still take up space, and there is no room for more. Ask an administrator to purge removed files. |
 | `fileAddOnly` | You may add files here but not change the ones already there. |
 | `fileReadOnly` | You may read these files but not change them. |
 | `fileStorageNotSetUp` | File storage isn't set up on this site, so files can't be shown or added here yet. |

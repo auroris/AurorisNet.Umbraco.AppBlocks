@@ -358,7 +358,7 @@ Whoever can read a record can read its files. Who may change them depends on wha
 
 An anonymous visitor is told that a signed-in person filed a file, and is not told which account.
 
-The attachment list shows each file with a download link and, when the caller may change it, **Rename** and **Remove**. A stored file is never replaced and AppBlocks keeps no revisions. Upload a new version of a document as a new file, and remove the old one if it should go.
+The attachment list shows each file with a download link and, when the caller may change it, **Rename** and **Remove**. A stored file is never replaced and AppBlocks keeps no revisions. Upload a new version of a document as a new file, and remove the old one if it should go. A removed file keeps its space, and [`Attachments:MaxStoredBytesPerOwner`](site-integration.md) limits how much of it one record may hold, until an administrator purges removed files from the health check.
 
 Deleting a record through a form deletes its attachment links: after the delete succeeds, the form engine tells the Attachments plugin, which removes them. A row deleted directly in the database leaves its links behind.
 

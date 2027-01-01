@@ -94,6 +94,7 @@
   "fileBytes": "{0} octets",
   "fileExceedsBlockLimit": "Le fichier dépasse la limite de {0} permise par ce bloc.",
   "fileAnonymousLimit": "La limite de téléversements anonymes est atteinte.",
+  "fileStoredTotal": "Les fichiers retirés de cet enregistrement occupent encore de l’espace, et il n’en reste plus assez. Demandez à un administrateur de purger les fichiers retirés.",
   "fileAddOnly": "Vous pouvez ajouter des fichiers ici, mais pas modifier ceux qui s’y trouvent déjà.",
   "fileReadOnly": "Vous pouvez consulter ces fichiers, mais pas les modifier.",
   "fileStorageNotSetUp": "Le stockage de fichiers n’est pas configuré sur ce site; aucun fichier ne peut donc y être affiché ni ajouté pour l’instant.",
