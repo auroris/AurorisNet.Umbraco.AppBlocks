@@ -3014,6 +3014,7 @@ AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Key.init -> void
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.ProcedureInvocation(string! Name, string! Operation, string! Connection, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, AurorisNet.AppBlocks.DataSources.DataSourceUser! Caller, System.Security.Claims.ClaimsPrincipal! User, System.Data.Common.DbConnection? DbConnection = null, System.Data.Common.DbTransaction? Transaction = null, bool Deferred = false, string? DataSourceAlias = null, string? Revision = null, AurorisNet.AppBlocks.Forms.FormExecutionContext? Context = null, string? Key = null, AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope = null) -> void
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.init -> void
+AurorisNet.AppBlocks.Setup.PackageDefinitions.Problems() -> System.Collections.Generic.IReadOnlyList<string!>!
 const AurorisNet.AppBlocks.Databases.SqliteText.Collation = "APPBLOCKS_TEXT" -> string!
 const AurorisNet.AppBlocks.Databases.SqliteText.DefaultSortCulture = "fr-CA" -> string!
 const AurorisNet.AppBlocks.Databases.SqliteText.FoldFunction = "appblocks_fold" -> string!

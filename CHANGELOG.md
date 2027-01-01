@@ -116,6 +116,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 **Definitions and installation.**
 
 - Schema reconciliation logs removed properties and alias clashes as warnings. Uninstall is no longer blocked by a plain-HTML rich text value.
+- A package definition whose properties share a sort order is saved once. Before, it was saved again at every start, which cleared caches and rebuilt the generated models while visitors waited. The log names the properties to number, and `PackageDefinitions.Problems()` lets a package's tests check its definitions.
 - SQL publishing is refused when the access policy is not registered. More credential forms are redacted from provider errors.
 
 ### Earlier changes in this release

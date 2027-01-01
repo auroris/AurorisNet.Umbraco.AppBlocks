@@ -73,6 +73,40 @@ public sealed class DefinitionsTests
     }
 
     [Fact]
+    public async Task A_definition_whose_properties_share_a_sort_order_is_saved_once_and_then_left_alone()
+    {
+        var log = new CapturedLog();
+        using var loggers = LoggerFactory.Create(logging => logging.AddProvider(log));
+        await using var site = await BlockSite.BootAsync(configure: builder => {
+            builder.Services.AddSingleton<PackageDefinitions>(new PackageSchemaTests.SharedSortOrders());
+            builder.Services.AddSingleton(loggers.CreateLogger<SchemaInstaller>());
+        });
+        using var scope = site.CreateScope();
+        var types = scope.ServiceProvider.GetRequiredService<IContentTypeService>();
+        string[] Order() => [.. types.Get("sharedOrders")!.PropertyGroups.Single(group => group.Alias == "content").PropertyTypes!.OrderBy(property => property.SortOrder).Select(property => property.Alias)];
+        Assert.Equal(["text", "label", "kind", "last"], Order());
+        Assert.Contains(log.Entries, entry => entry.Message.Contains("share sort order 0 on the tab 'content'", StringComparison.Ordinal));
+
+        var installer = scope.ServiceProvider.GetRequiredService<SchemaInstaller>();
+        var change = await installer.UpdateAsync(TestContext.Current.CancellationToken);
+        Assert.True(change.Updated == 0, string.Join(" ", change.Notes));
+        Assert.Empty((await installer.StatusAsync(TestContext.Current.CancellationToken)).Packages.Single(package => package.Name == "Shared sort orders").Changed);
+
+        // The numbers an earlier build saved as the file has them: the next start saves the type once, and the one after it leaves it alone.
+        using (var database = new SqliteConnection(scope.ServiceProvider.GetRequiredService<IConfiguration>().GetConnectionString("umbracoDbDSN")))
+        {
+            database.Open();
+            using var command = database.CreateCommand();
+            command.CommandText = "UPDATE cmsPropertyType SET sortOrder = 0 WHERE Alias IN ('text', 'label', 'kind', 'other') AND contentTypeId = (SELECT nodeId FROM cmsContentType WHERE alias = 'sharedOrders')";
+            Assert.Equal(4, command.ExecuteNonQuery());
+        }
+        scope.ServiceProvider.GetRequiredService<Umbraco.Cms.Core.Cache.AppCaches>().IsolatedCaches.ClearAllCaches();
+        await installer.UpdateAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, (await installer.UpdateAsync(TestContext.Current.CancellationToken)).Updated);
+        Assert.Equal(["text", "label", "kind", "last"], Order());
+    }
+
+    [Fact]
     public async Task DI_BlockGridAllowance_wires_settings_columnSpans_BlockList_and_publishes_AppBlocksReadyNotification_once()
     {
         var readyCount = 0;

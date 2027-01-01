@@ -46,5 +46,39 @@ public sealed class SchemaProperties(IDataTypeService dataTypes, IShortStringHel
         SortOrder = (int)tab.Element("SortOrder")!,
     };
 
+    /// <summary>
+    /// The sort order each property of a definition is saved with, by alias: the file's own, except in a tab where two properties share
+    /// one. Umbraco renumbers such properties each time it reads the type, so a definition saved with the file's numbers never matched it
+    /// and was saved again at every start. There they are numbered in the file's order instead, each after the one before it.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, int> SortOrders(XElement definition)
+    {
+        var orders = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var tab in Tabs(definition))
+        {
+            var properties = tab.OrderBy(Order).ToArray(); // Stable, so equal numbers keep the file's order.
+            var shared = properties.DistinctBy(Order).Count() < properties.Length;
+            var last = int.MinValue;
+            foreach (var property in properties)
+            {
+                last = shared && last != int.MinValue ? Math.Max(last + 1, Order(property)) : Order(property);
+                orders[Value(property, "Alias")] = last;
+            }
+        }
+        return orders;
+    }
+
+    /// <summary>What to correct in a definition's sort orders, one line for each number that properties of one tab share.</summary>
+    internal static IEnumerable<string> SortOrderProblems(XElement definition) =>
+        from tab in Tabs(definition)
+        from shared in tab.GroupBy(Order)
+        where shared.Count() > 1
+        select $"The properties {string.Join(", ", shared.Select(property => Value(property, "Alias")))} of '{PackageDefinitions.Alias(definition)}' share sort order {shared.Key}"
+            + $"{(tab.Key.Length == 0 ? "" : $" on the tab '{tab.Key}'")}. Give each its own, such as 0, 1 and 2, in the order the editor should show them.";
+
+    private static IEnumerable<IGrouping<string, XElement>> Tabs(XElement definition) =>
+        (definition.Element("GenericProperties")?.Elements("GenericProperty") ?? []).GroupBy(property => (string?)property.Element("Tab")?.Attribute("Alias") ?? "", StringComparer.Ordinal);
+    private static int Order(XElement property) => (int)property.Element("SortOrder")!;
+
     internal static string Value(XElement element, string name) => element.Element(name)?.Value.Trim() ?? "";
 }
