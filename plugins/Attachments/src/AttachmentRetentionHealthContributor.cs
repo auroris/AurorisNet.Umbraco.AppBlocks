@@ -9,7 +9,8 @@ namespace AurorisNet.AppBlocks.Attachments;
 /// purges them through the same store operation as the management API's attachments purge. It looks at the upload tables the way
 /// the Database setup screen does first, so a site where no upload has created them is left exactly as it is: nothing to purge.
 /// </summary>
-internal sealed class AttachmentRetentionHealthContributor(AttachmentDatabaseSetup setup, AttachmentStore store, IOptions<AttachmentSettings> settings)
+internal sealed class AttachmentRetentionHealthContributor(AttachmentDatabaseSetup setup, AttachmentStore store, IOptions<AttachmentSettings> settings,
+    IHttpContextAccessor? http = null)
     : IAppBlocksHealthReporter
 {
     internal const string PurgeAlias = "purge";
@@ -42,6 +43,7 @@ internal sealed class AttachmentRetentionHealthContributor(AttachmentDatabaseSet
         try
         {
             var purged = await store.PurgeAsync(Before(days), ct);
+            await AttachmentsAudit.PurgedAsync(http?.HttpContext, purged, days);
             return new(AppBlocksHealthSeverity.Information, purged.Links == 0
                 ? $"Nothing was removed more than {Days(days)} ago, so nothing was purged."
                 : $"Purged {Files(purged.Files)}, {Bytes(purged.Bytes)}, in {Links(purged.Links)} removed more than {Days(days)} ago.");

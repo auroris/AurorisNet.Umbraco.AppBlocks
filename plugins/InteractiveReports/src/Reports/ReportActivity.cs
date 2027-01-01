@@ -47,7 +47,9 @@ internal static class ReportActivity
         // no entry from them, so the log names the caller too.
         Log(http).LogInformation("{User} changed the owner of the saved report {Id} ({Report}) from {Before} to {After}.",
             user?.Username ?? Name(http.User), after.Id, after.ReportName, before.Owner, after.Owner);
-        if (user is not null && http.RequestServices.GetService<IAuditService>() is { } audit)
-            await audit.AddAsync(AuditType.Save, user.Key, -1, AuditEntity, comment[..Math.Min(comment.Length, 255)]);
+        if (user is null || http.RequestServices.GetService<IAuditService>() is not { } audit) return;
+        // The owner has changed by now, so a failure to record it goes to the log and fails nothing.
+        try { await audit.AddAsync(AuditType.Save, user.Key, -1, AuditEntity, comment[..Math.Min(comment.Length, 255)]); }
+        catch (Exception error) when (error is not OperationCanceledException) { Log(http).LogError(error, "The audit log could not record: {Comment}", comment); }
     }
 }

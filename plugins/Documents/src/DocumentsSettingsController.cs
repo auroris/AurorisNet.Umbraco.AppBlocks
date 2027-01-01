@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Pressroom.Client;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
+using Umbraco.Cms.Core.Models;
 using AurorisNet.AppBlocks.Authentication;
 using Umbraco.Cms.Web.Common.Authorization;
 
@@ -18,6 +19,8 @@ namespace AurorisNet.AppBlocks.Documents.Management;
 public sealed class DocumentsSettingsController(DocumentSettingsStore settings, DocumentOutputService outputs)
     : ManagementApiControllerBase
 {
+    private const string AuditEntity = "AppBlocks Documents";
+
     [HttpGet("settings")]
     public IActionResult Get()
     {
@@ -37,7 +40,11 @@ public sealed class DocumentsSettingsController(DocumentSettingsStore settings, 
                 if (!available.Printers.Contains(request.Output[8..], StringComparer.OrdinalIgnoreCase))
                     return Problem("That printer is no longer exposed by Pressroom. Refresh the printer list and select an available output.", statusCode: 422);
             }
-            return Ok(await settings.SaveConfigurationAsync(request, ct));
+            var saved = await settings.SaveConfigurationAsync(request, ct);
+            // The address and output say what changed. The key never does, only that it was given or cleared.
+            await DocumentsAudit.RecordAsync(HttpContext, AuditType.Save, AuditEntity, $"Saved the Pressroom configuration \"{saved.Name}\" ({saved.Output} at {saved.Url})"
+                + (request.ClearApiKey ? " and cleared its API key" : string.IsNullOrEmpty(request.ApiKey) ? "" : " with a new API key"));
+            return Ok(saved);
         }
         catch (ArgumentException error) { return Problem(error.Message, statusCode: 422); }
         catch (KeyNotFoundException error) { return Problem(error.Message, statusCode: 404); }
@@ -48,7 +55,13 @@ public sealed class DocumentsSettingsController(DocumentSettingsStore settings, 
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        try { await settings.DeleteAsync(id, ct); return Ok(settings.List()); }
+        try
+        {
+            var name = settings.List().Configurations.FirstOrDefault(item => item.Id == id)?.Name;
+            await settings.DeleteAsync(id, ct);
+            await DocumentsAudit.RecordAsync(HttpContext, AuditType.Delete, AuditEntity, $"Deleted the Pressroom configuration \"{name}\"");
+            return Ok(settings.List());
+        }
         catch (KeyNotFoundException error) { return Problem(error.Message, statusCode: 404); }
     }
 

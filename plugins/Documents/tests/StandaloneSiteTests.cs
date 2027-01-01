@@ -133,6 +133,15 @@ public sealed class StandaloneSiteTests
                 new SavePressroomConfiguration(null, "Office printer", pressroom, "printer:office", "test-printer-key"));
             Assert.True(savedPrinter.IsSuccessStatusCode, await savedPrinter.Content.ReadAsStringAsync());
             Assert.Equal(0, printSubmissions); // Discovery and configuration never print a document.
+            using (var auditScope = app.Services.CreateScope())
+            {
+                var changes = (await auditScope.ServiceProvider.GetRequiredService<IAuditService>().GetItemsAsync(0, 200)).Items.Where(item => item.EntityType == "AppBlocks Documents").ToArray();
+                Assert.Equal(4, changes.Length); // Two saves and two deletions. The refused printer changed nothing.
+                Assert.All(changes, item => Assert.Equal(-1, item.UserId));
+                Assert.Contains(changes, item => item.Comment == "Saved the Pressroom configuration \"Another PDF\" (pdf at https://another.example/) with a new API key");
+                Assert.Contains(changes, item => item.Comment == "Deleted the Pressroom configuration \"Another PDF\"");
+                Assert.DoesNotContain(changes, item => item.Comment!.Contains("secret-value", StringComparison.Ordinal) || item.Comment.Contains("test-printer-key", StringComparison.Ordinal));
+            }
             var gateway = app.Services.GetRequiredService<IDocumentOutputService>();
             var destination = Assert.Single(gateway.GetDestinations());
             using var submitted = await gateway.SubmitAsync(destination.Id, new("<html>Test document</html>"));

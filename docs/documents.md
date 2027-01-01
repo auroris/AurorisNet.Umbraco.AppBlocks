@@ -12,6 +12,7 @@ Open **Settings → AppBlocks → Documents** as an administrator to add, edit o
 - **API key.** Printer discovery and printer output require a key. PDF can omit it when the Pressroom server permits anonymous rendering.
 - Saving a printer configuration checks that the server still offers that printer.
 - A saved key is never sent to the browser. A blank key field keeps the saved key, and **Remove the saved API key** clears it.
+- Umbraco's audit log records who saved or deleted a configuration, with its name, address and output. It says that a key was given or removed, and never the key.
 - Changing the URL requires a new key or an explicit removal, so a saved key is never sent to another server.
 - The Documents line of the [health check](site-integration.md#health-check) asks each configured Pressroom server for its printer list, the same call as **Load printers**, for at most 4 seconds and without following redirects. It reports a server that does not answer, a status that is not success, an API key the server rejects, saved settings that can no longer be decrypted, an invalid address, and PDF output that is not set up. It never shows an API key or an address.
 
