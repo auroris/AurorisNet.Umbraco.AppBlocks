@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
@@ -22,7 +23,8 @@ public sealed partial class DataSourceAuthoringHttpTests
     public async Task Registered_procedures_share_routes_and_execute_with_resolved_callers()
     {
         const string api = "/umbraco/management/api/v1/appblocks/procedures";
-        await using var app = BuildSite("Production", new() { ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true" });
+        var log = new CapturedLog();
+        await using var app = BuildSite("Production", new() { ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true" }, log);
         app.MapGet("/__tests/session/{scheme}/{id}", async (string scheme, string id, HttpContext http) =>
         {
             var auth = scheme == "member" ? IdentityConstants.ApplicationScheme : Constants.Security.BackOfficeExposedAuthenticationType;
@@ -141,6 +143,7 @@ public sealed partial class DataSourceAuthoringHttpTests
                             {
                                 if (id == 13) throw new ProcedureRefusal("Order closed.", "id");
                                 if (id == 14) return ValueTask.FromResult(false);
+                                if (id == 15) throw new System.InvalidOperationException("Order 15 is broken.");
                             }
                             return ValueTask.FromResult(true);
                         }
@@ -152,6 +155,16 @@ public sealed partial class DataSourceAuthoringHttpTests
             using var closed = await site.GetAsync("order/13");
             Assert.Equal(HttpStatusCode.UnprocessableEntity, closed.StatusCode);
             Assert.Equal("Order closed.", (await closed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("id")[0].GetString());
+
+            // A policy that fails is logged with where it failed; its message, which may hold what the caller sent, only for debugging.
+            using (var failed = await site.GetAsync("order/15")) Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+            var failure = Assert.Single(log.Entries, entry => entry.Level == LogLevel.Error && entry.Category.EndsWith(".ProcedureRunner", StringComparison.Ordinal)).Message;
+            Assert.Contains("ReadOrder", failure);
+            Assert.Contains("System.InvalidOperationException", failure);
+            Assert.Contains("OrderPolicy.IsAllowedAsync", failure);
+            Assert.DoesNotContain("Order 15 is broken.", failure);
+            Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Order 15 is broken.", StringComparison.Ordinal));
+
             using var anonymousDeniedTest = await admin.PostAsJsonAsync(api + "/test", new { name = "ReadOrder", testAs = "Anonymous", arguments = new { id = 14 } });
             Assert.Equal(HttpStatusCode.OK, anonymousDeniedTest.StatusCode);
             Assert.Equal(401, (await anonymousDeniedTest.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());

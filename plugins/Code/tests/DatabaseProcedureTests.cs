@@ -109,6 +109,30 @@ public sealed class DatabaseProcedureTests
         }
     }
 
+    [Fact]
+    public void A_failures_log_entry_names_the_databases_error_and_the_stack_but_no_message()
+    {
+        static Exception Thrown(Exception error)
+        {
+            try { throw error; }
+            catch (Exception thrown) { return thrown; }
+        }
+        foreach (var (error, code) in new (Exception, string)[] {
+            (new ProviderError("Violation of UNIQUE KEY constraint 'UQ_Email'. The duplicate key value is (secret@example.test).", 2627), "ProviderError (error 2627)"),
+            (new ProviderError("23505: Key (email)=(secret@example.test) already exists.", state: "23505"), "ProviderError (SQLSTATE 23505)"),
+            (new Microsoft.Data.Sqlite.SqliteException("UNIQUE constraint failed: secret@example.test", 19, 2067), "SqliteException (error 2067)"),
+        })
+        {
+            var detail = ProcedureRunner.FailureDetail(Thrown(new InvalidOperationException("Could not save secret@example.test.", Thrown(error))));
+            Assert.StartsWith("System.InvalidOperationException" + Environment.NewLine + "   at ", detail);
+            Assert.Contains("Caused by ", detail);
+            Assert.Contains(code + Environment.NewLine + "   at ", detail);
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Count(detail, nameof(Thrown)));
+            Assert.DoesNotContain("secret", detail);
+        }
+        Assert.Null(DatabaseProcedureExecutor.ErrorCode(new InvalidOperationException("error 547")));
+    }
+
     // Each range means "raised on purpose" in one database only. SQL Server has replication errors of its own from 20000, and
     // Oracle has errors of its own from 50000, so a number is read by the rule of the database that reported it and by no other.
     [Fact]

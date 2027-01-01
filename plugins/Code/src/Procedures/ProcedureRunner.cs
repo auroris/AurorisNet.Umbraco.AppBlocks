@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using AurorisNet.AppBlocks.Api;
 using AurorisNet.AppBlocks.Authentication;
@@ -74,9 +75,25 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
         catch (Exception e) when (DatabaseProcedureExecutor.IsTimeout(e)) { return Problem(503); }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            logger.LogError("Procedure {Name} at {Route} failed ({Failure}).", p.Name, p.Route, error.GetType().Name);
+            // An error's message can quote a value it was given, so only the Debug entry holds it.
+            logger.LogError("Procedure {Name} at {Route} failed: {Failure}", p.Name, p.Route, FailureDetail(error));
+            logger.LogDebug(error, "Procedure {Name} at {Route} failed with this message.", p.Name, p.Route);
             return Problem(500);
         }
+    }
+
+    /// <summary>The kind, database error code and stack trace of an error and of what caused it, without their messages.</summary>
+    internal static string FailureDetail(Exception error)
+    {
+        var text = new StringBuilder();
+        for (var cause = error; cause is not null; cause = cause.InnerException)
+        {
+            if (cause != error) text.AppendLine().Append("Caused by ");
+            text.Append(cause.GetType().FullName);
+            if (DatabaseProcedureExecutor.ErrorCode(cause) is { } code) text.Append(" (").Append(code).Append(')');
+            if (cause.StackTrace is { } stack) text.AppendLine().Append(stack);
+        }
+        return text.ToString();
     }
 
     private static ClaimsPrincipal ResolvedPrincipal(ClaimsPrincipal principal, DataSourceUser user)

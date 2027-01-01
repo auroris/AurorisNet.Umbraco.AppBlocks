@@ -56,6 +56,8 @@ Both registered and folder-compiled `IProcedurePolicy` implementations must allo
 | 422 | A deliberate refusal or the row limit was exceeded |
 | 503 | Missing or incompatible implementation, stale plan or timeout |
 
+An unexpected failure is answered with 500. The log holds the kind of error, the database's error number or state and the stack trace at the Error level. The error's own message can quote data, so it is logged at the Debug level only, under `AurorisNet.AppBlocks.Procedures.ProcedureRunner`.
+
 Responses use `Cache-Control: no-store`. A failure while shaping a result cannot undo an already committed standalone write. Design retryable writes accordingly.
 
 ## Work with database routines
