@@ -1,5 +1,5 @@
 import { ApiError, pathBase } from "./data-api.js";
-import { t, siteTimeZone, instantAt, wallTimeText } from "./runtime-text.js";
+import { t, limitText, siteTimeZone, instantAt, wallTimeText } from "./runtime-text.js";
 
 // Nothing to show, so a new record's default may fill it.
 export const blank = value => value === undefined || value === null || value === "";
@@ -27,6 +27,31 @@ export function revealSummary(summary, target = null) {
     summary.setAttribute("role", "alert");
     summary.hidden = false;
     if (target && typeof target.focus === "function") target.focus();
+}
+// What a control of each type asks for when its text is not yet a value of that type, such as half a date, and when it is one
+// of another type, such as an email address without an @.
+const incompleteTexts = { number: "fieldNumber", range: "fieldNumber", date: "fieldDate", time: "fieldTime", "datetime-local": "fieldDateTime" };
+const mismatchTexts = { email: "fieldEmail", url: "fieldUrl" };
+// Why a control fails its own check, in the page's language. The browser's validationMessage is in the language of the browser's
+// interface, which need not be the page's, so it is used only for a message the page set with setCustomValidity.
+export function validityText(control) {
+    const { validity, type, min, max } = control;
+    if (!validity || validity.customError) return control.validationMessage;
+    const invalid = t("fieldInvalid");
+    // A half-typed date in a required control is both incomplete and missing; what is there only needs finishing.
+    if (validity.badInput) return incompleteTexts[type] ? t(incompleteTexts[type]) : invalid;
+    if (validity.valueMissing) return t("fieldRequired");
+    if (validity.typeMismatch) return mismatchTexts[type] ? t(mismatchTexts[type]) : invalid;
+    // The pattern's author says what it means in the title, as the browser's own message quotes it.
+    if (validity.patternMismatch) return control.title || invalid;
+    if (validity.tooLong) return t("fieldLength", { 0: limitText(control.maxLength) });
+    if (validity.tooShort) return t("fieldMinLength", { count: limitText(control.minLength) });
+    if ((validity.rangeUnderflow || validity.rangeOverflow) && (type === "number" || type === "range"))
+        return min !== "" && max !== "" ? t("fieldRangeBetween", { minimum: limitText(min), maximum: limitText(max) })
+            : validity.rangeUnderflow ? t("fieldMinimum", { minimum: limitText(min) }) : t("fieldMaximum", { maximum: limitText(max) });
+    // Without a step of its own, a control that holds a time takes whole minutes.
+    if (validity.stepMismatch && !control.step && (type === "time" || type === "datetime-local")) return t("fieldWholeMinutes");
+    return invalid;
 }
 // Hides or shows a block or a field's cell. A block a Visibility condition hides is drawn with the hidden attribute and the
 // app-block-invisible class; older markup used an inline display: none. Showing undoes all three, hiding sets the first two.

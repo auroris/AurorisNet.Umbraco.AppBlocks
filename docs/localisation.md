@@ -263,6 +263,19 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsSaveFailed` | The rows could not be saved. |
 | `rowsSaveFailedReload` | The rows could not be saved. Reload the page and try again. |
 | `nothingToSave` | Nothing to save. |
+| `fieldMinLength` | Use at least {count} characters. |
+| `fieldRangeBetween` | Enter a number from {minimum} to {maximum}. |
+| `fieldMinimum` | Enter {minimum} or more. |
+| `fieldMaximum` | Enter {maximum} or less. |
+| `fieldNumber` | Enter a number. |
+| `fieldDate` | Enter a complete date. |
+| `fieldTime` | Enter a complete time. |
+| `fieldDateTime` | Enter a complete date and time. |
+| `fieldWholeMinutes` | Enter a time in whole minutes, without seconds. |
+| `fieldEmail` | Enter an email address, such as name@example.com. |
+| `fieldUrl` | Enter a web address, such as https://example.com. |
+
+The form and tabular runtime also shows `fieldRequired`, `fieldInvalid` and `fieldLength`, which are listed under [Validation](#validation-and-report-notices), for the checks it makes before it sends anything. A browser words those checks in its own language, whatever the page's, so its wording appears only for a check that a script of the page set itself.
 
 ## Server-rendered texts
 

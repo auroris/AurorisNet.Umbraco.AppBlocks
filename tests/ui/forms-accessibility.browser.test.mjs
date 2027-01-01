@@ -34,6 +34,29 @@ test('client checks go through the form\'s alert summary, mark the field, move f
     } finally { await page.close(); }
 });
 
+test('a failed check speaks the page\'s language, not the browser\'s, in a form and in its rows', async () => {
+    const french = JSON.stringify({ fieldRequired: 'Une valeur est requise.', fieldRangeBetween: 'Entrez un nombre de {minimum} à {maximum}.', rowNumber: 'Rangée {number}', fieldNumber: 'Entrez un nombre.' });
+    const markup = requiredForm.replace('</fieldset>', '<input id="size" type="number" step="any" min="1" max="2.5" data-field="size"></fieldset>') + tabular;
+    const list = { rows: [{ key: '7', checksum: '1', values: { amount: '2' } }], canAdd: true, canUpdate: true, canDelete: true, revision: 'r', antiforgeryToken: 'rows-token',
+        fields: [{ key: 'amount', label: 'Montant', kind: 'number', required: true }], newRow: { values: {} } };
+    const { page, requests } = await mount(markup + `<script type="application/json" data-appblocks-strings>${french}</script>` + runtime(''),
+        ({ path }) => path.startsWith('/api/tabular') ? json(list) : formAnswer(record('1', { title: 'Report', size: '2' })), { lang: 'fr-CA' });
+    try {
+        await page.locator('#title:enabled').fill('');
+        await page.locator('#size').fill('9');
+        await page.locator('[data-save]').click();
+        const summary = page.locator('.app-form-errors');
+        await summary.waitFor({ state: 'visible' });
+        assert.deepEqual(await summary.locator('li').allTextContents(), ['Une valeur est requise.', 'Entrez un nombre de 1 à 2,5.']);
+        await page.locator('input[data-column="amount"]').fill('');
+        await page.locator('[data-tabular-save]').click();
+        const rowErrors = page.locator('.app-tabular-errors');
+        await rowErrors.waitFor({ state: 'visible' });
+        assert.deepEqual(await rowErrors.locator('li').allTextContents(), ['Rangée 1, Montant: Une valeur est requise.']);
+        assert.equal(requests.filter(request => request.method !== 'GET').length, 0);
+    } finally { await page.close(); }
+});
+
 test('saving another field preserves a required value that was already blank', async () => {
     const body = requiredForm.replace('</fieldset>', '<input id="notes" data-field="notes"></fieldset>');
     const { page, requests } = await mount(body + runtime(''), ({ method, body }) => formAnswer(record('1', method === 'GET' ? { title: '', notes: '' } : body.values)));

@@ -175,5 +175,16 @@
   "fieldIdentifier": "Entrez un identifiant valide.",
   "fieldDateBefore1753": "La date est antérieure à 1753, la première année permise pour cette colonne.",
   "fieldSmallDateRange": "La date doit se situer entre 1900 et 2079 pour cette colonne.",
-  "print": "Imprimer"
+  "print": "Imprimer",
+  "fieldMinLength": "Entrez au moins {count} caractères.",
+  "fieldRangeBetween": "Entrez un nombre de {minimum} à {maximum}.",
+  "fieldMinimum": "Entrez {minimum} ou plus.",
+  "fieldMaximum": "Entrez {maximum} ou moins.",
+  "fieldNumber": "Entrez un nombre.",
+  "fieldDate": "Entrez une date complète.",
+  "fieldTime": "Entrez une heure complète.",
+  "fieldDateTime": "Entrez une date et une heure complètes.",
+  "fieldWholeMinutes": "Entrez une heure en minutes entières, sans secondes.",
+  "fieldEmail": "Entrez une adresse de courriel, par exemple nom@exemple.com.",
+  "fieldUrl": "Entrez une adresse Web, par exemple https://exemple.com."
 }
