@@ -18,7 +18,7 @@ internal sealed class TabularDetailHandler(FormResourceRegistry resources, IOpti
         if (!block.OwnedByForm) return (null, Refused(422, VisitorText.Text["rowsOwnOwner", "This Tabular form block names its own owner, so its rows save on their own."]));
         if (await resources.FindAsync(block.DataSource) is not SqlDataSource source || block.LinkField.Length == 0)
             return (null, Refused(422, VisitorText.Format("rowsSourceUnpublished", "The data source {0} is not a published data source.", block.DataSource)));
-        if (source.Problem is { } problem) return (null, Refused(503, VisitorText.Format("rowsSourceUnavailable", "The data source {0} is not available: {1}", block.DataSource, problem)));
+        if (source.Problem is not null) return (null, Refused(503, TabularOperations.Unavailable(source)));
         if (block.ReadOnly || form.IsReadOnly(item) || !await source.MayWriteAsync(context.Member, ct)) return (null, Refused(403, VisitorText.Text["rowsReadOnly", "This tabular form is read only."]));
         if (submission.Revision != TabularOperations.Revision(source)) return (null, Refused(409, VisitorText.Text["rowsChanged", "These rows have changed. Reload the page before saving."]));
         if (submission.Changes is null) return (null, new(400));

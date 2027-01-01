@@ -61,7 +61,7 @@ internal sealed class SchedulePresenter(IVariationContextAccessor variation, IOp
         string? problem = null;
         if (!signIn)
         {
-            var data = await queries.LoadAsync(settings, window, http.User, view.Page.Key, item.ContentKey, parameters, http.RequestAborted);
+            var data = await queries.LoadAsync(settings, window, http.User, view.Page.Key, item.ContentKey, parameters, text, http.RequestAborted);
             problem = data.Problem;
             if (problem is null)
                 layout = ScheduleLayout.Build(window, data.Rows!, data.Bars!, settings.LinkTemplate, http.Request.PathBase, settings.HideEmptyRows, limits.Weekend, zones.SiteTimeZone);
