@@ -34,6 +34,8 @@ jobs:
       issues: write
     with:
       runs-on: windows-latest
+      # The whole test suite takes more than half an hour for each release, and the releases run one after another.
+      timeout-minutes: 180
       # Build, test and pack every project against the release under test.
       test-command: >-
         dotnet build AppBlocks.slnx -c Release -p:TreatWarningsAsErrors=false "-p:UmbracoVersion=$env:UMBRACO_RELEASE";
