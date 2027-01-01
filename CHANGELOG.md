@@ -83,6 +83,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - An unavailable data source no longer holds up requests every five seconds. It is retried in the background with back-off, and its outage is logged when it starts, every five minutes and at recovery. List fields read only the lists a page uses, and a failed catalogue load is retried. A list field whose choices fail to load logs the reason.
 - A disposable policy registered with `AddDataSourcePolicy` is disposed with its scope.
 - SQL Server row sources that start with `WITH` or sort with `ORDER BY` get a plain publishing error. SQLite and Oracle comments no longer nest when checking for a single statement. SQLite refuses fractions for integer columns. PostgreSQL `timetz` columns load. List choices spell dates as their fields do.
+- **Load earlier entries** works on a history whose row restriction ends in a comment. Before, the earlier page was refused with a syntax error.
 
 **Health Check.**
 
