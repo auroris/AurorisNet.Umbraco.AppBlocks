@@ -84,6 +84,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - A disposable policy registered with `AddDataSourcePolicy` is disposed with its scope.
 - SQL Server row sources that start with `WITH` or sort with `ORDER BY` get a plain publishing error. SQLite and Oracle comments no longer nest when checking for a single statement. SQLite refuses fractions for integer columns. PostgreSQL `timetz` columns load. List choices spell dates as their fields do.
 - **Load earlier entries** works on a history whose row restriction ends in a comment. Before, the earlier page was refused with a syntax error.
+- A form can save and delete a record whose key holds a `/`, such as `1000-1/2`. Before, the form looked for `1000-1%2F2` and answered 404.
 
 **Health Check.**
 
