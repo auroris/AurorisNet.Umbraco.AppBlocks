@@ -96,6 +96,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Attachments.**
 
+- Umbraco's audit log records each purge of removed files, whether it was run from the health check or through the management API.
 - Removed files keep their space until an administrator purges them, and now count against a second limit, `Attachments:MaxStoredBytesPerOwner`, which is twice `Attachments:MaxTotalBytesPerOwner` unless set. Before, uploading and removing in turn could fill the database. The [settings guide](docs/site-integration.md#file-types) recommends an `Attachments:AllowedExtensions` list.
 - Every message an Attachments block or an account picker shows a visitor is translated, and a site can reword it. These were English on every page: a refused change, missing or unavailable file storage, the anonymous upload limit, the words shown in place of an account name, and what a picker's search refuses.
 - Deleting a record through a form deletes its attachment links.
@@ -116,6 +117,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Documents.**
 
+- Umbraco's audit log records who saved or deleted a Pressroom configuration.
 - The Documents plugin requires Pressroom.Client 1.6.2. When the printers cannot be loaded, its settings screen still says that Pressroom refused the API key for a 401 or 403, and now says when Pressroom answered with a server error.
 
 **Definitions and installation.**

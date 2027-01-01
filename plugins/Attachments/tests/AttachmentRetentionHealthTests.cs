@@ -103,6 +103,7 @@ public sealed class AttachmentRetentionHealthTests
             var purged = await admin.Check.ExecuteActionAsync(offered);
             Assert.Equal(StatusResultType.Success, purged.ResultType);
             Assert.Contains("Purged 2 files, 8 bytes, in 2 removed links", purged.Message);
+            Assert.Equal(["AppBlocks attachments: Purged 2 file(s), 8 bytes, in 2 link(s) removed more than 30 day(s) before"], admin.Audit);
             Assert.Equal(1L, await Count(connectionString, ct));
             Assert.Equal("Removed attachments: ready.", Line(await admin.Check.GetStatusAsync()).Message);
             Assert.Contains("nothing was purged", (await admin.Check.ExecuteActionAsync(offered)).Message);
@@ -151,14 +152,22 @@ public sealed class AttachmentRetentionHealthTests
         builder.AddAttachments(configuration);
         services.AddAuthorizationCore(options => options.AddPolicy(AppBlocksAuthorization.AdministratorPolicy, policy => policy.RequireClaim("administrator")));
         var user = new ClaimsPrincipal(new ClaimsIdentity(administrator ? [new Claim("administrator", "yes")] : [], "Test"));
-        services.AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor {
-            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = user },
-        });
+        var audit = new List<string>();
+        services.AddSingleton(TestStubs.Stub<Umbraco.Cms.Core.Services.IAuditService>((_, arguments) => {
+            audit.Add($"{arguments![3]}: {arguments[4]}");
+            return Task.FromResult(Umbraco.Cms.Core.Attempt.Succeed(Umbraco.Cms.Core.Services.OperationStatus.AuditLogOperationStatus.Success));
+        }));
+        var signedIn = TestStubs.Stub<Umbraco.Cms.Core.Models.Membership.IUser>((_, _) => Guid.NewGuid());
+        var security = TestStubs.Stub<Umbraco.Cms.Core.Security.IBackOfficeSecurity>((_, _) => signedIn);
+        services.AddSingleton(TestStubs.Stub<Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor>((_, _) => security));
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = user };
+        services.AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = http });
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        return new(provider, new AppBlocksHealthCheck(provider.GetRequiredService<IServiceScopeFactory>()));
+        http.RequestServices = provider;
+        return new(provider, new AppBlocksHealthCheck(provider.GetRequiredService<IServiceScopeFactory>()), audit);
     }
 
-    private sealed record Fixture(ServiceProvider Provider, AppBlocksHealthCheck Check) : IAsyncDisposable
+    private sealed record Fixture(ServiceProvider Provider, AppBlocksHealthCheck Check, List<string> Audit) : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => Provider.DisposeAsync();
     }

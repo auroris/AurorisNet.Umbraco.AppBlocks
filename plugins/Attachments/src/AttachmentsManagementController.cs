@@ -30,6 +30,7 @@ public sealed class AttachmentsManagementController(AttachmentStore store, IOpti
         try
         {
             var purged = await store.PurgeAsync(DateTime.UtcNow.AddDays(-days), ct);
+            await AttachmentsAudit.PurgedAsync(HttpContext, purged, days);
             return Ok(new { purged.Links, purged.Files, purged.Bytes, RetentionDays = days });
         }
         catch (AttachmentStoreException error) { return Problem(error.Message, statusCode: 503); }

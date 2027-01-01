@@ -159,6 +159,14 @@ public sealed class AttachmentsHttpTests
         var purged = await Json(await administrator.PostAsJsonAsync($"{site.PathBase}/umbraco/management/api/v1/attachments/purge", new { retentionDays = 0 }));
         Assert.Equal(1, purged.GetProperty("links").GetInt32());
         Assert.Equal(1, purged.GetProperty("files").GetInt32());
+        // A purge cannot be undone, so the audit log says who asked for it. One that found nothing to delete leaves no entry.
+        await Json(await administrator.PostAsJsonAsync($"{site.PathBase}/umbraco/management/api/v1/attachments/purge", new { retentionDays = 0 }));
+        using (var scope = site.CreateScope())
+        {
+            var entry = Assert.Single((await scope.ServiceProvider.GetRequiredService<IAuditService>().GetItemsAsync(0, 200)).Items, item => item.EntityType == "AppBlocks attachments");
+            Assert.Equal("Purged 1 file(s), 5 bytes, in 1 link(s) removed more than 0 day(s) before", entry.Comment);
+            Assert.Equal(-1, entry.UserId);
+        }
         using var editor = await EditorAsync(site);
         Assert.Equal(HttpStatusCode.Forbidden, (await editor.PostAsJsonAsync($"{site.PathBase}/umbraco/management/api/v1/attachments/purge", new { retentionDays = 0 })).StatusCode);
 

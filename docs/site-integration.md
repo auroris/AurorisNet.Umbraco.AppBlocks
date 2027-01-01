@@ -568,7 +568,7 @@ Call `HttpContext.RegisterPageUpdateDate` with the page update time and `Registe
 - **Definitions.** Which definitions are missing. When `Umbraco:CMS:PackageMigration:RunSchemaAndContentMigrations` is `false`, the line names that setting and the remedy: set it to `true` and restart, or use **Reinstall** under **Settings → AppBlocks → Definitions**.
 - **Data folder.** An `AppBlocks:DataRoot` folder that does not exist, or a settings folder the site cannot write to.
 - **Anonymous access.** What a visitor without an account can reach, as [Business rules](business-rules.md#what-an-anonymous-visitor-reaches) describes.
-- **Removed attachments**, with Attachments installed. It counts removed files older than `Attachments:RetentionDays` and offers **Purge removed files**, which only an AppBlocks administrator can run. On a site where the attachment tables do not exist yet, it offers nothing and creates nothing.
+- **Removed attachments**, with Attachments installed. It counts removed files older than `Attachments:RetentionDays` and offers **Purge removed files**, which only an AppBlocks administrator can run. Umbraco's audit log records each purge that deleted something. On a site where the attachment tables do not exist yet, it offers nothing and creates nothing.
 - **Documents**, with Documents installed. See [Documents](documents.md#pressroom-configurations).
 
 ## Logging
