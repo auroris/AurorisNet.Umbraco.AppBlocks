@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using AurorisNet.AppBlocks.DocumentOutput;
+using AurorisNet.AppBlocks.Documents.Management;
 
 namespace AurorisNet.AppBlocks.Documents.Tests;
 
@@ -75,7 +78,34 @@ public sealed class DocumentOutputServiceTests
     public async Task Malformed_printer_responses_are_rejected(string body)
     {
         using var site = new DocumentSettingsTests.SettingsSite();
-        await Assert.ThrowsAsync<JsonException>(() => Service(site, new(_ => Json(body))).DiscoverPrintersAsync(new(DocumentSettingsStore.ConfiguredId, "https://configured.example/")));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Service(site, new(_ => Json(body))).DiscoverPrintersAsync(new(DocumentSettingsStore.ConfiguredId, "https://configured.example/")));
+    }
+
+    [Theory]
+    [InlineData(401, "rejected the API key")]
+    [InlineData(403, "rejected the API key")]
+    [InlineData(500, "server error (HTTP 500)")]
+    [InlineData(503, "server error (HTTP 503)")]
+    [InlineData(404, "could not be loaded")]
+    // An answer that is not a printer list, and a connection that fails.
+    [InlineData(200, "could not be loaded")]
+    [InlineData(0, "could not be loaded")]
+    public async Task The_settings_screen_says_why_the_printers_could_not_be_loaded(int status, string expected)
+    {
+        using var site = new DocumentSettingsTests.SettingsSite();
+        var factory = new Factory(_ => status == 0 ? throw new HttpRequestException("Connection refused") : Json("{}", (HttpStatusCode)status));
+        var controller = new DocumentsSettingsController(site.Store, Service(site, factory)) { ControllerContext = new() { HttpContext = new DefaultHttpContext() } };
+        // Loading the list, and saving a printer that the list has to hold.
+        foreach (var answer in new[] {
+            await controller.Printers(new(DocumentSettingsStore.ConfiguredId, "https://configured.example/"), default),
+            await controller.Save(new(DocumentSettingsStore.ConfiguredId, "Office", "https://configured.example/", "printer:office"), default),
+        })
+        {
+            var problem = Assert.IsType<ProblemDetails>(Assert.IsType<ObjectResult>(answer).Value);
+            Assert.Equal(502, problem.Status);
+            Assert.Contains(expected, problem.Detail);
+        }
+        Assert.False(site.Store.List().Saved);
     }
 
     [Fact]
