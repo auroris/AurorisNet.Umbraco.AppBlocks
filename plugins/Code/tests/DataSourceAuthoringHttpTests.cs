@@ -239,7 +239,7 @@ public sealed partial class DataSourceAuthoringHttpTests
         finally { await app.StopAsync(); }
     }
 
-    private static WebApplication BuildSite(string environment, Dictionary<string, string?>? settings = null)
+    private static WebApplication BuildSite(string environment, Dictionary<string, string?>? settings = null, ILoggerProvider? log = null)
     {
         var root = SiteDiagnostics.CreateTempSubdirectory("appblocks-authoring-").FullName;
         Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
@@ -272,7 +272,7 @@ public sealed partial class DataSourceAuthoringHttpTests
         builder.Services.Configure<InstallDefaultDataSettings>(Constants.Configuration.NamedOptions.InstallDefaultData.Languages,
             settings => { settings.InstallData = InstallDefaultDataOption.Values; settings.Values = new HashSet<string> { "en" }; });
         builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddComposers().Build();
-        SiteDiagnostics.Configure(builder);
+        SiteDiagnostics.Configure(builder, log);
         builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
         return builder.Build();
     }

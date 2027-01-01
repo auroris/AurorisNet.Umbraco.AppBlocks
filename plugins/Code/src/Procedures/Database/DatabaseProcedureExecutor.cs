@@ -728,6 +728,14 @@ internal sealed class DatabaseProcedureExecutor
         error is DbException db && (Property(db, "Number") is -2 || Property(db, "SqlState") as string == "57014" ||
             db.InnerException is TimeoutException);
 
+    /// <summary>What the database calls an error: PostgreSQL's SQLSTATE, or the number SQL Server, Oracle and SQLite give it. Null for any other error.</summary>
+    internal static string? ErrorCode(Exception error)
+    {
+        if (error is not DbException) return null;
+        if (Property(error, "SqlState") is string { Length: > 0 } state) return "SQLSTATE " + state;
+        return (Property(error, "Number") ?? Property(error, "SqliteExtendedErrorCode")) is int number ? "error " + number : null;
+    }
+
     /// <summary>
     /// The message of an error the routine raised on purpose, which the caller may read; null for every other error, whose text stays
     /// in the log. Each database's rule reads only that database's errors: SQL Server numbers its own replication errors from 20000,
