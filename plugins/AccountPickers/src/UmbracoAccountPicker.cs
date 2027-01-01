@@ -27,7 +27,7 @@ internal sealed class UmbracoAccountPicker(IMemberService members, IUserService 
     public async Task<AccountPickerSearch> SearchAsync(IAccountPickerScope scope, string? query, CancellationToken ct)
     {
         query = query?.Trim();
-        if (query is not { Length: >= 2 and <= 256 }) throw new AccountPickerException("Enter between 2 and 256 characters.");
+        if (query is not { Length: >= 2 and <= 256 }) throw new AccountPickerException(text["pickerQueryLength", "Enter between 2 and 256 characters."]);
         var accountScope = (UmbracoAccountScope)scope;
         var type = accountScope.AccountType;
         var items = new List<AccountPickerItem>();

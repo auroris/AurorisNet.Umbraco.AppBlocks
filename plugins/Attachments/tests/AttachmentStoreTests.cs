@@ -240,6 +240,36 @@ public sealed class AttachmentStoreTests
     }
 
     [Fact]
+    public async Task What_the_block_tells_a_visitor_is_in_the_pages_language()
+    {
+        using var services = new ServiceCollection().AddSingleton(new AurorisNet.AppBlocks.Blocks.AppBlocksText([new AurorisNet.AppBlocks.Blocks.ShippedTextSource(new([new(typeof(AttachmentStore).Assembly)]))])).BuildServiceProvider();
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = services };
+        var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-french-").FullName, "attachments.db");
+        var store = Store($"Data Source={file};Pooling=False", text => new SqliteConnection(text),
+            limits: new AttachmentSettings { Connection = "FilesDb", MaxAnonymousPendingFiles = 0 });
+        var draft = Upload("draft.pdf", "application/pdf", "draft");
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("fr-CA");
+            await AurorisNet.AppBlocks.Blocks.VisitorText.ForRequest(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext.Create(http), async _ => {
+                Assert.Equal("Vous pouvez consulter ces fichiers, mais pas les modifier.", AttachmentEndpoints.NoChange(new(200)));
+                Assert.Equal("Vous pouvez ajouter des fichiers ici, mais pas modifier ceux qui s’y trouvent déjà.", AttachmentEndpoints.NoChange(new(200, CanAdd: true)));
+                Assert.StartsWith("Le stockage de fichiers n’est pas configuré", AttachmentEndpoints.Plain(new("", problem: AttachmentStoreProblem.NotSetUp)));
+                Assert.StartsWith("Le stockage de fichiers n’est pas disponible", AttachmentEndpoints.Plain(new("")));
+                var item = System.Text.Json.JsonSerializer.SerializeToElement(AttachmentEndpoints.Item(
+                    new(1, "a.pdf", "application/pdf", 1, "", null, null, null, "member:1", default, "anonymous", default), new()));
+                Assert.Equal(("une personne ayant ouvert une session", "anonyme"), (item.GetProperty("uploadedBy").GetString(), item.GetProperty("updatedBy").GetString()));
+                var visitor = AttachmentOwner.Pending("sample.orders", Guid.NewGuid(), new());
+                Assert.Equal("La limite de téléversements anonymes est atteinte.",
+                    (await Assert.ThrowsAsync<AttachmentQuotaException>(() => store.AddAsync(visitor, draft, null, null, null, "anonymous", default))).Message);
+                return null;
+            });
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = culture; }
+    }
+
+    [Fact]
     public async Task Pending_files_belong_to_their_uploader_move_to_the_record_and_expire_on_sqlite()
     {
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("attachments-pending-").FullName, "attachments.db");

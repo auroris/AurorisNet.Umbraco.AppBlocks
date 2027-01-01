@@ -28,5 +28,6 @@
   "pickerMatches": "{count} correspondances. Sélectionnez un résultat.",
   "pickerSearchFailed": "La recherche a échoué. Réessayez.",
   "pickerAccountRequired": "Choisissez un compte.",
+  "pickerQueryLength": "Entrez de 2 à 256 caractères.",
   "pickerSelectionGone": "Cette sélection n’est plus disponible dans ce sélecteur."
 }

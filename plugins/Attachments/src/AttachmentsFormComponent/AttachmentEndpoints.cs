@@ -320,12 +320,13 @@ public static class AttachmentEndpoints
     };
 
     /// <summary>What someone with no account is told in place of an account name: that it was someone signed in, not who.</summary>
-    internal const string HiddenAccount = "a signed-in user";
+    internal static string HiddenAccount => VisitorText.Text["fileHiddenAccount", "a signed-in user"];
 
     /// <summary>What the list and the writes return for a file. Account names are for people signed in themselves.</summary>
-    private static object Item(AttachmentItem item, ClaimsPrincipal reader)
+    internal static object Item(AttachmentItem item, ClaimsPrincipal reader)
     {
-        string By(string actor) => reader.Identity?.IsAuthenticated == true || actor == AurorisNet.AppBlocks.Blocks.BlockOwnerAccess.AnonymousActor ? actor : HiddenAccount;
+        string By(string actor) => actor == BlockOwnerAccess.AnonymousActor ? VisitorText.Text["fileAnonymousAccount", "anonymous"]
+            : reader.Identity?.IsAuthenticated == true ? actor : HiddenAccount;
         return new {
             id = item.Id, fileName = item.FileName, contentType = item.ContentType, size = item.Size, sha256 = item.Sha256,
             purpose = item.Purpose, label = item.Label, notes = item.Notes,
@@ -351,9 +352,9 @@ public static class AttachmentEndpoints
     private static string Tenths(double value) => (Math.Floor(value * 10) / 10).ToString("0.#", CultureInfo.CurrentUICulture);
 
     /// <summary>What a caller is told who may not make a change: someone who may add hears that the files already there stay as they are.</summary>
-    private static string NoChange(AttachmentScope scope) => scope.CanAdd
-        ? "You may add files here but not change the ones already there."
-        : "You may read these files but not change them.";
+    internal static string NoChange(AttachmentScope scope) => scope.CanAdd
+        ? VisitorText.Text["fileAddOnly", "You may add files here but not change the ones already there."]
+        : VisitorText.Text["fileReadOnly", "You may read these files but not change them."];
 
     /// <summary>A store failure is the database's problem, answered as 503 with the detail in the log, never a crash of the page.</summary>
     private static async Task<(T? Value, IResult? Problem)> Run<T>(Func<Task<T>> work)
@@ -364,9 +365,9 @@ public static class AttachmentEndpoints
     }
 
     /// <summary>What anyone may be told: never the database's own words, which the log keeps.</summary>
-    private static string Plain(AttachmentStoreException error) => error.NeedsSetup
-        ? "File storage isn't set up on this site, so files can't be shown or added here yet."
-        : "File storage isn't available right now. Please try again later.";
+    internal static string Plain(AttachmentStoreException error) => error.NeedsSetup
+        ? VisitorText.Text["fileStorageNotSetUp", "File storage isn't set up on this site, so files can't be shown or added here yet."]
+        : VisitorText.Text["fileStorageUnavailable", "File storage isn't available right now. Please try again later."];
 
     /// <summary>The way to the setup screen, for a backoffice administrator alone. An ordinary visitor gets no pointer at all.</summary>
     private static async Task<string?> SetupUrlAsync(HttpContext http)

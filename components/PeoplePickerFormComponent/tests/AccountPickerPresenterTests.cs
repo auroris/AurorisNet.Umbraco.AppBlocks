@@ -76,6 +76,26 @@ public sealed class AccountPickerPresenterTests
         Assert.False(options.TryGetProperty("label", out _));
     }
 
+    [Fact]
+    public async Task A_search_the_picker_refuses_says_why_in_the_pages_language()
+    {
+        var members = TestStubs.Stub<Umbraco.Cms.Core.Services.IMemberService>((_, _) => null);
+        var users = TestStubs.Stub<Umbraco.Cms.Core.Services.IUserService>((_, _) => null);
+        var picker = new UmbracoAccountPicker(members, users, new([new ShippedTextSource(new([new(typeof(UmbracoAccountPicker).Assembly)]))]));
+        async Task<string> Refusal(string culture)
+        {
+            var previous = System.Globalization.CultureInfo.CurrentUICulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+                return (await Assert.ThrowsAsync<AccountPickerException>(() => picker.SearchAsync(new UmbracoAccountScope(UmbracoAccountType.Members), "a", default))).Message;
+            }
+            finally { System.Globalization.CultureInfo.CurrentUICulture = previous; }
+        }
+        Assert.Equal("Enter between 2 and 256 characters.", await Refusal("en-CA"));
+        Assert.Equal("Entrez de 2 à 256 caractères.", await Refusal("fr-CA"));
+    }
+
     private static AppBlockView View(string alias)
     {
         var key = Guid.NewGuid();
