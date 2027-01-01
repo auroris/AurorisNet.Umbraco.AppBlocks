@@ -165,6 +165,15 @@ public sealed partial class DataSourceAuthoringHttpTests
             Assert.DoesNotContain("Order 15 is broken.", failure);
             Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Order 15 is broken.", StringComparison.Ordinal));
 
+            // A policy the compiler left out is one nobody can ask, so no procedure runs until it is corrected.
+            var compilation = app.Services.GetRequiredService<AurorisNet.AppBlocks.Code.CodeCompilation>();
+            var tooLarge = Path.Combine(compilation.Folder.Root, "TooLarge.cs");
+            await File.WriteAllTextAsync(tooLarge, "public sealed class TooLarge : IProcedurePolicy { } // " + new string('x', AurorisNet.AppBlocks.Code.CodeFolder.MaxFileBytes));
+            await compilation.CompileAsync("test", default);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, (await site.GetAsync("order/42")).StatusCode);
+            File.Delete(tooLarge);
+            await compilation.CompileAsync("test", default);
+            Assert.Equal(HttpStatusCode.OK, (await site.GetAsync("order/42")).StatusCode);
             using var anonymousDeniedTest = await admin.PostAsJsonAsync(api + "/test", new { name = "ReadOrder", testAs = "Anonymous", arguments = new { id = 14 } });
             Assert.Equal(HttpStatusCode.OK, anonymousDeniedTest.StatusCode);
             Assert.Equal(401, (await anonymousDeniedTest.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());

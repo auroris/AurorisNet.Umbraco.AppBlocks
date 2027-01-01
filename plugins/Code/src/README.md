@@ -14,7 +14,19 @@ A class in the folder that implements one of AppBlocks' extension points is used
 
 The [business rules guide](../../../docs/business-rules.md) describes each of them. A class in the folder can do what a class compiled into the site can. Only the place it is compiled differs.
 
-When upgrading a site that compiles this folder, update its `using` directives and fully qualified names before the first start. See the [namespace migration table](../../../docs/site-integration.md#migrating-c-namespaces). Check compilation in **Settings → AppBlocks → Procedures & C#** before admitting traffic. If compilation fails on startup, the folder's policies are unavailable and data sources use their configured Access rules.
+When upgrading a site that compiles this folder, update its `using` directives and fully qualified names before the first start. See the [namespace migration table](../../../docs/site-integration.md#migrating-c-namespaces). Check compilation in **Settings → AppBlocks → Procedures & C#** before admitting traffic. If compilation fails on startup, none of the folder's classes are available. A folder that holds an access policy then refuses every operation the policy would govern, as [Access policies that cannot run](#access-policies-that-cannot-run) describes.
+
+## Access policies that cannot run
+
+An `IDataSourcePolicy` in the folder that cannot run refuses every data source operation, and an `IProcedurePolicy` refuses every procedure. This happens when:
+
+- its constructor throws, or takes a service the site does not register;
+- the folder has not compiled since the site started, for any reason, including an error in another file or a compiler that is missing or turned off. The site then has no types to look at, so it reads the source text: a file that names one of the policy interfaces, or declares a class whose base type's name ends in `Policy`, counts as holding a policy;
+- the file is left out of the compilation because of its size or the file limit.
+
+A scoped policy refuses everything too, since its scope cannot be asked. Visitors see a refusal. The log names the policy or its file at the Error level, the section lists it as `AB0002` or `AB0006`, and the **AppBlocks** health check reports it. Correct the policy, or remove its file, to lift the refusal. Where no compiler is available, run the health check or restart the site after removing the file.
+
+A failed edit on a running site changes nothing until the next restart, because the last successful build and its policies stay in use. Keep a policy the site depends on in the site's own project, where a build error stops the deployment.
 
 ## Runtime compilation
 
@@ -59,10 +71,10 @@ Each public, non-abstract class implementing one of the extension points is made
 
 - A form class or backing class whose alias a class compiled into the site already has is not used, and the section reports it. The site's class keeps the alias.
 - Of two compiled classes with the same alias, the first by full type name is used.
-- Compiled policies are asked as one more registered policy: each must allow the operation.
+- Compiled policies are asked as one more registered policy: each must allow the operation, and one that [cannot run](#access-policies-that-cannot-run) refuses it.
 - Compiled bind variable providers are asked before the site's own, so a registered provider wins a name they share.
 
-The section also reports a class that is not public, a class that cannot be constructed, and a backing class alias that is not one. These are marked `AB0001` to `AB0005`, and the files left out of a compilation `AB0100` and `AB0101`. A class compiled from the folder is not itself registered with dependency injection, so other services cannot ask for it.
+The section also reports a class that is not public, a class that cannot be constructed, and a backing class alias that is not one. These are marked `AB0001` to `AB0005`, an access policy with no working build `AB0006`, and the files left out of a compilation `AB0100` and `AB0101`. A class compiled from the folder is not itself registered with dependency injection, so other services cannot ask for it.
 
 Pickers fetch their choices again after the section compiles, so a new form class or backing class is offered at once.
 

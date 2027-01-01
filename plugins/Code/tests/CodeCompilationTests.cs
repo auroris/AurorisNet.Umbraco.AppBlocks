@@ -570,6 +570,130 @@ public sealed class CodeCompilationTests : IDisposable
         Assert.Empty(await health.ProblemsAsync(default));
     }
 
+    private const string RefuseAll = """
+        using AurorisNet.AppBlocks.DataSources;
+        namespace Site.Code;
+        public sealed class RefuseAll : IDataSourcePolicy
+        {
+            public ValueTask<bool> IsAllowedAsync(DataSourceRequest request, CancellationToken ct) => ValueTask.FromResult(false);
+        }
+        """;
+
+    private static async Task<bool> Allowed(ServiceProvider site)
+    {
+        using var scope = site.CreateScope();
+        var context = new FormExecutionContext(new ClaimsPrincipal(new ClaimsIdentity()), Guid.NewGuid(), Guid.NewGuid(), "1");
+        return await scope.ServiceProvider.GetServices<IDataSourcePolicy>().Single()
+            .IsAllowedAsync(new("orders", DataSourceAction.Query, DataSourceUser.Anonymous, context, null, null, null), default);
+    }
+
+    [Theory]
+    [InlineData("public Policy(System.Data.IDbConnection missing) { }", "Unable to resolve service")]
+    [InlineData("public Policy() => throw new System.InvalidOperationException(\"The rules table is missing.\");", "The rules table is missing.")]
+    public async Task An_access_policy_that_cannot_be_constructed_refuses_every_operation(string constructor, string reason)
+    {
+        string Source(string body) => $$"""
+            using AurorisNet.AppBlocks.DataSources;
+            namespace Site.Code;
+            public sealed class Policy : IDataSourcePolicy
+            {
+                {{body}}
+                public ValueTask<bool> IsAllowedAsync(DataSourceRequest request, CancellationToken ct) => ValueTask.FromResult(true);
+            }
+            """;
+        await Write("Policy.cs", Source(constructor));
+        var site = Site();
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        var status = await compilation.CompileAsync("test", default);
+        Assert.True(status.Succeeded, string.Join("\n", status.Diagnostics));
+        Assert.False(await Allowed(site));
+        var problem = Assert.Single(status.Diagnostics, d => d.Id == "AB0002").Message;
+        Assert.Contains("Every data source operation is refused", problem);
+        Assert.Contains(reason, problem);
+        Assert.Contains(problem, await new CodeHealthContributor(compilation).ProblemsAsync(default));
+        Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains(problem, StringComparison.Ordinal));
+        Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Error && entry.Message.StartsWith("Query on the data source orders was refused", StringComparison.Ordinal));
+
+        await Write("Policy.cs", Source(""));
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.True(await Allowed(site));
+        Assert.Empty(await new CodeHealthContributor(compilation).ProblemsAsync(default));
+    }
+
+    [Theory]
+    [InlineData(RefuseAll)]
+    // The policy's own declaration is what does not compile.
+    [InlineData("public sealed clas Broken : AurorisNet.AppBlocks.DataSources.IScopedDataSourcePolicy { }")]
+    // A policy through a base class of the site's.
+    [InlineData("public sealed class Tenants(int[] ids) : SiteTenantPolicy(ids) { }")]
+    public async Task A_folder_that_never_compiled_refuses_while_it_holds_an_access_policy(string policy)
+    {
+        await Write("Policy.cs", policy);
+        await Write("Broken.cs", "class Broken { int Value => 1 }");
+        var site = Site();
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        await compilation.StartAsync(default);
+        // The first request waits for the startup compilation, and is refused by what came of it.
+        Assert.False(await Allowed(site));
+        const string expected = "Policy.cs holds an access policy that is not compiled. Every data source operation is refused";
+        Assert.Contains(compilation.Status.Diagnostics, d => d is { Id: "AB0006", File: "Policy.cs" } && d.Message.StartsWith(expected, StringComparison.Ordinal));
+        Assert.Contains(await new CodeHealthContributor(compilation).ProblemsAsync(default), line => line.StartsWith(expected, StringComparison.Ordinal));
+        Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains(expected, StringComparison.Ordinal));
+
+        // A working build decides by what it holds.
+        File.Delete(Path.Combine(root, "Broken.cs"));
+        await Write("Policy.cs", "class Nothing { }");
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.True(await Allowed(site));
+        await compilation.StopAsync(default);
+    }
+
+    [Fact]
+    public async Task A_folder_without_a_policy_refuses_nothing_when_it_does_not_compile()
+    {
+        await Write("Broken.cs", "class Broken { int Value => 1 } // ApplicationAccessPolicy is no policy of the folder's.");
+        var site = Site();
+        Assert.False((await site.GetRequiredService<CodeCompilation>().CompileAsync("test", default)).Succeeded);
+        Assert.True(await Allowed(site));
+    }
+
+    [Fact]
+    public async Task A_failed_edit_keeps_the_last_policies_that_compiled()
+    {
+        await Write("Policy.cs", RefuseAll.Replace("FromResult(false)", "FromResult(request.Action == DataSourceAction.Query)"));
+        var site = Site();
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        Assert.True((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.True(await Allowed(site));
+        await Write("Policy.cs", RefuseAll + "\nclass Broken { int Value => 1 }");
+        Assert.False((await compilation.CompileAsync("test", default)).Succeeded);
+        Assert.True(await Allowed(site));
+        Assert.StartsWith("Compilation failed.", Assert.Single(await new CodeHealthContributor(compilation).ProblemsAsync(default)));
+    }
+
+    [Fact]
+    public async Task A_policy_in_a_site_without_a_compiler_or_in_a_file_left_out_refuses()
+    {
+        await Write("Policy.cs", RefuseAll);
+        var site = Site(compiler: false);
+        var compilation = site.GetRequiredService<CodeCompilation>();
+        await compilation.StartAsync(default);
+        Assert.False(await Allowed(site));
+        Assert.Contains(await new CodeHealthContributor(compilation).ProblemsAsync(default), line => line.Contains("Every data source operation is refused", StringComparison.Ordinal));
+        // Nothing watches a folder that cannot compile; the health check looks again.
+        File.Delete(Path.Combine(root, "Policy.cs"));
+        Assert.Empty(await new CodeHealthContributor(compilation).ProblemsAsync(default));
+        Assert.True(await Allowed(site));
+
+        await Write("Policy.cs", RefuseAll + "\n// " + new string('x', CodeFolder.MaxFileBytes));
+        await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
+        var compiling = Site();
+        var status = await compiling.GetRequiredService<CodeCompilation>().CompileAsync("test", default);
+        Assert.True(status.Succeeded);
+        Assert.Contains(status.Diagnostics, d => d is { Id: "AB0006", File: "Policy.cs" });
+        Assert.False(await Allowed(compiling));
+    }
+
     [Fact]
     public async Task A_missing_AppBlocks_namespace_names_the_new_prefix()
     {

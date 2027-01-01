@@ -172,6 +172,8 @@ internal sealed class ProcedureRunner(ProcedureCatalog catalog, CodeCompilation 
             values.AsReadOnly(), http, source?.Deferred == true)
             { Form = source?.Context, Key = source?.Key, Scope = source?.Scope };
         var policies = compiled.Create<IProcedurePolicy>(generation);
+        if (compilation.UncompiledPolicy(typeof(IProcedurePolicy)) is not null)
+            throw new ProcedureUnavailableException("A procedure policy in the C# folder is not compiled.");
         if (policies.Count != generation.Of(typeof(IProcedurePolicy)).Count || policies.Any(policy => policy.GetType().Assembly != generation.Assembly))
             throw new ProcedureUnavailableException("A compiled procedure policy could not be resolved.");
         foreach (var policy in services.GetServices<IProcedurePolicy>().Concat(policies))
