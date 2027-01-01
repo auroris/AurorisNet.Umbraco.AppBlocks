@@ -84,7 +84,7 @@ public static class FormEndpoints
     private static Task<IResult> Create(Guid pageKey, Guid formKey, FormSubmission submission, HttpContext http, CancellationToken ct)
         => Mutate(pageKey, formKey, null, submission, FormOperation.Create, http, ct);
     private static Task<IResult> Update(Guid pageKey, Guid formKey, string key, FormSubmission submission, HttpContext http, CancellationToken ct)
-        => Mutate(pageKey, formKey, key, submission, FormOperation.Update, http, ct);
+        => Mutate(pageKey, formKey, RecordKey(key), submission, FormOperation.Update, http, ct);
     private static async Task<IResult> Delete(Guid pageKey, Guid formKey, string key, HttpContext http, CancellationToken ct)
     {
         // Read by hand, as a DELETE gets no body binding, so the size limit and bad JSON are answered here as they are for the others.
@@ -94,8 +94,14 @@ public static class FormEndpoints
         try { submission = await http.Request.ReadFromJsonAsync<FormSubmission>(ct); }
         catch (BadHttpRequestException error) { return Results.StatusCode(error.StatusCode); }
         catch (JsonException) { return Results.BadRequest(); }
-        return submission is null ? Results.BadRequest() : await Mutate(pageKey, formKey, key, submission, FormOperation.Delete, http, ct);
+        return submission is null ? Results.BadRequest() : await Mutate(pageKey, formKey, RecordKey(key), submission, FormOperation.Delete, http, ct);
     }
+
+    /// <summary>
+    /// The record's key from the address. ASP.NET Core decodes a route value except for an encoded '/', which it leaves as
+    /// <c>%2F</c>, so a key such as <c>1000-1/2</c> is restored here, as <see cref="Api.ApiRouteTemplate"/> restores a segment.
+    /// </summary>
+    private static string RecordKey(string key) => key.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
     private static async Task<IResult> Mutate(Guid pageKey, Guid formKey, string? key, FormSubmission submission, FormOperation operation, HttpContext http, CancellationToken ct)
     {

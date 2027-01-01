@@ -6,7 +6,7 @@ const runtime = '../../src/AppBlocks/wwwroot/App_Plugins/ApplicationBlocks/';
 globalThis.location ??= new URL('http://site.test/page?id=1');
 const { t } = await import(runtime + 'runtime-text.js');
 const { siteUrl, pathBase } = await import(runtime + 'data-api.js');
-const { setBlockHidden, drawnHidden, revealSummary } = await import(runtime + 'runtime-controls.js');
+const { setBlockHidden, drawnHidden, revealSummary, validityText } = await import(runtime + 'runtime-controls.js');
 const { clientErrors } = await import(runtime + 'forms.js');
 const { registerBlock, mountBlocks, claimElement, releaseElement, formPartsFor, formPartsOf } = await import(runtime + 'form-coordination.js');
 // The site serves component and core modules from the same ApplicationBlocks directory.
@@ -118,6 +118,33 @@ test('client checks are collected for every field at once, from the control a fi
         title: ['Fill in this field.'], end: ['Check the end date.'], items: ['Select at least one item.'], '': ['Website: Too long.'],
     });
     assert.deepEqual(clientErrors([fine], () => undefined, [fine]), {});
+});
+
+test('a failed check is worded by the page, never by the browser, unless the page set the message itself', () => {
+    const failing = (kinds, extra = {}) => ({ checkValidity: () => false, validationMessage: 'Browser wording', title: '', min: '', max: '', step: '', ...extra,
+        validity: Object.fromEntries([].concat(kinds).map(kind => [kind, true])) });
+    const text = (...control) => validityText(failing(...control));
+    assert.equal(text('valueMissing'), 'A value is required.');
+    assert.equal(text('tooLong', { maxLength: 100 }), 'Use at most 100 characters.');
+    assert.equal(text('tooShort', { minLength: 3 }), 'Use at least 3 characters.');
+    assert.equal(text('rangeUnderflow', { type: 'number', min: '1', max: '10' }), 'Enter a number from 1 to 10.');
+    assert.equal(text('rangeUnderflow', { type: 'number', min: '0.25' }), 'Enter 0.25 or more.');
+    assert.equal(text('rangeOverflow', { type: 'number', max: '10' }), 'Enter 10 or less.');
+    assert.equal(text('rangeOverflow', { type: 'date', max: '2026-12-31' }), 'Enter a valid value.');
+    assert.equal(text('badInput', { type: 'number' }), 'Enter a number.');
+    assert.equal(text(['badInput', 'valueMissing'], { type: 'date' }), 'Enter a complete date.');
+    assert.equal(text('badInput', { type: 'time' }), 'Enter a complete time.');
+    assert.equal(text('badInput', { type: 'datetime-local' }), 'Enter a complete date and time.');
+    assert.equal(text('patternMismatch', { title: 'Enter a color.' }), 'Enter a color.');
+    assert.equal(text('patternMismatch'), 'Enter a valid value.');
+    assert.equal(text('typeMismatch', { type: 'email' }), 'Enter an email address, such as name@example.com.');
+    assert.equal(text('typeMismatch', { type: 'url' }), 'Enter a web address, such as https://example.com.');
+    assert.equal(text('stepMismatch', { type: 'time' }), 'Enter a time in whole minutes, without seconds.');
+    assert.equal(text('stepMismatch', { type: 'number', step: '5' }), 'Enter a valid value.');
+    assert.equal(text(['customError', 'valueMissing'], { validationMessage: 'Select at least one item.' }), 'Select at least one item.');
+    const title = { ...failing('valueMissing'), dataset: { field: 'title' } };
+    assert.deepEqual(clientErrors([title], () => undefined, [failing('valueMissing', { labels: [{ textContent: 'Website' }] })]),
+        { title: ['A value is required.'], '': ['Website: A value is required.'] });
 });
 
 test('mounting a root again, or a root inside one mounted, mounts only what is new', () => {

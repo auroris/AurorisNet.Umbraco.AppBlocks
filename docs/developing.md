@@ -267,6 +267,12 @@ Each registered component supplies its definitions. During Umbraco startup, AppB
 
 **Settings → AppBlocks → Definitions** lists the installed packages and their definitions. **Reinstall** reapplies all their definitions. `SchemaInstaller.UpdateAsync` checks them and repairs differences in place. The installer reapplies registered block allowances when it repairs a Block Grid or Block List.
 
+Give the properties of one tab different sort orders. Umbraco renumbers properties that share one each time it reads the type, so AppBlocks numbers them in the file's order, saves the type once and logs which properties to correct. `PackageDefinitions.Problems()` lists the same, so a package's own tests can keep such a definition from shipping:
+
+```csharp
+Assert.Empty(new PackageDefinitions(typeof(NoticesComposer).Assembly).Problems());
+```
+
 **A definition the site keeps its own version of.** A host that imports its own version of a package's definition, such as the Forms container grid with the site's allowed blocks, registers the definition's key:
 
 ```csharp

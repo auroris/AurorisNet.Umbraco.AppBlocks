@@ -69,6 +69,55 @@ builder.Services.AddScoped<IAppBlocksTextSource, SiteTexts>();
 
 AppBlocks registers `UmbracoDictionaryTextSource` the same way. The sources are asked in the order they were registered, and the first that answers an id with text wins; the [shipped languages](#shipped-languages) are asked after all of them. Both members answer for the current request's culture.
 
+## Messages from your own form class
+
+A [form class](business-rules.md) writes its own refusals, field labels and choices. Take them from `AppBlocksText`, the service the blocks use, with an id of your own and the English beside it. Inject it, and register the class as scoped:
+
+```csharp
+using AurorisNet.AppBlocks.Blocks;
+using AurorisNet.AppBlocks.Forms;
+
+public sealed class NoticeResource(AppBlocksText text, NoticeStore notices) : FormResource<NoticeInput, NoticeInput>
+{
+    public override string Alias => "notices";
+    public override IReadOnlyList<FormField> Fields => [
+        new("title", text["noticeTitle", "Title"], "text", Required: true, MaxLength: 200),
+        new("status", text["noticeStatus", "Status"], "text", Choices: [
+            new("P", text["noticePublished", "Published"]), new("H", text["noticeHidden", "Hidden"])]),
+    ];
+
+    protected override async Task<FormResult> CreateAsync(NoticeInput input, FormExecutionContext context, CancellationToken ct)
+    {
+        if (input.EndsAt < input.StartsAt)
+            return FormResult.Invalid("endsAt", text["noticeEndsFirst", "Choose an end time on or after the start time."]);
+        return await notices.AddAsync(input, context, ct);
+    }
+    // ...
+}
+```
+
+Put the French in a file named `fr.json` in the class's own project, and embed and register it as [Shipped languages](#shipped-languages) shows:
+
+```json
+{
+  "noticeTitle": "Titre",
+  "noticeStatus": "État",
+  "noticePublished": "Publié",
+  "noticeHidden": "Masqué",
+  "noticeEndsFirst": "Choisissez une heure de fin égale ou postérieure à l’heure de début."
+}
+```
+
+```csharp
+builder.Services.AddAppBlocksTranslations(typeof(NoticeResource).Assembly, "Notices.Localisation.");
+```
+
+- The text follows the page the form is on, when the page renders and when the form is saved. An id without a translation shows the English.
+- Begin the ids with a word of your own, so that they never meet those of AppBlocks or of another package. An Umbraco dictionary item, `AppBlocks.noticeTitle`, can reword them as it can the shipped texts.
+- Store the value of a choice, never its label: `P` and `H` above are the same in both languages.
+- Code that no service can be injected into, such as an input record's `Validate` method, can use `VisitorText.Text["noticeEndsFirst", "..."]`. It answers the same while a form is loaded or saved. While a page renders it knows only the texts AppBlocks ships.
+- Label a field on the form block itself when an editor should write it. Umbraco's language variants translate that label.
+
 ## How the texts reach the page
 
 Server-rendered views ask `AppBlocksText`, a scoped service, with the id and its English: `Text["saved", "Saved."]`. A companion's own views can inject it and use their own ids the same way.
@@ -263,6 +312,19 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsSaveFailed` | The rows could not be saved. |
 | `rowsSaveFailedReload` | The rows could not be saved. Reload the page and try again. |
 | `nothingToSave` | Nothing to save. |
+| `fieldMinLength` | Use at least {count} characters. |
+| `fieldRangeBetween` | Enter a number from {minimum} to {maximum}. |
+| `fieldMinimum` | Enter {minimum} or more. |
+| `fieldMaximum` | Enter {maximum} or less. |
+| `fieldNumber` | Enter a number. |
+| `fieldDate` | Enter a complete date. |
+| `fieldTime` | Enter a complete time. |
+| `fieldDateTime` | Enter a complete date and time. |
+| `fieldWholeMinutes` | Enter a time in whole minutes, without seconds. |
+| `fieldEmail` | Enter an email address, such as name@example.com. |
+| `fieldUrl` | Enter a web address, such as https://example.com. |
+
+The form and tabular runtime also shows `fieldRequired`, `fieldInvalid` and `fieldLength`, which are listed under [Validation](#validation-and-report-notices), for the checks it makes before it sends anything. A browser words those checks in its own language, whatever the page's, so its wording appears only for a check that a script of the page set itself.
 
 ## Server-rendered texts
 
@@ -341,6 +403,13 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `scheduleNoBars` | No bars between {0} and {1}. |
 | `scheduleOneRowHidden` | 1 row with no items in this window is hidden. |
 | `scheduleRowsHidden` | {0} rows with no items in this window are hidden. |
+| `scheduleDenied` | You do not have access to this schedule's data. |
+| `scheduleUnavailable` | The schedule's data is not available right now. Try again later or ask an administrator. |
+| `scheduleTooMuchData` | This schedule has more data than it can show. Ask an administrator to narrow it. |
+| `scheduleTooManyColumns` | Select a valid schedule window with fewer columns. |
+| `scheduleNoRowsSource` | This schedule has no rows source. |
+| `scheduleNoBarsSource` | This schedule has no bars source. |
+| `scheduleUnknownSource` | This schedule's source {0} is not published. |
 
 `tabularAddRow` and `tabularSaveRows` apply while the block's own **Add label** and **Save label** keep their defaults; a label the editor wrote is shown as written.
 
@@ -374,7 +443,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsUnknownBlock` | This form has no detail block for these rows. |
 | `rowsOwnOwner` | This Tabular form block names its own owner, so its rows save on their own. |
 | `rowsSourceUnpublished` | The data source {0} is not a published data source. |
-| `rowsSourceUnavailable` | The data source {0} is not available: {1} |
+| `rowsUnavailable` | These rows are not available right now. Try again later or ask an administrator. |
 | `rowsReadOnly` | This tabular form is read only. |
 | `rowsChanged` | These rows have changed. Reload the page before saving. |
 | `rowsNoKey` | This record has no key, so its rows cannot be saved with it. |

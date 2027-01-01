@@ -82,6 +82,6 @@ public sealed class TabularAccess(BlockOwnerAccess owners, FormResourceRegistry 
     {
         if (block.DataSource.Length == 0 || block.LinkField.Length == 0) return TabularScope.Refused(422, VisitorText.Text["rowsNoSource", "This Tabular form block names no data source or no link field."]);
         if (resources.Find(block.DataSource) is not SqlDataSource source) return TabularScope.Refused(422, VisitorText.Format("rowsSourceUnpublished", "The data source {0} is not a published data source.", block.DataSource));
-        return TabularScope.Refused(503, VisitorText.Format("rowsSourceUnavailable", "The data source {0} is not available: {1}", block.DataSource, source.Problem));
+        return TabularScope.Refused(503, TabularOperations.Unavailable(source));
     }
 }

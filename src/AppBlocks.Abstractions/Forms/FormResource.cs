@@ -111,6 +111,14 @@ public interface IFormResource
     /// runs, and an anonymous visitor sees the form's sign-in notice. The class still decides which Members may do what.
     /// </summary>
     bool RequireMember => false;
+
+    /// <summary>
+    /// Whether AppBlocks remembers a successful create by its submission key, so that a create sent again after a lost answer returns
+    /// the record the first one made instead of calling <see cref="CreateAsync"/> a second time. Receipts are kept where a SQL data
+    /// source's are, for <c>AppBlocks:DataSources:ReceiptLifetimeMinutes</c>. Leave it false in a class that makes its create safe to
+    /// repeat itself, or that passes the submission to a SQL data source, which already does.
+    /// </summary>
+    bool RemembersCreates => false;
 }
 
 /// <summary>Typed command adapter with strict JSON binding and data-annotation validation.</summary>
@@ -130,6 +138,8 @@ public abstract class FormResource<TCreate, TUpdate> : IFormResource where TCrea
     public virtual bool AcceptsPartialUpdates => false;
     /// <inheritdoc cref="IFormResource.RequireMember"/>
     public virtual bool RequireMember => false;
+    /// <inheritdoc cref="IFormResource.RemembersCreates"/>
+    public virtual bool RemembersCreates => false;
     public abstract IReadOnlyList<FormField> Fields { get; }
     public abstract Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct);
     public abstract Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct);

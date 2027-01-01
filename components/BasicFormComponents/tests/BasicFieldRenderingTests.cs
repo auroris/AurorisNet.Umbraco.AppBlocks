@@ -42,6 +42,17 @@ public sealed partial class BasicFieldRenderingTests
     }
 
     [Fact]
+    public void The_autofill_choices_an_editor_sees_are_the_ones_the_view_knows()
+    {
+        var type = new PackageDefinitions(typeof(BasicFormComponentsExtensions).Assembly).Definitions("DataTypes").Single(definition => PackageDefinitions.Alias(definition) == "AppBlocks: Browser autofill");
+        using var configuration = JsonDocument.Parse(type.Attribute("Configuration")!.Value);
+        Assert.Equal(BrowserAutofill.Choices.Select(choice => choice.Choice), configuration.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal("tel", BrowserAutofill.Token("Telephone"));
+        Assert.Null(BrowserAutofill.Token(""));
+        Assert.Null(BrowserAutofill.Token("Shoe size"));
+    }
+
+    [Fact]
     public async Task Each_field_renders_its_control_inside_the_forms_frame()
     {
         var resource = new BasicFields();
@@ -49,7 +60,7 @@ public sealed partial class BasicFieldRenderingTests
         await site.PublishAsync();
         Guid pageKey;
         static string Id(System.Text.Json.Nodes.JsonNode block) => "field-" + Guid.Parse(block["contentKey"]!.GetValue<string>()).ToString("N");
-        System.Text.Json.Nodes.JsonNode title, notes, amount, due, until, closed, at, stamp, done, shown, key;
+        System.Text.Json.Nodes.JsonNode title, notes, amount, due, until, closed, at, stamp, done, shown, key, email, locked;
         using (var scope = site.CreateScope())
         {
             var contents = scope.ServiceProvider.GetRequiredService<IContentService>();
@@ -65,8 +76,11 @@ public sealed partial class BasicFieldRenderingTests
             done = BlockPages.Add(blocks, AppBlocksAliases.AppCheckbox, ("field", "done"), ("required", "1"), ("readOnly", "1"));
             shown = BlockPages.Add(blocks, AppBlocksAliases.AppDisplay, ("field", "shown"));
             key = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "key"), ("hidden", "1"), ("defaultValue", "K-1"));
+            // As the backoffice saves a dropdown's choice.
+            email = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "email"), ("autofill", "[\"Email address\"]"));
+            locked = BlockPages.Add(blocks, AppBlocksAliases.AppText, ("field", "phone"), ("readOnly", "1"), ("autofill", "[\"Telephone\"]"));
             BlockPages.Layout(blocks).Add(BlockPages.FormBlock(blocks, resource.Alias,
-                [title, notes, amount, due, until, closed, at, stamp, done, shown, key], []));
+                [title, notes, amount, due, until, closed, at, stamp, done, shown, key, email, locked], []));
             BlockPages.SetValue(BlockPages.Blocks(blocks, "appForm").Single(), "skipUnsavedWarning", "1");
             Assert.Empty(ActivatorUtilities.CreateInstance<AppBlocksValidator>(scope.ServiceProvider).Validate(blocks.ToJsonString()));
             var page = contents.Create("Basic fields", contents.GetById(BlockSite.FormPageKey)!.ParentId, BlockSite.PageAlias);
@@ -95,6 +109,9 @@ public sealed partial class BasicFieldRenderingTests
         Assert.Null(requiredMark.Attributes["hidden"]);
         Assert.Contains($"<input id=\"{Id(title)}\" name=\"title\" data-field=\"title\" data-kind=\"text\" data-readonly=\"false\" type=\"text\"", html);
         Assert.Contains("placeholder=\"A short title\"", html);
+        Assert.Equal("email", document.GetElementbyId(Id(email))!.GetAttributeValue("autocomplete", ""));
+        Assert.Null(document.GetElementbyId(Id(title))!.Attributes["autocomplete"]);
+        Assert.Null(document.GetElementbyId(Id(locked))!.Attributes["autocomplete"]);
         Assert.Contains($"<small id=\"{Id(title)}-help\">Shown in lists.</small> <span id=\"{Id(title)}-error\" class=\"app-field-error\"></span>", html);
         Assert.Contains($"<textarea id=\"{Id(notes)}\" name=\"notes\" data-field=\"notes\" data-kind=\"text\" data-readonly=\"false\" rows=\"4\"", html);
         Assert.Contains($"name=\"amount\" data-field=\"amount\" data-kind=\"number\" data-readonly=\"false\" type=\"number\" step=\"any\"", html);
@@ -132,7 +149,7 @@ public sealed partial class BasicFieldRenderingTests
         public string ContractVersion => "1";
         public IReadOnlyList<FormField> Fields => [new("title", "Title", "text"), new("notes", "Notes", "text"), new("amount", "Amount", "number"),
             new("due", "Due", "date"), new("until", "Until", "date"), new("closed", "Closed", "date"), new("at", "At", "time"), new("stamp", "Stamp", "datetime"), new("done", "Done", "checkbox"), new("shown", "Shown", "text"),
-            new("key", "Key", "text")];
+            new("key", "Key", "text"), new("email", "Email", "text"), new("phone", "Phone", "text")];
         public Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Ok(new(null, null, new Dictionary<string, object?>(), new(Create: true))));
         public Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct) => Task.FromResult(FormResult.Ok(new(key, "1", new Dictionary<string, object?>(), new(Update: true))));
         public Task<FormResult> CreateAsync(JsonElement input, FormExecutionContext context, CancellationToken ct) => LoadAsync("1", context, ct);

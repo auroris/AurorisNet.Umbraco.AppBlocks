@@ -49,12 +49,14 @@
     else
     {
                     var inputType = presentation.InputType;
+                    // What a text field asks the person about themself. A value they cannot change needs no offer to fill it.
+                    var autofill = inputType == "text" && !readOnly ? BrowserAutofill.Token(Model.Content.Value<string>(BrowserAutofill.Alias)) : null;
                     void Input()
                     {
                     <input id="@id" name="@key" data-field="@key" data-kind="@field.Kind" data-readonly="@readOnly.ToString().ToLowerInvariant()"
                         type="@inputType" step="@(inputType == "number" ? "any" : null)" min="@field.Minimum" max="@field.Maximum"
                         required="@(required && inputType != "checkbox")" readonly="@readOnly" disabled="@(locked || readOnly && inputType == "checkbox")" maxlength="@field.MaxLength"
-                        placeholder="@placeholder" @defaultAttribute aria-describedby="@id-help @id-error" />
+                        placeholder="@placeholder" autocomplete="@autofill" @defaultAttribute aria-describedby="@id-help @id-error" />
                     }
                     if (inputType == "date" && !readOnly && !Model.View.Block.Content.Value<bool>("hideTodayButton"))
                     {

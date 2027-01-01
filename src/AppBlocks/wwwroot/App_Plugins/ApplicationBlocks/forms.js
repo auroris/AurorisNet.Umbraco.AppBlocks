@@ -1,11 +1,11 @@
 import { ApiError, errorText, request } from "./data-api.js";
 import { t, dateTimeText, siteTimeZone, todayText } from "./runtime-text.js";
-import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls, revealSummary } from "./runtime-controls.js";
+import { blank, truthy, newSubmissionKey, signInNotice, signInNeeded, endpointUrl, toLocalInput, fromLocalInput, retiredOption, otherControls, revealSummary, validityText } from "./runtime-controls.js";
 import { mountFieldRules } from "./field-rules.js";
 import { detailsFor, attachmentsFor, formPartsFor, setSubmissionKey } from "./form-coordination.js";
 
 // The checks the browser would make on submit, shaped as the server's errors: each field's first failing message under its
-// name, from the control a field pack mounted for it or the field itself, and under "" any other control of the form that
+// name, in the page's language, from the control a field pack mounted for it or the field itself, and under "" any other control of the form that
 // fails, named by its label. checkValidity fires each control's invalid event and shows nothing, so the form shows them.
 export function clientErrors(fields, controlOf, others = [], unchangedBlank = () => false) {
     const errors = {};
@@ -15,12 +15,12 @@ export function clientErrors(fields, controlOf, others = [], unchangedBlank = ()
         checked.add(field); checked.add(control);
         const failing = [control, field].find(candidate => candidate.checkValidity?.() === false);
         if (failing?.validity?.valueMissing && unchangedBlank(field)) continue;
-        if (failing) (errors[field.dataset.field] ??= []).push(failing.validationMessage);
+        if (failing) (errors[field.dataset.field] ??= []).push(validityText(failing));
     }
     for (const control of others) {
         if (checked.has(control) || control.checkValidity?.() !== false) continue;
         const label = control.labels?.[0]?.textContent.trim();
-        (errors[""] ??= []).push(label ? `${label}: ${control.validationMessage}` : control.validationMessage);
+        (errors[""] ??= []).push(label ? `${label}: ${validityText(control)}` : validityText(control));
     }
     return errors;
 }

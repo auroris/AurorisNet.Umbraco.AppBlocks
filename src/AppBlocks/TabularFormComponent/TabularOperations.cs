@@ -10,6 +10,16 @@ namespace AurorisNet.AppBlocks.Tabular;
 /// <summary>Shared validation and presentation of tabular rows, independent of the endpoint serving them.</summary>
 internal static class TabularOperations
 {
+    /// <summary>
+    /// What someone is told about a data source that cannot run. Its <see cref="SqlDataSource.Problem"/> can quote the database driver,
+    /// which may name the server, the login or a table, so the reason goes to the log alone.
+    /// </summary>
+    internal static string Unavailable(SqlDataSource source)
+    {
+        source.LogMissingHandler();
+        return VisitorText.Text["rowsUnavailable", "These rows are not available right now. Try again later or ask an administrator."];
+    }
+
     /// <summary>The revision a block's rows are listed under, which a save with its form sends back, so a changed data source is noticed.</summary>
     internal static string Revision(SqlDataSource source) => $"{TabularAccess.Definition}:{source.ContractVersion}";
     /// <summary>A change the block refuses before the engine sees it: its status, its position in the batch and the message, against a field or "".</summary>

@@ -67,6 +67,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
 
     public Uri Address { get; }
     public string Root { get; }
+    public IServiceScope CreateScope() => app.Services.CreateScope();
     public ContactCalls Calls => app.Services.GetRequiredService<ContactCalls>();
     public RecordingVerifier Verifier => app.Services.GetRequiredService<RecordingVerifier>();
     public StandInService StandIn => app.Services.GetServices<IAntiSpamService>().OfType<StandInService>().Single();

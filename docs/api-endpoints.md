@@ -16,7 +16,7 @@ AppBlocks serves every published endpoint whose ancestors are published. The end
 | **Connection** and **SQL** | Only without a data source: the database, and a table name or SELECT, with the same rules and bind variables as a data source's row source. |
 | **Query parameters** | The `:PARAM.` names the query string may fill, separated by commas. |
 | **Shape** | **Collection**, the default, or **Single**. |
-| **Order by** | Optional columns to sort by, separated by commas, each optionally followed by `DESC`. |
+| **Order by** | Optional columns to sort by, separated by commas, each optionally followed by `DESC`. On SQLite, text sorts by [the site's language](connections.md#text-on-sqlite); other databases use the column's own collation. |
 | **Maximum rows** | The most rows a collection returns; 1000 by default. |
 | **Access**, **Read groups**, **Row restriction** | Only with the endpoint's own SQL, on the Access tab, with the same choices and checks as a SQL data source. |
 

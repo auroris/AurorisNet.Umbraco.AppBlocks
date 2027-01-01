@@ -60,7 +60,8 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         }
         var from = plan.From(parameters, Value, user: user);
         var predicate = plan.Restriction?.Render(parameters, Value) ?? "1 = 1";
-        var sql = plan.Dialect.Select(from, plan.Columns.Select(c => c.Column), [], predicate, firstRows || maximumRows == int.MaxValue ? maximumRows : maximumRows + 1, order);
+        var sql = plan.Dialect.SelectSorted(from, plan.Columns.Select(c => c.Column), predicate, firstRows || maximumRows == int.MaxValue ? maximumRows : maximumRows + 1, order,
+            name => plan.Columns.Any(column => column.Column == name && column.Kind == FieldKinds.Text));
         await using var command = parameters.Command(connection, null, sql);
         await using var reader = await command.ExecuteReaderAsync(ct);
         var rows = new List<IReadOnlyDictionary<string, object?>>();

@@ -1115,7 +1115,15 @@ The default store keeps receipts in the web server's memory, up to `AppBlocks:Da
 
 A load-balanced site registers a store that its servers share, with `AddSingleton<IDataSourceReceiptStore, YourStore>()`. `EnterAsync` holds the submission keys across servers, and `FindAsync` and `AddAsync` read and write receipts. Keep each receipt at least the configured lifetime.
 
-A C# resource should make its create safe to repeat when a retry could create a duplicate. `FormExecutionContext.SubmissionKey` identifies the submission. Store the receipt and the new record together.
+A form class can ask for the same protection by setting `RemembersCreates`:
+
+```csharp
+public override bool RemembersCreates => true;
+```
+
+AppBlocks then calls its `CreateAsync` once for each submission and keeps the receipt in the same store, for the same time. A retry with the same values gets the record as `LoadAsync` returns it, and a class whose `LoadAsync` refuses the author gets the sent values acknowledged. A retry with other values is refused. A create that was refused or failed leaves no receipt, so the visitor can correct the form and save again. The setting is off by default. Leave it off in a class that wraps a SQL data source, which keeps its own receipts.
+
+A receipt is written after the record. When a retry must never create a duplicate, even across a restart between the two, make the create safe to repeat in the class instead: `FormExecutionContext.SubmissionKey` identifies the submission. Store the receipt and the new record together.
 
 ## Wiring a custom resource
 
@@ -1133,6 +1141,8 @@ By default the form fills omitted fields from the loaded record before calling `
 | `FormResult.Conflict()` | A stale update |
 | `FormResult.Invalid(field, message)` | A validation error |
 | `new FormResult(204)` | Success with no record, as a delete answers |
+
+On a site in more than one language, take the messages, labels and choices from `AppBlocksText`, as [Messages from your own form class](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/localisation.md#messages-from-your-own-form-class) shows.
 
 A success without a record means "done, go back". The runtime takes the visitor to the **Return page** of the form's Form Interface, or to the site's root when it has none. The endpoint sends a successful delete that carries no record as 204 No Content. A create or update that answers success without a record sends the visitor back the same way.
 

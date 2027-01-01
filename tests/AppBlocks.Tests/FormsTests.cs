@@ -122,6 +122,19 @@ public sealed class FormEndpointHttpTests
             Assert.Equal(HttpStatusCode.UnsupportedMediaType, text.StatusCode);
         Assert.Equal(1, notes.Deletes);
 
+        // A key may hold a slash or a space, as a file number can. The class is asked for the record under its real key.
+        foreach (var key in new[] { "1000-1/2", "a b/c%" })
+        {
+            var forms = new AurorisNet.AppBlocks.Testing.FormsClient(client, site.PathBase, pageKey, formKey);
+            (await forms.LoadAsync(key)).EnsureSuccess();
+            (await forms.UpdateAsync(key, null, new { title = "Changed" })).EnsureSuccess();
+            Assert.Equal(key, notes.LastKey);
+            notes.LastKey = null;
+            using var removed = await forms.DeleteAsync(key, null);
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+            Assert.Equal(key, notes.LastKey);
+        }
+
         // The class changed after publication. The page still binds its former title field.
         notes.Fields = [];
         const string reason = "The form selects 'notes.deleting', which has no field 'title'.";
@@ -147,6 +160,7 @@ public sealed class FormEndpointHttpTests
     private sealed class DeletingResource : IFormResource
     {
         public int Deletes { get; private set; }
+        public string? LastKey { get; set; }
         public string Alias => "notes.deleting";
         public string ContractVersion => "1";
         public IReadOnlyList<FormField> Fields { get; set; } = [new("title", "Title", "text")];
@@ -154,7 +168,7 @@ public sealed class FormEndpointHttpTests
         public Task<FormResult> InitializeAsync(FormExecutionContext context, CancellationToken ct) => Record(null);
         public Task<FormResult> LoadAsync(string key, FormExecutionContext context, CancellationToken ct) => Record(key);
         public Task<FormResult> CreateAsync(JsonElement input, FormExecutionContext context, CancellationToken ct) => Record("1");
-        public Task<FormResult> UpdateAsync(string key, JsonElement input, string? checksum, FormExecutionContext context, CancellationToken ct) => Record(key);
-        public Task<FormResult> DeleteAsync(string key, string? checksum, FormExecutionContext context, CancellationToken ct) { Deletes++; return Task.FromResult(new FormResult(200)); }
+        public Task<FormResult> UpdateAsync(string key, JsonElement input, string? checksum, FormExecutionContext context, CancellationToken ct) { LastKey = key; return Record(key); }
+        public Task<FormResult> DeleteAsync(string key, string? checksum, FormExecutionContext context, CancellationToken ct) { Deletes++; LastKey = key; return Task.FromResult(new FormResult(200)); }
     }
 }

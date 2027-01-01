@@ -120,6 +120,15 @@ public sealed partial class LocalisationTests
     }
 
     [Fact]
+    public void The_shipped_French_follows_Canadian_punctuation_and_does_not_repeat_itself()
+    {
+        // Canadian French writes no space before these three marks; France's does.
+        Assert.Empty(Shipped().File("fr").Where(pair => Regex.IsMatch(pair.Value, @"\s[;?!]")).Select(pair => pair.Key).Order());
+        var core = new AppBlocksTranslations([new(typeof(AppBlocksText).Assembly)]).File("fr");
+        Assert.DoesNotContain(core, pair => pair.Value.Contains("nregistrez l’enregistrement", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Each_French_text_carries_the_placeholders_of_its_English()
     {
         var french = Shipped().File("fr");

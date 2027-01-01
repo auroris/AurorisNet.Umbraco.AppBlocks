@@ -19,5 +19,12 @@
   "scheduleNoRowsWithBars": "Aucune rangée n’a de barre entre le {0} et le {1}.",
   "scheduleNoBars": "Aucune barre entre le {0} et le {1}.",
   "scheduleOneRowHidden": "1 rangée sans élément dans cette période est masquée.",
-  "scheduleRowsHidden": "{0} rangées sans élément dans cette période sont masquées."
+  "scheduleRowsHidden": "{0} rangées sans élément dans cette période sont masquées.",
+  "scheduleDenied": "Vous n’avez pas accès aux données de cet horaire.",
+  "scheduleUnavailable": "Les données de l’horaire ne sont pas disponibles pour l’instant. Réessayez plus tard ou contactez un administrateur.",
+  "scheduleTooMuchData": "Cet horaire contient plus de données qu’il ne peut en afficher. Demandez à un administrateur de le restreindre.",
+  "scheduleTooManyColumns": "Sélectionnez une période valide comportant moins de colonnes.",
+  "scheduleNoRowsSource": "Cet horaire n’a aucune source de rangées.",
+  "scheduleNoBarsSource": "Cet horaire n’a aucune source de barres.",
+  "scheduleUnknownSource": "La source {0} de cet horaire n’est pas publiée."
 }

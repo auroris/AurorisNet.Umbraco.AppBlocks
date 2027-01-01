@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Web.Common.Authorization;
 
 namespace AurorisNet.AppBlocks.Management;
@@ -21,6 +22,8 @@ namespace AurorisNet.AppBlocks.Management;
 public sealed class AppBlocksSettingsController(ConnectionCatalog connections, ConnectionTables tables, IEnumerable<IDatabaseSetupFeature> setup)
     : ManagementApiControllerBase
 {
+    private const string ConnectionEntity = "AppBlocks connection";
+
     [HttpGet("guide")]
     public IActionResult Guide()
     {
@@ -101,8 +104,13 @@ public sealed class AppBlocksSettingsController(ConnectionCatalog connections, C
     public async Task<IActionResult> Save(SaveConnection request, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        try { await connections.SaveAsync(request, ct); return Ok(connections.List()); }
+        var added = !connections.Contains(request.Name);
+        try { await connections.SaveAsync(request, ct); }
         catch (Exception error) when (error is ArgumentException or DatabaseDrivers.MissingDriverException) { return Problem(error.Message, statusCode: 422); }
+        await BackOfficeAudit.RecordAsync(HttpContext, added ? AuditType.New : AuditType.Save, ConnectionEntity,
+            $"{(added ? "Added" : "Changed")} the connection \"{request.Name}\" ({DatabaseKinds.DisplayName(ConnectionCatalog.Provider(request.Provider))}"
+            + $"{(!added && string.IsNullOrWhiteSpace(request.ConnectionString) ? ", with its connection string kept" : "")})");
+        return Ok(connections.List());
     }
 
     [HttpPost("connections/test")]
@@ -111,6 +119,8 @@ public sealed class AppBlocksSettingsController(ConnectionCatalog connections, C
     public async Task<IActionResult> Test(SaveConnection request, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
+        await BackOfficeAudit.RecordAsync(HttpContext, AuditType.Custom, ConnectionEntity,
+            $"Tested the connection \"{request.Name}\"{(string.IsNullOrWhiteSpace(request.ConnectionString) ? "" : " with a connection string not saved yet")}");
         try { await connections.TestAsync(request, ct); return Ok(new { message = "Connection successful." }); }
         catch (DatabaseDrivers.MissingDriverException error) { return Problem(error.Message, statusCode: 422); }
         catch (Exception error) when (!ct.IsCancellationRequested)

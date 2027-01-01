@@ -228,6 +228,11 @@ public static partial class ApplicationDatabase
 
     // SQLite's built-in localtime modifier only knows the server's zone. Application views can convert UTC
     // with the same time-zone rules as .NET, including the offset in effect at the stored instant.
+    /// <summary>
+    /// Registers what AppBlocks adds to a SQLite connection: <c>appblocks_at_time_zone(value, zone)</c> and the functions and collation
+    /// of <see cref="SqliteText"/>. Every connection AppBlocks opens has them already; call it for one the site opens itself. Any other
+    /// database's connection is returned as it is.
+    /// </summary>
     public static T RegisterTimeZoneFunction<T>(T connection) where T : DbConnection
     {
         if (connection is SqliteConnection sqlite)
@@ -236,6 +241,7 @@ public static partial class ApplicationDatabase
                     && !string.IsNullOrWhiteSpace(zone) && TimeZoneInfo.TryFindSystemTimeZoneById(zone.Trim(), out var timeZone)
                     ? TimeZoneInfo.ConvertTime(instant, timeZone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                     : null);
+        Databases.SqliteText.Register(connection);
         return connection;
     }
 

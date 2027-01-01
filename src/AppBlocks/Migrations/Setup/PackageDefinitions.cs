@@ -55,6 +55,12 @@ public record PackageDefinitions(Assembly Assembly)
     public static string Alias(XElement definition) => definition.Name == "DataType"
         ? definition.Attribute("Name")!.Value : definition.Element("Info")!.Element("Alias")!.Value;
 
+    /// <summary>
+    /// What to correct in this package's definitions before it ships, one line each: properties of one tab that share a sort order, whose
+    /// place in the editor is then not the file's to decide. Empty when there is nothing. A package's own tests can assert that.
+    /// </summary>
+    public IReadOnlyList<string> Problems() => Definitions("ContentTypes").SelectMany(SchemaProperties.SortOrderProblems).ToArray();
+
     /// <summary>The definitions of one kind, <c>ContentTypes</c> or <c>DataTypes</c>, in file name order.</summary>
     public virtual IEnumerable<XElement> Definitions(string kind)
     {

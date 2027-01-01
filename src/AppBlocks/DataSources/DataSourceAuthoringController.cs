@@ -44,6 +44,8 @@ public sealed class DataSourceAuthoringController(IContentService content, IAuth
             user.Groups.Select(g => g.Name ?? g.Alias).ToArray(), IsBackOfficeUser: true) {
             UserGroupAliases = user.Groups.Select(g => g.Alias).ToArray(),
         };
+        await Management.BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Custom, "AppBlocks data source",
+            $"Ran the test of the data source \"{definition.Name}\" ({definition.Alias}) on the connection {definition.Connection}");
         return Ok(await preview.TestAsync(definition, editor, request.Samples ?? [], ct));
     }
 

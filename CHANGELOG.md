@@ -72,6 +72,8 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - Searchable select and Shuttle load their scripts again: their views named files that did not exist. The Shuttle's two lists are named for screen readers.
 - Rendered blocks carry no style attributes, so they work under a nonce-based Content Security Policy. Schedule bars with nothing to open are no longer tab stops. See [Content Security Policy](docs/site-integration.md#content-security-policy).
 - Forms show client-side check failures in the accessible error summary with inline messages, never take focus on page load, and ignore stale responses. Tabular rows name their cells and buttons by row, with four new texts (`deleteRowNumber`, `undoDeleteRowNumber`, `rowMarkedDeleted`, `cellInRow`). `runtime.js` exports `mount(root)` for markup added after the page loads.
+- A form and a tabular form word their own checks (required, too long, out of range, incomplete) in the page's language. Before, they showed the browser's wording, which is in the language of its interface, so a French page in an English browser said "Please fill out this field." There are 11 new texts. See [Localisation](docs/localisation.md#browser-runtime-texts).
+- A Text box has a **Browser autofill** setting for the visitor's own name, email address, telephone and address. See [Browser autofill](docs/fields.md#browser-autofill).
 - An Interactive Report block may span 12, 8, 6 or 4 columns of the Forms container, as Rich text does; 12 stays the default.
 - Schedules bind `:PARAM.before`, the day after the last day shown. Use `START < :PARAM.before` where the start column holds a time of day.
 
@@ -79,12 +81,19 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 - On SQLite, `ApplicationDatabase.CreateCommand` and `AddParameter` write date-times as `yyyy-MM-dd HH:mm:ss[.fffffff]` in UTC with trailing zeros removed, the form data source writes and Interactive Reports' parameters use, instead of always three fraction digits. A stamp at the same instant as a cutoff now compares equal as text. Stored stamps are not rewritten. A backing class's `:ARG.` value that is a `DateTimeOffset` binds on SQLite as a date-time field writes it, in the data source's convention, instead of as text with its offset; generated C# writes SQLite date-times in the same form.
 - A master/detail save refuses a detail block that the saved record makes read-only before anything commits, and a new detail row is held to its parent record. Tabular saves inside an Anti-spam-protected form are checked.
+- Umbraco's audit log records who added, changed or tested a connection, ran the test of a data source or an API endpoint, saved anti-spam keys, set the time zone, or reinstalled or uninstalled the definitions. Entries hold no connection string, key, SQL or value. See [Logging](docs/site-integration.md#logging).
 - The backoffice catalogue shows data source SQL and connection names only to administrators.
 - A provider conversion error is answered with 422 and logged with the data source. An Oracle `NUMBER` of more than 28 significant digits is now answered as a refused read on forms, previews, lists, schedules and API endpoints. The first fix caught the wrong exception type. On Oracle, convert a `:PARAM.` value with `TO_DATE` or `TO_TIMESTAMP` before comparing it with a date column (see [Business rules](docs/business-rules.md)).
 - A custom `UPDATE` or `DELETE` that changes no row is answered as a conflict (409).
 - An unavailable data source no longer holds up requests every five seconds. It is retried in the background with back-off, and its outage is logged when it starts, every five minutes and at recovery. List fields read only the lists a page uses, and a failed catalogue load is retried. A list field whose choices fail to load logs the reason.
 - A disposable policy registered with `AddDataSourcePolicy` is disposed with its scope.
 - SQL Server row sources that start with `WITH` or sort with `ORDER BY` get a plain publishing error. SQLite and Oracle comments no longer nest when checking for a single statement. SQLite refuses fractions for integer columns. PostgreSQL `timetz` columns load. List choices spell dates as their fields do.
+- **Load earlier entries** works on a history whose row restriction ends in a comment. Before, the earlier page was refused with a syntax error.
+- A tabular form and a schedule tell a visitor only that their data is not available, in the page's language, and the log has the reason. Before, they showed the data source's own problem, which can quote the database driver. The text `rowsUnavailable` replaces `rowsSourceUnavailable`.
+- The Schedule block's messages about missing, refused or unreadable data are translated, with seven new texts. See [Localisation](docs/localisation.md#server-rendered-texts).
+- SQLite connections have functions and a collation for languages with accents: `appblocks_fold` for matching, `appblocks_lower` and `appblocks_upper` for showing, and `APPBLOCKS_TEXT` for sorting. An API endpoint's **Order by** now puts `École` between `abri` and `Etat-major` on SQLite instead of after `Zoo`. The order is French (Canada) unless `AppBlocks:SqliteSortCulture` names another culture. SQLite's own `lower` and `upper` are unchanged. See [Text on SQLite](docs/connections.md#text-on-sqlite).
+- A form class can set `RemembersCreates`, and a create sent again after a lost answer then returns the first record instead of making a second, as it does for a SQL data source. Off by default. See [Create receipts](docs/business-rules.md#create-receipts).
+- A form can save and delete a record whose key holds a `/`, such as `1000-1/2`. Before, the form looked for `1000-1%2F2` and answered 404.
 
 **Health Check.**
 
@@ -123,6 +132,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 **Definitions and installation.**
 
 - Schema reconciliation logs removed properties and alias clashes as warnings. Uninstall is no longer blocked by a plain-HTML rich text value.
+- A package definition whose properties share a sort order is saved once. Before, it was saved again at every start, which cleared caches and rebuilt the generated models while visitors waited. The log names the properties to number, and `PackageDefinitions.Problems()` lets a package's tests check its definitions.
 - SQL publishing is refused when the access policy is not registered. More credential forms are redacted from provider errors.
 
 ### Earlier changes in this release

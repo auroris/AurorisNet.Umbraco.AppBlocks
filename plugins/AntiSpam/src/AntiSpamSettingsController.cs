@@ -40,10 +40,18 @@ public sealed class AntiSpamSettingsController(AntiSpamServices services, AntiSp
     {
         Response.Headers.CacheControl = "no-store";
         if (services.Find(request.Service) is not { } service) return Problem("Choose one of the services this site offers.", statusCode: 422);
+        var siteKey = settings.SiteKey(service.Alias);
         try { await settings.SaveAsync(request with { Service = service.Alias }, ct); }
         catch (ArgumentException error) { return Problem(error.Message, statusCode: 422); }
         // New keys deserve a fresh look; if they are wrong too, the next submission says so.
         health.Clear(service.Alias);
+        var changed = new List<string>();
+        if (settings.SiteKey(service.Alias) != siteKey) changed.Add("the site key");
+        if (request.RemoveSecret) changed.Add("the secret key (now removed)");
+        else if (!string.IsNullOrWhiteSpace(request.SecretKey)) changed.Add("the secret key");
+        // Which keys, never what they are.
+        await BackOfficeAudit.RecordAsync(HttpContext, Umbraco.Cms.Core.Models.AuditType.Save, "AppBlocks anti-spam",
+            changed.Count == 0 ? $"Saved the anti-spam keys of {service.Name} without a change" : $"Changed {string.Join(" and ", changed)} of the anti-spam service {service.Name}");
         return Ok(Statuses());
     }
 }

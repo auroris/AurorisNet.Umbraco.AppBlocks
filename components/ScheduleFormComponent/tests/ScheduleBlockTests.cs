@@ -96,14 +96,7 @@ public sealed class ScheduleBlockTests
                 """;
             cmd.ExecuteNonQuery();
         }
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
-        services.AddTestConnections(registry => registry.AddConnection("App", _ => new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"), AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite));
-        using var sp = services.BuildServiceProvider();
-        var runtime = new AurorisNet.AppBlocks.DataSources.DataSourceRuntime(
-            sp.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceRuntime>.Instance);
+        using var sp = Connected(dbPath);
         var rowsDef = new AurorisNet.AppBlocks.DataSources.DataSourceDefinition {
             Key = Guid.NewGuid(), Name = "Rooms", Alias = "public.rooms", Connection = "App", Source = "ROOMS", KeyColumns = ["KEY"],
             Access = AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public,
@@ -112,22 +105,8 @@ public sealed class ScheduleBlockTests
             Key = Guid.NewGuid(), Name = "Stays", Alias = "public.stays", Connection = "App", Source = "STAYS", KeyColumns = ["KEY"],
             Access = AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public,
         };
-        var umbracoCtx = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContext>((_, _) => null);
-        var umbracoAccessor = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextAccessor>((_, _) => null);
-        var contexts = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextFactory>((_, _) =>
-            new Umbraco.Cms.Core.UmbracoContextReference(umbracoCtx, true, umbracoAccessor));
-        var warnings = new AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings(
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings>.Instance);
-        var users = new PrincipalUsers();
-        var dataSources = new AurorisNet.AppBlocks.DataSources.DataSourceCatalog(contexts, null!, null!, runtime, users, [],
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog>.Instance);
-        var publishedData = new AurorisNet.AppBlocks.DataSources.PublishedDataCatalog(contexts, null!, dataSources, runtime, warnings,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDataCatalog>.Instance);
-        var dataQueries = new AurorisNet.AppBlocks.DataSources.DataSourceQueries(runtime, users, []);
         var provider = new GroupReportProvider(rowsDef, barsDef, allowedRole: "writers");
-        var scheduleSources = new ScheduleSources(publishedData, runtime, [provider]);
-        var scheduleQueries = new ScheduleQueries(scheduleSources, dataQueries,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<ScheduleQueries>.Instance, Microsoft.Extensions.Options.Options.Create(new ScheduleOptions()));
+        var scheduleQueries = Queries(sp, provider, Microsoft.Extensions.Logging.Abstractions.NullLogger<ScheduleQueries>.Instance);
         var window = new ScheduleWindow(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 7), ScheduleScale.Days, new DateTime(2026, 5, 2));
 
         // Direct public data sources allow anonymous read.
@@ -156,6 +135,82 @@ public sealed class ScheduleBlockTests
         Assert.Null(allowed.Problem);
         Assert.Single(allowed.Rows!.Rows);
         Assert.Single(allowed.Bars!.Rows);
+    }
+
+    [Fact]
+    public async Task A_schedule_that_cannot_be_read_says_so_in_the_pages_language_and_logs_the_reason()
+    {
+        var dbPath = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("schedule-outage-").FullName, "schedule.db");
+        AurorisNet.AppBlocks.DataSources.DataSourceDefinition Source(string table) => new() {
+            Key = Guid.NewGuid(), Name = table, Alias = table, Connection = "App", Source = table, KeyColumns = ["KEY"],
+            Access = AurorisNet.AppBlocks.DataSources.DataSourceAccess.Public,
+        };
+        using (var init = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"))
+        {
+            init.Open();
+            using var cmd = init.CreateCommand();
+            cmd.CommandText = "CREATE TABLE STAYS (KEY TEXT PRIMARY KEY); CREATE TABLE MANY (KEY INTEGER PRIMARY KEY); "
+                + "INSERT INTO MANY WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2001) SELECT i FROM n;";
+            cmd.ExecuteNonQuery();
+        }
+        using var sp = Connected(dbPath);
+        var log = new CapturedLog();
+        using var loggers = Microsoft.Extensions.Logging.LoggerFactory.Create(logging => logging.AddProvider(log));
+        var window = new ScheduleWindow(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 7), ScheduleScale.Days, new DateTime(2026, 5, 2));
+        async Task<string?> Problem(string rows, string alias = "direct-rooms", AppBlocksText? text = null)
+        {
+            var queries = Queries(sp, new GroupReportProvider(Source(rows), Source("STAYS"), allowedRole: "writers"),
+                Microsoft.Extensions.Logging.LoggerFactoryExtensions.CreateLogger<ScheduleQueries>(loggers));
+            var settings = Settings(alias, alias.Length == 0 ? "" : "direct-stays");
+            return (text is null ? await queries.LoadAsync(settings, window, AppPageAccess.Anonymous, Guid.NewGuid(), Guid.NewGuid(), null, default)
+                : await queries.LoadAsync(settings, window, AppPageAccess.Anonymous, Guid.NewGuid(), Guid.NewGuid(), null, text, default)).Problem;
+        }
+
+        Assert.Equal("The schedule's data is not available right now. Try again later or ask an administrator.", await Problem("NO_SUCH_TABLE"));
+        Assert.Contains(log.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning && entry.Message.Contains("could not read direct-rooms and direct-stays", StringComparison.Ordinal));
+        Assert.Equal("This schedule has more data than it can show. Ask an administrator to narrow it.", await Problem("MANY"));
+        Assert.Contains(log.Entries, entry => entry.Message.Contains("more than 2000 rows", StringComparison.Ordinal));
+        Assert.Equal("This schedule has no rows source.", await Problem("STAYS", ""));
+
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new("fr-CA");
+            AppBlocksText shipped = new([new ShippedTextSource(new([new(typeof(ScheduleQueries).Assembly)]))]);
+            Assert.Equal("Les données de l’horaire ne sont pas disponibles pour l’instant. Réessayez plus tard ou contactez un administrateur.", await Problem("NO_SUCH_TABLE", text: shipped));
+            Assert.Equal("Cet horaire n’a aucune source de rangées.", await Problem("STAYS", "", shipped));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = previous; }
+    }
+
+    private static ServiceProvider Connected(string dbPath)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        services.AddTestConnections(registry => registry.AddConnection("App", _ => new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"), AurorisNet.AppBlocks.Connections.DatabaseDialect.Sqlite));
+        return services.BuildServiceProvider();
+    }
+
+    private static ScheduleQueries Queries(IServiceProvider sp, IScheduleSourceProvider provider, Microsoft.Extensions.Logging.ILogger<ScheduleQueries> log)
+    {
+        var runtime = new AurorisNet.AppBlocks.DataSources.DataSourceRuntime(
+            sp.GetRequiredService<AurorisNet.AppBlocks.Connections.IApplicationConnectionFactory>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceRuntime>.Instance);
+        var umbracoCtx = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContext>((_, _) => null);
+        var umbracoAccessor = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextAccessor>((_, _) => null);
+        var contexts = TestStubs.Stub<Umbraco.Cms.Core.Web.IUmbracoContextFactory>((_, _) =>
+            new Umbraco.Cms.Core.UmbracoContextReference(umbracoCtx, true, umbracoAccessor));
+        var warnings = new AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDefinitionWarnings>.Instance);
+        var users = new PrincipalUsers();
+        var dataSources = new AurorisNet.AppBlocks.DataSources.DataSourceCatalog(contexts, null!, null!, runtime, users, [],
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog>.Instance);
+        var publishedData = new AurorisNet.AppBlocks.DataSources.PublishedDataCatalog(contexts, null!, dataSources, runtime, warnings,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AurorisNet.AppBlocks.DataSources.PublishedDataCatalog>.Instance);
+        var dataQueries = new AurorisNet.AppBlocks.DataSources.DataSourceQueries(runtime, users, []);
+        var scheduleSources = new ScheduleSources(publishedData, runtime, [provider]);
+        return new ScheduleQueries(scheduleSources, dataQueries, log, Microsoft.Extensions.Options.Options.Create(new ScheduleOptions()));
     }
 
     private sealed class PrincipalUsers : AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver

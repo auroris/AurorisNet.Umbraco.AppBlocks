@@ -752,6 +752,7 @@ abstract AurorisNet.AppBlocks.Blocks.AppBlockValidation.Other(System.Guid key) -
 static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications.NotifyDeletedAsync(AurorisNet.AppBlocks.Forms.IFormResource! resource, System.Collections.Generic.IReadOnlyList<string!>! keys, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.Attachments.IAttachmentRecordEvents!>! handlers, Microsoft.Extensions.Logging.ILogger! logger) -> System.Threading.Tasks.Task!
 AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.get -> System.Action<System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<AurorisNet.AppBlocks.Forms.FormResult?>!>!>?
 AurorisNet.AppBlocks.Forms.FormExecutionContext.BeforeSave.init -> void
+AurorisNet.AppBlocks.Forms.IFormResource.RemembersCreates.get -> bool
 AurorisNet.AppBlocks.Procedures.IProcedurePolicy
 AurorisNet.AppBlocks.Procedures.IProcedurePolicy.IsAllowedAsync(AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 AurorisNet.AppBlocks.Procedures.ProcedureConnection
@@ -820,3 +821,4 @@ AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Key.get -> string?
 AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Key.init -> void
 AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
 AurorisNet.AppBlocks.Procedures.ProcedurePolicyContext.Scope.init -> void
+virtual AurorisNet.AppBlocks.Forms.FormResource<TCreate, TUpdate>.RemembersCreates.get -> bool
