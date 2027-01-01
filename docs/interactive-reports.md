@@ -211,6 +211,7 @@ A site that replaces `ISavedReportStore` with its own answers for that store's s
 
 - The `InteractiveReport.Client.FileDownload` package generates the HTML. Documents and Pressroom are not needed.
 - HTML follows the report's `download` control and the server's export authorization, as CSV does.
+- Each download is logged with the report's name, the format and the reader's user name, under `AurorisNet.AppBlocks.ReportActivity`. A visitor without an account is logged as anonymous.
 - `POST /api/download/{name}/html`, and `/umbraco/report-download/{name}/html`, serve the file as an attachment.
 - A truncated or oversized result returns an error in place of an incomplete file.
 
@@ -279,7 +280,7 @@ To hand a builder's connections to a report engine composed without this package
 - Delete user-created reports.
 - Create public reports from configured reports, published report definitions or published report blocks.
 
-Ownership and deletion act on saved-report metadata, including reports whose source page is protected or removed. Viewing report data and creating public reports follow the source's page and data access rules. Configured report documents are read-only. After a concurrent change, refresh before trying again.
+Each change of owner is written to Umbraco's audit log with the User who made it and both owners. Ownership and deletion act on saved-report metadata, including reports whose source page is protected or removed. Viewing report data and creating public reports follow the source's page and data access rules. Configured report documents are read-only. After a concurrent change, refresh before trying again.
 
 ### Report administrators
 

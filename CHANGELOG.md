@@ -114,6 +114,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Interactive Reports.**
 
+- The log names who exported or printed a report, and Umbraco's audit log records each change of a saved report's owner.
 - `AppBlocks:RateLimitPolicy` now covers the website's report queries, saved views, downloads and printing, and paper reports. A site that set a tight limit for forms should check it against a page with reports: each report sends several requests as it opens.
 - A report whose **Empty message** is blank shows the viewer's own message, “No data found”, in the page's language. It used to show an empty row.
 - Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.

@@ -172,8 +172,17 @@ public sealed class SavedViewStore(ISavedReportStore inner, ConnectionCatalog ca
     public Task<IReadOnlyList<SavedReport>> ListAll(CancellationToken ct = default) => ReadAsync(() => inner.ListAll(ct), [], ct);
     public Task<IReadOnlyList<string>> ListOwners(CancellationToken ct = default) => ReadAsync(() => inner.ListOwners(ct), [], ct);
     public Task Create(SavedReport report, CancellationToken ct = default) => inner.Create(report, ct);
-    public Task<bool> Update(SavedReport report, SavedReport expected, CancellationToken ct = default) => inner.Update(report, expected, ct);
-    public Task<bool> ReplaceDefault(SavedReport report, SavedReport expected, SavedReport currentDefault, CancellationToken ct = default) => inner.ReplaceDefault(report, expected, currentDefault, ct);
+    public async Task<bool> Update(SavedReport report, SavedReport expected, CancellationToken ct = default)
+        => await OwnerAudited(await inner.Update(report, expected, ct), report, expected);
+    public async Task<bool> ReplaceDefault(SavedReport report, SavedReport expected, SavedReport currentDefault, CancellationToken ct = default)
+        => await OwnerAudited(await inner.ReplaceDefault(report, expected, currentDefault, ct), report, expected);
+
+    private async Task<bool> OwnerAudited(bool changed, SavedReport report, SavedReport expected)
+    {
+        if (changed) await ReportActivity.AuditOwnerAsync(http?.HttpContext, expected, report);
+        return changed;
+    }
+
     public Task<bool> Delete(SavedReport expected, CancellationToken ct = default) => inner.Delete(expected, ct);
     public Task<bool> Delete(long id, CancellationToken ct = default) => inner.Delete(id, ct);
 }

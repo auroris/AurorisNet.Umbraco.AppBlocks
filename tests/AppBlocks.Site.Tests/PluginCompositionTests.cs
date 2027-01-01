@@ -20,8 +20,9 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
     public sealed class SiteFixture : IAsyncLifetime
     {
         internal PublicSite Site { get; private set; } = null!;
+        internal CapturedLog Log { get; } = new();
         // The site runs no limiter: the routes only have to name the policy for one to apply.
-        public async ValueTask InitializeAsync() => Site = await PublicSite.StartAsync(includePluginPage: true, rateLimitPolicy: "visitors");
+        public async ValueTask InitializeAsync() => Site = await PublicSite.StartAsync(includePluginPage: true, rateLimitPolicy: "visitors", log: Log);
         public ValueTask DisposeAsync() => Site.DisposeAsync();
     }
 
@@ -82,6 +83,32 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
             Assert.NotEmpty(policies[route]);
             Assert.All(policies[route], Assert.Null);
         }
+    }
+
+    [Fact]
+    public async Task An_export_is_logged_with_the_name_of_whoever_took_it()
+    {
+        var site = fixture.Site;
+        var member = await site.CreateMemberAsync("export-reader");
+        using var reader = await site.SignedIn("member", member.Id.ToString(), member.Username);
+        using var administrator = await site.Administrator();
+        var report = PublicSite.ReportName(PublicSite.ReportPage, PublicSite.PublicReport);
+        string[] Exports() => fixture.Log.Entries.Where(entry => entry.Category == "AurorisNet.AppBlocks.ReportActivity").Select(entry => entry.Message.Replace("\"", "")).ToArray();
+        var state = new { page = new { index = 1, size = 10 } };
+        foreach (var (client, url, name) in new[] {
+            (reader, "/api/download/" + report + "/csv", member.Username),
+            (administrator, "/umbraco/report-download/configured/csv", PublicSite.AdminEmail),
+        })
+        {
+            using var file = await client.PostAsJsonAsync(url, state);
+            Assert.True(file.IsSuccessStatusCode, await file.Content.ReadAsStringAsync());
+            Assert.EndsWith($" was exported as csv by {name}.", Exports()[^1]);
+        }
+        var before = Exports().Length;
+        using var visitor = site.Anonymous();
+        using var refused = await visitor.PostAsJsonAsync("/api/download/configured/csv", state);
+        Assert.False(refused.IsSuccessStatusCode);
+        Assert.Equal(before, Exports().Length);
     }
 
     [Fact]

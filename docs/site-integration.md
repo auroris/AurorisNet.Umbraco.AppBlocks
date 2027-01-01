@@ -573,7 +573,7 @@ In an Umbraco site's `appsettings.json`, set a Serilog override for `AurorisNet.
 }
 ```
 
-Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
+Under the same prefix, `ApplicationTabular` covers row operations, `ApplicationAttachments` covers attachments and `ReportPrinting` covers printing. `ReportActivity` says at the Information level who exported or printed a report and who changed a saved report's owner. Umbraco's Health Check dashboard shows connections, definitions, published data sources, anti-spam, C# compilation and database setup.
 
 Umbraco's audit log (`umbracoLog` in its database) records what Users do on the AppBlocks screens, each with the User and the time: adding, changing and testing a connection, running the test of a data source or an API endpoint, saving the anti-spam keys, setting the time zone, and reinstalling or uninstalling the definitions. An entry names what was acted on. It never holds a connection string, a key, SQL or a value from a database. The entries record who did what and restrict nothing. A companion's own management endpoints can write the same way with `BackOfficeAudit.RecordAsync`.
 

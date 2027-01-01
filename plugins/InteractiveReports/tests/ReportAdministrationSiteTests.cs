@@ -104,6 +104,20 @@ public sealed class ReportAdministrationSiteTests
             var current = Row(await Json(reportAdmin, Management + "/reports"), id);
             Assert.Equal(HttpStatusCode.NoContent, (await reportAdmin.DeleteAsync(DeleteUrl(current))).StatusCode);
         }
+        // Both the management endpoint and the engine's own change an owner, and each change says who made it.
+        var engineId = await Save(member, "/api/reports/configured", "Report given away", false);
+        using (var given = await reportAdmin.PutAsJsonAsync($"{Reports}/{engineId}", new { owner = editorKey.ToString() }))
+            Assert.True(given.IsSuccessStatusCode, await given.Content.ReadAsStringAsync());
+        using (var renamed = await reportAdmin.PutAsJsonAsync($"{Reports}/{engineId}", new { title = "Renamed report" }))
+            Assert.True(renamed.IsSuccessStatusCode, await renamed.Content.ReadAsStringAsync());
+        await site.WithServices(async services => {
+            var entries = (await services.GetRequiredService<IAuditService>().GetItemsAsync(0, 200)).Items.Where(item => item.EntityType == "AppBlocks saved report").ToArray();
+            var administrator = services.GetRequiredService<IUserService>().GetByUsername(email)!.Id;
+            Assert.All(entries, item => Assert.Equal(administrator, item.UserId));
+            Assert.Equal(["Other administrator public report", "Private report on protected page", "Removed source report", "Report given away", "User private report"],
+                entries.Select(item => item.Comment!.Split('"')[1]).Order(StringComparer.Ordinal));
+            Assert.Contains(entries, item => item.Comment == $"Changed the owner of the saved report \"Report given away\" (configured) from {owner.Key} to {editorKey}");
+        });
         var configuredRow = Row(listing, configuredId);
         Assert.True(configuredRow.GetProperty("readOnly").GetBoolean());
         Assert.Equal(HttpStatusCode.Forbidden, (await reportAdmin.DeleteAsync(DeleteUrl(configuredRow))).StatusCode);
