@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../../../src/AppBlocks/umbraco-package-schema.json",
+  "name": "AppBlocks SQL",
+  "version": "0.1.0-alpha.11",
+  "extensions": [
+    {
+      "type": "condition",
+      "alias": "AppBlocks.SqlEditor",
+      "name": "AppBlocks SQL editor access",
+      "api": "/App_Plugins/AppBlocks/sql-condition.js"
+    },
+    {
+      "type": "menuItem",
+      "alias": "AppBlocks.Sql.MenuItem",
+      "name": "AppBlocks SQL menu item",
+      "weight": 70,
+      "meta": {
+        "label": "SQL",
+        "icon": "icon-server",
+        "entityType": "appblocks-sql",
+        "menus": [
+          "AppBlocks.Menu"
+        ]
+      },
+      "conditions": [
+        {
+          "alias": "AppBlocks.SqlEditor"
+        }
+      ]
+    },
+    {
+      "type": "workspace",
+      "kind": "default",
+      "alias": "AppBlocks.Sql.Workspace",
+      "name": "AppBlocks SQL workspace",
+      "element": "/App_Plugins/AppBlocks/sql.js",
+      "meta": {
+        "entityType": "appblocks-sql",
+        "headline": "SQL"
+      }
+    }
+  ]
+}

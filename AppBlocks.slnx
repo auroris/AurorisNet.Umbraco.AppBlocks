@@ -49,6 +49,10 @@
   <Folder Name="/components/InteractiveReportsFormComponent/">
     <Project Path="components/InteractiveReportsFormComponent/tests/AppBlocks.InteractiveReportsFormComponent.Tests.csproj" />
   </Folder>
+  <Folder Name="/plugins/Sql/">
+    <Project Path="plugins/Sql/src/AppBlocks.Sql.csproj" />
+    <Project Path="plugins/Sql/tests/AppBlocks.SqlWorkspace.Tests.csproj" />
+  </Folder>
   <Folder Name="/components/AntiSpamFormComponent/">
     <Project Path="components/AntiSpamFormComponent/tests/AppBlocks.AntiSpamFormComponent.Tests.csproj" />
   </Folder>

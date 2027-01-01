@@ -18,6 +18,10 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 `Abstractions`, `Testing`, `Documents`, `Code` and `ScheduleFormComponent` remain separate packages.
 
+### SQL editor
+
+- Added `AurorisNet.Umbraco.AppBlocks.Sql`, an optional package. [Settings → AppBlocks → SQL](plugins/Sql/src/README.md) runs typed SQL on any of the site's connections. Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can use it, and it can run any statement the connection's account may run.
+
 ### Procedures and C#
 
 - Upgrade core, Code and Interactive Reports together. [Procedures](docs/procedures.md) can serve GET or POST and supply data source operations. The native SQL data source supports create-only submissions. The Testing package adds `ProceduresClient`.

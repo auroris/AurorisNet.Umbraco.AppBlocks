@@ -18,7 +18,7 @@ const libraries = Object.keys(assets.libraries);
 assert.ok(!libraries.some(name => /usync|UmbracoAppHost|StarterKit/i.test(name)), 'No non-AppBlocks CMS plugins.');
 assert.ok(Object.values(assets.libraries).every(library => library.type === 'package'), 'Consume NuGet packages, not project references.');
 const companions = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.InteractiveReports/'));
-const pluginNames = ['AccountPickers', 'AntiSpam', 'Attachments', 'Code', 'Documents', 'InteractiveReports', 'ScheduleFormComponent'];
+const pluginNames = ['AccountPickers', 'AntiSpam', 'Attachments', 'Code', 'Documents', 'InteractiveReports', 'ScheduleFormComponent', 'Sql'];
 const installedPlugins = pluginNames.filter(name => libraries.some(id => id.startsWith('AurorisNet.Umbraco.AppBlocks.' + name + '/')));
 const documents = libraries.some(name => name.startsWith('AurorisNet.Umbraco.AppBlocks.Documents/'));
 const output = resolve(site, '../results');
@@ -58,7 +58,7 @@ await anonymous.dispose();
 const publicClient = await request.newContext({ baseURL: url });
 passed('Fresh Umbraco administrator can sign in');
 
-const packages = ['AppBlocks', ...installedPlugins.filter(name => name !== 'Code').map(name => 'AppBlocks.' + name)];
+const packages = ['AppBlocks', ...installedPlugins.filter(name => name !== 'Code' && name !== 'Sql').map(name => 'AppBlocks.' + name)];
 // An unattended site's management API accepts logins while its started notification is still installing definitions.
 await expect.poll(async () => {
   const response = await admin.get('/umbraco/management/api/v1/appblocks/definitions');

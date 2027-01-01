@@ -16,6 +16,7 @@
       "plugins/AntiSpam/src/wwwroot",
       "plugins/Code/src/wwwroot",
       "plugins/Documents/src/wwwroot",
+      "plugins/Sql/src/wwwroot",
       "plugins/InteractiveReports/src/wwwroot",
       "plugins/InteractiveReports/src/wwwroot",
       "plugins/AntiSpam/src/wwwroot",

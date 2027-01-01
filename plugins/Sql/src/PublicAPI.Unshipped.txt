@@ -1,0 +1,44 @@
+#nullable enable
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.<Clone>$() -> AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest!
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Confirmed.get -> bool
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Confirmed.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Connection.get -> string!
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Connection.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Deconstruct(out System.Guid Id, out string! Connection, out string! Sql, out int From, out int To, out System.Collections.Generic.Dictionary<string!, string?>? Samples, out int Rows, out int Seconds, out bool Trial, out bool Confirmed) -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Equals(AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest? other) -> bool
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.From.get -> int
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.From.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Id.get -> System.Guid
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Id.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Rows.get -> int
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Rows.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Samples.get -> System.Collections.Generic.Dictionary<string!, string?>?
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Samples.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Seconds.get -> int
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Seconds.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Sql.get -> string!
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Sql.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.SqlRunRequest(System.Guid Id, string! Connection, string! Sql, int From, int To, System.Collections.Generic.Dictionary<string!, string?>? Samples = null, int Rows = 500, int Seconds = 30, bool Trial = false, bool Confirmed = false) -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.To.get -> int
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.To.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Trial.get -> bool
+AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Trial.init -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceComposer
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceComposer.SqlWorkspaceComposer() -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Cancel(System.Guid id) -> Microsoft.AspNetCore.Mvc.IActionResult!
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.Run(AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceController.SqlWorkspaceController(Umbraco.Cms.Core.Security.IBackOfficeSecurityAccessor! security) -> void
+AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceExtensions
+const AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.DefaultRows = 500 -> int
+const AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.DefaultSeconds = 30 -> int
+const AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.MaxRows = 10000 -> int
+const AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.MaxSeconds = 3600 -> int
+override AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.Equals(object? obj) -> bool
+override AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.GetHashCode() -> int
+override AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.ToString() -> string!
+static AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.operator !=(AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest? left, AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest? right) -> bool
+static AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest.operator ==(AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest? left, AurorisNet.AppBlocks.SqlWorkspace.SqlRunRequest? right) -> bool
+static AurorisNet.AppBlocks.SqlWorkspace.SqlWorkspaceExtensions.AddSqlWorkspace(this Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder!

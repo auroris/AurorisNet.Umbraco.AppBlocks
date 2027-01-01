@@ -8,6 +8,7 @@
     <PackageReference Include="Umbraco.Cms" Version="$(UmbracoVersion)" />
     <ProjectReference Include="../../plugins/Code/src/AppBlocks.Code.csproj" />
     <ProjectReference Include="../../plugins/InteractiveReports/src/AppBlocks.InteractiveReports.csproj" />
+    <ProjectReference Include="../../plugins/Sql/src/AppBlocks.Sql.csproj" />
   </ItemGroup>
   <Import Project="../../src/AppBlocks/buildTransitive/AurorisNet.Umbraco.AppBlocks.targets" />
 </Project>

@@ -113,6 +113,12 @@ $env:APPBLOCKS_POSTGRES_CONNECTION = "Host=HOST;Database=TEST_DATABASE;Username=
     --filter-method AurorisNet.AppBlocks.Tests.DataSourceAuthoringHttpTests.Postgres_replacement_preview_round_trips_between_management_requests_without_publishing_an_edit
 ```
 
+The SQL editor's checks run on the same database. `--filter-method *.Oracle` runs them on the one `APPBLOCKS_ORACLE_CONNECTION` names.
+
+```powershell
+& $dotnet test --project plugins/Sql/tests --explicit only --filter-method *.Postgres
+```
+
 Each test creates its own uniquely named schema, refuses to run when it already exists, and drops it afterwards.
 
 **Oracle attachment storage.** Use a separate disposable Oracle 12c or newer schema with permission and quota to create tables. The attachment test checks for existing objects, exercises the store and drops its test tables.
@@ -158,7 +164,7 @@ The script packs core, Abstractions, Testing and the optional features. Interact
 dotnet run --project samples/AppBlocks.Demo --urls http://localhost:5079
 ```
 
-The demo references InteractiveReports, Code and Roslyn. The site supplies the compiler. See [procedures](procedures.md) for deployment and access settings.
+The demo references InteractiveReports, Code, Sql and Roslyn. The site supplies the compiler. See [procedures](procedures.md) for deployment and access settings.
 
 The demo can seed sample content: a task table, and an article page with a Block List and a Block Grid. The seed is website code in the demo, outside the packages. Turn it on with `AppBlocksDemo:SeedContent` in the demo's `appsettings.Development.local.json`, which git ignores and publishing leaves out. Use it on a local SQLite installation only.
 

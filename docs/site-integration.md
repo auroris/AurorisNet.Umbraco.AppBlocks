@@ -4,7 +4,7 @@ How AppBlocks installs into an Umbraco site, how its blocks render and are style
 
 ## Installation
 
-Reference `AurorisNet.Umbraco.AppBlocks` for forms, data sources, default blocks, backoffice screens and routes. Add the feature packages your site uses: `.Attachments`, `.ScheduleFormComponent`, `.AntiSpam`, `.AccountPickers`, `.InteractiveReports`, `.Code` or `.Documents`. Each optional package contains its associated blocks and services.
+Reference `AurorisNet.Umbraco.AppBlocks` for forms, data sources, default blocks, backoffice screens and routes. Add the feature packages your site uses: `.Attachments`, `.ScheduleFormComponent`, `.AntiSpam`, `.AccountPickers`, `.InteractiveReports`, `.Code`, `.Sql` or `.Documents`. Each optional package contains its associated blocks and services.
 
 At startup AppBlocks installs its element types and data types through Umbraco's package importer.
 

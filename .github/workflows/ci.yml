@@ -214,4 +214,5 @@ jobs:
             plugins/Code/src
             plugins/Documents/src
             plugins/InteractiveReports/src
+            plugins/Sql/src
             components/ScheduleFormComponent/src
