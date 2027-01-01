@@ -684,6 +684,12 @@ public sealed class CodeCompilationTests : IDisposable
         File.Delete(Path.Combine(root, "Policy.cs"));
         Assert.Empty(await new CodeHealthContributor(compilation).ProblemsAsync(default));
         Assert.True(await Allowed(site));
+        await Write("Policy.cs", RefuseAll);
+        await compilation.StartAsync(default);
+        Assert.False(await Allowed(site));
+        Directory.Delete(root, recursive: true);
+        Assert.Empty(await new CodeHealthContributor(compilation).ProblemsAsync(default));
+        Assert.True(await Allowed(site));
 
         await Write("Policy.cs", RefuseAll + "\n// " + new string('x', CodeFolder.MaxFileBytes));
         await Write("Rules.cs", "namespace Site.Code;\npublic sealed class Rules : AurorisNet.AppBlocks.DataSources.IDataSourceHandler { public string Alias => \"orders.rules\"; }\n");
