@@ -136,6 +136,13 @@ public abstract class SqlDialect
         IReadOnlyList<(string Column, bool Descending)>? order = null)
         => $"SELECT {Top(limit)}{string.Join(", ", columns.Select(c => "src." + Quote(c)))} FROM {from} src WHERE {Match("src.", keys)}{Restrict(restriction)}{OrderBy(order)}{Limit(limit)}";
 
+    /// <summary>
+    /// <see cref="Select"/> in an order the reader sees, where <paramref name="text"/> says which columns hold text. A database sorts text by
+    /// its own rules, except that SQLite's are no language's.
+    /// </summary>
+    internal virtual string SelectSorted(string from, IEnumerable<string> columns, string? restriction, int? limit,
+        IReadOnlyList<(string Column, bool Descending)>? order, Func<string, bool> text) => Select(from, columns, [], restriction, limit, order);
+
     protected string OrderBy(IReadOnlyList<(string Column, bool Descending)>? order) => order is not { Count: > 0 } ? ""
         : " ORDER BY " + string.Join(", ", order.Select(o => "src." + Quote(o.Column) + (o.Descending ? " DESC" : "")));
 
@@ -218,6 +225,14 @@ public sealed class SqliteDialect : SqlDialect
     private SqliteDialect() { }
 
     public override DatabaseDialect Kind => DatabaseDialect.Sqlite;
+
+    /// <summary>Only text columns take the collation: any other keeps an index on it usable for the sort.</summary>
+    internal override string SelectSorted(string from, IEnumerable<string> columns, string? restriction, int? limit,
+        IReadOnlyList<(string Column, bool Descending)>? order, Func<string, bool> text)
+        => order is not { Count: > 0 } ? Select(from, columns, [], restriction, limit)
+            : Select(from, columns, [], restriction) + " ORDER BY " + string.Join(", ", order.Select(o => "src." + Quote(o.Column)
+                + (text(o.Column) ? " COLLATE " + AurorisNet.AppBlocks.Databases.SqliteText.Collation : "") + (o.Descending ? " DESC" : ""))) + Limit(limit);
+
     public override string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
     internal override bool NestedComments => false;
 

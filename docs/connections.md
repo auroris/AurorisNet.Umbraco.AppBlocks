@@ -173,6 +173,33 @@ Scripts go forward only. To return to an earlier release, restore the database b
 
 `AppBlocks.Testing` checks these rules in the application's tests and keeps a listing of the resulting schema under source control. See [Schema checks](../src/AppBlocks.Testing/README.md#schema-checks).
 
+## Text on SQLite
+
+SQLite knows only the letters A to Z. Its `lower` leaves `É` alone, its `LIKE` tells `é` from `É`, and its sort puts every accented letter after Z. AppBlocks adds these to every SQLite connection it opens, for forms, data sources, lists of values, API endpoints, reports and C# code alike:
+
+| Name | What it does |
+| --- | --- |
+| `appblocks_fold(x)` | Text for matching: lower case, no accents, and `œ`, `æ` and `ß` as `oe`, `ae` and `ss`. A typographic apostrophe becomes `'` and a non-breaking space a space. `%`, `_` and `\` are kept. |
+| `appblocks_lower(x)`, `appblocks_upper(x)` | Lower and upper case for every alphabet, with the accents kept, for text that is shown. |
+| `COLLATE APPBLOCKS_TEXT` | Sorts by the rules of a language: French (Canada) unless `AppBlocks:SqliteSortCulture` names another culture. French order suits English words too. |
+
+A row source can use them as it uses SQLite's own. Fold both sides of a comparison:
+
+```sql
+SELECT NAME, PHONE FROM POSITIONS
+WHERE appblocks_fold(NAME) LIKE '%' || appblocks_fold(:PARAM.q) || '%'
+ORDER BY NAME COLLATE APPBLOCKS_TEXT
+```
+
+With this, `ecole` finds `École`, and the names read abri, École, école primaire, Etat-major, Zoo. An API endpoint's **Order by** sorts text columns this way on SQLite without being asked. A searchable list already ignores accents, in the browser.
+
+- **SQLite's `lower` and `upper` are unchanged.** A database file can have an index or a generated column on `lower(x)`. SQLite refuses to read such a file while a program replaces the function.
+- **Keep the added names out of the file's own structure.** SQLite refuses an index or a generated column that uses one of the functions. It does accept the functions in a `CHECK`, and `COLLATE APPBLOCKS_TEXT` in a column or an index, so leave them out there: another program could no longer write to or sort the table, and a different culture or a newer .NET could leave the index in the wrong order. A view may use all of them, and then only connections from AppBlocks can read the view.
+- **Each row is folded as it is read.** A search over 200,000 rows takes about 0.4 seconds rather than 0.04, and an index on the column cannot serve the sort. Tables of a few thousand rows show no difference.
+- **A site published with `InvariantGlobalization` has no language rules.** Folding works for the Latin letters, and the collation sorts by letters, then accents, then case.
+
+A connection that the site opens itself gets them with `ApplicationDatabase.RegisterTimeZoneFunction(connection)`, called before it is opened. C# code finds the names as constants on `SqliteText`, and `SqliteText.Fold` folds a string the same way.
+
 ## Database drivers
 
 AppBlocks ships no database driver. Umbraco brings `Microsoft.Data.Sqlite` and `Microsoft.Data.SqlClient` into every site. For the other databases, the site installs the driver package and AppBlocks finds it by name at run time.

@@ -317,6 +317,8 @@ public sealed class DataSourceRuntime(IApplicationConnectionFactory connections,
     public async Task<DbConnection> OpenAsync(string name, CancellationToken ct)
     {
         var connection = connections.CreateConnection(name);
+        // The engine sorts SQLite text by this collation, so a connection from a site's own factory needs it too.
+        AurorisNet.AppBlocks.Databases.SqliteText.Register(connection);
         try { await connection.OpenAsync(ct); return connection; }
         catch { await connection.DisposeAsync(); throw; }
     }

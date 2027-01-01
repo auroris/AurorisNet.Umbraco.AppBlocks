@@ -2787,6 +2787,7 @@ AurorisNet.AppBlocks.Api.ApiRoute.Template.get -> AurorisNet.AppBlocks.Api.ApiRo
 AurorisNet.AppBlocks.Api.ApiRoute.Template.init -> void
 AurorisNet.AppBlocks.Api.IApiRouteSource
 AurorisNet.AppBlocks.Api.IApiRouteSource.RoutesAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AurorisNet.AppBlocks.Api.ApiRoute!>!>
+AurorisNet.AppBlocks.Databases.SqliteText
 AurorisNet.AppBlocks.DataSources.DataSourceCatalog.DataSourceCatalog(Umbraco.Cms.Core.Web.IUmbracoContextFactory! contexts, Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService! navigation, Umbraco.Cms.Core.Services.IMemberGroupService! groups, AurorisNet.AppBlocks.DataSources.DataSourceRuntime! runtime, AurorisNet.AppBlocks.DataSources.IDataSourceUserResolver! users, System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.DataSources.IDataSourcePolicy!>! policies, Microsoft.Extensions.Logging.ILogger<AurorisNet.AppBlocks.DataSources.DataSourceCatalog!>! logger, AurorisNet.AppBlocks.DataSources.BindVariableProviders? providers = null, AurorisNet.AppBlocks.DataSources.DataSourceHandlers? handlers = null, AurorisNet.AppBlocks.DataSources.IProcedureInvoker? procedures = null) -> void
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanCreate.get -> bool
 AurorisNet.AppBlocks.DataSources.DataSourcePlan.CanDelete.get -> bool
@@ -3013,3 +3014,10 @@ AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Key.init -> void
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.ProcedureInvocation(string! Name, string! Operation, string! Connection, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Values, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Arguments, AurorisNet.AppBlocks.DataSources.DataSourceUser! Caller, System.Security.Claims.ClaimsPrincipal! User, System.Data.Common.DbConnection? DbConnection = null, System.Data.Common.DbTransaction? Transaction = null, bool Deferred = false, string? DataSourceAlias = null, string? Revision = null, AurorisNet.AppBlocks.Forms.FormExecutionContext? Context = null, string? Key = null, AurorisNet.AppBlocks.DataSources.DataSourceScope? Scope = null) -> void
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.get -> AurorisNet.AppBlocks.DataSources.DataSourceScope?
 AurorisNet.AppBlocks.DataSources.ProcedureInvocation.Scope.init -> void
+const AurorisNet.AppBlocks.Databases.SqliteText.Collation = "APPBLOCKS_TEXT" -> string!
+const AurorisNet.AppBlocks.Databases.SqliteText.DefaultSortCulture = "fr-CA" -> string!
+const AurorisNet.AppBlocks.Databases.SqliteText.FoldFunction = "appblocks_fold" -> string!
+const AurorisNet.AppBlocks.Databases.SqliteText.LowerFunction = "appblocks_lower" -> string!
+const AurorisNet.AppBlocks.Databases.SqliteText.SortCultureSetting = "AppBlocks:SqliteSortCulture" -> string!
+const AurorisNet.AppBlocks.Databases.SqliteText.UpperFunction = "appblocks_upper" -> string!
+static AurorisNet.AppBlocks.Databases.SqliteText.Fold(string? text) -> string?

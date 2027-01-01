@@ -100,6 +100,7 @@ public static class AppBlocksExtensions
         services.AddOptions<Publishing.PageCacheOptions>().Bind(builder.Config.GetSection(Publishing.PageCacheOptions.Section)).ValidateOnStart();
         // The optional site time zone: a configured value that is not an IANA id stops the start, naming the setting.
         services.AddSingleton<SiteTimeZoneStore>();
+        AurorisNet.AppBlocks.Databases.SqliteText.UseSortCulture(builder.Config[AurorisNet.AppBlocks.Databases.SqliteText.SortCultureSetting]);
         services.AddOptions<SiteTimeZoneOptions>().Bind(builder.Config.GetSection(SiteTimeZoneOptions.Section))
             .Validate(options => string.IsNullOrWhiteSpace(options.TimeZone) || SiteTimeZoneStore.Find(options.TimeZone) is not null,
                 "AppBlocks:TimeZone: " + SiteTimeZoneStore.Problem).ValidateOnStart();
