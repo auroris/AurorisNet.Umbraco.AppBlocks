@@ -1134,6 +1134,8 @@ By default the form fills omitted fields from the loaded record before calling `
 | `FormResult.Invalid(field, message)` | A validation error |
 | `new FormResult(204)` | Success with no record, as a delete answers |
 
+On a site in more than one language, take the messages, labels and choices from `AppBlocksText`, as [Messages from your own form class](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/localisation.md#messages-from-your-own-form-class) shows.
+
 A success without a record means "done, go back". The runtime takes the visitor to the **Return page** of the form's Form Interface, or to the site's root when it has none. The endpoint sends a successful delete that carries no record as 204 No Content. A create or update that answers success without a record sends the visitor back the same way.
 
 A form page's address can name another way back in a `return` parameter, such as `/cases/case/?id=42&return=/cases/all/`. The form's Cancel link, and the address it goes to after a delete or a success without a record, then lead there instead of to the Return page. Only a path on the same site counts: a value that does not start with a single `/`, or that leads to another site, is ignored. A new record still goes to the Return page when **Return with created record key** is on, and a sidebar form ignores the parameter. An Interactive Report's Open link and Create button to a form on another page carry it, set to the report page as the visitor has it open. Cancel is a link, so the form asks before leaving changes unsaved; leaving after a delete does not ask.
