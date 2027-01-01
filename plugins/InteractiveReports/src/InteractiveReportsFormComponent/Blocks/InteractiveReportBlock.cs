@@ -58,8 +58,7 @@ public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
         if (Text(block, "downloadOnly") is "1" or "true" or "True")
         {
             if (Text(block, "heading").Trim().Length == 0) errors.Add("A download-only report needs a Heading: it labels the button.");
-            if (Text(block, "controls").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } controls
-                && !controls.Any(control => ReportFeatures.Canonical(control) == ReportFeatures.Download))
+            if (ReportControls.Read(Text(block, "controls")).Features is { } controls && !controls.Contains(ReportFeatures.Download))
                 errors.Add("A download-only report needs the download control.");
         }
         var reading = new List<string>();
@@ -74,8 +73,8 @@ public sealed class InteractiveReportBlock(ReportDefinitionCompiler compiler,
             if (!int.TryParse(pageSize, out var size) || size < 1 || size > source.MaxPageSize) errors.Add($"Report page size must be between 1 and {source.MaxPageSize}.");
             else definition.DefaultPageSize = size;
         }
-        // Control names are Interactive Reports' feature tokens, as for a report definition node.
-        if (Text(block, "controls").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Any(c => ReportFeatures.Canonical(c) is null)) errors.Add("The report contains an unknown control name.");
+        // Control names are those a report definition node takes.
+        if (ReportControls.Read(Text(block, "controls")).Unknown is not null) errors.Add("The report contains an unknown control name.");
         var hasOpenTarget = Text(block, "formOnThisPage") is "1" or "True" or "true" || Text(block, "formPage").Length > 0;
         var hasCreateTarget = hasOpenTarget || Text(block, "createFormPage").Length > 0;
         if (Text(block, "openForm").Trim() is { Length: > 0 } openForm) {

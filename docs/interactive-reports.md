@@ -205,14 +205,29 @@ Until the tables exist, reports load, query and export on their starting view. T
 
 A site that replaces `ISavedReportStore` with its own answers for that store's storage, and the setup screen says so.
 
+## Controls
+
+**Controls** on a report block or a report definition node lists the controls to show, separated by spaces. Empty shows them all. The server refuses what a hidden control would do.
+
+- The names are `search`, `columns`, `rename`, `columnSettings`, `filter`, `sort`, `pagination`, `controlBreak`, `highlight`, `aggregate`, `compute`, `groupBy`, `pivot`, `chart`, `calendar`, `savedReports` and `download`.
+- A minus sign hides a control: `-chart -download` shows every control but those two.
+- The Help button stays whatever the list shows. `-help` hides it.
+
+## Row order
+
+Rows with equal sort values keep one order from page to page when the report knows what identifies a row. That is the **Key columns** of its data source or, without them, the block's **Record key column**. A report definition node can name `keyColumns` in its options.
+
+On SQLite, a report searches without regard to case or accents and sorts accented letters in language order, by the rules in [Text on SQLite](connections.md#text-on-sqlite).
+
 ## Downloads
 
-**Actions → Download → HTML** downloads a self-contained HTML file of all matching rows in A4 portrait, with the current report's filters, columns, labels, masks, sorting and totals. CSV is available beside it.
+**Actions → Download** offers CSV, Excel and HTML, each with all matching rows and the current report's filters, columns, labels, masks, sorting and totals. The HTML is one self-contained file in A4 portrait.
 
 - The `InteractiveReport.Client.FileDownload` package generates the HTML. Documents and Pressroom are not needed.
-- HTML follows the report's `download` control and the server's export authorization, as CSV does.
+- The headings and totals a file adds are in the page's language, English or Canadian French.
+- Every format follows the report's `download` control and the server's export authorization.
 - Each download is logged with the report's name, the format and the reader's user name, under `AurorisNet.AppBlocks.ReportActivity`. A visitor without an account is logged as anonymous.
-- `POST /api/download/{name}/html`, and `/umbraco/report-download/{name}/html`, serve the file as an attachment.
+- `POST /api/download/{name}/{format}`, and `/umbraco/report-download/{name}/{format}`, serve the file as an attachment. The format is `csv`, `xlsx` or `html`.
 - A truncated or oversized result returns an error in place of an incomplete file.
 
 ## Printing
@@ -225,7 +240,7 @@ The dialog offers the configured destinations, all matching rows (the default) o
 
 - **Paper sizes.** A4, Letter and Legal, with the first selected. `AppBlocks:InteractiveReports:PaperSizes` lists others, in order, from `Letter`, `Legal`, `Tabloid`, `A3`, `A4` and `A5`. A print request may name any of those six.
 - **Content.** The document prints the authorized server query's columns, labels, masks, filtering, sorting, grouped and pivot rows, breaks and totals. A chart prints its underlying data table, and interactive renderers become text. The footer of a current-page print identifies aggregates that cover all matching rows.
-- **Formatting.** The document uses the culture of the request that prepared the preview and the site's time zone, or the web server's when the site sets none. The dialog takes its colours, borders and radii from the blocks' `--app-` tokens.
+- **Formatting.** The document uses the language and culture of the request that prepared the preview and the site's time zone, or the web server's when the site sets none. The dialog takes its colours, borders and radii from the blocks' `--app-` tokens.
 - **Limits.** An export limit produces an error. The report is never printed incomplete.
 
 ### Print endpoints

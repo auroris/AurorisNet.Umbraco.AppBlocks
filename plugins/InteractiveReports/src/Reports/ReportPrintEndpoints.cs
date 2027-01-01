@@ -102,7 +102,9 @@ internal static class ReportPrintEndpoints
         var schema = await server.GetSchema(name, InteractiveReportHttpRequest.Context(http), ct);
         if (schema.Failure is not null) return (null, InteractiveReportHttpResult.Failure(schema.Failure, http));
         string html;
-        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, pageSize, landscape, ParameterLine(schema.Value, query.Value!.Document, query.Value.AsOfOffsetMinutes)); }
+        try { html = HtmlReportPresentation.Render(schema.Value!.Title, query.Value!, scope, pageSize, landscape, ParameterLine(schema.Value, query.Value!.Document, query.Value.AsOfOffsetMinutes),
+            // The language the request's visitor texts, the parameter line among them, are in.
+            System.Globalization.CultureInfo.CurrentUICulture); }
         catch (HtmlReportSizeLimitException) { return (null, Problem(VisitorText.Text["printHtmlLimit", "This HTML document is too large. Narrow the filters and try again."], 422)); }
         return (new(query.Value!, schema.Value.Title, html), null);
     }

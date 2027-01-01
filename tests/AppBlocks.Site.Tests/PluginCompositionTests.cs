@@ -112,6 +112,41 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
     }
 
     [Fact]
+    public async Task A_report_on_SQLite_searches_and_sorts_accented_text_as_a_reader_expects()
+    {
+        var site = fixture.Site;
+        await using (var database = site.Service<ConnectionCatalog>().Openable(ConnectionCatalog.ApplicationConnection))
+        {
+            await database.OpenAsync();
+            await using var insert = database.CreateCommand();
+            insert.CommandText = "INSERT INTO PUBLIC_ROWS (id, title, owner) VALUES (101, 'Zoo', 'accents'), (102, 'École de vol', 'accents'), (103, 'école primaire', 'accents'), (104, 'Abri', 'accents'), (105, 'Cœur', 'accents')";
+            await insert.ExecuteNonQueryAsync();
+        }
+        using var visitor = site.Anonymous();
+        var report = PublicSite.ReportName(PublicSite.ReportPage, PublicSite.PublicReport);
+        object[] composables = [new { kind = "filter", filters = new[] { new { expr = "owner = 'accents'" } } }, new { kind = "sort", sorts = new[] { new { col = "title", dir = "asc" } } }];
+        async Task<string[]> Titles(string? search = null)
+        {
+            using var answer = await visitor.PostAsJsonAsync($"/api/reports/{report}/query", new {
+                search, page = new { index = 1, size = 50 }, activeTable = "base", tables = new { @base = new { from = "definition", composables } } });
+            var text = await answer.Content.ReadAsStringAsync();
+            Assert.True(answer.IsSuccessStatusCode, text);
+            return [.. JsonSerializer.Deserialize<JsonElement>(text).GetProperty("rows").EnumerateArray().Select(row => row.GetProperty("title").GetString()!)];
+        }
+        Assert.Equal(["Abri", "Cœur", "École de vol", "école primaire", "Zoo"], await Titles());
+        foreach (var search in new[] { "ecole", "ÉCOLE" })
+            Assert.Equal(["École de vol", "école primaire"], await Titles(search));
+    }
+
+    [Fact]
+    public async Task A_reports_rows_keep_one_order_by_the_key_of_their_data_source()
+        => await fixture.Site.WithServices(async services => {
+            using var context = services.GetRequiredService<Umbraco.Cms.Core.Web.IUmbracoContextFactory>().EnsureUmbracoContext();
+            var store = services.GetRequiredService<InteractiveReport.Core.Definitions.IReportDefinitionStore>();
+            Assert.Equal(["id"], (await store.Find(PublicSite.PublishedRowsReport))!.KeyColumns);
+        });
+
+    [Fact]
     public async Task Report_blocks_read_tables_and_data_sources_apply_access_rules_persist_views_and_offer_printing()
     {
         var site = fixture.Site;

@@ -51,6 +51,8 @@ public sealed class DataSourceReportBindings(DataSourceRuntime runtime, IDataSou
         var command = prepared.Bind(user, query, app, linkField, parentKey);
         report.Sql = command.Sql;
         report.Connection = source.Connection;
+        // Rows with equal sort values keep one order from page to page.
+        if (report.KeyColumns is null && source.KeyColumns.Count > 0) report.KeyColumns = [.. source.KeyColumns];
         report.ContextParams = new(StringComparer.OrdinalIgnoreCase);
         var sourceToken = Prefix + context.DefinitionVersion + ":" + block.ToString("N") + ":";
         foreach (var parameter in command.Parameters)

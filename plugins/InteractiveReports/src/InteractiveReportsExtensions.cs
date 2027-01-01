@@ -59,6 +59,8 @@ public static class InteractiveReportsExtensions
         builder.AddInteractiveReportsSite(builder.Config, reports =>
         {
             reports.AddConnectionsFrom((AppBlocksBuilder)services.Single(d => d.ServiceType == typeof(AppBlocksBuilder)).ImplementationInstance!);
+            // Search and sort on SQLite by the text rules AppBlocks puts on every connection it opens.
+            reports.UseSqliteText(ManagedReportCompiler.SqliteText);
             configure?.Invoke(reports);
             services.AddSingleton(new Registration(reports));
         });
