@@ -42,7 +42,7 @@ public sealed class DocumentsSettingsController(DocumentSettingsStore settings, 
             }
             var saved = await settings.SaveConfigurationAsync(request, ct);
             // The address and output say what changed. The key never does, only that it was given or cleared.
-            await DocumentsAudit.RecordAsync(HttpContext, AuditType.Save, AuditEntity, $"Saved the Pressroom configuration \"{saved.Name}\" ({saved.Output} at {saved.Url})"
+            await AurorisNet.AppBlocks.Management.BackOfficeAudit.RecordAsync(HttpContext, AuditType.Save, AuditEntity, $"Saved the Pressroom configuration \"{saved.Name}\" ({saved.Output} at {saved.Url})"
                 + (request.ClearApiKey ? " and cleared its API key" : string.IsNullOrEmpty(request.ApiKey) ? "" : " with a new API key"));
             return Ok(saved);
         }
@@ -59,7 +59,7 @@ public sealed class DocumentsSettingsController(DocumentSettingsStore settings, 
         {
             var name = settings.List().Configurations.FirstOrDefault(item => item.Id == id)?.Name;
             await settings.DeleteAsync(id, ct);
-            await DocumentsAudit.RecordAsync(HttpContext, AuditType.Delete, AuditEntity, $"Deleted the Pressroom configuration \"{name}\"");
+            await AurorisNet.AppBlocks.Management.BackOfficeAudit.RecordAsync(HttpContext, AuditType.Delete, AuditEntity, $"Deleted the Pressroom configuration \"{name}\"");
             return Ok(settings.List());
         }
         catch (KeyNotFoundException error) { return Problem(error.Message, statusCode: 404); }

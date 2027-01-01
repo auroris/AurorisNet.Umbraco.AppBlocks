@@ -229,7 +229,7 @@
       <Type>Umbraco.DropDown.Flexible</Type>
       <Mandatory>false</Mandatory>
       <Validation />
-      <Description><![CDATA[For a field where people enter their own details: what it asks for, so the browser can offer to fill it. Leave it empty for a field about anyone or anything else.]]></Description>
+      <Description><![CDATA[Only for a field where people enter their own details.]]></Description>
       <SortOrder>12</SortOrder>
       <Tab Alias="configuration">Configuration</Tab>
       <Variations>Nothing</Variations>
