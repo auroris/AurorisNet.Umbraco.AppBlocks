@@ -191,7 +191,7 @@ WHERE appblocks_fold(NAME) LIKE '%' || appblocks_fold(:PARAM.q) || '%'
 ORDER BY NAME COLLATE APPBLOCKS_TEXT
 ```
 
-With this, `ecole` finds `École`, and the names read abri, École, école primaire, Etat-major, Zoo. An API endpoint's **Order by** sorts text columns this way on SQLite without being asked. A searchable list already ignores accents, in the browser.
+With this, `ecole` finds `École`, and the names read abri, École, école primaire, Etat-major, Zoo. An API endpoint's **Order by** sorts text columns this way on SQLite without being asked, and a report searches and sorts this way. A searchable list already ignores accents, in the browser.
 
 - **SQLite's `lower` and `upper` are unchanged.** A database file can have an index or a generated column on `lower(x)`. SQLite refuses to read such a file while a program replaces the function.
 - **Keep the added names out of the file's own structure.** SQLite refuses an index or a generated column that uses one of the functions. It does accept the functions in a `CHECK`, and `COLLATE APPBLOCKS_TEXT` in a column or an index, so leave them out there: another program could no longer write to or sort the table, and a different culture or a newer .NET could leave the index in the wrong order. A view may use all of them, and then only connections from AppBlocks can read the view.

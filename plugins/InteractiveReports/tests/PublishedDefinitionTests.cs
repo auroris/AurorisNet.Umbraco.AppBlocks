@@ -57,6 +57,13 @@ public sealed class PublishedDefinitionTests
         Assert.Empty(accepted);
         Assert.Contains("application connection", Assert.Single(Read("notes", "SELECT 1 AS ID", ("connection", "UmbracoDb")).Errors));
         Assert.Equal(new[] { "search", "sort" }, plain!.Definition.Features);
+        // A minus sign hides a control, on the server too. Help is the viewer's own control, which the server has no feature for.
+        List<string>? Features(string controls) { var (read, errors) = Read("notes", "SELECT 1 AS ID", ("controls", controls)); Assert.Empty(errors); return read!.Definition.Features; }
+        Assert.Equal(ReportFeatures.All.Except(["download", "chart"]), Features("-download -Chart"));
+        Assert.Null(Features("-help"));
+        Assert.Equal(["search"], Features("search help"));
+        Assert.Equal(["search"], Features("search download -download -help"));
+        Assert.Contains("'-sortt'", Assert.Single(Read("notes", "SELECT 1 AS ID", ("controls", "-sortt")).Errors));
         Assert.Null(plain.Definition.ContextParams);
         Assert.Null(plain.Definition.SourceName); // Another report's identity would borrow its row-access decisions.
 

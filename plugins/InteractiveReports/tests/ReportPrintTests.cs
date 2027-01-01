@@ -70,6 +70,17 @@ public sealed class ReportPrintTests
     }
 
     [Fact]
+    public async Task A_printed_report_is_in_the_readers_language()
+    {
+        await using var site = await Site.Start(install: true);
+        await site.Options();
+        site.Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr-CA");
+        var html = (await site.Preview()).GetProperty("html").GetString()!;
+        Assert.Contains("<html lang=\"fr-CA\">", html);
+        Assert.DoesNotContain("All matching rows", html);
+    }
+
+    [Fact]
     public async Task Html_download_enforces_export_access_and_limits_without_returning_partial_files()
     {
         await using var site = await Site.Start(false);

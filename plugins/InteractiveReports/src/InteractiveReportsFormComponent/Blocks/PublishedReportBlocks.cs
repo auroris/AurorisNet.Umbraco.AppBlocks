@@ -128,6 +128,8 @@ internal sealed class PublishedReportBlocks(AppBlockContent content, ReportDefin
                 reportLinkField = link.Column;
         }
         await bindings.BindAsync(result, authored.DataSource, ct, pageKey, blockKey, reportLinkField, parentKey);
+        // A data source without key columns, such as SQL written in the block, still names each row by the column its links open it with.
+        if (result.KeyColumns is null && block.Value<string>("keyColumn", culture: instance.Culture)?.Trim() is { Length: > 0 } rowKey) result.KeyColumns = [rowKey];
         result.SourceName = name;
         result.Authorization = BlockAuthorization(instance.Page, authored.DataSource);
         var culture = instance.Culture;

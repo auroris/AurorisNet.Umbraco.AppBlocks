@@ -124,11 +124,11 @@ public sealed class PublishedReportCatalog(IUmbracoContextFactory contexts, IDoc
         report.DataSource = null; report.Provider = null; report.ContextParams = null; report.SourceName = null; report.Authorization = null;
         report.Name = alias;
         if (Text(value, "title") is { Length: > 0 } title) report.Title = title;
-        if (Text(value, "controls") is { Length: > 0 } controls)
-            report.Features = controls.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        // The names report blocks accept too: Interactive Reports' feature tokens.
-        if (report.Features?.FirstOrDefault(control => ReportFeatures.Canonical(control) is null) is { } unknown)
-            errors.Add($"'{unknown}' is not a control name. Use {string.Join(", ", ReportFeatures.All)}.");
+        string? unknown = null;
+        if (Text(value, "controls") is { Length: > 0 } controls) (report.Features, unknown) = ReportControls.Read(controls);
+        // The names report blocks accept too: Interactive Reports' feature tokens, and the viewer's own controls.
+        if ((unknown ?? report.Features?.FirstOrDefault(control => ReportFeatures.Canonical(control) is null)) is { } stray)
+            errors.Add($"'{stray}' is not a control name. Use {ReportControls.Names}.");
         ReadSize("defaultPageSize", size => report.DefaultPageSize = size);
         ReadSize("maxPageSize", size => report.MaxPageSize = size);
         if (report.DefaultPageSize < 1 || report.MaxPageSize < 1) errors.Add("Page sizes must be positive whole numbers.");
