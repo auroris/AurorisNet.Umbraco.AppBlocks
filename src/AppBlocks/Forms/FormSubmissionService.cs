@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 using AurorisNet.AppBlocks.Attachments;
 using static AurorisNet.AppBlocks.Attachments.AttachmentRecordNotifications;
@@ -13,7 +14,7 @@ internal sealed record FormSubmissionResult(int Status, object? Body = null);
 /// <summary>Validates and saves an admitted form submission, including its detail rows. HTTP admission and antiforgery belong to the caller.</summary>
 internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gates, FormChoices choices, IEnumerable<IFormDetailHandler> detailHandlers,
     ILoggerFactory logs, BlockConditions conditions, IEnumerable<IFormSubmissionProcessor>? processors = null,
-    IEnumerable<IAttachmentRecordEvents>? recordEvents = null)
+    IEnumerable<IAttachmentRecordEvents>? recordEvents = null, IDataSourceReceiptStore? receipts = null)
 {
     private readonly ILogger logger = logs.CreateLogger("AurorisNet.AppBlocks.ApplicationForms");
     private static FormSubmissionResult Result(FormResult result) => new(result.Status, result.Status == 204 ? null : result);
@@ -126,11 +127,51 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
         // Let resources that merge with the current row avoid writing masked or stale loaded values.
         if (key is not null && form.Resource.AcceptsPartialUpdates)
             values = PartialUpdateValues(form, submission.Values, beforeProcessors, values, context.ParentScope?.Field);
-        if (details is not null) return await SaveWithDetailsAsync(form, key, values, submission.Checksum, details, context, operation, member, antiforgeryToken, ct);
-        var result = key is null ? await form.Resource.CreateAsync(values, context, ct)
+        if (details is not null) return await SaveWithDetailsAsync(form, key, values, submission, details, context, operation, member, antiforgeryToken, ct);
+        var result = key is null ? await CreateAsync(form, values, submission.Values, context, ct)
             : await form.Resource.UpdateAsync(key, values, submission.Checksum, context, ct);
         Audit(operation, form.Resource.Alias, key ?? result.Record?.Key, member, result.Status);
         return Result(await ProjectAsync(form, result, member, ct));
+    }
+
+    // What a receipt's key says the create answered: a record under its key, a record the class gives no key, or success alone.
+    private const char Keyed = 'k', Keyless = 'r', NoRecord = 'n';
+
+    /// <summary>
+    /// Creates the record, once for each submission when the class asks AppBlocks to remember its creates
+    /// (<see cref="IFormResource.RemembersCreates"/>). Creates with one submission key wait for each other, and a repeated one answers
+    /// with the record as it is now. A refused or failed create leaves no receipt, so the corrected values can use the same key.
+    /// </summary>
+    private async Task<FormResult> CreateAsync(FormDefinition form, JsonElement values, JsonElement submitted, FormExecutionContext context, CancellationToken ct)
+    {
+        if (receipts is null || !form.Resource.RemembersCreates) return await form.Resource.CreateAsync(values, context, ct);
+        if (!Guid.TryParse(context.SubmissionKey, out var submission))
+            return FormResult.Invalid("", VisitorText.Text["submissionIdRequired", "A submission identifier is required."]);
+        // The caller is part of the receipt, so one person's key never answers with another's record.
+        var caller = string.Join(",", context.Member.Identities.Where(identity => identity.IsAuthenticated)
+            .Select(identity => identity.AuthenticationType + "=" + identity.FindFirst(ClaimTypes.NameIdentifier)?.Value));
+        var receipt = $"form:{form.Resource.Alias}:{caller}:{context.PageKey:N}:{context.FormKey:N}:{submission:N}";
+        // What the browser sent, not what the processors made of it, which can differ from one attempt to the next.
+        var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+            parent = context.ParentScope?.Value,
+            values = submitted.EnumerateObject().OrderBy(value => value.Name, StringComparer.Ordinal).Select(value => new { value.Name, Value = value.Value.GetRawText() }).ToArray(),
+        })));
+        await using var gate = await receipts.EnterAsync([receipt], ct);
+        if (await receipts.FindAsync(receipt, ct) is { } earlier)
+        {
+            if (earlier.Hash != hash)
+                return FormResult.Invalid("", VisitorText.Text["submissionValueConflict", "This submission was already used with different values. Reload the form."]);
+            if (earlier.Key[0] == NoRecord) return new FormResult(204);
+            var key = earlier.Key[0] == Keyed ? earlier.Key[1..] : null;
+            var saved = key is null ? null : await form.LoadAsync(key, context with { SubmissionKey = null, FormData = FormRequestValues.NoFormData }, ct);
+            // A class that takes records and lets their author read none back still gets its create acknowledged, with what was sent.
+            return saved is not null and not { Status: 403 } ? saved
+                : FormResult.Ok(new(key, null, submitted.EnumerateObject().ToDictionary(value => value.Name, value => (object?)value.Value.Clone()), new()));
+        }
+        var result = await form.Resource.CreateAsync(values, context, ct);
+        if (result.Status is >= 200 and < 300)
+            await receipts.AddAsync(receipt, new(result.Record is null ? $"{NoRecord}" : result.Record.Key is { } made ? Keyed + made : $"{Keyless}", hash), ct);
+        return result;
     }
 
     private async Task<FormResult> ProjectAsync(FormDefinition form, FormResult result, ClaimsPrincipal member, CancellationToken ct)
@@ -178,7 +219,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
     /// A transactional resource saves the record and all compatible batches together. Otherwise the record is saved first,
     /// then each block's rows. A failed batch leaves the record and earlier batches saved and returns the record with the refusal.
     /// </summary>
-    private async Task<FormSubmissionResult> SaveWithDetailsAsync(FormDefinition form, string? key, JsonElement values, string? checksum, IReadOnlyList<FormDetail> details,
+    private async Task<FormSubmissionResult> SaveWithDetailsAsync(FormDefinition form, string? key, JsonElement values, FormSubmission submission, IReadOnlyList<FormDetail> details,
         FormExecutionContext context, FormOperation operation, ClaimsPrincipal member, Func<string?> antiforgeryToken, CancellationToken ct)
     {
         FormResult result;
@@ -196,7 +237,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
                     if (afterSave.IsReadOnly(details[i].Batch.Block)) return i;
                 return null;
             }
-            var saved = await master.SaveWithDetailsAsync(key, values, checksum, details.Select(d => d.Batch).ToArray(), context, LockedDetail, ct);
+            var saved = await master.SaveWithDetailsAsync(key, values, submission.Checksum, details.Select(d => d.Batch).ToArray(), context, LockedDetail, ct);
             result = saved.Master;
             Audit(operation, form.Resource.Alias, key ?? result.Record?.Key, member, saved.Status);
             if (saved.Refusal is { } refusal)
@@ -222,7 +263,7 @@ internal sealed class FormSubmissionService(IEnumerable<IFormSubmissionGate> gat
             return new(200, new { record = form.Project(result.Record), details = answers });
         }
 
-        result = key is null ? await form.Resource.CreateAsync(values, context, ct) : await form.Resource.UpdateAsync(key, values, checksum, context, ct);
+        result = key is null ? await CreateAsync(form, values, submission.Values, context, ct) : await form.Resource.UpdateAsync(key, values, submission.Checksum, context, ct);
         Audit(operation, form.Resource.Alias, key ?? result.Record?.Key, member, result.Status);
         if (result.Record is null) return Result(result);
         form = await conditions.ForFormAsync(form, member, () => Task.FromResult<FormRecord?>(result.Record), false, ct);
