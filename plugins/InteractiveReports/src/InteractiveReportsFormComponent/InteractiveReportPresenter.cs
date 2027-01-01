@@ -47,7 +47,7 @@ internal sealed class InteractiveReportPresenter(IVariationContextAccessor varia
         return new(new ReportWidget(name, Property("heading") ?? text["reportTitle", "Report"],
             path.ToString() + InteractiveReportsSite.ReportsRouteFor(configuration) + query,
             path.ToString() + InteractiveReportsSite.DownloadRouteFor(configuration) + query,
-            block.Value<int?>("pageSize") is > 0 and var size ? size : null, Property("controls"), block.Value<string>("emptyMessage"),
+            block.Value<int?>("pageSize") is > 0 and var size ? size : null, Property("controls"), Property("emptyMessage"),
             ReportBlocks.LocalPanelAnchors(block, view.Page, pageCulture), relationship?.ParentPage?.Key == view.Page.Key ? relationship.ParentParameter : null,
             $"{view.MemberId}:{name}:{culture}", print, Property("keyColumn"), Property("keyParameter") ?? "id", view.Anonymous,
             savedViewsOff ? path + SavedViewsSetupNote.RouteFor(configuration) : null,

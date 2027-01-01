@@ -53,6 +53,8 @@ public sealed class PluginCompositionTests(PluginCompositionTests.SiteFixture fi
         var html = await client.GetStringAsync("/baseline/");
         foreach (var marker in new[] { "data-app-form", "data-app-account-picker", "app-antispam-hp", "data-app-attachments", "data-app-schedule", "data-app-tabular", "data-app-report" })
             Assert.Contains(marker, html);
+        // A report whose Empty message is blank leaves the viewer its own words, where an empty attribute would show an empty row.
+        Assert.DoesNotContain(" empty-message=", html);
         foreach (var url in Baseline("assets"))
         {
             using var asset = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);

@@ -105,6 +105,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 **Interactive Reports.**
 
+- A report whose **Empty message** is blank shows the viewer's own message, “No data found”, in the page's language. It used to show an empty row.
 - Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.
 - A printed report's "Data through" line shows the cutoff on the same clock as the parameter bar, using the offset Interactive Reports 1.2.0 sends with each result. Before, a report zone the server could not find, such as the Windows zone `Alberta Standard Time` on a server whose .NET has no mapping for it, printed the cutoff in UTC but labeled it with that zone's name. A print that still has no offset and an unknown zone now says UTC.
 - The InteractiveReports plugin requires InteractiveReports 1.2.3, which takes report periods and cutoffs from .NET's own time-zone rules. On SQLite, searching for an accented name as it is written finds it: `École` used to find only `école primaire`. An expression in a filter or computed column may nest 64 levels, and each `OR`, `AND` or `+` in a chain counts as one; use `IN_LIST` for a long list of values.
