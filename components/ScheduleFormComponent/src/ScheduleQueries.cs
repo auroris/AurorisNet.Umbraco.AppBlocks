@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
+using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
 
@@ -53,7 +54,8 @@ public sealed record ScheduleData(DataSourceQueryResult? Rows, DataSourceQueryRe
 
 /// <summary>
 /// Reads a schedule's rows and bars for the current visitor, through <see cref="DataSourceQueries"/> like a list of
-/// values or a paper report. A source that cannot be read becomes a message, never a failed page.
+/// values or a paper report. A source that cannot be read becomes a message in the page's language, never a failed page,
+/// and the reason goes to the log: it can quote the database driver, which a visitor has no use for.
 /// </summary>
 public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries queries, ILogger<ScheduleQueries> logger, IOptions<ScheduleOptions> options)
 {
@@ -71,12 +73,19 @@ public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries q
     public const int MaxRows = 2000;
     public const int MaxBars = 5000;
 
-    public async Task<ScheduleData> LoadAsync(ScheduleSettings settings, ScheduleWindow window, ClaimsPrincipal person, Guid page, Guid block,
+    public Task<ScheduleData> LoadAsync(ScheduleSettings settings, ScheduleWindow window, ClaimsPrincipal person, Guid page, Guid block,
         IReadOnlyDictionary<string, string>? parameters, CancellationToken ct)
+        => LoadAsync(settings, window, person, page, block, parameters, VisitorText.Text, ct);
+
+    /// <summary>The same with the texts of the page being rendered, which a site's dictionary can reword.</summary>
+    internal async Task<ScheduleData> LoadAsync(ScheduleSettings settings, ScheduleWindow window, ClaimsPrincipal person, Guid page, Guid block,
+        IReadOnlyDictionary<string, string>? parameters, AppBlocksText text, CancellationToken ct)
     {
         await sources.LoadAsync();
-        if (sources.Resolve(settings.RowsSource) is not { } rows) return ScheduleData.Failed(Unknown("rows", settings.RowsSource));
-        if (sources.Resolve(settings.BarsSource) is not { } bars) return ScheduleData.Failed(Unknown("bars", settings.BarsSource));
+        if (sources.Resolve(settings.RowsSource) is not { } rows)
+            return ScheduleData.Failed(settings.RowsSource.Length == 0 ? text["scheduleNoRowsSource", "This schedule has no rows source."] : Unknown(settings.RowsSource));
+        if (sources.Resolve(settings.BarsSource) is not { } bars)
+            return ScheduleData.Failed(settings.BarsSource.Length == 0 ? text["scheduleNoBarsSource", "This schedule has no bars source."] : Unknown(settings.BarsSource));
         var bound = window.Parameters(parameters);
         try
         {
@@ -85,25 +94,23 @@ public sealed class ScheduleQueries(ScheduleSources sources, DataSourceQueries q
             var limits = options.Value;
             var columns = window.Columns;
             const int maximumCells = 50_000;
-            if (columns is <= 0 or > maximumCells) return ScheduleData.Failed("Select a valid schedule window with fewer columns.");
+            if (columns is <= 0 or > maximumCells) return ScheduleData.Failed(text["scheduleTooManyColumns", "Select a valid schedule window with fewer columns."]);
             var rowData = await queries.QueryAsync(rows.Definition, Context(rows), Math.Min(limits.MaxRows, maximumCells / columns), ct);
             var barData = await queries.QueryAsync(bars.Definition, Context(bars), limits.MaxBars, ct);
             return new(rowData, barData, null);
         }
-        catch (UnauthorizedAccessException) { return ScheduleData.Failed("You do not have access to this schedule's data."); }
-        catch (DataSourceException error) { return ScheduleData.Failed("The schedule's data is not available. " + error.Message); }
+        catch (UnauthorizedAccessException) { return ScheduleData.Failed(text["scheduleDenied", "You do not have access to this schedule's data."]); }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             logger.LogWarning(error, "Schedule block {Block} on page {Page} could not read {Rows} and {Bars}.", block, page, settings.RowsSource, settings.BarsSource);
-            return ScheduleData.Failed("The schedule's data could not be read.");
+            return ScheduleData.Failed(error is DataSourceRowLimitException
+                ? text["scheduleTooMuchData", "This schedule has more data than it can show. Ask an administrator to narrow it."]
+                : text["scheduleUnavailable", "The schedule's data is not available right now. Try again later or ask an administrator."]);
         }
 
         FormExecutionContext Context(ScheduleSource source) => new(person, page, block, source.Definition.ComputeFingerprint(), Parameters: bound);
+        string Unknown(string alias) => text["scheduleUnknownSource", "This schedule's source {0} is not published."].Replace("{0}", alias, StringComparison.Ordinal);
     }
-
-    private static string Unknown(string role, string alias) => alias.Length == 0
-        ? $"This schedule has no {role} source."
-        : $"The schedule's {role} source '{alias}' is not a published report definition with a data source or a published data source.";
 }
 
 /// <summary>

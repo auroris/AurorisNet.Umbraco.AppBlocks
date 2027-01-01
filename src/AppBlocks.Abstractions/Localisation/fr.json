@@ -119,7 +119,7 @@
   "rowsUnknownBlock": "Ce formulaire ne contient aucun bloc de détail pour ces rangées.",
   "rowsOwnOwner": "Ce bloc de formulaire tabulaire désigne son propre propriétaire. Ses rangées s’enregistrent séparément.",
   "rowsSourceUnpublished": "La source de données {0} n’est pas publiée.",
-  "rowsSourceUnavailable": "La source de données {0} est indisponible : {1}",
+  "rowsUnavailable": "Ces rangées ne sont pas disponibles pour l’instant. Réessayez plus tard ou contactez un administrateur.",
   "rowsReadOnly": "Ce formulaire tabulaire est en lecture seule.",
   "rowsChanged": "Ces rangées ont changé. Rechargez la page avant d’enregistrer.",
   "rowsNoKey": "Cet enregistrement n’a pas de clé; ses rangées ne peuvent donc pas être enregistrées avec lui.",

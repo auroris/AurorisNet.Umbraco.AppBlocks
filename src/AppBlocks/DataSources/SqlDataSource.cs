@@ -562,10 +562,19 @@ public sealed partial class SqlDataSource(DataSourceDefinition definition, DataS
         throw HandlerError(new DataSourceException("The backing class wrote the row without returning its key."));
     }
 
+    /// <summary>
+    /// Logs a backing class that is not registered, for a caller about to answer that the data source is not available. Any other
+    /// <see cref="Problem"/> is the cached plan's, which the runtime logs when it prepares the plan.
+    /// </summary>
+    internal void LogMissingHandler()
+    {
+        if (HandlerProblem is { } problem) runtime.Logger.LogWarning("Data source {Alias} is not available: {Problem}", Alias, problem);
+    }
+
     /// <summary>A definition whose schema cannot be read right now; the plan is retried after a few seconds.</summary>
     private FormResult Unavailable()
     {
-        // The runtime logs the cause when preparing the cached plan.
+        LogMissingHandler();
         return new FormResult(503, Errors: new Dictionary<string, string[]> { [""] = [VisitorText.Text["formSourceUnavailable", "This form's data source is not available. Try again later or ask an administrator."]] });
     }
 

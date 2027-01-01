@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Tabular;
 using TabularChange = AurorisNet.AppBlocks.Tabular.TabularChange;
@@ -39,6 +40,25 @@ public sealed class TabularChangeGuardTests
         Assert.Null(JsonSerializer.Deserialize<TabularSubmission>("""{ "submissionKey": "k", "changes": [] }""", JsonSerializerOptions.Web)!.FormData);
     }
 
+    [Fact]
+    public void A_source_that_cannot_run_tells_the_visitor_nothing_about_the_database_and_logs_the_reason()
+    {
+        using var provider = Services(out _);
+        var runtime = provider.GetRequiredService<DataSourceRuntime>();
+        SqlDataSource Broken(string table, string? handler) => new(new DataSourceDefinition {
+            Key = Guid.NewGuid(), Name = "Orders lines", Alias = "orders.lines", Connection = "OrdersDb", Source = table, KeyColumns = ["LINE_ID"],
+            Access = DataSourceAccess.Public, Handler = handler,
+        }, runtime, new NoUsers(), []);
+        var log = provider.GetRequiredService<CapturedLog>();
+
+        foreach (var (source, reason) in new[] { (Broken("SECRET_LINES", null), "SECRET_LINES"), (Broken("ORDER_LINES", "orders.rules"), "orders.rules") })
+        {
+            Assert.Contains(reason, source.Problem);
+            Assert.Equal("These rows are not available right now. Try again later or ask an administrator.", TabularOperations.Unavailable(source));
+            Assert.Contains(log.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains(reason, StringComparison.Ordinal));
+        }
+    }
+
     private static ServiceProvider Services(out SqlDataSource source)
     {
         var file = Path.Combine(SiteDiagnostics.CreateTempSubdirectory("app-tabular-guard-").FullName, "orders.db");
@@ -54,7 +74,9 @@ public sealed class TabularChangeGuardTests
             command.ExecuteNonQuery();
         }
         var services = new ServiceCollection();
-        services.AddLogging();
+        var log = new CapturedLog();
+        services.AddSingleton(log);
+        services.AddLogging(logging => logging.AddProvider(log));
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddTestConnections(connections => connections.AddConnection("OrdersDb", _ => new SqliteConnection(connectionString)));
         services.AddSingleton<DataSourceRuntime>();

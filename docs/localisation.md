@@ -341,6 +341,13 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `scheduleNoBars` | No bars between {0} and {1}. |
 | `scheduleOneRowHidden` | 1 row with no items in this window is hidden. |
 | `scheduleRowsHidden` | {0} rows with no items in this window are hidden. |
+| `scheduleDenied` | You do not have access to this schedule's data. |
+| `scheduleUnavailable` | The schedule's data is not available right now. Try again later or ask an administrator. |
+| `scheduleTooMuchData` | This schedule has more data than it can show. Ask an administrator to narrow it. |
+| `scheduleTooManyColumns` | Select a valid schedule window with fewer columns. |
+| `scheduleNoRowsSource` | This schedule has no rows source. |
+| `scheduleNoBarsSource` | This schedule has no bars source. |
+| `scheduleUnknownSource` | This schedule's source {0} is not published. |
 
 `tabularAddRow` and `tabularSaveRows` apply while the block's own **Add label** and **Save label** keep their defaults; a label the editor wrote is shown as written.
 
@@ -374,7 +381,7 @@ The browser runtime formats dates, times and file sizes for the page's language,
 | `rowsUnknownBlock` | This form has no detail block for these rows. |
 | `rowsOwnOwner` | This Tabular form block names its own owner, so its rows save on their own. |
 | `rowsSourceUnpublished` | The data source {0} is not a published data source. |
-| `rowsSourceUnavailable` | The data source {0} is not available: {1} |
+| `rowsUnavailable` | These rows are not available right now. Try again later or ask an administrator. |
 | `rowsReadOnly` | This tabular form is read only. |
 | `rowsChanged` | These rows have changed. Reload the page before saving. |
 | `rowsNoKey` | This record has no key, so its rows cannot be saved with it. |
