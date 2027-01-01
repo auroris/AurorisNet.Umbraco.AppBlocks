@@ -273,6 +273,8 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
             matches = ContentMatches(existing, candidate);
         }
         var resetExisting = ResetDefinition(run, definition, matches);
+        if (created || resetExisting)
+            foreach (var problem in SchemaProperties.SortOrderProblems(definition)) logger.LogWarning("{Problem}", problem);
         // The native importer assigns defaults. Apply the declared settings and cross-package children once all types exist.
         if (!resetExisting && (!created || matches)) return;
         if (!created && !run.Force) run.Change.Notes.Add($"Updated '{Name(definition)}'.");
@@ -322,9 +324,11 @@ public sealed partial class SchemaInstaller(IContentTypeService contentTypes, ID
         }
 
         var aliases = new HashSet<string>(StringComparer.Ordinal);
+        var orders = SchemaProperties.SortOrders(definition);
         foreach (var property in definition.Element("GenericProperties")!.Elements("GenericProperty"))
         {
             var wanted = await properties.PropertyAsync(type.Alias, property);
+            wanted.SortOrder = orders[wanted.Alias];
             aliases.Add(wanted.Alias);
             var tab = (string?)property.Element("Tab")?.Attribute("Alias");
             if (type.PropertyTypes.FirstOrDefault(p => p.Alias == wanted.Alias) is not { } current)

@@ -28,6 +28,55 @@ public sealed class PackageSchemaTests
     }
 
     [Fact]
+    public void Shipped_properties_each_have_a_place_of_their_own_and_a_shared_one_is_reported()
+    {
+        Assert.Empty(new PackageDefinitions(typeof(AppBlocksExtensions).Assembly).Problems());
+        var shared = new SharedSortOrders();
+        var problem = Assert.Single(shared.Problems());
+        Assert.Equal("The properties text, label, kind of 'sharedOrders' share sort order 0 on the tab 'content'. Give each its own, such as 0, 1 and 2, in the order the editor should show them.", problem);
+        var type = Assert.Single(shared.Definitions("ContentTypes"));
+        Assert.Equal(new Dictionary<string, int> { ["text"] = 0, ["label"] = 1, ["kind"] = 2, ["last"] = 7, ["other"] = 0 }, SchemaProperties.SortOrders(type));
+    }
+
+    /// <summary>A package whose properties were all given sort order 0, as a definition exported by hand can be, apart from one that was numbered.</summary>
+    internal sealed record SharedSortOrders() : PackageDefinitions(typeof(PackageSchemaTests).Assembly)
+    {
+        public override string Id => "Shared sort orders";
+
+        public override IEnumerable<XElement> Definitions(string kind)
+        {
+            if (kind != "ContentTypes") yield break;
+            // A real definition with other names and keys, so the importer reads everything it expects.
+            var type = new PackageDefinitions(typeof(AppBlocksExtensions).Assembly).Definitions(kind).Single(definition => Alias(definition) == "appText");
+            type.Element("Info")!.SetElementValue("Key", BlockDefinitionKeys.Key("sharedOrders"));
+            type.Element("Info")!.SetElementValue("Alias", "sharedOrders");
+            type.Element("Info")!.SetElementValue("Name", "Shared orders");
+            var properties = type.Element("GenericProperties")!;
+            var pattern = new XElement(properties.Elements("GenericProperty").First());
+            var tab = new XElement(type.Element("Tabs")!.Elements("Tab").First());
+            XElement Tab(string alias)
+            {
+                var copy = new XElement(tab);
+                copy.SetElementValue("Key", BlockDefinitionKeys.Key("sharedOrders:" + alias + ":tab"));
+                copy.SetElementValue("Caption", alias); copy.SetElementValue("Alias", alias);
+                return copy;
+            }
+            type.Element("Tabs")!.ReplaceNodes(Tab("content"), Tab("extra"));
+            XElement Property(string alias, int order, string on)
+            {
+                var copy = new XElement(pattern);
+                copy.SetElementValue("Key", BlockDefinitionKeys.Key("sharedOrders:" + alias));
+                copy.SetElementValue("Alias", alias); copy.SetElementValue("Name", alias); copy.SetElementValue("SortOrder", order);
+                copy.Element("Tab")!.SetAttributeValue("Alias", on); copy.Element("Tab")!.Value = on;
+                return copy;
+            }
+            // Against the alphabet, so an order that came from the names would show.
+            properties.ReplaceNodes(Property("text", 0, "content"), Property("label", 0, "content"), Property("last", 7, "content"), Property("kind", 0, "content"), Property("other", 0, "extra"));
+            yield return type;
+        }
+    }
+
+    [Fact]
     public void Package_schema_contains_native_blocks_without_a_page_type_or_template_and_has_unique_definition_keys()
     {
         var files = new ManifestEmbeddedFileProvider(typeof(AppBlocksExtensions).Assembly);
