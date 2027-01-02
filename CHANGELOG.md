@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### Umbraco 19
+## 0.2.0-alpha.1
 
 - AppBlocks needs Umbraco 19 and .NET 11. Sites on Umbraco 18 stay on 0.1.0-alpha.15.
 - **Keep `<CompressionEnabled>false</CompressionEnabled>` in the site's project**, where Umbraco's template puts it. Without it the .NET 11 SDK stops the build at Umbraco's own backoffice files: *Endpoints not found for related asset*.
@@ -11,6 +9,9 @@
 - **Give each page block keys of its own.** Umbraco 19 keeps the values of a block by its key, so two pages that share a key show each other's values, conditions included. Umbraco gives a copied page new keys. Code that builds several pages with `AppBlockValues` must use different `id` values for each.
 - `AntiSpamGate` takes Umbraco's `IPreviewSessionService` in place of `IPreviewService`. A preview skips the anti-spam check only for an editor whose backoffice sign-in comes with the request.
 - .NET 11 turns a floating-point number into the decimal of its exact binary value: 0.1 becomes 0.1000000000000000055511151231. AppBlocks keeps showing the number that was stored. **Check your own C# classes** for `Convert.ToDecimal` or a cast on a floating-point column. In a class that the Code plugin generated, change the `"number"` line of `Show` to `"number" => value is double or float ? decimal.Parse(((IFormattable)value).ToString(value is float ? "G7" : "G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) : Convert.ToDecimal(value, CultureInfo.InvariantCulture),`.
+- The reports plugin moves to InteractiveReports 1.3.1, whose exports round floating-point columns on .NET 11 as before.
+
+## Up to 0.1.0-alpha.15
 
 ### Consolidated packages
 
