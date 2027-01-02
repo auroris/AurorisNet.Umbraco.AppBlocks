@@ -2,9 +2,8 @@ name: Release
 
 run-name: Release ${{ inputs.version || format('(next {0})', inputs.bump) }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
-# Publishes the packages to nuget.org and GitHub. Starts by hand, or from the Weekly release workflow when
-# a new release of a dependency has been merged. The shared steps come from auroris/AurorisNet.Build, whose
-# docs/releasing.md describes them. nuget.org trusts this file by its name, so keep it release.yml.
+# Publishes the packages to nuget.org and GitHub. Starts by hand. The shared steps come from auroris/AurorisNet.Build,
+# whose docs/releasing.md describes them. nuget.org trusts this file by its name, so keep it release.yml.
 on:
   workflow_dispatch:
     inputs:
@@ -108,7 +107,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           cache: true
           cache-dependency-path: |
             Directory.Build.props
@@ -146,9 +145,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           CUSTOM_NOTES: ${{ inputs.notes }}
         run: |
-          $options = @{}
-          if ('${{ github.triggering_actor }}' -ne 'github-actions[bot]') { $options.IncludeUnreleased = $true }
-          $notes = ./tools/Get-ReleaseNotes.ps1 @options -Version $env:RELEASE_VERSION -AdditionalNotes $env:CUSTOM_NOTES
+          $notes = ./tools/Get-ReleaseNotes.ps1 -Version $env:RELEASE_VERSION -AdditionalNotes $env:CUSTOM_NOTES
           $delimiter = [guid]::NewGuid().ToString()
           "notes<<$delimiter", $notes, $delimiter >> $env:GITHUB_OUTPUT
 

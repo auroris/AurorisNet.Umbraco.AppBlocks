@@ -1,8 +1,7 @@
 name: CI
 
 # Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that passes.
-# Updates to dependencies of the core and shipping plugins go in the next weekly release. The Release workflow calls
-# this workflow to test a commit that no CI run started by hand has passed.
+# The Release workflow calls this workflow to test a commit that no CI run started by hand has passed.
 on:
   pull_request:
   workflow_dispatch:
@@ -66,7 +65,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           cache: true
           cache-dependency-path: |
             Directory.Build.props
@@ -96,7 +95,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           cache: true
           cache-dependency-path: |
             Directory.Build.props
@@ -172,7 +171,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           cache: true
           cache-dependency-path: |
             Directory.Build.props

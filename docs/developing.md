@@ -11,7 +11,7 @@ What these describe is intended. A review does not report it, and a change does 
 
 ## Build, test and pack
 
-Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
+Building needs the .NET 11 SDK. The repository selects a stable .NET 11 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
 
 ```powershell
 dotnet build AppBlocks.slnx
@@ -26,7 +26,7 @@ On a machine where several checkouts share these projects' `bin` and `obj` folde
 $dotnet = "dotnet"   # or "../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1"
 ```
 
-Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. CI started by hand runs every project and browser suite. The release workflow skips its tests when such a run has passed on the commit it releases, and otherwise runs the same CI jobs first. Each CI test job prints its project's five slowest classes. The Umbraco release checks build, test and pack every project against the release under test, without the browser suites. None of these runs the clean-install test, so run it by hand before a release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
+Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. CI started by hand runs every project and browser suite. The release workflow skips its tests when such a run has passed on the commit it releases, and otherwise runs the same CI jobs first. Each CI test job prints its project's five slowest classes. None of these runs the clean-install test, so run it by hand before a release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
 
 ## Run part of a suite
 
@@ -77,7 +77,7 @@ dotnet build AppBlocks.slnx -c Release -p:UseInteractiveReportsSource=false -p:U
 
 The separate cache keeps test packages out of the normal NuGet cache. Use a fresh cache when rebuilding a package at the same version. With package source mapping, route `AurorisNet.InteractiveReports*` and `AurorisNet.Pressroom.Client` to the dependency feed. For the [clean-install test](#clean-install-test), pass `-DependencyFeed ./artifacts/dependencies`.
 
-CI, release dry runs and scheduled Umbraco checks accept a feed through the GitHub Actions variable `AURORIS_DEPENDENCY_SOURCE`. Without that variable, pull request CI stages test packages from the revisions pinned in `ci.yml`. The report browser job uses the widget and fixture revision from the restored client package. Publish the upstream dependencies before a public AppBlocks release.
+CI and release dry runs accept a feed through the GitHub Actions variable `AURORIS_DEPENDENCY_SOURCE`. Without that variable, pull request CI stages test packages from the revisions pinned in `ci.yml`. The report browser job uses the widget and fixture revision from the restored client package. Publish the upstream dependencies before a public AppBlocks release.
 
 To edit a sibling dependency, set `UseInteractiveReportsSource` or `UsePressroomSource` to `true` in an untracked `Directory.Build.user.props`. Build the InteractiveReports client and help assets in that checkout first. Routine C# builds consume those assets. Core builds independently of both optional dependencies.
 

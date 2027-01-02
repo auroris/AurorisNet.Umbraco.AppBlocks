@@ -1,10 +1,10 @@
 # AppBlocks
 
-Forms, schedules, API endpoints, and database-backed application blocks for Umbraco 18.
+Forms, schedules, API endpoints, and database-backed application blocks for Umbraco 19.
 
 ![MIT license](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/license-mit.svg)
-![Umbraco 18](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/umbraco-18.svg)
-![.NET 10](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/dotnet-10.svg)
+![Umbraco 19](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/umbraco-19.svg)
+![.NET 11](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/dotnet-11.svg)
 ![Status: alpha](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/status-alpha.svg)
 ![SQLite, SQL Server, PostgreSQL and Oracle](https://raw.githubusercontent.com/auroris/AurorisNet.Build/main/badges/databases.svg)
 
@@ -75,7 +75,7 @@ Install the optional plugins your site uses at the same version as the core. Umb
 
 ## Supported versions
 
-- Umbraco 18: <!-- umbraco-releases 18 -->18.3.1 to 18.4.0<!-- /umbraco-releases --> (.NET 10)
+- Umbraco 19 (.NET 11)
 - Databases: SQLite & SQL Server (included), PostgreSQL (`Npgsql`), Oracle 11.2+ (`Oracle.ManagedDataAccess.Core`). The automated tests cover SQLite and SQL Server. PostgreSQL and Oracle are verified by hand against live databases, as [Developing AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/developing.md#live-database-tests) describes.
 - Load-balanced (multi-server) sites are not supported at this time.
 

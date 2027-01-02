@@ -1,6 +1,6 @@
 # Working on AppBlocks
 
-AppBlocks is a family of Umbraco 18 packages for .NET 10. Start with [Developing AppBlocks](docs/developing.md) for build commands, test fixtures and the code map. The [README](README.md) links to the feature guides.
+AppBlocks is a family of Umbraco 19 packages for .NET 11. Start with [Developing AppBlocks](docs/developing.md) for build commands, test fixtures and the code map. The [README](README.md) links to the feature guides.
 
 - Keep to the [settled decisions](docs/developing.md#settled-decisions): signed-in backoffice users are trusted, and tests aim for at most 20 minutes.
 - Use Umbraco's services and follow its observable behavior, including quirks. Use custom code where Umbraco does not provide the operation.

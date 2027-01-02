@@ -4,7 +4,7 @@ This test builds the AppBlocks packages, installs them into new Umbraco sites fr
 
 ## Running it
 
-Run it from the repository root on Windows, with PowerShell 7, the .NET 10 SDK and Node.js installed:
+Run it from the repository root on Windows, with PowerShell 7, the .NET 11 SDK and Node.js installed:
 
 ```powershell
 npm ci

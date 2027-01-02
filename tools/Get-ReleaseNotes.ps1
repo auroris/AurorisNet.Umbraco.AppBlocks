@@ -1,14 +1,11 @@
 param(
     [Parameter(Mandatory)][string] $Version,
     [string] $AdditionalNotes,
-    [switch] $IncludeUnreleased,
     [string] $Changelog = (Join-Path $PSScriptRoot '../CHANGELOG.md')
 )
 
 $log = Get-Content -LiteralPath $Changelog -Raw
-$headings = @($Version)
-if ($IncludeUnreleased) { $headings += 'Unreleased' }
-foreach ($heading in $headings) {
+foreach ($heading in $Version, 'Unreleased') {
     $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '[ \t]*\r?\n(.*?)(?=^## |\z)'
     $section = [regex]::Match($log, $pattern)
     if ($section.Success) { break }
