@@ -14,6 +14,8 @@
     <PackageProjectUrl>https://github.com/auroris/AurorisNet.Umbraco.AppBlocks</PackageProjectUrl>
     <RepositoryUrl>https://github.com/auroris/AurorisNet.Umbraco.AppBlocks</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <!-- As in Umbraco's site template: the SDK cannot compress the backoffice files as Umbraco packs them. -->
+    <CompressionEnabled Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true'">false</CompressionEnabled>
   </PropertyGroup>
   <!-- One icon for the whole package family; the SVG beside it is the editable source. -->
   <ItemGroup>
