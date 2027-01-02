@@ -346,4 +346,4 @@ Forms uses the Blocks layer’s tree traversal, condition classification and rea
 
 Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note under `Unreleased` in [the changelog](../CHANGELOG.md).
 
-Before releasing, rename the `Unreleased` heading to the exact package version. Start a fresh `Unreleased` section for subsequent changes. The release workflow takes the version's section, falls back to `Unreleased` if needed, and appends any `Release-Note` commit trailers.
+Before releasing, rename the `Unreleased` heading to the exact package version. Start a fresh `Unreleased` section for subsequent changes. The release workflow takes the version's section, falls back to `Unreleased` if needed, and appends the `notes` given to the run.
