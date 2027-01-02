@@ -9,5 +9,7 @@
     <UmbracoJsonSchemaFiles Include="$(MSBuildThisFileDirectory)../SettingsSchema/appsettings-schema.AppBlocks.json" Weight="-80" Condition="Exists('$(MSBuildThisFileDirectory)../SettingsSchema/appsettings-schema.AppBlocks.json')" />
     <Compile Remove="$(AppBlocksCodeDirectory)/**" />
   </ItemGroup>
+  <!-- The package's static web assets. -->
+  <Import Project="$(MSBuildThisFileDirectory)../buildMultiTargeting/$(MSBuildThisFile)" Condition="Exists('$(MSBuildThisFileDirectory)../buildMultiTargeting/$(MSBuildThisFile)')" />
   <Import Project="$(MSBuildThisFileDirectory)Migrations.props" Condition="'$(MigrationsDirectory)' != '' and '$(InstallRoot)' == ''" />
 </Project>
