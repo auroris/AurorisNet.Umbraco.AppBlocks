@@ -427,7 +427,8 @@ public sealed class SqlServerDialect : SqlDialect
 
     private static (decimal?, decimal?) Bounds(int precision, int scale)
     {
-        var max = (decimal)Math.Pow(10, precision - scale) - (decimal)Math.Pow(10, -scale);
+        // As many nines as the precision, with the decimal point moved.
+        var max = decimal.Parse(new string('9', precision) + "e-" + scale, NumberStyles.Float, CultureInfo.InvariantCulture);
         return (-max, max);
     }
 

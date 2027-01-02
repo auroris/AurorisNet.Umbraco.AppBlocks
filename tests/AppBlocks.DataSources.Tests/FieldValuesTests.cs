@@ -22,6 +22,14 @@ public sealed class FieldValuesTests
         Assert.NotEqual(Sum(("A", true)), Sum(("A", false)));
     }
 
+    [Theory]
+    [InlineData(0.1, "0.1")]
+    [InlineData(-1234.56, "-1234.56")]
+    [InlineData(1e16, "10000000000000000")]
+    [InlineData(0.1 + 0.2, "0.3")]
+    public void A_floating_point_column_reads_as_the_number_that_was_written(double stored, string expected)
+        => Assert.Equal(expected, FieldValues.ToJson(FieldValues.FromDatabase(stored, FieldKinds.Number)));
+
     [Fact]
     public void Only_the_stored_value_sent_back_as_it_was_loaded_is_no_change()
     {

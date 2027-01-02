@@ -519,7 +519,8 @@ public static partial class CodeRecipes
         code.AppendLine();
         code.AppendLine("    /// <summary>A database value in the form's JSON shape: text, a number, true or false, or ISO dates and times.</summary>");
         code.AppendLine("    private static object? Show(object value, string kind) => kind switch {");
-        code.AppendLine("        \"number\" => Convert.ToDecimal(value, CultureInfo.InvariantCulture),");
+        code.AppendLine("        // A double converts to the decimal of its exact binary value, so its fifteen digits are read instead.");
+        code.AppendLine("        \"number\" => value is double real ? decimal.Parse(real.ToString(\"G15\", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) : Convert.ToDecimal(value, CultureInfo.InvariantCulture),");
         code.AppendLine("        \"checkbox\" => value is bool flag ? flag : value is string text ? text is \"1\" or \"true\" or \"True\" : Convert.ToDecimal(value, CultureInfo.InvariantCulture) != 0,");
         code.AppendLine("        \"date\" => value switch {");
         code.AppendLine("            DateTime moment => moment.ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture),");
