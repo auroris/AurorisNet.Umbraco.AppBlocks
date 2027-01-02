@@ -2,6 +2,13 @@
 
 How to build and test the packages in this repository, run the demo site, and change the definitions the packages install.
 
+## Settled decisions
+
+What these describe is intended. A review does not report it, and a change does not "fix" it.
+
+- **Signed-in backoffice users are trusted.** Working in the database and writing C# are expected uses of the backoffice, C# wherever the site has a Roslyn compiler, whatever installed it. Harm that only a backoffice user could do is not a vulnerability. What anonymous visitors and Members send is checked. The [`AppBlocks.Administrator` policy](site-integration.md#backoffice-controllers-for-administrators) says which backoffice users get the SQL and C# tools.
+- **At most 20 minutes of tests.** A longer run means that something is wrong, so find the cause before raising a limit. Umbraco's background work competing for SQLite is one; holding it back in the test sites is a good fix.
+
 ## Build, test and pack
 
 Building needs the .NET 10 SDK. The repository selects a stable .NET 10 feature band with `global.json`. The projects build against the Umbraco release in `AppBlocks.Versions.props` under `UmbracoVersion`.
