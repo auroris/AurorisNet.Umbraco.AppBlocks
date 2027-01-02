@@ -54,7 +54,6 @@ jobs:
           "browser=$(ConvertTo-Json -InputObject $browser -Compress)" >> $env:GITHUB_OUTPUT
 
   build:
-    if: false
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -85,7 +84,7 @@ jobs:
 
   browser:
     needs: plan
-    if: false
+    if: needs.plan.outputs.browser != '[]'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -157,7 +156,7 @@ jobs:
 
   test:
     needs: plan
-    if: false
+    if: needs.plan.outputs.projects != '[]'
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
