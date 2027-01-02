@@ -114,17 +114,6 @@ public static class SiteDiagnostics
     }
 
     /// <summary>
-    /// The connection string of a test site's Umbraco database. It pools connections, as Umbraco's own does: opening and closing the file
-    /// for each query made the sites noticeably slower. <see cref="Delete"/> closes them. The unattended install needs the file to exist.
-    /// </summary>
-    public static string UmbracoDatabase(string root)
-    {
-        var path = Path.Combine(root, "umbraco.db");
-        using (File.Open(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite)) { }
-        return new SqliteConnectionStringBuilder { DataSource = path, Pooling = true }.ToString();
-    }
-
-    /// <summary>
     /// Holds back Umbraco's own background work, so that nothing but the test uses the site's SQLite database. A single server writes no
     /// server registration, which Umbraco otherwise does 15 seconds after the start. The queue indexes each saved page for search, which
     /// no test uses, and its reads met the next save: each time one of them waited 150 milliseconds, for half of a site's start.

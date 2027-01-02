@@ -101,7 +101,7 @@ public sealed class BlockSite : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AppBlocks:DataRoot"] = root,
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",

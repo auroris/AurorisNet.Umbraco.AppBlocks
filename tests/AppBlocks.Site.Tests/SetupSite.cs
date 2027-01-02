@@ -83,7 +83,7 @@ internal sealed class SetupSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         var logs = new CapturedLog();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
+            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["ConnectionStrings:AppBlocksDb"] = database.AccountConnection,
             ["ConnectionStrings:AppBlocksDb_ProviderName"] = "Microsoft.Data.SqlClient",

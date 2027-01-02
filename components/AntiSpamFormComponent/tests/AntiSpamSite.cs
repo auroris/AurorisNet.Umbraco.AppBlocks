@@ -94,7 +94,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         var settings = new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
+            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AllowedHosts"] = "127.0.0.1",
             ["AppBlocks:DataRoot"] = root,

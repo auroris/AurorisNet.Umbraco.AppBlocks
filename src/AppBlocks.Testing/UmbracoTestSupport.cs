@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -14,11 +15,21 @@ namespace AurorisNet.AppBlocks.Testing;
 /// <summary>The pieces a host test process needs regardless of how it boots the site.</summary>
 public static class UmbracoTestSupport
 {
-    /// <summary>Creates the SQLite file for unattended installation, or reopens an existing test database on restart.</summary>
+    /// <summary>
+    /// Creates the SQLite file for unattended installation, or reopens an existing test database on restart. Without the file, Umbraco
+    /// looks for it for four seconds before it installs. The file gets write-ahead logging, which Umbraco turns on only for one that it
+    /// creates itself: without it each read locks out every write. Connections are pooled, as a site's own are, so call
+    /// <see cref="SqliteConnection.ClearAllPools"/> before deleting the file.
+    /// </summary>
     public static string SqliteConnectionString(string databasePath)
     {
-        using var file = File.Open(databasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
-        return new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString();
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = true }.ToString();
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode = WAL";
+        command.ExecuteNonQuery();
+        return connectionString;
     }
 
     /// <summary>Isolated test hosts need no server election, whose writes can race their SQLite startup import.</summary>
