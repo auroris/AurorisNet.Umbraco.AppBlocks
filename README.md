@@ -59,7 +59,7 @@ For the staged alpha, add the folder containing the packages to the consuming si
 
 ```powershell
 dotnet nuget add source <path-to-artifacts/packages> --name appblocks-local
-dotnet add package AurorisNet.Umbraco.AppBlocks --version 0.1.0-alpha.11
+dotnet add package AurorisNet.Umbraco.AppBlocks --prerelease
 ```
 
 Install the optional plugins your site uses at the same version as the core. Umbraco discovers their composers and installs their definitions on startup. See the [build and pack commands](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks/blob/main/docs/developing.md#build-test-and-pack).

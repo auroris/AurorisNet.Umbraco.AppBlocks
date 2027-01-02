@@ -7,7 +7,7 @@ Adds the Interactive Reports engine to [AppBlocks](https://github.com/auroris/Au
 ## Install
 
 ```powershell
-dotnet add package AurorisNet.Umbraco.AppBlocks.InteractiveReports --version 0.1.0-alpha.11
+dotnet add package AurorisNet.Umbraco.AppBlocks.InteractiveReports --prerelease
 ```
 
 The plugin registers the **Report definition** document type and **Interactive Report** element type. Allow the block on your Block Grid or Block List, add it to a page, and choose a table or query.
