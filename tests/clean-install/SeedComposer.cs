@@ -16,6 +16,8 @@ public sealed class CleanInstallComposer : IComposer
     public void Compose(IUmbracoBuilder builder)
     {
         builder.Services.AddScoped<IFormResource, DemoTasks>();
+        // Seeds nothing here, because this site has no C# compiler.
+        builder.Services.AddScoped<DemoProcedures>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, DemoSeed>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, CleanDocumentSeed>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, CleanAttachmentSeed>();
