@@ -4,7 +4,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.AntiSpam</PackageId>
     <Title>AppBlocks AntiSpam</Title>
-    <Description>Adds the anti-spam verification services and their settings to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds the anti-spam verification services and their settings to AppBlocks on Umbraco 19. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;antispam</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>

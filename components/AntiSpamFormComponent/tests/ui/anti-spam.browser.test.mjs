@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 import { chromium } from "@playwright/test";
 const assets = resolve(umbracoAssets, 'umbraco/backoffice');
-const host = resolve(root, "components/AntiSpamFormComponent/tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net10.0", process.platform === 'win32' ? 'AppBlocks.AntiSpamFormComponent.Tests.exe' : 'AppBlocks.AntiSpamFormComponent.Tests');
+const host = resolve(root, "components/AntiSpamFormComponent/tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net11.0", process.platform === 'win32' ? 'AppBlocks.AntiSpamFormComponent.Tests.exe' : 'AppBlocks.AntiSpamFormComponent.Tests');
 const real = process.env.APPBLOCKS_ANTISPAM_REAL === '1';
 // A missing host is skipped on a developer's machine. CI builds it first, so there the tests run and fail when it is not there.
 const missingHost = existsSync(host) ? false : `build components/AntiSpamFormComponent/tests first (${host} is missing)`;
@@ -82,7 +82,7 @@ async function open(path, { blocked = false, nextToken = '' } = {}) {
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(token => { window.nextToken = token; }, nextToken);
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "a-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const request = route.request(), url = new URL(request.url());
         if (url.origin === new URL(base).origin) {
             if (request.method() !== 'GET') writes.push({ method: request.method(), url: url.pathname, body: request.postDataJSON() });
@@ -253,7 +253,7 @@ for (const [service, path, field] of [['turnstile', '/real-turnstile/', 'cf-turn
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.route(new URL('/App_Plugins/**', base).href, async route => {
-            if (!await backofficeRoute(route, assets, "a-token")) await route.continue();
+            if (!await backofficeRoute(route, assets)) await route.continue();
         });
         await page.goto(new URL(path, base).href);
         const form = page.locator('[data-app-form]');

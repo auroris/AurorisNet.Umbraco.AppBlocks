@@ -1,9 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
@@ -16,7 +14,6 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -57,7 +54,6 @@ internal sealed class AntiSpamSite : IAsyncDisposable
 
     private readonly WebApplication app;
     private readonly string password;
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, CookieContainer> jars = [];
 
     private AntiSpamSite(WebApplication app, Uri address, string password, string root)
     {
@@ -222,6 +218,7 @@ internal sealed class AntiSpamSite : IAsyncDisposable
             Refuse("Unknown service", Container(FormBlock(Key("unknown"), Field("name", "Your name"), Spam(Key("unknown-1"), "nobody", ("siteKey", "x")))));
             Refuse("No site key", Container(FormBlock(Key("nokey"), Field("name", "Your name"), Spam(Key("nokey-1"), "turnstile"))));
             Refuse("Secret in a block", Container(FormBlock(Key("leak"), Field("name", "Your name"), Spam(Key("leak-1"), "standin", ("siteKey", PastedSecret)))));
+            // Umbraco refuses this one itself, by the property's validation rule, before AppBlocks looks at the block.
             Refuse("Bad threshold", Container(FormBlock(Key("bad"), Field("name", "Your name"), Spam(Key("bad-1"), "recaptchaV3", ("siteKey", "x"), ("scoreThreshold", "7")))));
         }
 #pragma warning restore CS0618
@@ -284,59 +281,16 @@ internal sealed class AntiSpamSite : IAsyncDisposable
     {
         var inner = new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() };
         foreach (var (name, value) in cookies) inner.CookieContainer.Add(Address, new Cookie(name, value));
-        var client = SiteDiagnostics.CreateClient(Address, new RecordingAnswers(inner, Answers));
-        jars.Add(client, inner.CookieContainer);
-        return client;
+        return SiteDiagnostics.CreateClient(Address, new RecordingAnswers(inner, Answers));
     }
 
-    public void SetCookie(HttpClient client, string name, string value)
-    {
-        Assert.True(jars.TryGetValue(client, out var jar));
-        jar.Add(Address, new Cookie(name, value));
-    }
-
-    /// <summary>The backoffice administrator, with its sign-in cookie for the site's pages and a token for its management API.</summary>
+    /// <summary>The backoffice administrator, whose sign-in cookie serves the site's pages and the management API.</summary>
     public async Task<HttpClient> Administrator(params (string Name, string Value)[] cookies)
     {
         var client = Anonymous(cookies);
-        const string security = "/umbraco/management/api/v1/security/back-office";
-        using var login = await client.PostAsJsonAsync(security + "/login", new { username = AdminEmail, password });
+        using var login = await client.PostAsJsonAsync("/umbraco/management/api/v1/security/back-office/login", new { username = AdminEmail, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
-        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var redirect = new Uri(Address, "/umbraco/oauth_complete").ToString();
-        using var authorize = await client.GetAsync(QueryHelpers.AddQueryString(security + "/authorize", new Dictionary<string, string?> {
-            ["client_id"] = "umbraco-back-office", ["response_type"] = "code", ["redirect_uri"] = redirect,
-            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "antispam-tests",
-        }));
-        Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
-        var code = QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-        using var token = await client.PostAsync(security + "/token", new FormUrlEncodedContent(new Dictionary<string, string> {
-            ["grant_type"] = "authorization_code", ["client_id"] = "umbraco-back-office", ["redirect_uri"] = redirect, ["code"] = code, ["code_verifier"] = verifier,
-        }));
-        Assert.True(token.IsSuccessStatusCode, "Test management token request failed: " + token.StatusCode);
-        using var response = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", response.RootElement.GetProperty("access_token").GetString());
         return client;
-    }
-
-    /// <summary>What Umbraco's preview service puts in its cookie when the administrator enters preview.</summary>
-    public async Task<string> PreviewTokenAsync()
-    {
-        using var scope = app.Services.CreateScope();
-        var administrator = scope.ServiceProvider.GetRequiredService<IUserService>().GetByEmail(AdminEmail)!;
-        var accessor = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
-        var previous = accessor.HttpContext;
-        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = scope.ServiceProvider };
-        context.Request.Scheme = Address.Scheme;
-        context.Request.Host = new Microsoft.AspNetCore.Http.HostString(Address.Authority);
-        try
-        {
-            accessor.HttpContext = context;
-            Assert.True(await scope.ServiceProvider.GetRequiredService<IPreviewService>().TryEnterPreviewAsync(administrator));
-            var cookies = context.Response.Headers.SetCookie.Select(value => Microsoft.Net.Http.Headers.SetCookieHeaderValue.Parse(value!));
-            return Assert.Single(cookies, cookie => cookie.Name == Constants.Web.PreviewCookieName).Value.ToString();
-        }
-        finally { accessor.HttpContext = previous; }
     }
 
     private sealed class RecordingAnswers(HttpMessageHandler inner, ConcurrentQueue<string> answers) : DelegatingHandler(inner)

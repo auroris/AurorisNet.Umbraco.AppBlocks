@@ -42,7 +42,7 @@ public sealed record AntiSpamResult(FormResult? Refusal, IReadOnlyDictionary<str
 /// Checks a submission against a form's Anti-spam blocks on the server, whatever the browser did or left out. It fails closed:
 /// a missing token, an unknown service, a missing key or a service that cannot answer all refuse, and the class never runs.
 /// </summary>
-public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpamSettings settings, AntiSpamHealth health, IPreviewService previews,
+public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpamSettings settings, AntiSpamHealth health, IPreviewSessionService previews,
     IHttpContextAccessor? requests = null) : IFormSubmissionGate
 {
     /// <summary>What a visitor sees when a check fails: the same for a token that fails, no token and a filled-in honeypot, so a bot learns nothing about which.</summary>
@@ -71,11 +71,10 @@ public sealed class AntiSpamGate(IEnumerable<IAntiSpamService> services, AntiSpa
     public bool IsSecretKey(string value) => Checks.IsSecretKey(value);
 
     /// <summary>
-    /// An editor looking at a preview. Anyone can send the preview cookie, so this asks Umbraco whether it holds a token Umbraco
-    /// itself issued to a backoffice User, which still works when the backoffice is on another host and its sign-in cookie does
-    /// not come along. Preview shows a note in place of a widget, so its submissions have no token to check.
+    /// An editor looking at a preview. Anyone can send the preview cookie, so this asks Umbraco, which starts a preview only for a
+    /// backoffice User who is signed in. Preview shows a note in place of a widget, so its submissions have no token to check.
     /// </summary>
-    public bool IsPreview => previews.IsInPreview();
+    public bool IsPreview => previews.IsActive();
 
     /// <summary>What an editor reads in a preview, including anything that would turn visitors away.</summary>
     public string PreviewNote(AntiSpamBlock block)

@@ -23,7 +23,7 @@ function Invoke-Checked([string] $Log, [scriptblock] $Command) {
 }
 function Verify-Site([string] $Site, [string] $Stage) {
     $project = Get-ChildItem -LiteralPath $Site -Filter '*.csproj' | Select-Object -First 1
-    $executable = Join-Path $Site "bin/Debug/net10.0/$($project.BaseName).exe"
+    $executable = Join-Path $Site "bin/Debug/net11.0/$($project.BaseName).exe"
     $probe = Join-Path $Site 'driver-probe.json'
     if (Test-Path -LiteralPath $probe) { Remove-Item -LiteralPath $probe }
     $process = Start-Process -FilePath $executable -ArgumentList @('--urls', $address, '--environment', 'Development') -WorkingDirectory $Site -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $run "$Stage-server.log") -RedirectStandardError (Join-Path $run "$Stage-server-error.log")

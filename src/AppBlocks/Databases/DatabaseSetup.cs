@@ -60,7 +60,7 @@ public static class DatabaseSetupGuide
 
     /// <summary>
     /// Where the setup screen lives, under the site's path base, below Umbraco's backoffice path (<see cref="Umbraco.Cms.Core.Constants.System.DefaultUmbracoPath"/>,
-    /// which Umbraco 18 does not let a site change). Its tab opens from the query string.
+    /// which Umbraco does not let a site change). Its tab opens from the query string.
     /// </summary>
     public static readonly string ScreenPath = ScreenPathUnder(Umbraco.Cms.Core.Constants.System.DefaultUmbracoPath);
 

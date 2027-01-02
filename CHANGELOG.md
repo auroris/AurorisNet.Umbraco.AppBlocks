@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Umbraco 19
+
+- AppBlocks needs Umbraco 19 and .NET 11. Sites on Umbraco 18 stay on 0.1.0-alpha.15.
+- Umbraco's own upgrade moves the *AppBlocks: Browser autofill* data type to its single dropdown and rewrites the limits of *Application: Field width* and the Forms container. AppBlocks ships them in that form, so its startup check changes nothing.
+- Umbraco 19 checks the blocks in a page when it publishes the page. A page that leaves out a mandatory setting, such as the heading of a fieldset, or holds a choice its list does not offer is refused until an editor corrects it. The published version stays up meanwhile.
+- **Give each page block keys of its own.** Umbraco 19 keeps the values of a block by its key, so two pages that share a key show each other's values, conditions included. Umbraco gives a copied page new keys. Code that builds several pages with `AppBlockValues` must use different `id` values for each.
+- `AntiSpamGate` takes Umbraco's `IPreviewSessionService` in place of `IPreviewService`. A preview skips the anti-spam check only for an editor whose backoffice sign-in comes with the request.
+- .NET 11 turns a `double` into the decimal of its exact binary value: 0.1 becomes 0.1000000000000000055511151231. AppBlocks keeps showing the number that was stored. **Check your own C# classes** for `Convert.ToDecimal` or a cast on a floating-point column. In a class that the Code plugin generated, change the `"number"` line of `Show` to `"number" => value is double real ? decimal.Parse(real.ToString("G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) : Convert.ToDecimal(value, CultureInfo.InvariantCulture),`.
+
 ### Consolidated packages
 
 `AurorisNet.Umbraco.AppBlocks` contains the database, SQL, identity, definitions, data-source, form, block and API implementations. It also includes the default fields, content, layout, tabular and conditional components. Sites can remove direct references to the former internal-layer and default component packages. Recompile consumers against the new assemblies. Existing namespaces, Umbraco definition keys and aliases, view paths and browser asset URLs are preserved.

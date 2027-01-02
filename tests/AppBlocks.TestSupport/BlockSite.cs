@@ -1,9 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,7 +10,6 @@ using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.Connections;
 using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Forms;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -21,7 +18,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -212,7 +208,7 @@ public sealed class BlockSite : IAsyncDisposable
         {
             Assert.True(contents.Save(content).Success);
             var published = contents.Publish(content, ["*"]);
-            Assert.True(published.Success, content.Name + ": " + string.Join("; ", published.EventMessages?.GetAll().Select(m => m.Message) ?? []));
+            Assert.True(published.Success, content.Name + ": " + published.Result + " " + string.Join(", ", published.InvalidProperties?.Select(p => p.Alias) ?? []) + string.Join("; ", published.EventMessages?.GetAll().Select(m => m.Message) ?? []));
         }
         var sources = contents.Create("Data sources", -1, DataSourceSchema.RootAlias);
         Publish(sources);
@@ -260,7 +256,7 @@ public sealed class BlockSite : IAsyncDisposable
 
     private static void MapTestLogin(WebApplication app) => app.MapGet(LoginRoute + "/{id}", async (string id, string name, HttpContext http) =>
     {
-        await http.SignInAsync(IdentityConstants.ApplicationScheme, new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id), new(ClaimTypes.Name, name)], IdentityConstants.ApplicationScheme)));
+        await TestLogin.MemberAsync(http, id, name);
         return Results.Ok();
     });
 
@@ -285,28 +281,13 @@ public sealed class BlockSite : IAsyncDisposable
 
     public Task<HttpClient> SignInAsAdministratorAsync(CookieContainer? cookies = null) => SignInManagementApiAsync(AdminEmail, password, cookies);
 
-    /// <summary>Signs in as the backoffice does: the password login, then the PKCE code flow of the backoffice's client for the management API's token.</summary>
-    /// <param name="cookies">Receives the backoffice cookies the token relies on, for a caller that hands them on.</param>
+    /// <summary>Signs in as the backoffice does, with a password for a cookie that the management API and the site's pages read.</summary>
+    /// <param name="cookies">Receives the backoffice cookie, for a caller that hands it on.</param>
     public async Task<HttpClient> SignInManagementApiAsync(string username, string userPassword, CookieContainer? cookies = null)
     {
         var client = CreateClient(cookies);
-        const string security = "/umbraco/management/api/v1/security/back-office";
-        using var login = await client.PostAsJsonAsync(security + "/login", new { username, password = userPassword });
+        using var login = await client.PostAsJsonAsync("/umbraco/management/api/v1/security/back-office/login", new { username, password = userPassword });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
-        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var redirect = new Uri(Address, "/umbraco/oauth_complete").ToString();
-        using var authorize = await client.GetAsync(QueryHelpers.AddQueryString(security + "/authorize", new Dictionary<string, string?> {
-            ["client_id"] = "umbraco-back-office", ["response_type"] = "code", ["redirect_uri"] = redirect,
-            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "block-site",
-        }));
-        Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
-        var code = QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-        using var token = await client.PostAsync(security + "/token", new FormUrlEncodedContent(new Dictionary<string, string> {
-            ["grant_type"] = "authorization_code", ["client_id"] = "umbraco-back-office", ["redirect_uri"] = redirect, ["code"] = code, ["code_verifier"] = verifier,
-        }));
-        Assert.True(token.IsSuccessStatusCode, "Test management token request failed: " + token.StatusCode);
-        using var response = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", response.RootElement.GetProperty("access_token").GetString());
         return client;
     }
 }

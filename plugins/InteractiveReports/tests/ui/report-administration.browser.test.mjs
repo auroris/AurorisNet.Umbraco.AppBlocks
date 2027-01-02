@@ -24,7 +24,7 @@ async function mount({ allowed = true, rejectSave = false, sourcesUnavailable = 
     ];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "admin-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url()), path = url.pathname;
         const js = body => route.fulfill({ contentType: 'text/javascript', body });
         const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
@@ -34,14 +34,14 @@ async function mount({ allowed = true, rejectSave = false, sourcesUnavailable = 
         }}</script><script type="module" src="/sub/App_Plugins/AppBlocks.InteractiveReports/administration.js"></script><appblocks-report-administration></appblocks-report-administration>` });
         if (path.startsWith('/vendor/')) return js(await readFile(resolve(assets, 'external', path.slice('/vendor/'.length)), 'utf8'));
         if (path === '/umb.js') return js(`import {LitElement} from '/vendor/lit/index.js';
-            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({getLatestToken: async () => 'admin-token'})); } }
+            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({})); } }
             export const UMB_AUTH_CONTEXT='auth';`);
         if (path === '/components.js') return js('');
         if (path.includes('/App_Plugins/')) {
             const wwwroot = path.includes('/AppBlocks.InteractiveReports/') ? 'plugins/InteractiveReports/src/wwwroot' : 'src/AppBlocks/wwwroot';
             return js(await readFile(resolve(root, wwwroot, path.slice('/sub/'.length)), 'utf8'));
         }
-        calls.push({ path, query: url.search, method: route.request().method(), body: route.request().postDataJSON(), authorization: route.request().headers().authorization });
+        calls.push({ path, query: url.search, method: route.request().method(), body: route.request().postDataJSON(), client: route.request().headers()['x-umbraco-client'] });
         if (path.endsWith('/access')) return json({ allowed });
         if (path.endsWith('/sources')) return sourcesUnavailable
             ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'Report sources are unavailable.' }) })
@@ -82,7 +82,7 @@ test('public creation uses the backoffice session, virtual path, selected cultur
     assert.equal(saved.query, '?appCulture=fr-CA');
     assert.deepEqual(saved.body, { title: 'Open tasks for everyone', state: { page: { index: 1, size: 25 }, tables: {} }, isGlobal: true });
     assert.equal(await page.locator('table tbody tr').count(), 3);
-    assert.ok(calls.filter(call => call.path.includes('/management/')).every(call => call.authorization === 'Bearer admin-token'));
+    assert.ok(calls.filter(call => call.path.includes('/management/')).every(call => call.client === '1'));
     assert.deepEqual(errors, []);
     await page.close();
 });
@@ -99,7 +99,7 @@ test('private and public reports can be reassigned and deleted without opening t
     const reassigned = calls.find(call => call.method === 'PUT');
     assert.equal(reassigned.path, '/sub/umbraco/management/api/v1/appblocks/report-administration/reports/1/owner');
     assert.deepEqual(reassigned.body, { owner: 'new-user', modifiedUtc: '2026-11-02T10:00:00Z' });
-    assert.equal(reassigned.authorization, 'Bearer admin-token');
+    assert.equal(reassigned.client, '1');
     await page.getByRole('row').filter({ hasText: 'Private tasks' }).getByRole('cell', { name: 'new-user', exact: true }).waitFor();
     page.once('dialog', dialog => dialog.dismiss());
     await page.getByRole('row').filter({ hasText: 'Public tasks' }).getByRole('button', { name: 'Delete', exact: true }).click();
@@ -110,7 +110,7 @@ test('private and public reports can be reassigned and deleted without opening t
     const deleted = calls.find(call => call.method === 'DELETE');
     assert.equal(deleted.path, '/sub/umbraco/management/api/v1/appblocks/report-administration/reports/2');
     assert.equal(new URLSearchParams(deleted.query).get('modifiedUtc'), '2026-11-02T10:00:00Z');
-    assert.equal(deleted.authorization, 'Bearer admin-token');
+    assert.equal(deleted.client, '1');
     assert.ok(!calls.some(call => call.path.includes('removed-page')));
     assert.deepEqual(errors, []);
     await page.close();

@@ -238,7 +238,7 @@ public sealed class ApiEndpointHttpTests
 }
 
 /// <summary>
-/// The block site for tests/ui/api-endpoints.browser.test.mjs: writes its address, an administrator's management API token and its Data
+/// The block site for tests/ui/api-endpoints.browser.test.mjs: writes its address, an administrator's sign-in cookies and its Data
 /// endpoints root to the file APPBLOCKS_API_HOST names, then serves until the browser test deletes that file.
 /// </summary>
 [Collection("Standalone Umbraco")]
@@ -249,7 +249,6 @@ public sealed class ApiEndpointBrowserHost
     {
         var control = Environment.GetEnvironmentVariable("APPBLOCKS_API_HOST") ?? throw new InvalidOperationException("Set APPBLOCKS_API_HOST to a file path.");
         await using var site = await BlockSite.StartAsync();
-        // The token goes with the backoffice's own cookies, which a browser signed in to the backoffice holds.
         var cookies = new CookieContainer();
         using var admin = await site.SignInAsAdministratorAsync(cookies);
         using var scope = site.CreateScope();
@@ -261,7 +260,7 @@ public sealed class ApiEndpointBrowserHost
 #pragma warning restore CS0618
         var type = scope.ServiceProvider.GetRequiredService<IContentTypeService>().Get(ApiEndpointCatalog.Alias)!;
         await System.IO.File.WriteAllTextAsync(control, JsonSerializer.Serialize(new {
-            address = site.Address.ToString().TrimEnd('/'), token = admin.DefaultRequestHeaders.Authorization!.Parameter, root = root.Key, type = type.Key,
+            address = site.Address.ToString().TrimEnd('/'), root = root.Key, type = type.Key,
             cookies = cookies.GetAllCookies().Select(cookie => new { name = cookie.Name, value = cookie.Value, path = cookie.Path, httpOnly = cookie.HttpOnly }),
         }), TestContext.Current.CancellationToken);
         while (System.IO.File.Exists(control)) await Task.Delay(200, TestContext.Current.CancellationToken);

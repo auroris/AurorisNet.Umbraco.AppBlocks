@@ -33,7 +33,7 @@ async function mountDashboard({ features = [uploads, saved], search = '', forbid
     const errors = [], calls = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "setup-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url()), path = url.pathname;
         const js = body => route.fulfill({contentType:'text/javascript', body});
         if (path === '/sub/dashboard') return route.fulfill({contentType:'text/html', body:`<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
@@ -44,12 +44,12 @@ async function mountDashboard({ features = [uploads, saved], search = '', forbid
         }}</script><script type="module" src="/workspace-harness.js"></script><appblocks-dashboard></appblocks-dashboard>`});
         if (path.startsWith('/vendor/')) return js(await readFile(resolve(assets, 'external', path.slice('/vendor/'.length)), 'utf8'));
         if (path === '/umb.js') return js(`import {LitElement} from '/vendor/lit/index.js';
-            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({getLatestToken: async () => 'setup-token'})); } }
+            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({})); } }
             export const UMB_AUTH_CONTEXT='auth';`);
         if (path === '/components.js') return js(`customElements.define('uui-tab', class extends HTMLElement { connectedCallback() { this.setAttribute('role', 'tab'); } });`);
         if (path.includes('/App_Plugins/')) return js(await readFile(resolve(root, 'src/AppBlocks/wwwroot', path.slice('/sub/'.length)), 'utf8'));
         if (path.includes('/database-setup')) {
-            calls.push({ path, authorization: route.request().headers().authorization, method: route.request().method() });
+            calls.push({ path, client: route.request().headers()['x-umbraco-client'], method: route.request().method() });
             if (forbidden) return route.fulfill({status:403, contentType:'application/json', body:'{}'});
             if (path.endsWith('/script')) return route.fulfill({contentType:'text/plain', body:'-- AppBlocks: File uploads\nCREATE TABLE dbo.APP_ATTACHMENT;\n'});
             return route.fulfill({contentType:'application/json', body:JSON.stringify(features)});
@@ -69,7 +69,7 @@ test('the setup tab shows each feature, both remedies, and a script to view and 
     const box = page.locator('[data-feature="uploads"]');
     await box.getByRole('heading', {name:'File uploads', exact:true}).waitFor();
     assert.equal(calls[0].path, '/sub/umbraco/management/api/v1/appblocks/database-setup');
-    assert.equal(calls[0].authorization, 'Bearer setup-token');
+    assert.equal(calls[0].client, '1');
     assert.equal(calls[0].method, 'GET');
     await box.getByText('AppBlocks database (AppBlocksDb)', {exact:true}).waitFor();
     await box.getByText('SQL Server', {exact:true}).waitFor();

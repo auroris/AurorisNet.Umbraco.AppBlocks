@@ -35,7 +35,7 @@ AurorisNet.AppBlocks.AntiSpam.AntiSpamComposer.AntiSpamComposer() -> void
 AurorisNet.AppBlocks.AntiSpam.AntiSpamComposer.Compose(Umbraco.Cms.Core.DependencyInjection.IUmbracoBuilder! builder) -> void
 AurorisNet.AppBlocks.AntiSpam.AntiSpamExtensions
 AurorisNet.AppBlocks.AntiSpam.AntiSpamGate
-AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.AntiSpamGate(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.AntiSpam.IAntiSpamService!>! services, AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings! settings, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth! health, Umbraco.Cms.Core.Services.IPreviewService! previews, Microsoft.AspNetCore.Http.IHttpContextAccessor? requests = null) -> void
+AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.AntiSpamGate(System.Collections.Generic.IEnumerable<AurorisNet.AppBlocks.AntiSpam.IAntiSpamService!>! services, AurorisNet.AppBlocks.AntiSpam.AntiSpamSettings! settings, AurorisNet.AppBlocks.AntiSpam.AntiSpamHealth! health, Umbraco.Cms.Core.Services.IPreviewSessionService! previews, Microsoft.AspNetCore.Http.IHttpContextAccessor? requests = null) -> void
 AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.CheckAsync(AurorisNet.AppBlocks.Forms.FormDefinition! form, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! formData, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<AurorisNet.AppBlocks.AntiSpam.AntiSpamResult!>!
 AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.Find(string! alias) -> AurorisNet.AppBlocks.AntiSpam.IAntiSpamService?
 AurorisNet.AppBlocks.AntiSpam.AntiSpamGate.IsPreview.get -> bool

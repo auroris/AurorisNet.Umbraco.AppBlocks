@@ -42,18 +42,7 @@ for (let attempt = 0; attempt < 90; attempt++) {
   await new Promise(resolve => setTimeout(resolve, 1000));
 }
 assert.ok(login.ok(), `Administrator login: ${login.status()} ${await login.text()}`);
-const verifier = randomBytes(32).toString('base64url');
-const redirect = url + '/umbraco/oauth_complete';
-const authorization = await anonymous.get(security + '/authorize?' + new URLSearchParams({
-  client_id: 'umbraco-back-office', response_type: 'code', redirect_uri: redirect,
-  code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'clean-install',
-}), { maxRedirects: 0 });
-assert.equal(authorization.status(), 302, await authorization.text());
-const code = new URL(authorization.headers().location).searchParams.get('code');
-const exchange = await anonymous.post(security + '/token', { form: { grant_type: 'authorization_code', client_id: 'umbraco-back-office', redirect_uri: redirect, code, code_verifier: verifier } });
-assert.ok(exchange.ok(), 'Obtain management API token');
-const token = (await exchange.json()).access_token;
-const admin = await request.newContext({ baseURL: url, storageState: await anonymous.storageState(), extraHTTPHeaders: { Authorization: 'Bearer ' + token } });
+const admin = await request.newContext({ baseURL: url, storageState: await anonymous.storageState() });
 await anonymous.dispose();
 const publicClient = await request.newContext({ baseURL: url });
 passed('Fresh Umbraco administrator can sign in');
@@ -159,11 +148,11 @@ const drivers = [
   { provider: 'oracle', package: 'Oracle.ManagedDataAccess.Core', assembly: 'Oracle.ManagedDataAccess.dll', connectionString: 'Data Source=127.0.0.1:1/probe;User Id=probe;Password=driver-probe-secret;Connection Timeout=1' },
   { provider: 'oracle11g', package: 'Oracle.ManagedDataAccess.Core', assembly: 'Oracle.ManagedDataAccess.dll', connectionString: 'Data Source=127.0.0.1:1/probe;User Id=probe;Password=driver-probe-secret;Connection Timeout=1' },
 ];
-assert.ok(!existsSync(resolve(site, 'bin/Debug/net10.0/oracle/Oracle.ManagedDataAccess.dll')), 'No obsolete bundled Oracle driver');
+assert.ok(!existsSync(resolve(site, 'bin/Debug/net11.0/oracle/Oracle.ManagedDataAccess.dll')), 'No obsolete bundled Oracle driver');
 for (const driver of drivers) {
   assert.ok(appBlocksLibraries.every(([, library]) => !Object.hasOwn(library.dependencies ?? {}, driver.package)), `AppBlocks packages do not depend on ${driver.package}`);
   assert.equal(libraries.some(name => name.startsWith(driver.package + '/')), installedDrivers, `${driver.package} is present only after the site installs it`);
-  assert.equal(existsSync(resolve(site, 'bin/Debug/net10.0', driver.assembly)), installedDrivers, `${driver.assembly} reaches the output only after the site installs it`);
+  assert.equal(existsSync(resolve(site, 'bin/Debug/net11.0', driver.assembly)), installedDrivers, `${driver.assembly} reaches the output only after the site installs it`);
   if (!installedDrivers) {
     for (const action of ['', '/test']) {
       const response = await admin.post('/umbraco/management/api/v1/appblocks/connections' + action, {

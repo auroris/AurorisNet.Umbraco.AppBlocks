@@ -19,7 +19,7 @@ async function mount({ value = '', readonly = false, fail = false } = {}) {
     const errors = [], requests = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "test-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const path = new URL(route.request().url()).pathname;
         const js = body => route.fulfill({ contentType: 'text/javascript', body });
         if (path === '/sub/editor') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
@@ -36,7 +36,7 @@ async function mount({ value = '', readonly = false, fail = false } = {}) {
         if (path === '/lit.js') return js(await readFile(resolve(assets, 'umbraco/backoffice/external/lit/index.js'), 'utf8'));
         if (path === '/umb.js') return js(`import {LitElement} from '/lit.js';
             export class UmbLitElement extends LitElement {
-                consumeContext(token, callback) { queueMicrotask(() => callback(token === 'auth' ? {getLatestToken: async () => 'test-token'} : {data: {}, getData: () => ({values:[{alias:'connection', value:window.connection || 'Business'}]})})); }
+                consumeContext(token, callback) { queueMicrotask(() => callback(token === 'auth' ? {} : {data: {}, getData: () => ({values:[{alias:'connection', value:window.connection || 'Business'}]})})); }
                 observe(data, callback) { window.changeConnection = value => { window.connection=value; callback(); }; callback(); }
             }
             export const UMB_AUTH_CONTEXT='auth', UMB_DOCUMENT_WORKSPACE_CONTEXT='document', umbOpenModal=null;
@@ -58,7 +58,7 @@ test('row source selects a table and stores a SELECT as the same plain string', 
     await page.getByLabel('Table name or SELECT').fill(sql);
     assert.equal(await page.evaluate(() => window.changes.at(-1)), sql);
     assert.ok(requests.some(request => request.url.includes('connection=Business')));
-    assert.ok(requests.every(request => request.headers.authorization === 'Bearer test-token'));
+    assert.ok(requests.every(request => request.headers['x-umbraco-client'] === '1'));
     await page.evaluate(() => window.changeConnection('Other'));
     await page.waitForFunction(() => document.querySelector('appblocks-table-picker')?.loading === false);
     assert.equal(await page.getByLabel('Table name or SELECT').inputValue(), sql);

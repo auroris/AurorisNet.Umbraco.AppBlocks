@@ -11,7 +11,6 @@ export const backofficePath = `${pathBase}/${location.pathname.slice(pathBase.le
 export async function managementRequest(path, { method = "GET", body, text = false } = {}) {
     const { data, error, response } = await umbHttpClient.request({
         url: `/umbraco/management/api/v1/${path}`, method, body,
-        security: [{ type: "http", scheme: "bearer" }],
         headers: body === undefined ? undefined : { "Content-Type": "application/json" },
         parseAs: text ? "text" : "json",
         throwOnError: false, responseStyle: "fields",

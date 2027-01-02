@@ -486,7 +486,7 @@ Call the installer once the things its nodes are checked against exist: the data
 
 ### Pages built from code
 
-A package that installs pages with a form on them builds the block values with `AppBlockValues`, from element type aliases and field aliases. The package writes no element type key, area key or block key. Every key comes from the package's schema. A block given an `id` keeps the same key each time the page is installed, so an unchanged definition writes an unchanged value.
+A package that installs pages with a form on them builds the block values with `AppBlockValues`, from element type aliases and field aliases. The package writes no element type key, area key or block key. Every key comes from the package's schema. A block given an `id` keeps the same key each time the page is installed, so an unchanged definition writes an unchanged value. Give each page ids of its own: Umbraco keeps the values of a block by its key, so two pages that share a key show each other's values, conditions included.
 
 ```csharp
 using AurorisNet.AppBlocks.Blocks;

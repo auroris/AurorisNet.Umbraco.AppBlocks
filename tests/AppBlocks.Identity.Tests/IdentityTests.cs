@@ -20,7 +20,7 @@ public sealed class IdentityTests
     {
         var key = Guid.NewGuid();
         var subject = legacyId ? "42" : key.ToString("B").ToUpperInvariant();
-        var principal = Principal(Constants.Security.BackOfficeExposedAuthenticationType, subject);
+        var principal = Principal(Constants.Security.BackOfficeAuthenticationType, subject);
         var identity = (ClaimsIdentity)principal.Identity!;
         identity.AddClaim(new Claim(ApplicationAccessPolicy.AccountKeyClaim, subject));
         if (legacyId) Assert.Empty(ApplicationAccessPolicy.UserKey(principal));

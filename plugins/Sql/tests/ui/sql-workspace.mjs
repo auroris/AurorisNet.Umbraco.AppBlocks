@@ -33,7 +33,7 @@ export async function mount(run = () => answer([outcome({ results: [grid] })]), 
     const errors = [], runs = [], cancelled = [], sent = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
-        if (await backofficeRoute(route, assets, "sql-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url()), path = url.pathname;
         const js = body => route.fulfill({ contentType: "text/javascript", body });
         const json = body => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });

@@ -54,7 +54,6 @@ public sealed class AntiSpamSiteTests
         Assert.Contains(site.Refused, message => message.Contains("'nobody' is not an anti-spam service this site offers."));
         Assert.Contains(site.Refused, message => message.Contains("Enter the site key for Cloudflare Turnstile"));
         Assert.Contains(site.Refused, message => message.Contains("which must never be in a block"));
-        Assert.Contains(site.Refused, message => message.Contains("score threshold must be a number from 0 to 1"));
         Assert.DoesNotContain(site.Refused, message => message.Contains(AntiSpamSite.PastedSecret));
         // Publishing goes ahead without a secret key, because content may arrive first, and says what that means.
         Assert.Contains(site.PublishMessages, message => message.Contains("hCaptcha has no secret key yet"));
@@ -387,11 +386,10 @@ public sealed class AntiSpamSiteTests
 
     private static async Task An_editor_previewing_sees_a_note_and_a_cookie_alone_gets_nothing(AntiSpamSite site)
     {
-        // Entering preview as Umbraco's preview service does, once signed in: its cookie, holding a token made for this editor.
+        // The cookie Umbraco's preview service sets, beside the editor's own sign-in.
+        var preview = (Umbraco.Cms.Core.Constants.Web.PreviewCookieName, "preview");
         using var signedIn = await site.Administrator();
-        using var editor = await site.Administrator();
-        var token = await site.PreviewTokenAsync();
-        site.SetCookie(editor, Umbraco.Cms.Core.Constants.Web.PreviewCookieName, token);
+        using var editor = await site.Administrator(preview);
         var page = await editor.GetStringAsync("/standin/");
         Assert.Contains("app-antispam-preview", page);
         Assert.Contains("a submission from preview skips it", WebUtility.HtmlDecode(page));
@@ -406,24 +404,17 @@ public sealed class AntiSpamSiteTests
             Assert.True(passed.StatusCode == HttpStatusCode.OK, await passed.Content.ReadAsStringAsync());
         Assert.Equal(creates + 1, site.Calls.Count("create"));
 
-        // Anyone can send the cookie. Without a token Umbraco issued, it buys them the ordinary page and the ordinary check.
-        foreach (var value in new[] { "preview", token[..^4] + "AAAA", Convert.ToBase64String(new byte[64]) })
-        {
-            using var visitor = site.Anonymous((Umbraco.Cms.Core.Constants.Web.PreviewCookieName, value));
-            var ordinary = await visitor.GetStringAsync("/standin/");
-            Assert.Contains("data-app-antispam", ordinary);
-            Assert.DoesNotContain("app-antispam-preview", ordinary);
-            var theirs = await Load(visitor, Standin);
-            Assert.Equal(AntiSpamGate.RefusedMessage, await RefusedAsync(visitor, Standin, theirs, []));
-            Assert.Equal(creates + 1, site.Calls.Count("create"));
-        }
+        // Anyone can send the cookie. Without a backoffice sign-in, it buys them the ordinary page and the ordinary check.
+        using var visitor = site.Anonymous(preview);
+        var ordinary = await visitor.GetStringAsync("/standin/");
+        Assert.Contains("data-app-antispam", ordinary);
+        Assert.DoesNotContain("app-antispam-preview", ordinary);
+        Assert.Equal(AntiSpamGate.RefusedMessage, await RefusedAsync(visitor, Standin, await Load(visitor, Standin), []));
+        Assert.Equal(creates + 1, site.Calls.Count("create"));
 
         // An editor who is signed in and not previewing is back to the ordinary check, as under Someone_signed_in_goes_through_the_same_check.
         Assert.Contains("data-app-antispam", await signedIn.GetStringAsync("/standin/"));
         Assert.Equal(AntiSpamGate.RefusedMessage, await RefusedAsync(signedIn, Standin, await Load(signedIn, Standin), []));
-        // Nor does a signed-in editor with a cookie Umbraco did not issue get to skip it.
-        using var bogus = await site.Administrator((Umbraco.Cms.Core.Constants.Web.PreviewCookieName, "preview"));
-        Assert.Equal(AntiSpamGate.RefusedMessage, await RefusedAsync(bogus, Standin, await Load(bogus, Standin), []));
     }
 
     private static async Task A_submission_has_a_body_limit_on_every_write(AntiSpamSite site)

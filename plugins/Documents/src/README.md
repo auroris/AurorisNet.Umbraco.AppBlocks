@@ -1,6 +1,6 @@
 # AppBlocks Documents
 
-Generates self-contained HTML or PDF documents from [AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks) SQL data sources and Razor templates on Umbraco 18. PDF output and printing use a [Pressroom](https://github.com/auroris/AurorisNet.Pressroom) server.
+Generates self-contained HTML or PDF documents from [AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks) SQL data sources and Razor templates on Umbraco 19. PDF output and printing use a [Pressroom](https://github.com/auroris/AurorisNet.Pressroom) server.
 
 **Companion package:** Automatically pulls in `AurorisNet.Umbraco.AppBlocks`.
 

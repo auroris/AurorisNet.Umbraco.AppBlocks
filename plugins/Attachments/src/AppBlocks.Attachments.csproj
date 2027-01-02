@@ -4,7 +4,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.Attachments</PackageId>
     <Title>AppBlocks Attachments</Title>
-    <Description>Adds the attachment upload store to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds the attachment upload store to AppBlocks on Umbraco 19. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;attachments</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>

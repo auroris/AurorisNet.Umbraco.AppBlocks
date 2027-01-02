@@ -129,7 +129,7 @@ public sealed class AnonymousAccessSiteTests
             Assert.DoesNotContain("Staff notes", await client.GetStringAsync("/review/?id=1"));
             Assert.False((await Load(client, api + "?id=1")).GetProperty("record").GetProperty("values").TryGetProperty("owner", out _));
             Assert.DoesNotContain("data-app-form", await client.GetStringAsync("/staff-only/"));
-            using var denied = await client.GetAsync(PublicSite.FormUrl(PublicSite.PrivatePage, PublicSite.ReviewForm));
+            using var denied = await client.GetAsync(PublicSite.FormUrl(PublicSite.PrivatePage, PublicSite.PrivateForm));
             Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         }
         await site.WithServices(services => {
@@ -232,7 +232,7 @@ public sealed class AnonymousAccessSiteTests
         }
         using (var refused = await Change(staff, api, HttpMethod.Put, new { title = "Reopened" })) Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         using (var refused = await Change(staff, api, HttpMethod.Delete, new { })) Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-        var archive = PublicSite.FormUrl(PublicSite.ArchivePage, PublicSite.ReadOnlyForm);
+        var archive = PublicSite.FormUrl(PublicSite.ArchivePage, PublicSite.ArchiveForm);
         var create = await Load(visitor, archive);
         Assert.False(create.GetProperty("record").GetProperty("capabilities").GetProperty("create").GetBoolean());
         using var blocked = await Post(visitor, archive, create.GetProperty("antiforgeryToken").GetString(), create, new { title = "New" }, []);

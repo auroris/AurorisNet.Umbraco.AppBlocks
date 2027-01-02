@@ -95,7 +95,7 @@ public sealed class CodeDatabaseOnlyTests
                 using var assets = JsonDocument.Parse(await File.ReadAllTextAsync(
                     Path.Combine(consumerArtifacts, "obj", "CodeDatabaseOnly", "project.assets.json")));
                 var dependencies = assets.RootElement.GetProperty("project").GetProperty("frameworks")
-                    .GetProperty("net10.0").GetProperty("dependencies");
+                    .GetProperty("net11.0").GetProperty("dependencies");
                 Assert.True(dependencies.TryGetProperty("Umbraco.Cms.DevelopmentMode.Backoffice", out _));
                 Assert.False(dependencies.TryGetProperty("Microsoft.CodeAnalysis.CSharp", out _));
                 Assert.False(dependencies.TryGetProperty("Microsoft.CodeAnalysis.Common", out _));

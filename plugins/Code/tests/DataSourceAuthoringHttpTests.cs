@@ -1,8 +1,6 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using AurorisNet.AppBlocks.Api;
 using AurorisNet.AppBlocks.Connections;
@@ -11,7 +9,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -318,23 +315,8 @@ public sealed partial class DataSourceAuthoringHttpTests
     private static async Task<HttpClient> SignInAsync(Uri address, string username, string password)
     {
         var client = SiteDiagnostics.CreateClient(address, new HttpClientHandler { AllowAutoRedirect = false });
-        const string security = "/umbraco/management/api/v1/security/back-office";
-        using var login = await client.PostAsJsonAsync(security + "/login", new { username, password });
+        using var login = await client.PostAsJsonAsync("/umbraco/management/api/v1/security/back-office/login", new { username, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
-        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var redirect = new Uri(address, "/umbraco/oauth_complete").ToString();
-        using var authorize = await client.GetAsync(QueryHelpers.AddQueryString(security + "/authorize", new Dictionary<string, string?> {
-            ["client_id"] = "umbraco-back-office", ["response_type"] = "code", ["redirect_uri"] = redirect,
-            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "authoring-tests",
-        }));
-        Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
-        var code = QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-        using var token = await client.PostAsync(security + "/token", new FormUrlEncodedContent(new Dictionary<string, string> {
-            ["grant_type"] = "authorization_code", ["client_id"] = "umbraco-back-office", ["redirect_uri"] = redirect, ["code"] = code, ["code_verifier"] = verifier,
-        }));
-        Assert.True(token.IsSuccessStatusCode, "Test management token request failed: " + token.StatusCode);
-        using var response = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", response.RootElement.GetProperty("access_token").GetString());
         return client;
     }
 }

@@ -3,13 +3,14 @@ import { resolve } from 'node:path';
 import { manifestPaths, runtimeAsset } from './runtime-assets.mjs';
 
 // Use the shipped Umbraco HTTP client in isolated component tests; the clean-install suite exercises its real auth context.
-export async function backofficeRoute(route, assets, token, pathBase = '/sub', installed = manifestPaths) {
+// Its requests carry x-umbraco-client, so a test can tell that an editor used that client, which watches the backoffice session.
+export async function backofficeRoute(route, assets, pathBase = '/sub', installed = manifestPaths) {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const js = body => route.fulfill({ contentType: 'text/javascript', body });
     if (path === '/http-client.js') {
         await js(`import { client } from '/native-backend.js';
-            client.setConfig({ baseUrl: location.origin + ${JSON.stringify(pathBase)}, credentials: 'include', auth: () => ${JSON.stringify(token)} });
+            client.setConfig({ baseUrl: location.origin + ${JSON.stringify(pathBase)}, credentials: 'include', headers: { 'x-umbraco-client': '1' } });
             export { client as umbHttpClient };`);
     } else if (path === '/native-backend.js') {
         const directory = assets.replaceAll('\\', '/').endsWith('/umbraco/backoffice') ? assets : resolve(assets, 'umbraco/backoffice');

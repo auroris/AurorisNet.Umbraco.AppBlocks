@@ -57,7 +57,7 @@ public static class ContentListing
             {
                 var path = parent + "/" + node.Name;
                 documents.Add((node, path));
-                Walk(contents.GetPagedChildren(node.Id, 0, int.MaxValue, out _), path);
+                Walk(contents.GetPagedChildren(node.Id, 0, int.MaxValue, out _, propertyAliases: null, filter: null, ordering: null), path);
             }
         }
         Walk(contents.GetRootContent(), "");

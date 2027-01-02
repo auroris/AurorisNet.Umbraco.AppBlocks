@@ -304,7 +304,8 @@ public sealed class ReportPrintTests
         Assert.Equal("test file", await response.Content.ReadAsStringAsync());
         Assert.Equal(fallback ? "true" : "false", response.Headers.GetValues("X-AppBlocks-Html-Fallback").Single());
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
-        Assert.True(site.Gateway.Disposed);
+        // The client can read the last byte before the server disposes the file.
+        Assert.True(SpinWait.SpinUntil(() => site.Gateway.Disposed, TimeSpan.FromSeconds(5)));
     }
 
     private static async Task<JsonElement> Read(HttpResponseMessage response)

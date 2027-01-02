@@ -1,6 +1,6 @@
 # AppBlocks Interactive Reports
 
-Adds the Interactive Reports engine to [AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks) on Umbraco 18: report definitions, their connections and access, saved views, printing and the administration screens. With it, users search, filter, sort, chart, save views and export the results of a table or `SELECT` query. The package includes the **Interactive Report** block for editors.
+Adds the Interactive Reports engine to [AppBlocks](https://github.com/auroris/AurorisNet.Umbraco.AppBlocks) on Umbraco 19: report definitions, their connections and access, saved views, printing and the administration screens. With it, users search, filter, sort, chart, save views and export the results of a table or `SELECT` query. The package includes the **Interactive Report** block for editors.
 
 **Companion package:** Automatically pulls in `AurorisNet.Umbraco.AppBlocks`.
 

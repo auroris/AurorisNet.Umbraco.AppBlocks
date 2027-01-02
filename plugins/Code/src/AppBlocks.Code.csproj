@@ -3,7 +3,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.Code</PackageId>
     <Title>AppBlocks Code</Title>
-    <Description>Adds the C# editor and runtime compilation to AppBlocks on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds the C# editor and runtime compilation to AppBlocks on Umbraco 19. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;code</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>

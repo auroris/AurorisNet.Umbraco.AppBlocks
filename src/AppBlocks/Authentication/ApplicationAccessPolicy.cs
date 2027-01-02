@@ -26,14 +26,13 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
     }
 
     /// <summary>Whether the primary identity is a backoffice User. Combined principals keep their Member first for ownership keys.</summary>
-    public static bool IsBackOfficeIdentity(ClaimsPrincipal user) => user.Identity?.AuthenticationType
-        is Constants.Security.BackOfficeAuthenticationType or Constants.Security.BackOfficeExposedAuthenticationType;
+    public static bool IsBackOfficeIdentity(ClaimsPrincipal user) => user.Identity?.AuthenticationType == Constants.Security.BackOfficeAuthenticationType;
 
     public static ClaimsIdentity? MemberIdentity(ClaimsPrincipal principal) => principal.Identities.FirstOrDefault(identity =>
         identity.IsAuthenticated && identity.AuthenticationType == IdentityConstants.ApplicationScheme);
 
     public static ClaimsIdentity? BackOfficeIdentity(ClaimsPrincipal principal) => principal.Identities.FirstOrDefault(identity =>
-        identity.IsAuthenticated && identity.AuthenticationType is Constants.Security.BackOfficeAuthenticationType or Constants.Security.BackOfficeExposedAuthenticationType);
+        identity.IsAuthenticated && identity.AuthenticationType == Constants.Security.BackOfficeAuthenticationType);
 
     /// <summary>
     /// Whether the backoffice User is in Umbraco's Administrators, appBlocksAdministrator or one of <see cref="AdministratorOptions.AdministratorGroups"/>,
@@ -70,7 +69,7 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
     public async Task<bool> HasBackOfficeTicketAsync(HttpContext context)
         => await ReadBackOfficeTicketAsync(context) is not null;
 
-    /// <summary>Probes Umbraco's website-facing and classic backoffice cookies, without deciding the account's current standing.</summary>
+    /// <summary>Reads Umbraco's backoffice cookie, without deciding the account's current standing.</summary>
     public static async Task<ClaimsPrincipal?> BackOfficeTicketAsync(HttpContext context)
     {
         var principal = await ReadBackOfficeTicketAsync(context);
@@ -94,13 +93,8 @@ public sealed class ApplicationAccessPolicy(IUserService users, IOptions<Adminis
 
     private static async Task<ClaimsPrincipal?> ReadBackOfficeTicketAsync(HttpContext context)
     {
-        foreach (var scheme in new[] { Constants.Security.BackOfficeExposedAuthenticationType, Constants.Security.BackOfficeAuthenticationType })
-        {
-            var result = await context.AuthenticateAsync(scheme);
-            if (result.Succeeded && result.Principal is { Identity.IsAuthenticated: true } principal && IsBackOfficeIdentity(principal))
-                return principal;
-        }
-        return null;
+        var result = await context.AuthenticateAsync(Constants.Security.BackOfficeAuthenticationType);
+        return result.Succeeded && result.Principal is { Identity.IsAuthenticated: true } principal && IsBackOfficeIdentity(principal) ? principal : null;
     }
 
     // Keep Umbraco's own Identity subject available to the sign-in manager. Application

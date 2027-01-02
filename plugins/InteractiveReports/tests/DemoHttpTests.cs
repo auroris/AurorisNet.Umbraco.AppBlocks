@@ -1,10 +1,6 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.WebUtilities;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
@@ -63,23 +59,8 @@ public sealed class DemoHttpTests
         using var settings = JsonDocument.Parse(await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("APPBLOCKS_DEMO_SETTINGS")!));
         var unattended = settings.RootElement.GetProperty("Umbraco").GetProperty("CMS").GetProperty("Unattended");
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
-        const string security = "/umbraco/management/api/v1/security/back-office";
-        using var login = await client.PostAsJsonAsync(security + "/login", new { username = unattended.GetProperty("UnattendedUserEmail").GetString(), password = unattended.GetProperty("UnattendedUserPassword").GetString() });
+        using var login = await client.PostAsJsonAsync("/umbraco/management/api/v1/security/back-office/login", new { username = unattended.GetProperty("UnattendedUserEmail").GetString(), password = unattended.GetProperty("UnattendedUserPassword").GetString() });
         Assert.True(login.IsSuccessStatusCode, "Demo administrator sign-in failed.");
-        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var redirect = new Uri(Address, "/umbraco/oauth_complete").ToString();
-        using var authorize = await client.GetAsync(QueryHelpers.AddQueryString(security + "/authorize", new Dictionary<string, string?> {
-            ["client_id"] = "umbraco-back-office", ["response_type"] = "code", ["redirect_uri"] = redirect,
-            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "appblocks-tests",
-        }));
-        Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
-        var code = QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-        using var token = await client.PostAsync(security + "/token", new FormUrlEncodedContent(new Dictionary<string, string> {
-            ["grant_type"] = "authorization_code", ["client_id"] = "umbraco-back-office", ["redirect_uri"] = redirect, ["code"] = code, ["code_verifier"] = verifier,
-        }));
-        Assert.True(token.IsSuccessStatusCode, "Demo management token request failed.");
-        using var response = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", response.RootElement.GetProperty("access_token").GetString());
         return client;
     }
 }

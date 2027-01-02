@@ -3,6 +3,9 @@ using System.Text.RegularExpressions;
 using AurorisNet.AppBlocks.Blocks;
 using AurorisNet.AppBlocks.LayoutFormComponents;
 using AurorisNet.AppBlocks.Setup;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Services;
 
 namespace AurorisNet.AppBlocks.Tests;
 
@@ -107,6 +110,19 @@ public sealed partial class LayoutBlockRenderingTests
                 blocks.AllowInBlockGrid(BlockDefinitionKeys.FormsContainerGridKey, alias, "Content");
         });
         foreach (var name in new[] { "contentData", "settingsData", "expose", "layout" }) site.FormContent[name] = page[name]!.DeepClone();
+        // The views also draw what an earlier Umbraco release published: a split the list does not offer and a fieldset without a
+        // heading. Publishing refuses both, so this site's definitions allow them.
+        using (var scope = site.CreateScope())
+        {
+            var dataTypes = scope.ServiceProvider.GetRequiredService<IDataTypeService>();
+            var split = (await dataTypes.GetAsync("Application: Column split"))!;
+            split.ConfigurationData["items"] = new[] { "4/8", "6/6", "8/4", "5/5" };
+            Assert.True((await dataTypes.UpdateAsync(split, Constants.Security.SuperUserKey)).Success);
+            var types = scope.ServiceProvider.GetRequiredService<IContentTypeService>();
+            var fieldset = types.Get("appFieldset")!;
+            fieldset.PropertyTypes.Single(property => property.Alias == "heading").Mandatory = false;
+            Assert.True((await types.UpdateAsync(fieldset, Constants.Security.SuperUserKey)).Success);
+        }
         await site.PublishAsync();
         await site.WaitForPublishedAsync(BlockSite.FormPageKey);
         using var member = await site.SignInMemberAsync(site.CreateMember("layout.member", "layout.member@example.invalid", "Layout member"));

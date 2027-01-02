@@ -1,10 +1,8 @@
 using AurorisNet.AppBlocks.Testing;
 using System.Collections.Concurrent;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
@@ -25,7 +23,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -57,8 +54,8 @@ namespace AurorisNet.AppBlocks.Tests;
 internal sealed class PublicSite : IAsyncDisposable
 {
     public static readonly Guid ContactPage = Key("contact"), ContactForm = Key("contact-form");
-    public static readonly Guid ReviewPage = Key("review"), ReviewForm = Key("review-form"), PrivatePage = Key("staff-only"), PrivateLinks = Key("links:staff-only");
-    public static readonly Guid ReadOnlyPage = Key("read-only-review"), ReadOnlyForm = Key("read-only-form"), ArchivePage = Key("archive"), ArchiveLinks = Key("links:archive");
+    public static readonly Guid ReviewPage = Key("review"), ReviewForm = Key("review-form"), PrivatePage = Key("staff-only"), PrivateForm = Key("staff-only-form"), PrivateLinks = Key("links:staff-only");
+    public static readonly Guid ReadOnlyPage = Key("read-only-review"), ReadOnlyForm = Key("read-only-form"), ArchivePage = Key("archive"), ArchiveForm = Key("archive-form"), ArchiveLinks = Key("links:archive");
     public static readonly Guid RefusingPage = Key("refusing"), RefusingForm = Key("refusing-form");
     public static readonly Guid EnginePage = Key("engine"), EngineForm = Key("engine-form");
     public static readonly Guid ReportPage = Key("reports"), PublicReport = Key("public-report"), PersonalReport = Key("personal-report");
@@ -375,7 +372,7 @@ internal sealed class PublicSite : IAsyncDisposable
             reviewFields with { Children = [Field("owner", "Review notes")] });
         Page("Read only review", ReadOnlyPage, home.Id, Container(reviewed with { Values = [.. reviewed.Values,
             (BlockConditions.ReadOnly, ReadOnlyRule("Is", ("item", "title"), ("literal", "Closed")))] }));
-        var archive = Container(FormBlock(ReadOnlyForm, "public.engine", Field("title", "Submission")),
+        var archive = Container(FormBlock(ArchiveForm, "public.engine", Field("title", "Submission")),
             Attachments(OpenFiles, "public.open"),
             Block(Rows, BlockDefinitionKeys.TabularAlias, ("dataSource", "public.engine"), ("linkField", "owner"), ("ownerResource", "public.open"), ("ownerKey", "1")));
         archive["contentData"]![0]!["values"]!.AsArray().Add(new JsonObject { ["alias"] = BlockConditions.ReadOnly, ["value"] = ReadOnlyRule("Always read only") });
@@ -389,11 +386,12 @@ internal sealed class PublicSite : IAsyncDisposable
         var existing = Set("Umbraco.BlockList");
         Add(existing, "Umbraco.BlockList", Key("existing-rule"), BlockDefinitionKeys.Key("appVisibilityCondition"),
             ("item", "id"), ("comparison", "Is greater than"), ("literal", "0"));
-        var review = Container(FormBlock(ReviewForm, "public.engine",
-            Field("title", "Submission title", (BlockConditions.Visibility, existing)),
-            Field("owner", "Staff notes", (BlockConditions.Security, openForReview))));
-        Page("Review", ReviewPage, home.Id, review);
-        var privateForm = (JsonObject)review.DeepClone();
+        JsonObject Review(Guid form) => Container(FormBlock(form, "public.engine",
+            Field("title", "Submission title", (BlockConditions.Visibility, existing.DeepClone())),
+            Field("owner", "Staff notes", (BlockConditions.Security, openForReview.DeepClone()))));
+        Page("Review", ReviewPage, home.Id, Review(ReviewForm));
+        // Umbraco gives a copied block a key of its own, and keeps the values of a block by that key.
+        var privateForm = Review(PrivateForm);
         privateForm["contentData"]![0]!["values"]!.AsArray().Add(new JsonObject { ["alias"] = BlockConditions.Security, ["value"] = staffOnly });
         Page("Staff only", PrivatePage, home.Id, privateForm);
         var editorsOnly = Set("Umbraco.BlockList");
@@ -537,18 +535,15 @@ internal sealed class PublicSite : IAsyncDisposable
 
     public async Task SignInAsync(HttpClient client, string scheme, string id, string name)
     {
-        using var login = await client.GetAsync($"{TestLogin}/{id}?scheme={scheme}&name={Uri.EscapeDataString(name)}");
+        using var login = await client.GetAsync($"{TestLoginRoute}/{id}?scheme={scheme}&name={Uri.EscapeDataString(name)}");
         login.EnsureSuccessStatusCode();
     }
 
-    private const string TestLogin = "/__tests/login";
+    private const string TestLoginRoute = "/__tests/login";
 
-    private static void MapTestLogin(WebApplication app) => app.MapGet(TestLogin + "/{id}", async (string id, string scheme, string name, HttpContext http) =>
+    private static void MapTestLogin(WebApplication app) => app.MapGet(TestLoginRoute + "/{id}", async (string id, string scheme, string name, HttpContext http) =>
     {
-        var authentication = scheme == "member" ? IdentityConstants.ApplicationScheme : Constants.Security.BackOfficeExposedAuthenticationType;
-        await http.SignInAsync(authentication, new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id), new(ClaimTypes.Name, name)], authentication)));
-        // Umbraco marks the backoffice cookie Secure, and a cookie container never sends one of those over plain HTTP.
-        http.Response.Headers.SetCookie = http.Response.Headers.SetCookie.Select(cookie => System.Text.RegularExpressions.Regex.Replace(cookie!, "; *secure(?=;|$)", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
+        await (scheme == "member" ? TestLogin.MemberAsync(http, id, name) : TestLogin.BackOfficeUserAsync(http, id));
         return Results.Ok();
     });
 
@@ -578,23 +573,8 @@ internal sealed class PublicSite : IAsyncDisposable
     public async Task<HttpClient> Administrator(string email = AdminEmail)
     {
         var client = SiteDiagnostics.CreateClient(Address, new HttpClientHandler { AllowAutoRedirect = false });
-        const string security = "/umbraco/management/api/v1/security/back-office";
-        using var login = await client.PostAsJsonAsync(security + "/login", new { username = email, password });
+        using var login = await client.PostAsJsonAsync("/umbraco/management/api/v1/security/back-office/login", new { username = email, password });
         Assert.True(login.IsSuccessStatusCode, "Test sign-in failed: " + login.StatusCode);
-        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        var redirect = new Uri(Address, "/umbraco/oauth_complete").ToString();
-        using var authorize = await client.GetAsync(QueryHelpers.AddQueryString(security + "/authorize", new Dictionary<string, string?> {
-            ["client_id"] = "umbraco-back-office", ["response_type"] = "code", ["redirect_uri"] = redirect,
-            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "public-tests",
-        }));
-        Assert.Equal(System.Net.HttpStatusCode.Redirect, authorize.StatusCode);
-        var code = QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-        using var token = await client.PostAsync(security + "/token", new FormUrlEncodedContent(new Dictionary<string, string> {
-            ["grant_type"] = "authorization_code", ["client_id"] = "umbraco-back-office", ["redirect_uri"] = redirect, ["code"] = code, ["code_verifier"] = verifier,
-        }));
-        Assert.True(token.IsSuccessStatusCode, "Test management token request failed: " + token.StatusCode);
-        using var response = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", response.RootElement.GetProperty("access_token").GetString());
         return client;
     }
 

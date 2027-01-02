@@ -21,7 +21,7 @@ async function mount({ value = "", readonly = false, fail = false, form = false,
     const errors = [], requests = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
-        if (await backofficeRoute(route, assets, "editor-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url());
         const path = url.pathname;
         const js = body => route.fulfill({ contentType: "text/javascript", body });
@@ -67,7 +67,7 @@ test("table choices show DataSourceName.TableName and preserve quoted identifier
     await choice.selectOption({ label: "Business.sales.Order.Items" });
     const saved = await page.evaluate(() => window.changes.at(-1));
     assert.deepEqual(JSON.parse(saved), { kind: "table", connection: "Business", source: '"sales"."Order.Items"' });
-    assert.ok(requests.every(request => request.path.startsWith("/sub/umbraco/management/") && request.headers.authorization === "Bearer editor-token"));
+    assert.ok(requests.every(request => request.path.startsWith("/sub/umbraco/management/") && request.headers["x-umbraco-client"] === "1"));
     assert.deepEqual(errors, []);
     await page.close();
     const reopened = await mount({ value: saved });

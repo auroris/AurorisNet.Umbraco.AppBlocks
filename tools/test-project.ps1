@@ -4,7 +4,7 @@ param(
 )
 
 $file = Get-Item -LiteralPath $Project -ErrorAction Stop
-$bin = Join-Path $file.DirectoryName "bin/Release/net10.0"
+$bin = Join-Path $file.DirectoryName "bin/Release/net11.0"
 $results = "artifacts/test-results/$($file.BaseName)"
 $options = if ($FilterClass) { '--filter-class', $FilterClass } else { @() }
 dotnet test --root-directory $bin --test-modules "$($file.BaseName).dll" --minimum-expected-tests 1 --fail-skips on --report-xunit-junit --results-directory $results @options

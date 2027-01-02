@@ -39,7 +39,7 @@ async function mount({ view = "", canEdit = true, files = [], extraEntries = [],
     };
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
-        if (await backofficeRoute(route, assets, "code-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url());
         const path = url.pathname;
         const js = body => route.fulfill({ contentType: "text/javascript", body });
@@ -68,7 +68,7 @@ async function mount({ view = "", canEdit = true, files = [], extraEntries = [],
             export class UmbChangeEvent extends Event { constructor() { super("change", { bubbles: true }); } }`);
         if (path.includes("/App_Plugins/")) return js(await readFile(resolve(root, "src/AppBlocks/wwwroot", path.slice("/sub/".length)), "utf8"));
         const body = route.request().postData();
-        requests.push({ path: path + url.search, method: route.request().method(), body: body ? JSON.parse(body) : undefined, authorization: route.request().headers().authorization });
+        requests.push({ path: path + url.search, method: route.request().method(), body: body ? JSON.parse(body) : undefined, client: route.request().headers()["x-umbraco-client"] });
         const api = path.replace("/sub/umbraco/management/api/v1/", "");
         if (api === "application-blocks/catalogue") return json({ formClasses: [], lists: [], resources: [],
             dataSourceHandlers: [{ alias: "site.rules" }, ...state.compile.classes.filter(c => c.extensionPoint === "IDataSourceHandler").map(c => ({ alias: c.alias }))] });
@@ -215,7 +215,7 @@ test("four workspace tabs separate Procedures, C# classes, Class wizard and Comp
     await secondPicker.locator("option", { hasText: "orders.rules" }).waitFor({ state: "attached" });
     assert.deepEqual(await secondPicker.locator("option").allTextContents(), ["Select backing class", "site.rules", "orders.rules"]);
     assert.equal(requests.filter(r => r.path.endsWith("/catalogue")).length, 2);
-    assert.ok(requests.every(r => r.authorization === "Bearer code-token"));
+    assert.ok(requests.every(r => r.client === "1"));
     assert.deepEqual(errors, []);
     await page.close();
 });

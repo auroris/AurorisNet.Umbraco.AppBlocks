@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 import { chromium } from "@playwright/test";
 const pluginRoot = resolve(root, 'src/AppBlocks/wwwroot');
 const assets = resolve(umbracoAssets, 'umbraco/backoffice');
-const host = resolve(root, "tests/AppBlocks.Tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net10.0", process.platform === 'win32' ? 'AppBlocks.Tests.exe' : 'AppBlocks.Tests');
+const host = resolve(root, "tests/AppBlocks.Tests/bin", process.env.APPBLOCKS_BUILD_CONFIGURATION || "Debug", "net11.0", process.platform === 'win32' ? 'AppBlocks.Tests.exe' : 'AppBlocks.Tests');
 // A missing host is skipped on a developer's machine. CI builds it first, so there the tests run and fail when it is not there.
 const missingHost = existsSync(host) ? false : `build tests/AppBlocks.Tests first (${host} is missing)`;
 const skipSite = process.env.CI ? false : missingHost;
@@ -51,7 +51,7 @@ async function startSite() {
 async function management(path, method, body) {
     const response = await fetch(`${settings.address}/umbraco/management/api/v1/${path}`, {
         method, body: body && JSON.stringify(body), headers: {
-            authorization: `Bearer ${settings.token}`, 'content-type': 'application/json',
+            'content-type': 'application/json',
             cookie: settings.cookies.map(cookie => `${cookie.name}=${cookie.value}`).join('; '),
         },
     });
@@ -76,7 +76,7 @@ async function open(document, { administrator = true } = {}) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, settings.token, '')) return;
+        if (await backofficeRoute(route, assets, '')) return;
         const path = new URL(route.request().url()).pathname;
         const js = body => route.fulfill({ contentType: 'text/javascript', body });
         if (path === '/__endpoint-editor') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js",
@@ -101,7 +101,7 @@ async function open(document, { administrator = true } = {}) {
         if (path === '/umb.js') return js(`import { LitElement } from '/lit.js';
             export const UMB_AUTH_CONTEXT = 'auth', UMB_DOCUMENT_WORKSPACE_CONTEXT = 'document', UMB_PARENT_ENTITY_CONTEXT = 'parent';
             export class UmbLitElement extends LitElement {
-                consumeContext(token, callback) { queueMicrotask(() => callback(token === 'auth' ? { getLatestToken: async () => ${JSON.stringify(settings.token)} }
+                consumeContext(token, callback) { queueMicrotask(() => callback(token === 'auth' ? {}
                     : token === 'document' ? window.workspace : { getParent: () => ({ unique: ${JSON.stringify(settings.root)} }) })); }
                 observe(source, callback) { window.workspace.observe(callback); callback(window.workspace.getData()); }
             }

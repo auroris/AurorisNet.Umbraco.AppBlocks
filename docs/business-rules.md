@@ -205,7 +205,7 @@ Choose the rule your application needs:
 
 For a backoffice User Group, the alias is the second string shown with the lock control beside the editable name. Renaming the display name does not change the alias. An editable alias can be unlocked and changed deliberately; update any code or configuration that references the old alias when doing so. Backoffice group selections in AppBlocks fields store the group key.
 
-Umbraco 18 Member Groups have a name and an entity key, but no separate alias field. This is why the Member Group method takes a name, while the User Group method takes an alias.
+Umbraco Member Groups have a name and an entity key, but no separate alias field. This is why the Member Group method takes a name, while the User Group method takes an alias.
 
 You can enumerate the signed-in account's current groups:
 
@@ -557,7 +557,7 @@ Forward both resolver overloads as shown to preserve `CanEditPage`, `CanPublishP
 
 A Member Type can have a custom property that picks backoffice User Groups. This is a valid application-defined authorization model: your application can use those selections as roles, just as it can use Member Groups, actual User Group membership or another rule. Umbraco stores the selections as property data; your C# resource or policy gives them their application meaning.
 
-Umbraco 18.3's built-in **User Group Picker** cannot be used for this directly. It isn't offered when creating a Data Type, and it fails to render a property that has no value yet, which leaves a new Member with a blank field and no way to choose. A small wrapper in your site solves both. Add these two files under `wwwroot/App_Plugins/ApplicationUserGroups/`:
+Umbraco 19's built-in **User Group Picker** cannot be used for this directly. It isn't offered when creating a Data Type, and it fails to render a property that has no value yet, which leaves a new Member with a blank field and no way to choose. A small wrapper in your site solves both. Add these two files under `wwwroot/App_Plugins/ApplicationUserGroups/`:
 
 ```json
 {
@@ -610,7 +610,7 @@ After restarting the site:
 
 Anyone who can edit Members can now assign these roles, so treat access to the **Members** section accordingly.
 
-The picker stores [Umbraco's own value format](https://github.com/umbraco/Umbraco-CMS/blob/release-18.3.0/src/Umbraco.Web.UI.Client/src/packages/user/user-group/property-editor/user-group-picker/property-editor-ui-user-group-picker.element.ts): a JSON array of references, each containing a `unique` value with the User Group's GUID key. These stored values are keys, not names or aliases:
+The picker stores [Umbraco's own value format](https://github.com/umbraco/Umbraco-CMS/blob/release-19.0.0/src/Umbraco.Web.UI.Client/src/packages/user/user-group/property-editor/user-group-picker/property-editor-ui-user-group-picker.element.ts): a JSON array of references, each containing a `unique` value with the User Group's GUID key. These stored values are keys, not names or aliases:
 
 ```json
 [

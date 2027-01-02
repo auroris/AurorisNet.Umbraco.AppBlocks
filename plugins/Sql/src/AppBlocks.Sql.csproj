@@ -3,7 +3,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.Sql</PackageId>
     <Title>AppBlocks SQL</Title>
-    <Description>Adds a visual query builder and SQL editor to the AppBlocks backoffice on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Adds a visual query builder and SQL editor to the AppBlocks backoffice on Umbraco 19. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;sql</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>

@@ -59,7 +59,8 @@ public sealed class AppBlockItem
 /// A Block Grid or Block List value built from aliases or element type keys, for a plugin that installs pages from code: fields, a form with its Form Interface and
 /// actions, and any other built-in or custom block, with every built-in element type and area key taken from the package's schema, so no caller writes a GUID for them.
 /// A block's own key derives from the <c>id</c> it is given, so installing the same page again writes the same keys; without one
-/// it is new each time. <see cref="ToJson"/> gives the value to set on a Block Grid property, and <see cref="ToBlockListJson"/> gives the value for a Block List property.
+/// it is new each time. Give each page ids of its own, because Umbraco keeps the values of a block by its key, and two pages that
+/// share one show each other's values, conditions included. <see cref="ToJson"/> gives the value to set on a Block Grid property, and <see cref="ToBlockListJson"/> gives the value for a Block List property.
 /// </summary>
 public sealed class AppBlockValues
 {
@@ -94,7 +95,7 @@ public sealed class AppBlockValues
     /// Adds a block of element type <paramref name="alias"/> with <paramref name="values"/>, an object or dictionary whose members are
     /// the element's property aliases, and returns its item for the caller to place: on the page with <see cref="Place"/> or in an area.
     /// </summary>
-    /// <param name="id">A stable name for the block, unique in the value, which its key derives from.</param>
+    /// <param name="id">A stable name for the block, unique in the site, which its key derives from.</param>
     /// <param name="columnSpan">The columns it spans of the grid or area it is placed in, which are twelve in the Forms container.</param>
     /// <param name="settings">Optional settings property values when the element type has a settings element type in the schema.</param>
     public AppBlockItem Add(string alias, object? values = null, string? id = null, int columnSpan = 12, object? settings = null)

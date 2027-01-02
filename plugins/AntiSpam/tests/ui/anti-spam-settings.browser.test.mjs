@@ -18,7 +18,7 @@ async function mountDashboard(services, onSave) {
     const errors = [], saves = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "a-token")) return;
+        if (await backofficeRoute(route, assets)) return;
         const url = new URL(route.request().url()), path = url.pathname;
         const js = body => route.fulfill({ contentType: 'text/javascript', body });
         if (path === '/sub/dashboard') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
@@ -29,7 +29,7 @@ async function mountDashboard(services, onSave) {
         }}</script><script type="module" src="/workspace-harness.js"></script><appblocks-dashboard></appblocks-dashboard>` });
         if (path.startsWith('/vendor/')) return js(await readFile(resolve(assets, 'external', path.slice('/vendor/'.length)), 'utf8'));
         if (path === '/umb.js') return js(`import {LitElement} from '/vendor/lit/index.js';
-            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({getLatestToken: async () => 'a-token'})); } }
+            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({})); } }
             export const UMB_AUTH_CONTEXT='auth';`);
         if (path === '/components.js') return js(`customElements.define('uui-tab', class extends HTMLElement { connectedCallback() { this.setAttribute('role', 'tab'); } });`);
         if (path.endsWith('/anti-spam')) {

@@ -190,7 +190,7 @@ async function editor({ block, documentBlocks }) {
     const previews = [], errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
-        if (await backofficeRoute(route, umbracoAssets, "editor-token")) return;
+        if (await backofficeRoute(route, umbracoAssets)) return;
         const path = new URL(route.request().url()).pathname;
         const js = body => route.fulfill({ contentType: "text/javascript", body });
         if (path === "/sub/editor") return route.fulfill({ contentType: "text/html", body: `<script type="importmap">{"imports":{

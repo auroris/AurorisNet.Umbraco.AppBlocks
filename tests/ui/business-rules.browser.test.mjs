@@ -30,7 +30,7 @@ async function mount({ guide = markdown, failOnce = false, installed = manifestP
         });
     });
     await page.route('**/*', async route => {
-        if (await backofficeRoute(route, assets, "guide-token", "/sub", installed)) return;
+        if (await backofficeRoute(route, assets, "/sub", installed)) return;
         const path = new URL(route.request().url()).pathname;
         const js = body => route.fulfill({contentType:'text/javascript', body});
         if (path === '/sub/dashboard') return route.fulfill({contentType:'text/html', body:`<script type="importmap">{"imports":{ "@umbraco-cms/backoffice/http-client":"/http-client.js", "@umbraco-cms/backoffice/repository":"/repository.js",
@@ -41,7 +41,7 @@ async function mount({ guide = markdown, failOnce = false, installed = manifestP
         }}</script><script type="module" src="/workspace-harness.js"></script><appblocks-dashboard></appblocks-dashboard>`});
         if (path.startsWith('/vendor/')) return js(await readFile(resolve(assets, 'external', path.slice('/vendor/'.length)), 'utf8'));
         if (path === '/umb.js') return js(`import {LitElement} from '/vendor/lit/index.js';
-            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({getLatestToken: async () => 'guide-token'})); } }
+            export class UmbLitElement extends LitElement { consumeContext(token, callback) { queueMicrotask(() => callback({})); } }
             export const UMB_AUTH_CONTEXT='auth';`);
         if (path === '/components.js') return js(`customElements.define('uui-tab', class extends HTMLElement { connectedCallback() { this.setAttribute('role', 'tab'); } });`);
         if (path.includes('/App_Plugins/')) return js(await readFile(resolve(root, 'src/AppBlocks/wwwroot', path.slice('/sub/'.length)), 'utf8'));
@@ -83,7 +83,7 @@ test('business rules opens inside AppBlocks with every section, exact code, navi
     assert.equal(download.suggestedFilename(), 'business-rules.md');
     assert.equal(await readFile(await download.path(), 'utf8'), markdown);
     assert.equal(guideRequests.length, 1);
-    assert.equal(guideRequests[0].authorization, 'Bearer guide-token');
+    assert.equal(guideRequests[0]['x-umbraco-client'], '1');
     assert.deepEqual(errors, []);
     await page.setViewportSize({width:390, height:844});
     assert.ok(await article.evaluate(element => element.scrollWidth <= element.clientWidth + 1), 'Code scrolls within the article on narrow screens');

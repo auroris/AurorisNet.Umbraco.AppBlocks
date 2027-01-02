@@ -4,7 +4,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks.AccountPickers</PackageId>
     <Title>AppBlocks AccountPickers</Title>
-    <Description>Looks up Umbraco members and backoffice Users for AppBlocks account pickers on Umbraco 18. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
+    <Description>Looks up Umbraco members and backoffice Users for AppBlocks account pickers on Umbraco 19. Depends on AurorisNet.Umbraco.AppBlocks.</Description>
     <PackageTags>umbraco;appblocks;accountpickers</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>

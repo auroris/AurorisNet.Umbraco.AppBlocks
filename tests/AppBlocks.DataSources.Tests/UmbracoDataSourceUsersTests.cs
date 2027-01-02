@@ -135,7 +135,7 @@ public sealed class UmbracoDataSourceUsersTests
         });
         // A resolver serves one request, so each new one reads the account and its permissions afresh.
         IDataSourceUserResolver Request() => new UmbracoDataSourceUsers(Stub<IMemberManager>(Never), new ApplicationAccessPolicy(users), Logins(), permissions);
-        var principal = Principal(Constants.Security.BackOfficeExposedAuthenticationType, legacyId ? "42" : key.ToString());
+        var principal = Principal(Constants.Security.BackOfficeAuthenticationType, legacyId ? "42" : key.ToString());
         var context = new FormExecutionContext(principal, pageKey, Guid.NewGuid(), "1");
         Check((await Request().ResolveAsync(context, default))!, true);
         Check((await Request().ResolveAsync(context with { PageKey = Guid.NewGuid() }, default))!, false);

@@ -8,7 +8,6 @@ using AurorisNet.AppBlocks.DataSources;
 using AurorisNet.AppBlocks.Setup;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
@@ -26,14 +25,7 @@ public sealed partial class DataSourceAuthoringHttpTests
         var log = new CapturedLog();
         await using var app = BuildSite("Production", new() { ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true" }, log);
         app.MapGet("/__tests/session/{scheme}/{id}", async (string scheme, string id, HttpContext http) =>
-        {
-            var auth = scheme == "member" ? IdentityConstants.ApplicationScheme : Constants.Security.BackOfficeExposedAuthenticationType;
-            await http.SignInAsync(auth, new ClaimsPrincipal(new ClaimsIdentity(
-                [new(ClaimTypes.NameIdentifier, id), new(ClaimTypes.Name, "Test")], auth)));
-            // The test site listens only on loopback HTTP. Match PublicSite's test-only cookie setup.
-            http.Response.Headers.SetCookie = http.Response.Headers.SetCookie.Select(c =>
-                System.Text.RegularExpressions.Regex.Replace(c!, "; *secure(?=;|$)", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
-        });
+            await (scheme == "member" ? TestLogin.MemberAsync(http, id, "Test") : TestLogin.BackOfficeUserAsync(http, id)));
         try
         {
             var address = await StartAsync(app);

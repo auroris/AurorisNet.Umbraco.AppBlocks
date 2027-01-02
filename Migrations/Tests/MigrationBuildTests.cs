@@ -83,7 +83,7 @@ public sealed class MigrationBuildTests
             viaTargets ? null : new XAttribute("Sdk", "Microsoft.NET.Sdk"),
             viaTargets ? new XElement("Import", new XAttribute("Project", "Sdk.props"), new XAttribute("Sdk", "Microsoft.NET.Sdk")) : null,
             new XElement("PropertyGroup",
-                new XElement("TargetFramework", "net10.0"),
+                new XElement("TargetFramework", "net11.0"),
                 new XElement("MigrationsDirectory", "$(MSBuildThisFileDirectory)Migrations"),
                 new XElement("MigrationsComponent", ".")),
             viaTargets ? new XElement("Import", new XAttribute("Project", "Sdk.targets"), new XAttribute("Sdk", "Microsoft.NET.Sdk")) : null,

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <PackageId>AurorisNet.Umbraco.AppBlocks</PackageId>
     <Title>AppBlocks</Title>
-    <Description>Forms, schedules, API endpoints, and database-backed application blocks for Umbraco 18.</Description>
+    <Description>Forms, schedules, API endpoints, and database-backed application blocks for Umbraco 19.</Description>
     <PackageTags>umbraco;forms;blocks;database</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
@@ -28,7 +28,7 @@
     <InternalsVisibleTo Include="AppBlocks.TabularFormComponent.Tests" />
     <InternalsVisibleTo Include="AppBlocks.TestFixtures" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="$(SqliteVersion)" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../AppBlocks.Abstractions/AppBlocks.Abstractions.csproj" />
     <InternalsVisibleTo Include="AppBlocks.Tests" />
