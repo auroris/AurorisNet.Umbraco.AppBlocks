@@ -11,6 +11,10 @@
     <RazorCompileOnPublish>true</RazorCompileOnPublish>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <!-- The package's own buildTransitive file takes the place of the SDK's and imports what that one imports. -->
+    <StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>true</StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>
+    <!-- NuGet misses a .props file named after the package, but the .targets file imports Migrations.props itself. -->
+    <NoWarn>$(NoWarn);NU5129</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AppBlocks.Api.Tests" />
