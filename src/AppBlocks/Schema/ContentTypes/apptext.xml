@@ -226,7 +226,7 @@
       <Name>Browser autofill</Name>
       <Alias>autofill</Alias>
       <Definition>f81a0783-0af6-bf48-eef5-dfbba98ba8c9</Definition>
-      <Type>Umbraco.DropDown.Flexible</Type>
+      <Type>Umbraco.DropDown.Single</Type>
       <Mandatory>false</Mandatory>
       <Validation />
       <Description><![CDATA[Only for a field where people enter their own details.]]></Description>
