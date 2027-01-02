@@ -28,7 +28,6 @@ public sealed class WizardSiteTests
             // Keeps Umbraco's background jobs from writing to the SQLite database during a test, which can stall a request.
             ["Umbraco:CMS:DistributedJobs:Delay"] = "01:00:00",
             ["Umbraco:CMS:Global:DatabaseServerMessenger:TimeBetweenSyncOperations"] = "01:00:00",
-            ["Umbraco:CMS:Global:DatabaseServerRegistrar:WaitTimeBetweenCalls"] = "01:00:00",
             ["Umbraco:CMS:Unattended:InstallUnattended"] = "false",
             ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
         });

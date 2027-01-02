@@ -31,7 +31,6 @@ using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
-using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
 using AurorisNet.AppBlocks.InteractiveReports.Blocks;
 
@@ -84,7 +83,7 @@ internal sealed class SetupSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         var logs = new CapturedLog();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
+            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["ConnectionStrings:AppBlocksDb"] = database.AccountConnection,
             ["ConnectionStrings:AppBlocksDb_ProviderName"] = "Microsoft.Data.SqlClient",
@@ -97,7 +96,6 @@ internal sealed class SetupSite : IAsyncDisposable
             // Keeps Umbraco's background jobs from writing to the SQLite database during a test, which can stall a request.
             ["Umbraco:CMS:DistributedJobs:Delay"] = "01:00:00",
             ["Umbraco:CMS:Global:DatabaseServerMessenger:TimeBetweenSyncOperations"] = "01:00:00",
-            ["Umbraco:CMS:Global:DatabaseServerRegistrar:WaitTimeBetweenCalls"] = "01:00:00",
             ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
             // As a site with the Oracle driver installed sets it, so that Umbraco's startup scan does not load the driver's optional cloud assemblies; see docs/connections.md.
             ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:1"] = "Oracle.ManagedDataAccess",
@@ -115,7 +113,6 @@ internal sealed class SetupSite : IAsyncDisposable
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Management.Controllers.ManagementApiControllerBase).Assembly)
             .AddApplicationPart(typeof(Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute).Assembly);
         builder.Services.AddScoped<IFormResource, SetupTasks>();
-        builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
         var app = builder.Build();
         await app.BootUmbracoAsync();
         app.UseUmbraco().WithMiddleware(u => { u.UseBackOffice(); u.UseWebsite(); })

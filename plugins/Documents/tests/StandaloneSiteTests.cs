@@ -15,7 +15,6 @@ using Umbraco.Cms.Core.Actions;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Cms.Core.Sync;
 using Umbraco.Extensions;
 using AurorisNet.AppBlocks.DocumentOutput;
 using AurorisNet.AppBlocks.DataSources;
@@ -44,14 +43,13 @@ public sealed class StandaloneSiteTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = AurorisNet.AppBlocks.Testing.UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
+            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
             ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
             // Keeps Umbraco's background jobs from writing to the SQLite database during a test, which can stall a request.
             ["Umbraco:CMS:DistributedJobs:Delay"] = "01:00:00",
             ["Umbraco:CMS:Global:DatabaseServerMessenger:TimeBetweenSyncOperations"] = "01:00:00",
-            ["Umbraco:CMS:Global:DatabaseServerRegistrar:WaitTimeBetweenCalls"] = "01:00:00",
             ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
             ["Umbraco:CMS:Unattended:InstallUnattended"] = "true", ["Umbraco:CMS:Unattended:UpgradeUnattended"] = "true",
             ["Umbraco:CMS:Unattended:UnattendedUserName"] = "Documents test",
@@ -66,7 +64,6 @@ public sealed class StandaloneSiteTests
         SiteDiagnostics.Configure(builder);
         var applicationRule = new ApplicationRule();
         builder.Services.AddSingleton<IDataSourcePolicy>(applicationRule);
-        builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
         await using var app = builder.Build();
         var printSubmissions = 0;
         try

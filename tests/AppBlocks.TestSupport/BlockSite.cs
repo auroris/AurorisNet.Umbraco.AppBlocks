@@ -35,7 +35,6 @@ using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
-using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Extensions;
@@ -102,7 +101,7 @@ public sealed class BlockSite : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             // This standalone host exercises applications that grant website access to backoffice groups.
             ["AppBlocks:WebsiteIdentity:IncludeBackOfficeUsers"] = "true",
-            ["ConnectionStrings:umbracoDbDSN"] = UmbracoTestSupport.SqliteConnectionString(Path.Combine(root, "umbraco.db")),
+            ["ConnectionStrings:umbracoDbDSN"] = SiteDiagnostics.UmbracoDatabase(root),
             ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
             ["AppBlocks:DataRoot"] = root,
             ["Umbraco:CMS:Global:Id"] = Guid.NewGuid().ToString(), ["Umbraco:CMS:Global:UseHttps"] = "false",
@@ -110,7 +109,6 @@ public sealed class BlockSite : IAsyncDisposable
             // Keeps Umbraco's background jobs from writing to the SQLite database during a test, which can stall a request.
             ["Umbraco:CMS:DistributedJobs:Delay"] = "01:00:00",
             ["Umbraco:CMS:Global:DatabaseServerMessenger:TimeBetweenSyncOperations"] = "01:00:00",
-            ["Umbraco:CMS:Global:DatabaseServerRegistrar:WaitTimeBetweenCalls"] = "01:00:00",
             // As a site whose accounts have usernames of their own.
             ["Umbraco:CMS:Security:UsernameIsEmail"] = "false",
             ["Umbraco:CMS:TypeFinder:AdditionalAssemblyExclusionEntries:0"] = "xunit.",
@@ -133,7 +131,6 @@ public sealed class BlockSite : IAsyncDisposable
             .AddApplicationPart(typeof(RenderController).Assembly)
             .AddApplicationPart(typeof(BlockSite).Assembly);
         builder.Services.AddScoped<IFormResource, OrdersResource>();
-        builder.Services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
         configure?.Invoke(builder);
         var app = builder.Build();
         await app.BootUmbracoAsync();
@@ -154,6 +151,7 @@ public sealed class BlockSite : IAsyncDisposable
     {
         await app.StopAsync();
         await app.DisposeAsync();
+        // A later site on the same folder opens the database itself.
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (ownedRoot is not null) SiteDiagnostics.Delete(ownedRoot);
     }

@@ -1,10 +1,15 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Serilog.Extensions.Logging;
+using Umbraco.Cms.Core.Sync;
+using Umbraco.Cms.Infrastructure.HostedServices;
 
 namespace AurorisNet.AppBlocks.Testing;
 
@@ -108,8 +113,31 @@ public static class SiteDiagnostics
             && name.StartsWith(prefix, StringComparison.Ordinal) && name.AsSpan(prefix.Length).IndexOfAnyExcept("0123456789abcdef") < 0;
     }
 
+    /// <summary>
+    /// The connection string of a test site's Umbraco database. It pools connections, as Umbraco's own does: opening and closing the file
+    /// for each query made the sites noticeably slower. <see cref="Delete"/> closes them. The unattended install needs the file to exist.
+    /// </summary>
+    public static string UmbracoDatabase(string root)
+    {
+        var path = Path.Combine(root, "umbraco.db");
+        using (File.Open(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite)) { }
+        return new SqliteConnectionStringBuilder { DataSource = path, Pooling = true }.ToString();
+    }
+
+    /// <summary>
+    /// Holds back Umbraco's own background work, so that nothing but the test uses the site's SQLite database. A single server writes no
+    /// server registration, which Umbraco otherwise does 15 seconds after the start. The queue indexes each saved page for search, which
+    /// no test uses, and its reads met the next save: each time one of them waited 150 milliseconds, for half of a site's start.
+    /// </summary>
+    private static void HoldBackgroundWork(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<IServerRoleAccessor, SingleServerRoleAccessor>());
+        services.Remove(services.Single(service => service.ImplementationType == typeof(QueuedHostedService)));
+    }
+
     public static void Configure(WebApplicationBuilder builder, ILoggerProvider? recording = null)
     {
+        HoldBackgroundWork(builder.Services);
         var root = builder.Environment.ContentRootPath;
         var output = TestContext.Current.TestOutputHelper;
         output?.WriteLine($"Umbraco test site: {root}");
@@ -158,6 +186,7 @@ public static class SiteDiagnostics
 
     public static void Delete(string path)
     {
+        SqliteConnection.ClearAllPools();
         try { Directory.Delete(path, recursive: true); }
         catch (DirectoryNotFoundException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
