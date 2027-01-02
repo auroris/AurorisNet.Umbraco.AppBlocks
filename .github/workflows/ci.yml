@@ -1,8 +1,7 @@
 name: CI
 
-# Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that passes.
-# Updates to dependencies of the core and shipping plugins go in the next weekly release. The Release workflow calls
-# this workflow to test a commit that no CI run started by hand has passed.
+# Tests each pull request on the Umbraco release in AppBlocks.Versions.props, and merges a Dependabot update that
+# passes. The Release workflow calls this workflow to test a commit that no CI run started by hand has passed.
 on:
   pull_request:
   workflow_dispatch:
@@ -205,14 +204,3 @@ jobs:
       pull-requests: write
     steps:
       - uses: auroris/AurorisNet.Build/actions/dependabot-release@main
-        with:
-          shipped-projects: |
-            src
-            plugins/AccountPickers/src
-            plugins/AntiSpam/src
-            plugins/Attachments/src
-            plugins/Code/src
-            plugins/Documents/src
-            plugins/InteractiveReports/src
-            plugins/Sql/src
-            components/ScheduleFormComponent/src

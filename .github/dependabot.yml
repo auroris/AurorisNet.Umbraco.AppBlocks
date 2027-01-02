@@ -1,10 +1,6 @@
-# Dependabot opens the pull requests that .github/workflows/ci.yml tests and merges. An update of a package the project
-# ships, including the Interactive Reports dependencies of the reports plugin, goes in the next weekly release. The New Umbraco releases
-# workflow follows Umbraco itself, so Dependabot leaves the Umbraco packages alone. The workflows pin each action to a
-# commit; Dependabot updates the commit and the version in the comment beside it.
-#
-# Dependabot checks each Wednesday, the day after the weekly releases of the repositories whose packages this one
-# follows, so their releases arrive here in the same week.
+# Dependabot opens the pull requests that .github/workflows/ci.yml tests and merges. A new Umbraco release is tested and
+# added by hand, so Dependabot leaves the Umbraco packages alone. The workflows pin each action to a commit; Dependabot
+# updates the commit and the version in the comment beside it.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -16,7 +12,7 @@ updates:
     # exempts security updates from the wait.
     cooldown:
       default-days: 7
-      # This family's own packages are built in these repositories, and each weekly release follows the one before it.
+      # This family's own packages are built in these repositories, so they need no wait.
       exclude:
         - "AurorisNet.*"
     ignore:

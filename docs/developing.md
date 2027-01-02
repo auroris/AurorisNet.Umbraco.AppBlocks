@@ -26,7 +26,7 @@ On a machine where several checkouts share these projects' `bin` and `obj` folde
 $dotnet = "dotnet"   # or "../AurorisNet.Build/scripts/Invoke-SharedDotnet.ps1"
 ```
 
-Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. CI started by hand runs every project and browser suite. The release workflow skips its tests when such a run has passed on the commit it releases, and otherwise runs the same CI jobs first. Each CI test job prints its project's five slowest classes. The Umbraco release checks build, test and pack every project against the release under test, without the browser suites. None of these runs the clean-install test, so run it by hand before a release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
+Use `./tests/test-changed.ps1 -All` to run every project and browser suite and the [clean-install test](#clean-install-test) to exercise a packaged site. Pull requests select tests by changed path. CI started by hand runs every project and browser suite. The release workflow skips its tests when such a run has passed on the commit it releases, and otherwise runs the same CI jobs first. Each CI test job prints its project's five slowest classes. None of these runs the clean-install test, so run it by hand before a release. To build and test against another release, set `-p:UmbracoVersion=<release>` on the build and pack commands. The `--no-build` runs use the binaries from that build.
 
 ## Run part of a suite
 
@@ -346,4 +346,4 @@ Forms uses the Blocks layer’s tree traversal, condition classification and rea
 
 Each library records its public surface in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Review analyzer additions and removals alongside the change. Before 1.0, a site-implemented interface may gain a member. Prefer a default implementation and add the upgrade note under `Unreleased` in [the changelog](../CHANGELOG.md).
 
-Before releasing, rename the `Unreleased` heading to the exact package version. Start a fresh `Unreleased` section for subsequent changes. The release workflow takes the version's section, falls back to `Unreleased` if needed, and appends any `Release-Note` commit trailers.
+Before releasing, rename the `Unreleased` heading to the exact package version. Start a fresh `Unreleased` section for subsequent changes. The release workflow takes the version's section, falls back to `Unreleased` if needed, and appends the `notes` given to the run.
