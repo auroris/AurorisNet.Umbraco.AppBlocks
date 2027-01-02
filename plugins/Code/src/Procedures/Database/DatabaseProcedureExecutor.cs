@@ -638,9 +638,9 @@ internal sealed class DatabaseProcedureExecutor
             if (t is "smallint" or "int2") return Convert.ToInt16(value, CultureInfo.InvariantCulture);
             if (t is "bigint" or "int8") return Convert.ToInt64(value, CultureInfo.InvariantCulture);
             if (t == "tinyint") return Convert.ToByte(value, CultureInfo.InvariantCulture);
-            // A double converts to the decimal of its exact binary value, so its fifteen digits are read instead.
+            // A floating-point number converts to the decimal of its exact binary value, so the digits it keeps are read instead.
             if (t is "numeric" or "decimal" or "number" or "money" or "smallmoney")
-                return value is double real ? decimal.Parse(real.ToString("G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture)
+                return value is double or float ? decimal.Parse(((IFormattable)value).ToString(value is float ? "G7" : "G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture)
                     : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
             if (t is "real" or "float4" or "binary_float") return Convert.ToSingle(value, CultureInfo.InvariantCulture);
             if (t is "float" or "float8" or "double precision" or "binary_double") return Convert.ToDouble(value, CultureInfo.InvariantCulture);

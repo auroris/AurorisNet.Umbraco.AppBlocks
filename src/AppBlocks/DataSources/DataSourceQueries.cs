@@ -136,7 +136,7 @@ public sealed class DataSourceQueries(DataSourceRuntime runtime, IDataSourceUser
         private static decimal? Number(object value) => value switch {
             decimal number => number, int number => number, long number => number, short number => number, byte number => number,
             double number => FieldValues.ToDecimal(number),
-            float number when float.IsFinite(number) && Math.Abs(number) < 7.9e27f => (decimal)number,
+            float number => FieldValues.ToDecimal(number),
             _ => null,
         };
     }
