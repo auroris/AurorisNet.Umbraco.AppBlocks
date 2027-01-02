@@ -204,14 +204,3 @@ jobs:
       pull-requests: write
     steps:
       - uses: auroris/AurorisNet.Build/actions/dependabot-release@main
-        with:
-          shipped-projects: |
-            src
-            plugins/AccountPickers/src
-            plugins/AntiSpam/src
-            plugins/Attachments/src
-            plugins/Code/src
-            plugins/Documents/src
-            plugins/InteractiveReports/src
-            plugins/Sql/src
-            components/ScheduleFormComponent/src
