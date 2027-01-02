@@ -22,6 +22,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 
 - Added `AurorisNet.Umbraco.AppBlocks.Sql`, an optional package. [Settings → AppBlocks → SQL](plugins/Sql/src/README.md) builds queries on a diagram and runs typed SQL, on any of the site's connections. Umbraco Administrators, `appBlocksAdministrator` and groups listed in `AppBlocks:AdministratorGroups` can use it, and it can run any statement the connection's account may run. A query can be saved as a SQL data source, a view or, with the Code plugin, a table-valued function.
 - With that package installed, the fields that take a query have a **Build** button that opens it in the builder. The inline SQL of lists of values and report definitions uses a new property editor, `AppBlocks.SqlText`, and data type, *AppBlocks: SQL*. Stored values stay as they are.
+- The builder and editor have not been tried on an Oracle database yet.
 - `SqlDialect.CheckRowSource` is public.
 
 ### Procedures and C#
@@ -128,7 +129,7 @@ Each optional plugin now includes its own blocks. The following names use the pa
 - A report whose **Empty message** is blank shows the viewer's own message, “No data found”, in the page's language. It used to show an empty row.
 - Interactive Reports no longer changes cached report definitions in place, keeps the lifetime a site registers its stores with, shares one saved-view check between concurrent requests, reads a report block's values in the request culture, and opens a report with an invalid starting view on its default view.
 - A printed report's "Data through" line shows the cutoff on the same clock as the parameter bar, using the offset Interactive Reports 1.2.0 sends with each result. Before, a report zone the server could not find, such as the Windows zone `Alberta Standard Time` on a server whose .NET has no mapping for it, printed the cutoff in UTC but labeled it with that zone's name. A print that still has no offset and an unknown zone now says UTC.
-- The InteractiveReports plugin requires InteractiveReports 1.2.3, which takes report periods and cutoffs from .NET's own time-zone rules. On SQLite, searching for an accented name as it is written finds it: `École` used to find only `école primaire`. An expression in a filter or computed column may nest 64 levels, and each `OR`, `AND` or `+` in a chain counts as one; use `IN_LIST` for a long list of values.
+- The InteractiveReports plugin requires InteractiveReports 1.3.0, which takes report periods and cutoffs from .NET's own time-zone rules. On SQLite, searching for an accented name as it is written finds it: `École` used to find only `école primaire`. An expression in a filter or computed column may nest 64 levels, and each `OR`, `AND` or `+` in a chain counts as one; use `IN_LIST` for a long list of values.
 - Reports offer an Excel download beside CSV and HTML. Downloaded and printed reports are in the page's language, English or Canadian French.
 - On SQLite, a report's search ignores case and accents, and accented letters sort in language order: `ecole` finds `École`, which sorts under E.
 - Rows with equal sort values keep one order from page to page when the data source has key columns or the report block a record key column.
