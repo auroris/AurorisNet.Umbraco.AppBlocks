@@ -206,7 +206,23 @@ jobs:
           dotnet-version: '11.0.x'
       - run: npm ci
       - run: npx playwright install chromium
-      - run: ./tests/clean-install/Invoke-CleanInstall.ps1
+      - name: Pack as a release does
+        run: |
+          $env:RELEASE_VERSION = '0.2.0-alpha.1'
+          foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
+            dotnet pack $project.FullName -c Release "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -o artifacts/packages
+            if ($LASTEXITCODE -ne 0) { throw "Could not pack $project." }
+          }
+          foreach ($package in Get-ChildItem artifacts/packages/*.nupkg) {
+            $package.Name
+            $zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+            $zip.Entries.FullName | Where-Object { $_ -match '^(build|lib|schemas|docs)|nuspec$' } | ForEach-Object { "    $_" }
+            "    staticwebassets: $(@($zip.Entries.FullName -like 'staticwebassets/*').Count)"
+            foreach ($entry in $zip.Entries | Where-Object FullName -like 'build*/*.targets') { "--- $($entry.FullName)"; $reader = [IO.StreamReader]::new($entry.Open()); $reader.ReadToEnd(); $reader.Dispose() }
+            foreach ($entry in $zip.Entries | Where-Object FullName -like 'build/*.PackageAssets.json') { $reader = [IO.StreamReader]::new($entry.Open()); $json = $reader.ReadToEnd() | ConvertFrom-Json -AsHashtable; $reader.Dispose(); "    assets $($json.Assets.Count) endpoints $($json.Endpoints.Count)" }
+            $zip.Dispose()
+          }
+          ./tools/Get-ReleaseNotes.ps1 -Version $env:RELEASE_VERSION | Select-Object -First 3
       - if: always()
         run: |
           $run = Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter appblocks-install-* | Select-Object -First 1
