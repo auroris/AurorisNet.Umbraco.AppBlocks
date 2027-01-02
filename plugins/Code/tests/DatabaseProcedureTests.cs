@@ -17,6 +17,7 @@ public sealed class DatabaseProcedureTests
         Assert.Equal(3.5f, Assert.IsType<float>(DatabaseProcedureExecutor.ConvertValue(3.5m, "real")));
         Assert.Equal(3.5f, Assert.IsType<float>(DatabaseProcedureExecutor.ConvertValue("3.5", "float4")));
         Assert.Equal(3.5d, Assert.IsType<double>(DatabaseProcedureExecutor.ConvertValue(3.5m, "double precision")));
+        foreach (object tenth in new object[] { 0.1, 0.1f }) Assert.Equal(0.1m, Assert.IsType<decimal>(DatabaseProcedureExecutor.ConvertValue(tenth, "numeric")));
         Assert.Equal(true, DatabaseProcedureExecutor.ConvertValue("1", "bit"));
         Assert.Equal(false, DatabaseProcedureExecutor.ConvertValue("0", "boolean"));
         Assert.Equal(true, DatabaseProcedureExecutor.ConvertValue(1m, "bool"));

@@ -259,13 +259,13 @@ public sealed class CodeRecipeTests
         Assert.Equal(403, (await form.CreateAsync(Json(new { customer = "Hangar Co", status = "NEW" }), Caller("1002"), default)).Status);
         Assert.Equal(422, (await form.CreateAsync(Json(new { customer = "", status = "NEW" }), Caller("1001"), default)).Status);
 
-        var created = await form.CreateAsync(Json(new { customer = "Hangar Co", status = "NEW", total = "12.50", due = "2026-11-30", starts = "09:30:00",
+        var created = await form.CreateAsync(Json(new { customer = "Hangar Co", status = "NEW", total = "12.35", due = "2026-11-30", starts = "09:30:00",
             created = "2026-11-02T10:15:00+00:00", paid = true }), Caller("1001"), default);
         Assert.Equal(200, created.Status);
         var record = created.Record!;
         Assert.Equal("1", record.Key);
         Assert.Equal("Hangar Co", record.Values["customer"]);
-        Assert.Equal(12.50m, record.Values["total"]);
+        Assert.Equal(12.35m, record.Values["total"]);
         Assert.Equal("2026-11-30", record.Values["due"]);
         Assert.Equal("09:30:00", record.Values["starts"]);
         Assert.Equal(true, record.Values["paid"]);
