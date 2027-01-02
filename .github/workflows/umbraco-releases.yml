@@ -34,15 +34,15 @@ jobs:
       issues: write
     with:
       runs-on: windows-latest
-      # The whole test suite takes more than half an hour for each release, and the releases run one after another.
-      timeout-minutes: 180
-      # Build, test and pack every project against the release under test.
+      # Build, test and pack every project against the release under test, with three test projects running at a time.
       test-command: >-
         dotnet build AppBlocks.slnx -c Release -p:TreatWarningsAsErrors=false "-p:UmbracoVersion=$env:UMBRACO_RELEASE";
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE };
-        foreach ($project in Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj,components/*/tests/*.Tests.csproj) {
-        ./tools/test-project.ps1 -Project $project.FullName;
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } };
+        $failed = Get-ChildItem tests/*/*.Tests.csproj,plugins/*/tests/*.Tests.csproj,components/*/tests/*.Tests.csproj |
+        ForEach-Object -ThrottleLimit 3 -Parallel {
+        ./tools/test-project.ps1 -Project $_.FullName | Out-Host;
+        if ($LASTEXITCODE -ne 0) { $_.BaseName } };
+        if ($failed) { throw "Failed: $failed" };
         foreach ($project in Get-ChildItem src/*/*.csproj,plugins/*/src/*.csproj,components/*/src/*.csproj) {
         dotnet pack $project.FullName -c Release --no-build "-p:UmbracoVersion=$env:UMBRACO_RELEASE" -o artifacts/packages;
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
